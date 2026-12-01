@@ -30,7 +30,14 @@ class RuntimeDiagnosticsZipExportTest {
     assertTrue(tempRoot.mkdirs())
 
     try {
-      val store = RuntimeDiagnosticsStore(context, rootDir = tempRoot)
+      val crashDirectory = File(tempRoot, "crashes")
+      val crashStore = CrashDiagnosticsStore(context, crashRecordsDir = crashDirectory)
+      crashStore.persistJavaCrash(Thread.currentThread(), IllegalStateException("diagnostic test stack marker"))
+      val store = RuntimeDiagnosticsStore(
+        context,
+        rootDir = tempRoot,
+        crashDiagnosticsStore = crashStore,
+      )
       val output = ByteArrayOutputStream()
       val classifierTrace = "[{\"name\":\"FISH_CLASSIFIER_MODEL_READY\",\"status\":\"PASS\"}]"
       val result = store.exportDiagnosticZip(
@@ -64,6 +71,10 @@ class RuntimeDiagnosticsZipExportTest {
       assertTrue("missing required entries: ${required - entries.keys}", entries.keys.containsAll(required))
       assertEquals(entries.size, result.fileCount)
       assertNotNull(entries["device_info.json"])
+      val crashEntry = entries.entries.singleOrNull { it.key.startsWith("crash_records/") }
+      assertNotNull("previous crash evidence must be included in the diagnostic ZIP", crashEntry)
+      assertTrue(crashEntry!!.value.decodeToString().contains("diagnostic test stack marker"))
+      assertTrue(crashEntry.value.decodeToString().contains("java.lang.IllegalStateException"))
       assertEquals(classifierTrace, entries["fish_classifier_trace.json"]?.decodeToString())
       assertEquals("NOT_CAPTURED", JSONObject(entries.getValue("memory_profile.json").decodeToString()).getString("status"))
       assertEquals("NOT_CAPTURED_IN_RUNTIME", JSONObject(entries.getValue("test_summary.json").decodeToString()).getString("status"))

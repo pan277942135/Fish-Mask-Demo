@@ -50,6 +50,7 @@ class RuntimeDiagnosticsStore(
   private val context: Context,
   private val rootDir: File = File(context.filesDir, "runtime_diagnostics"),
   private val maxRetainedSessions: Int = MAX_SESSIONS,
+  private val crashDiagnosticsStore: CrashDiagnosticsStore = CrashDiagnosticsStore(context),
 ) {
   companion object {
     const val MAX_SESSIONS = 10
@@ -455,6 +456,12 @@ class RuntimeDiagnosticsStore(
       }
       require(bytes.isNotEmpty()) { "Diagnostic ZIP entry must not be empty: $name" }
       entries[name] = bytes.copyOf()
+    }
+    for ((name, bytes) in crashDiagnosticsStore.exportEntries()) {
+      require(name !in entries && name != "SHA256SUMS" && name != "SHA256SUMS.txt") {
+        "Crash diagnostics ZIP entry conflicts with a reserved filename: $name"
+      }
+      entries[name] = bytes
     }
 
     val startupStages = warmup?.stages.orEmpty()
