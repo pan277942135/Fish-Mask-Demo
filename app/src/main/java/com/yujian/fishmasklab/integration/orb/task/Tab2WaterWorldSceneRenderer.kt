@@ -93,6 +93,10 @@ data class Tab2WaterWorldRuntimeStatus(
   val orbVolumeUploadReceipt: OrbVolumeUploadReceipt? = null,
   val orbVolumeDrawReceipt: OrbVolumeDrawReceipt? = null,
   val orbCompositeDrawReceipt: OrbCompositeDrawReceipt? = null,
+  val orbEnergyOutputReceipt: OrbEnergyOutputReceipt? = null,
+  val photoEnergyContactReceipt: PhotoEnergyContactReceipt? = null,
+  val perimeterFlowDrawReceipt: PerimeterFlowDrawReceipt? = null,
+  val perimeterFlowSequenceReceipt: PerimeterFlowSequenceReceipt? = null,
 )
 
 enum class VisualModuleState { NOT_STARTED, INITIALIZING, READY, FAILED, RELEASED, CONTEXT_LOST, DEFERRED_LOW_MEMORY }
@@ -178,6 +182,15 @@ class Tab2WaterWorldSceneRenderer(
   @Volatile private var orbVolumeUploadReceipt: OrbVolumeUploadReceipt? = null
   @Volatile private var orbVolumeDrawReceipt: OrbVolumeDrawReceipt? = null
   @Volatile private var orbCompositeDrawReceipt: OrbCompositeDrawReceipt? = null
+  @Volatile private var orbEnergyOutputReceipt: OrbEnergyOutputReceipt? = null
+  @Volatile private var photoEnergyContactReceipt: PhotoEnergyContactReceipt? = null
+  @Volatile private var perimeterFlowDrawReceipt: PerimeterFlowDrawReceipt? = null
+  @Volatile private var perimeterFlowSequenceReceipt: PerimeterFlowSequenceReceipt? = null
+  private val perimeterFlowSequenceTracker = PerimeterFlowSequenceTracker()
+  private var taskEnergyIdentity: OrbReceiptIdentity? = null
+  private var taskEnergyStartedAfterOrbReady = false
+  private var perimeterFlowDrawMilestoneRecorded = false
+  private var perimeterFlowMilestoneRecorded = false
   @Volatile private var branchGateState: String = "WAITING_FOR_ACTIVE_PERIMETER"
   @Volatile private var nextWaterWorldRetryNs: Long = 0L
   @Volatile private var surfaceReady = false
@@ -835,14 +848,17 @@ class Tab2WaterWorldSceneRenderer(
         orbVolumeDrawReceipt = null
         orbCompositeDrawReceipt = null
         hasPresentedFirstReadyFrame = false
+        resetEnergyFlowGate()
       }
       "SphereComposite" -> {
         orbCompositeDrawReceipt = null
         hasPresentedFirstReadyFrame = false
+        resetEnergyFlowGate()
       }
       "OrbCoreVolume" -> {
         orbVolumeDrawReceipt = null
         hasPresentedFirstReadyFrame = false
+        resetEnergyFlowGate()
       }
     }
     RuntimeBreadcrumbStore.record(
@@ -978,11 +994,6 @@ class Tab2WaterWorldSceneRenderer(
     }
     val orbIdentity = currentOrbReceiptIdentity(resolvedLayout)
     val table = getOrBuildPerimeterTable(resolvedLayout.photoFrame)
-    val taskEnergySnapshot = taskEnergyTimeline.advanceAt(
-      runtimeTimeSeconds = frameRuntimeTime,
-      isPlaying = frameRuntimeIsPlaying,
-      perimeter = table.geometry,
-    )
     val orbViewport = resolvedLayout.orbViewport
     lastOrbViewport = orbViewport
 
@@ -1026,11 +1037,20 @@ class Tab2WaterWorldSceneRenderer(
       }
     }
 
+    // Task Energy starts only after this exact identity has an actual current Orb volume draw and
+    // screen composite receipt. A loading or failed Orb cannot consume the recognition sequence.
+    val taskEnergySnapshot = advanceTaskEnergyForOrb(
+      identity = orbIdentity,
+      runtimeTimeSeconds = frameRuntimeTime,
+      isPlaying = frameRuntimeIsPlaying,
+      perimeter = table.geometry,
+    )
+
     // Draw the real Orb-to-photo energy channel before the photo so it ends at the live
     // bottom-center boundary and cannot cover the photo contents.
     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
     GLES30.glViewport(0, 0, sw, sh)
-    runModule("TaskEnergy") {
+    val taskEnergyDrawStats = runModule("TaskEnergy") {
       taskEnergyRenderer.draw(
         layout = resolvedLayout,
         snapshot = taskEnergySnapshot,
@@ -1038,6 +1058,103 @@ class Tab2WaterWorldSceneRenderer(
         debugOptions = debugOptions.toPerimeterDebugOptions(),
       )
       checkGlError("TaskEnergy")
+      taskEnergyRenderer.lastDrawStats
+    }
+    val currentOrbReadiness = orbReadinessFor(orbIdentity)
+    val energyStats = taskEnergyDrawStats
+    if (currentOrbReadiness.fullOrbReady && energyStats != null &&
+      energyStats.drawCalls > 0 && energyStats.vertexCount > 0 && taskEnergySnapshot.releaseProgress > 0.002f &&
+      orbEnergyOutputReceipt?.identity != orbIdentity
+    ) {
+      val volumeFrame = orbVolumeDrawReceipt?.takeIf { it.identity == orbIdentity }?.frameId
+      val compositeFrame = orbCompositeDrawReceipt?.takeIf { it.identity == orbIdentity }?.frameId
+      val output = OrbEnergyOutputReceipt(
+        identity = orbIdentity,
+        orbFrameId = motionSnapshot.frameId,
+        volumeFrameId = volumeFrame ?: 0L,
+        compositeFrameId = compositeFrame ?: 0L,
+        energyFrameId = motionSnapshot.frameId,
+        originPx = resolvedLayout.orbAnchorTopPx,
+        photoTargetPx = resolvedLayout.photoBottomCenterPx,
+        releaseProgress = taskEnergySnapshot.releaseProgress,
+        vertexCount = energyStats.vertexCount,
+        drawCalls = energyStats.drawCalls,
+        timestampNs = System.nanoTime(),
+        glError = GLES30.GL_NO_ERROR,
+      )
+      if (isValidOrbEnergyOutputReceipt(orbIdentity, output)) {
+        orbEnergyOutputReceipt = output
+        RuntimeBreadcrumbStore.record(
+          event = "ORB_ENERGY_OUTPUT_RECEIPT",
+          status = "SUCCESS",
+          module = "TaskEnergy",
+          hostInstanceId = orbIdentity.hostInstanceId,
+          contextEpoch = orbIdentity.contextEpoch,
+          photoGenerationId = orbIdentity.photoGenerationId,
+          taskId = orbIdentity.taskId,
+          layoutRevision = orbIdentity.layoutRevision,
+          replayToken = orbIdentity.replayToken,
+          durable = true,
+          metrics = mapOf(
+            "orbFrameId" to output.orbFrameId,
+            "energyFrameId" to output.energyFrameId,
+            "originPx" to listOf(output.originPx.x, output.originPx.y),
+            "photoTargetPx" to listOf(output.photoTargetPx.x, output.photoTargetPx.y),
+            "releaseProgress" to output.releaseProgress,
+            "vertexCount" to output.vertexCount,
+            "drawCalls" to output.drawCalls,
+          ),
+        )
+      }
+    }
+    val mainEnergyStream = TaskEnergyGeometry.buildDefaultStreams().first()
+    val actualContactEndpoint = TaskEnergyGeometry.evaluateCenterlinePx(mainEnergyStream, resolvedLayout, 1f)
+    val endpointErrorPx = (actualContactEndpoint - resolvedLayout.photoBottomCenterPx).length()
+    if (photoEnergyContactReceipt?.identity != orbIdentity && photoDisplayReady &&
+      photoRenderer.isPhotoTextureLoadedFor(currentPhotoGenerationId) && taskEnergySnapshot.contactReached &&
+      taskEnergyTimeline.controller.events.contains(TaskEnergyEvent.BOTTOM_CONTACT_REACHED) &&
+      energyStats != null && energyStats.drawCalls > 0 && energyStats.vertexCount > 0
+    ) {
+      val output = orbEnergyOutputReceipt?.takeIf { it.identity == orbIdentity }
+      if (output != null) {
+        val contact = PhotoEnergyContactReceipt(
+          identity = orbIdentity,
+          energyOutputTimestampNs = output.timestampNs,
+          frameId = motionSnapshot.frameId,
+          photoTargetPx = resolvedLayout.photoBottomCenterPx,
+          streamEndpointPx = actualContactEndpoint,
+          endpointErrorPx = endpointErrorPx,
+          releaseProgress = taskEnergySnapshot.releaseProgress,
+          contactEventObserved = true,
+          vertexCount = energyStats.vertexCount,
+          drawCalls = energyStats.drawCalls,
+          timestampNs = System.nanoTime(),
+          glError = GLES30.GL_NO_ERROR,
+        )
+        if (isValidPhotoEnergyContactReceipt(orbIdentity, output, contact)) {
+          photoEnergyContactReceipt = contact
+          RuntimeBreadcrumbStore.record(
+            event = "PHOTO_ENERGY_CONTACT_RECEIPT",
+            status = "SUCCESS",
+            module = "TaskEnergy",
+            hostInstanceId = orbIdentity.hostInstanceId,
+            contextEpoch = orbIdentity.contextEpoch,
+            photoGenerationId = orbIdentity.photoGenerationId,
+            taskId = orbIdentity.taskId,
+            layoutRevision = orbIdentity.layoutRevision,
+            replayToken = orbIdentity.replayToken,
+            durable = true,
+            metrics = mapOf(
+              "frameId" to contact.frameId,
+              "photoTargetPx" to listOf(contact.photoTargetPx.x, contact.photoTargetPx.y),
+              "streamEndpointPx" to listOf(contact.streamEndpointPx.x, contact.streamEndpointPx.y),
+              "endpointErrorPx" to contact.endpointErrorPx,
+              "releaseProgress" to contact.releaseProgress,
+              "drawCalls" to contact.drawCalls,
+            ),
+          )
+        }
+      }
     }
 
     // 4. Layer 3: Upper Rounded Photo. The live frame already has ContentScale.Fit dimensions,
@@ -1078,7 +1195,7 @@ class Tab2WaterWorldSceneRenderer(
     }
 
     // 6. Layer 4: V2 L1-L4 GPU materials, driven by the same Task Energy snapshot.
-    val perimeterDrawSucceeded = runModule("Perimeter") {
+    val perimeterDrawStats = runModule("Perimeter") {
       perimeterRenderer.draw(
         layout = resolvedLayout,
         table = table,
@@ -1091,8 +1208,9 @@ class Tab2WaterWorldSceneRenderer(
       )
       val glError = GLES30.glGetError()
       check(glError == GLES30.GL_NO_ERROR) { "Perimeter draw failed with GL error 0x${glError.toString(16)}" }
-      perimeterRenderer.lastDrawStats.drawCalls > 0
-    } ?: false
+      perimeterRenderer.lastDrawStats.takeIf { it.drawCalls > 0 }
+    }
+    val perimeterDrawSucceeded = perimeterDrawStats != null
     val layoutRevision = resolvedLayout.layoutRevision
     perimeterActivationReceipt = if (
       perimeterDrawSucceeded && (taskEnergySnapshot.leftProgress > 0f || taskEnergySnapshot.rightProgress > 0f)
@@ -1111,6 +1229,93 @@ class Tab2WaterWorldSceneRenderer(
         timestampNs = System.nanoTime(),
       )
     } else null
+
+    val currentEnergyOutput = orbEnergyOutputReceipt?.takeIf { it.identity == orbIdentity }
+    val currentContact = photoEnergyContactReceipt?.takeIf {
+      isValidPhotoEnergyContactReceipt(orbIdentity, currentEnergyOutput, it)
+    }
+    if (perimeterDrawStats != null && currentContact != null) {
+      val stats = perimeterDrawStats
+      val flowReceipt = PerimeterFlowDrawReceipt(
+        identity = orbIdentity,
+        frameId = motionSnapshot.frameId,
+        flowTimeSec = taskEnergySnapshot.flowTimeSec,
+        leftProgress = taskEnergySnapshot.leftProgress,
+        rightProgress = taskEnergySnapshot.rightProgress,
+        layerDrawCalls = stats.layerDrawCalls,
+        l4PerimeterDropletCount = stats.perimeterDropletCount,
+        l4DrawCalls = stats.sparkleDrawCalls,
+        contactHighlightCount = stats.contactHighlightCount,
+        usedV2Material = stats.usedV2Material,
+        refractionTextureId = stats.refractionTexId,
+        materialTextureIds = stats.boundMaterialTextureIds,
+        timestampNs = System.nanoTime(),
+        glError = GLES30.GL_NO_ERROR,
+      )
+      perimeterFlowDrawReceipt = flowReceipt.takeIf { isValidPerimeterFlowDrawReceipt(orbIdentity, it) }
+      val continuousReceipt = perimeterFlowSequenceTracker.record(flowReceipt)
+      perimeterFlowSequenceReceipt = continuousReceipt
+      if (perimeterFlowDrawReceipt == null) {
+        perimeterFlowDrawMilestoneRecorded = false
+        perimeterFlowMilestoneRecorded = false
+      }
+      if (perimeterFlowDrawReceipt != null && !perimeterFlowDrawMilestoneRecorded) {
+        perimeterFlowDrawMilestoneRecorded = true
+        RuntimeBreadcrumbStore.record(
+          event = "PERIMETER_FLOW_DRAW_RECEIPT",
+          status = "SUCCESS",
+          module = "Perimeter",
+          hostInstanceId = orbIdentity.hostInstanceId,
+          contextEpoch = orbIdentity.contextEpoch,
+          photoGenerationId = orbIdentity.photoGenerationId,
+          taskId = orbIdentity.taskId,
+          layoutRevision = orbIdentity.layoutRevision,
+          replayToken = orbIdentity.replayToken,
+          durable = true,
+          metrics = mapOf(
+            "frameId" to flowReceipt.frameId,
+            "flowTimeSec" to flowReceipt.flowTimeSec,
+            "leftProgress" to flowReceipt.leftProgress,
+            "rightProgress" to flowReceipt.rightProgress,
+            "layerDrawCalls" to flowReceipt.layerDrawCalls,
+            "l4PerimeterDropletCount" to flowReceipt.l4PerimeterDropletCount,
+            "l4DrawCalls" to flowReceipt.l4DrawCalls,
+            "contactHighlightCount" to flowReceipt.contactHighlightCount,
+            "refractionTextureId" to flowReceipt.refractionTextureId,
+          ),
+        )
+      }
+      if (continuousReceipt != null && !perimeterFlowMilestoneRecorded) {
+        perimeterFlowMilestoneRecorded = true
+        RuntimeBreadcrumbStore.record(
+          event = "PERIMETER_CONTINUOUS_FLOW_RECEIPT",
+          status = "SUCCESS",
+          module = "Perimeter",
+          hostInstanceId = orbIdentity.hostInstanceId,
+          contextEpoch = orbIdentity.contextEpoch,
+          photoGenerationId = orbIdentity.photoGenerationId,
+          taskId = orbIdentity.taskId,
+          layoutRevision = orbIdentity.layoutRevision,
+          replayToken = orbIdentity.replayToken,
+          durable = true,
+          metrics = mapOf(
+            "firstFrameId" to continuousReceipt.firstFrameId,
+            "lastFrameId" to continuousReceipt.lastFrameId,
+            "frameCount" to continuousReceipt.frameCount,
+            "durationNs" to continuousReceipt.durationNs,
+            "flowTimeStartSec" to continuousReceipt.flowTimeStartSec,
+            "flowTimeEndSec" to continuousReceipt.flowTimeEndSec,
+            "activeLayerIds" to continuousReceipt.activeLayerIds,
+          ),
+        )
+      }
+    } else {
+      perimeterFlowDrawReceipt = null
+      perimeterFlowSequenceReceipt = null
+      perimeterFlowSequenceTracker.reset()
+      perimeterFlowDrawMilestoneRecorded = false
+      perimeterFlowMilestoneRecorded = false
+    }
 
     runModule("FishEnergyBranch") {
       drawFishEnergyBranch(resolvedLayout, table, perimeterActivationReceipt, frameRuntimeTime, nowNs)
@@ -1609,6 +1814,46 @@ class Tab2WaterWorldSceneRenderer(
     layoutRevision = layout.layoutRevision,
   )
 
+  private fun orbReadinessFor(identity: OrbReceiptIdentity): OrbReadinessSnapshot = evaluateOrbReadiness(
+    currentIdentity = identity,
+    baseReceipt = orbBaseReadyReceipt?.takeIf { it.identity == identity },
+    uploadReceipt = orbVolumeUploadReceipt?.takeIf { it.identity == identity },
+    volumeDrawReceipt = orbVolumeDrawReceipt?.takeIf { it.identity == identity },
+    compositeReceipt = orbCompositeDrawReceipt?.takeIf { it.identity == identity },
+  )
+
+  private fun advanceTaskEnergyForOrb(
+    identity: OrbReceiptIdentity,
+    runtimeTimeSeconds: Double,
+    isPlaying: Boolean,
+    perimeter: PerimeterPathGeometry,
+  ): TaskEnergySnapshot {
+    if (taskEnergyIdentity != identity) {
+      taskEnergyTimeline.restartAt(runtimeTimeSeconds)
+      taskEnergyIdentity = identity
+      taskEnergyStartedAfterOrbReady = false
+      clearEnergyFlowReceipts()
+    }
+    if (!orbReadinessFor(identity).fullOrbReady) {
+      if (taskEnergyStartedAfterOrbReady) {
+        taskEnergyTimeline.restartAt(runtimeTimeSeconds)
+        taskEnergyStartedAfterOrbReady = false
+        clearEnergyFlowReceipts()
+      }
+      return taskEnergyTimeline.snapshot()
+    }
+    if (!taskEnergyStartedAfterOrbReady) {
+      taskEnergyTimeline.restartAt(runtimeTimeSeconds)
+      taskEnergyStartedAfterOrbReady = true
+      clearEnergyFlowReceipts()
+    }
+    return taskEnergyTimeline.advanceAt(
+      runtimeTimeSeconds = runtimeTimeSeconds,
+      isPlaying = isPlaying,
+      perimeter = perimeter,
+    )
+  }
+
   private fun resolveEffectiveLayout(sw: Int, sh: Int): TaskSceneLayoutSnapshot? {
     val current = liveLayout.get()?.snapshot
     return current?.takeIf {
@@ -1735,6 +1980,23 @@ class Tab2WaterWorldSceneRenderer(
     orbVolumeDrawReceipt = null
     orbCompositeDrawReceipt = null
     hasPresentedFirstReadyFrame = false
+    resetEnergyFlowGate()
+  }
+
+  private fun resetEnergyFlowGate() {
+    taskEnergyIdentity = null
+    taskEnergyStartedAfterOrbReady = false
+    clearEnergyFlowReceipts()
+  }
+
+  private fun clearEnergyFlowReceipts() {
+    orbEnergyOutputReceipt = null
+    photoEnergyContactReceipt = null
+    perimeterFlowDrawReceipt = null
+    perimeterFlowSequenceReceipt = null
+    perimeterFlowSequenceTracker.reset()
+    perimeterFlowDrawMilestoneRecorded = false
+    perimeterFlowMilestoneRecorded = false
   }
 
   private data class FishContourInput(
@@ -1766,16 +2028,20 @@ class Tab2WaterWorldSceneRenderer(
     val currentUploadReceipt = orbVolumeUploadReceipt?.takeIf { it.identity == currentIdentity }
     val currentVolumeDrawReceipt = orbVolumeDrawReceipt?.takeIf { it.identity == currentIdentity }
     val currentCompositeReceipt = orbCompositeDrawReceipt?.takeIf { it.identity == currentIdentity }
-    val orbReadiness = if (currentIdentity != null) {
-      evaluateOrbReadiness(
-        currentIdentity = currentIdentity,
-        baseReceipt = currentBaseReceipt,
-        uploadReceipt = currentUploadReceipt,
-        volumeDrawReceipt = currentVolumeDrawReceipt,
-        compositeReceipt = currentCompositeReceipt,
-      )
-    } else {
-      OrbReadinessSnapshot(false, false, false, false)
+    val orbReadiness = currentIdentity?.let(::orbReadinessFor) ?: OrbReadinessSnapshot(false, false, false, false)
+    val currentEnergyOutput = currentIdentity?.let { identity ->
+      orbEnergyOutputReceipt?.takeIf { it.identity == identity && isValidOrbEnergyOutputReceipt(identity, it) }
+    }
+    val currentPhotoContact = currentIdentity?.let { identity ->
+      photoEnergyContactReceipt?.takeIf { isValidPhotoEnergyContactReceipt(identity, currentEnergyOutput, it) }
+    }
+    val currentPerimeterFlow = currentIdentity?.let { identity ->
+      perimeterFlowDrawReceipt?.takeIf { isValidPerimeterFlowDrawReceipt(identity, it) }
+    }
+    val currentPerimeterSequence = currentIdentity?.let { identity ->
+      perimeterFlowSequenceReceipt?.takeIf {
+        it.identity == identity && currentPerimeterFlow != null && it.frameCount >= PerimeterFlowSequenceTracker.MIN_CONTINUOUS_PERIMETER_FRAMES
+      }
     }
     val drawStats = perimeterRenderer.lastDrawStats
     val taskDrawStats = taskEnergyRenderer.lastDrawStats
@@ -1864,6 +2130,10 @@ class Tab2WaterWorldSceneRenderer(
         orbVolumeUploadReceipt = currentUploadReceipt,
         orbVolumeDrawReceipt = currentVolumeDrawReceipt,
         orbCompositeDrawReceipt = currentCompositeReceipt,
+        orbEnergyOutputReceipt = currentEnergyOutput,
+        photoEnergyContactReceipt = currentPhotoContact,
+        perimeterFlowDrawReceipt = currentPerimeterFlow,
+        perimeterFlowSequenceReceipt = currentPerimeterSequence,
       ),
     )
   }

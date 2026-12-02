@@ -159,7 +159,7 @@ object TaskEnergyGeometry {
     val orbDiam = layout.orbTransform.orbDiameterPx.coerceAtLeast(48f)
     val startPx = layout.orbAnchorTopPx
     val endPx = layout.photoBottomCenterPx
-    val spanY = (startPx.y - endPx.y).coerceAtLeast(32f)
+    val spanY = (startPx.y - endPx.y).coerceAtLeast(1f)
     val normPt = sampleCatmullRom2D(spec.controlPointsNorm, s.coerceIn(0f, 1f))
     return Vec2(
       x = startPx.x + normPt.x * orbDiam,
@@ -189,7 +189,7 @@ object TaskEnergyGeometry {
     val orbDiam = layout.orbTransform.orbDiameterPx.coerceAtLeast(48f)
     val startPx = layout.orbAnchorTopPx
     val endPx = layout.photoBottomCenterPx
-    val spanY = (startPx.y - endPx.y).coerceAtLeast(32f)
+    val spanY = (startPx.y - endPx.y).coerceAtLeast(1f)
     val halfBaseW = orbDiam * spec.baseHalfWidthPxRatio
     val sw = layout.surfaceWidthPx.coerceAtLeast(1).toFloat()
     val sh = layout.surfaceHeightPx.coerceAtLeast(1).toFloat()

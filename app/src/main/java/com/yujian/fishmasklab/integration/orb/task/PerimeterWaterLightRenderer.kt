@@ -98,6 +98,19 @@ data class PerimeterDrawStats(
   val refractionTexId: Int = 0,
   val usedV2Material: Boolean = false,
   val boundMaterialTextureIds: List<Int> = emptyList(),
+  val layerDrawCalls: Map<String, Int> = emptyMap(),
+  val perimeterDropletCount: Int = 0,
+  val contactHighlightCount: Int = 0,
+  val taskChannelDropletCount: Int = 0,
+  val joinHighlightCount: Int = 0,
+)
+
+data class PerimeterParticleCounts(
+  val totalPointCount: Int,
+  val perimeterDropletCount: Int,
+  val contactHighlightCount: Int,
+  val taskChannelDropletCount: Int,
+  val joinHighlightCount: Int,
 )
 
 /**
@@ -168,16 +181,20 @@ class PerimeterWaterLightParticles(
     layout: TaskSceneLayoutSnapshot,
     snapshot: TaskEnergySnapshot,
     dropletRelativeSpeed: Float = 1f,
-  ): Int {
+  ): PerimeterParticleCounts {
     val sw = layout.surfaceWidthPx.coerceAtLeast(1).toFloat()
     val sh = layout.surfaceHeightPx.coerceAtLeast(1).toFloat()
     val photoW = table.geometry.widthPx.coerceAtLeast(64f)
     val t = snapshot.flowTimeSec
     var count = 0
+    var perimeterDropletCount = 0
+    var contactHighlightCount = 0
+    var taskChannelDropletCount = 0
+    var joinHighlightCount = 0
     maxEmittedPointSizePx = 0f
 
-    fun emit(px: Vec2, sizePx: Float, alpha: Float, kind: Float, spriteIndex: Float = -1f) {
-      if (count >= MAX_POINTS || alpha <= 0.005f) return
+    fun emit(px: Vec2, sizePx: Float, alpha: Float, kind: Float, spriteIndex: Float = -1f): Boolean {
+      if (count >= MAX_POINTS || alpha <= 0.005f) return false
       val clampedSize = sizePx.coerceIn(4f, 160f)
       if (clampedSize > maxEmittedPointSizePx) maxEmittedPointSizePx = clampedSize
       val o = count * POINT_STRIDE_FLOATS
@@ -188,6 +205,7 @@ class PerimeterWaterLightParticles(
       pointBuffer[o + 4] = kind
       pointBuffer[o + 5] = spriteIndex
       count++
+      return true
     }
 
     // 1. Sparse translucent droplets floating around the rising Task Energy channel (KF01-KF06)
@@ -195,7 +213,7 @@ class PerimeterWaterLightParticles(
       val orbDiam = layout.orbTransform.orbDiameterPx
       val start = layout.orbAnchorTopPx
       val end = layout.photoBottomCenterPx
-      val spanY = (start.y - end.y).coerceAtLeast(24f)
+      val spanY = (start.y - end.y).coerceAtLeast(1f)
       val offsetsX = floatArrayOf(-0.44f, 0.48f, -0.22f, 0.30f, -0.64f, 0.72f)
       val baseYFrac = floatArrayOf(0.20f, 0.32f, 0.52f, 0.68f, 0.40f, 0.58f)
       for (i in offsetsX.indices) {
@@ -206,7 +224,7 @@ class PerimeterWaterLightParticles(
           y = start.y - driftY * spanY,
         )
         val sz = (photoW * (0.009f + (i % 3) * 0.0025f)).coerceAtLeast(6f)
-        emit(p, sz, 0.54f, 0f, i.toFloat())
+        if (emit(p, sz, 0.54f, 0f, i.toFloat())) taskChannelDropletCount++
       }
     }
 
@@ -228,24 +246,38 @@ class PerimeterWaterLightParticles(
       val pos = sample.positionPx + sample.outwardNormal * outPx
       val sz = (photoW * seed.sizeRatio).coerceAtLeast(6f)
       val alpha = (0.46f + 0.20f * cos(t * 1.8f + seed.phase)).coerceIn(0.18f, 0.70f) * lifeAlpha
-      emit(pos, sz, alpha, 0f, seed.spriteIndex)
+      if (emit(pos, sz, alpha, 0f, seed.spriteIndex)) perimeterDropletCount++
     }
 
     // 3. P0-7: Compact KF02 Bottom-Center localized warm gold contact focus + subtle cyan ripple
     if (snapshot.contactIntensity > 0.01f) {
       val cPos = layout.photoBottomCenterPx
-      emit(cPos + Vec2(0f, 2.5f), photoW * CONTACT_CYAN_RIPPLE_RATIO, snapshot.contactIntensity * 0.48f, 2f)
-      emit(cPos + Vec2(0f, 1.0f), photoW * CONTACT_GOLD_FOCUS_RATIO, snapshot.contactIntensity * 0.95f, 1f)
+      if (emit(cPos + Vec2(0f, 2.5f), photoW * CONTACT_CYAN_RIPPLE_RATIO, snapshot.contactIntensity * 0.48f, 2f)) {
+        contactHighlightCount++
+      }
+      if (emit(cPos + Vec2(0f, 1.0f), photoW * CONTACT_GOLD_FOCUS_RATIO, snapshot.contactIntensity * 0.95f, 1f)) {
+        contactHighlightCount++
+      }
     }
 
     // 4. P0-9: Compact KF05 Top-Center convergence warm champagne-gold starburst (clearly softened in KF06!)
     if (snapshot.joinIntensity > 0.01f) {
       val tPos = layout.photoTopCenterPx
-      emit(tPos - Vec2(0f, 2.0f), photoW * JOIN_CYAN_RIPPLE_RATIO, snapshot.joinIntensity * 0.42f, 2f)
-      emit(tPos - Vec2(0f, 1.0f), photoW * JOIN_GOLD_FOCUS_RATIO, snapshot.joinIntensity * 0.92f, 1f)
+      if (emit(tPos - Vec2(0f, 2.0f), photoW * JOIN_CYAN_RIPPLE_RATIO, snapshot.joinIntensity * 0.42f, 2f)) {
+        joinHighlightCount++
+      }
+      if (emit(tPos - Vec2(0f, 1.0f), photoW * JOIN_GOLD_FOCUS_RATIO, snapshot.joinIntensity * 0.92f, 1f)) {
+        joinHighlightCount++
+      }
     }
 
-    return count
+    return PerimeterParticleCounts(
+      totalPointCount = count,
+      perimeterDropletCount = perimeterDropletCount,
+      contactHighlightCount = contactHighlightCount,
+      taskChannelDropletCount = taskChannelDropletCount,
+      joinHighlightCount = joinHighlightCount,
+    )
   }
 
   /**
@@ -491,6 +523,7 @@ class PerimeterWaterLightRenderer(
 
     var drawnRibbonVerts = 0
     var drawnRibbonCalls = 0
+    val layerDrawCalls = mutableMapOf<String, Int>()
 
     val hasRefraction = refractionTexId != 0
     // 1. Draw L2 Emerald Veil -> L1 Icy-Blue Body -> L3 Champagne Gold Filament along unified arc-length strips
@@ -555,6 +588,12 @@ class PerimeterWaterLightRenderer(
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, strip.vertexCount)
         drawnRibbonVerts += strip.vertexCount
         drawnRibbonCalls++
+        val layerCode = when (strip.layer) {
+          PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> "L1"
+          PerimeterRibbonLayer.L2_EMERALD_VEIL -> "L2"
+          PerimeterRibbonLayer.L3_GOLD_FILAMENT -> "L3"
+        }
+        layerDrawCalls[layerCode] = (layerDrawCalls[layerCode] ?: 0) + 1
       }
       GLES30.glBindVertexArray(0)
       if (gpuMaterials != null) {
@@ -571,16 +610,25 @@ class PerimeterWaterLightRenderer(
 
     // 2. Draw L4 sparse crystal droplets + KF02 bottom contact starburst + KF05/KF06 top-join glint
     var sparkleCount = 0
+    var perimeterDropletCount = 0
+    var contactHighlightCount = 0
+    var taskChannelDropletCount = 0
+    var joinHighlightCount = 0
     var sparkleCalls = 0
     var usedQuadFallback = false
     val sProg = sparkleProgram
     if (debugOptions.showL4 && sProg != null && pointVao != 0 && pointVbo != 0) {
-      sparkleCount = particles.buildDynamicPoints(
+      val particleCounts = particles.buildDynamicPoints(
         table = table,
         layout = layout,
         snapshot = snapshot,
         dropletRelativeSpeed = gpuMaterials?.dropletRelativeSpeed ?: 1f,
       )
+      sparkleCount = particleCounts.totalPointCount
+      perimeterDropletCount = particleCounts.perimeterDropletCount
+      contactHighlightCount = particleCounts.contactHighlightCount
+      taskChannelDropletCount = particleCounts.taskChannelDropletCount
+      joinHighlightCount = particleCounts.joinHighlightCount
       if (sparkleCount > 0) {
         val useQuad = particles.maxEmittedPointSizePx > maxAliasedPointSizePx - 1f
         usedQuadFallback = useQuad
@@ -671,6 +719,11 @@ class PerimeterWaterLightRenderer(
       boundMaterialTextureIds = gpuMaterials?.let { bundle ->
         bundle.layers.values.flatMap { listOf(it.rgba, it.normal, it.flow) } + bundle.dropletAtlas
       } ?: emptyList(),
+      layerDrawCalls = layerDrawCalls.toMap(),
+      perimeterDropletCount = perimeterDropletCount,
+      contactHighlightCount = contactHighlightCount,
+      taskChannelDropletCount = taskChannelDropletCount,
+      joinHighlightCount = joinHighlightCount,
     )
   }
 

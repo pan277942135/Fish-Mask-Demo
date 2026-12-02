@@ -188,10 +188,19 @@ class FishMaskViewModel internal constructor(
           event.taskId == activeTaskId &&
           event.photoGenerationId == _uiState.value.photoGenerationId
         ) {
-          if (event.detection != null) {
-            currentDetection = event.detection
-          }
           _uiState.update { curr ->
+            // Re-check the event identity inside the atomic update. A prior outer check can race
+            // with photo replacement/reset, allowing an already queued PLAYING event to restore
+            // stale UI state after the new generation has been published.
+            if (
+              event.taskId != activeTaskId ||
+              event.photoGenerationId != curr.photoGenerationId
+            ) {
+              return@update curr
+            }
+            if (event.detection != null) {
+              currentDetection = event.detection
+            }
             val contourIdentity = when {
               event.state == PipelineState.ERROR -> null
               event.contourData != null -> "${event.photoGenerationId}:${event.taskId}"
@@ -1491,6 +1500,75 @@ class FishMaskViewModel internal constructor(
       put("visualFallbackContourIdentity", current.visualFallbackContourIdentity ?: JSONObject.NULL)
       put("fishBranchArrivalIdentity", current.fishBranchArrivalIdentity ?: JSONObject.NULL)
     }
+    val energyFlowReceipts = JSONObject().apply {
+      put("status", if (status == null) "NOT_CAPTURED" else "CAPTURED")
+      put("identity", JSONObject().apply {
+        put("hostInstanceId", status?.hostInstanceId ?: JSONObject.NULL)
+        put("contextEpoch", status?.glContextEpoch ?: 0L)
+        put("photoGenerationId", status?.photoGenerationId ?: current.photoGenerationId)
+        put("taskId", status?.taskId ?: current.taskId)
+        put("replayToken", status?.replayToken ?: current.replayToken)
+        put("layoutRevision", status?.layoutRevision ?: 0L)
+      })
+      put("layoutDegraded", status?.layoutDegraded ?: JSONObject.NULL)
+      put("orbReadiness", status?.orbReadiness?.let { receipt -> JSONObject().apply {
+        put("baseReady", receipt.baseReady)
+        put("volumeUploaded", receipt.volumeUploaded)
+        put("volumeDrawn", receipt.volumeDrawn)
+        put("compositeReady", receipt.compositeReady)
+        put("fullOrbReady", receipt.fullOrbReady)
+      } } ?: JSONObject.NULL)
+      put("orbEnergyOutputReceipt", status?.orbEnergyOutputReceipt?.let { receipt -> JSONObject().apply {
+        put("orbFrameId", receipt.orbFrameId)
+        put("volumeFrameId", receipt.volumeFrameId)
+        put("compositeFrameId", receipt.compositeFrameId)
+        put("energyFrameId", receipt.energyFrameId)
+        put("originPx", org.json.JSONArray().put(receipt.originPx.x).put(receipt.originPx.y))
+        put("photoTargetPx", org.json.JSONArray().put(receipt.photoTargetPx.x).put(receipt.photoTargetPx.y))
+        put("releaseProgress", receipt.releaseProgress)
+        put("vertexCount", receipt.vertexCount)
+        put("drawCalls", receipt.drawCalls)
+        put("timestampNs", receipt.timestampNs)
+        put("glError", receipt.glError)
+      } } ?: JSONObject.NULL)
+      put("photoEnergyContactReceipt", status?.photoEnergyContactReceipt?.let { receipt -> JSONObject().apply {
+        put("frameId", receipt.frameId)
+        put("photoTargetPx", org.json.JSONArray().put(receipt.photoTargetPx.x).put(receipt.photoTargetPx.y))
+        put("streamEndpointPx", org.json.JSONArray().put(receipt.streamEndpointPx.x).put(receipt.streamEndpointPx.y))
+        put("endpointErrorPx", receipt.endpointErrorPx)
+        put("releaseProgress", receipt.releaseProgress)
+        put("contactEventObserved", receipt.contactEventObserved)
+        put("vertexCount", receipt.vertexCount)
+        put("drawCalls", receipt.drawCalls)
+        put("timestampNs", receipt.timestampNs)
+        put("glError", receipt.glError)
+      } } ?: JSONObject.NULL)
+      put("perimeterFlowDrawReceipt", status?.perimeterFlowDrawReceipt?.let { receipt -> JSONObject().apply {
+        put("frameId", receipt.frameId)
+        put("flowTimeSec", receipt.flowTimeSec)
+        put("leftProgress", receipt.leftProgress)
+        put("rightProgress", receipt.rightProgress)
+        put("layerDrawCalls", JSONObject().apply { receipt.layerDrawCalls.forEach { (layer, calls) -> put(layer, calls) } })
+        put("l4PerimeterDropletCount", receipt.l4PerimeterDropletCount)
+        put("l4DrawCalls", receipt.l4DrawCalls)
+        put("contactHighlightCount", receipt.contactHighlightCount)
+        put("usedV2Material", receipt.usedV2Material)
+        put("refractionTextureId", receipt.refractionTextureId)
+        put("materialTextureIds", org.json.JSONArray(receipt.materialTextureIds))
+        put("timestampNs", receipt.timestampNs)
+        put("glError", receipt.glError)
+      } } ?: JSONObject.NULL)
+      put("perimeterFlowSequenceReceipt", status?.perimeterFlowSequenceReceipt?.let { receipt -> JSONObject().apply {
+        put("firstFrameId", receipt.firstFrameId)
+        put("lastFrameId", receipt.lastFrameId)
+        put("frameCount", receipt.frameCount)
+        put("durationNs", receipt.durationNs)
+        put("flowTimeStartSec", receipt.flowTimeStartSec)
+        put("flowTimeEndSec", receipt.flowTimeEndSec)
+        put("activeLayerIds", org.json.JSONArray(receipt.activeLayerIds.toList()))
+        put("lastFrameTimestampNs", receipt.lastFrameTimestampNs)
+      } } ?: JSONObject.NULL)
+    }
 
     return mapOf(
       "fish_classifier_trace.json" to classifierTrace.toJson().toByteArray(Charsets.UTF_8),
@@ -1505,6 +1583,7 @@ class FishMaskViewModel internal constructor(
       ),
       "resource_coordination.json" to resourceCoordination.toString(2).toByteArray(Charsets.UTF_8),
       "fish_energy_branch.json" to fishEnergyBranch.toString(2).toByteArray(Charsets.UTF_8),
+      "ai_orb_energy_flow.json" to energyFlowReceipts.toString(2).toByteArray(Charsets.UTF_8),
     )
   }
 
@@ -1516,6 +1595,7 @@ class FishMaskViewModel internal constructor(
     captureResourceSampleAsync("photo_generation_cancel", activeTaskId, _uiState.value.photoGenerationId)
     photoGenerationCounter.incrementAndGet()
     coordinator.recordAnimationCompletion(activeTaskId, latestShaderFps)
+    activeTaskId = 0L
     val prevJob = coordinator.cancelCurrentTask()
     val prevLoadJob = loadJob
     prevLoadJob?.cancel()
