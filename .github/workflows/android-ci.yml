@@ -325,7 +325,7 @@ jobs:
             vulkaninfo --summary
           } 2>&1 | tee "$preflight"
           grep -Eiq 'OpenGL renderer string: .*llvmpipe' "$preflight"
-          grep -Eiq 'deviceName = .*([Ll]avapipe|llvmpipe)' "$preflight"
+          grep -Eiq 'deviceName[[:space:]]*=[[:space:]]*.*([Ll]avapipe|llvmpipe)' "$preflight"
           {
             printf 'DISPLAY=%s\n' "$DISPLAY"
             printf 'LIBGL_ALWAYS_SOFTWARE=%s\n' "$LIBGL_ALWAYS_SOFTWARE"
