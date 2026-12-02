@@ -1,3 +1,5 @@
+> **SUPERSEDED — HISTORICAL P0-02 V1 EXECUTION CONTRACT.** This file is retained for historical traceability. Its earlier test/acceptance sequence is not the active delivery policy. The active goal and constraints are defined by [GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md](../GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md) and [FISH_MASK_AI_ORB_FULL_FLOW_ARCHITECTURE_V2_0.md](../FISH_MASK_AI_ORB_FULL_FLOW_ARCHITECTURE_V2_0.md). In particular, API36 Emulator/Hosted API36 and automated visual testing are not prerequisites for this goal; basic software tests, APK delivery and user-led real-device verification are required.
+
 # P0-02 Codex Execution Contract V1
 
 Admission: verify both Main locks, all source Git blobs and Resource ZIP SHA. Do not rediscover or redownload the audited source closure. If Main differs, stop and relock before implementing.

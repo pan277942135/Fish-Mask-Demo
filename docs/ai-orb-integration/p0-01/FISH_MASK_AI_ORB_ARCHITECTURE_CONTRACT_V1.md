@@ -1,3 +1,5 @@
+> **SUPERSEDED — HISTORICAL V1.** This document records the original P0-01 design baseline and must be retained as historical evidence. Its Target Main lock (58890db7...) is not the current Main. Future implementation decisions are governed by [FISH_MASK_AI_ORB_FULL_FLOW_ARCHITECTURE_V2_0.md](../FISH_MASK_AI_ORB_FULL_FLOW_ARCHITECTURE_V2_0.md) and [GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md](../GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md). Do not use this file's old target SHA as a current source lock.
+
 # Fish-Mask × AI Orb Architecture Contract V1
 
 Target Main lock: 58890db7ebf2eea4494aacb2ac20fb83504b1034. AI-Orb source Main lock: 75929bff405e68c19a19151dae1bc1631638bb33. P0-01 freezes source reuse, geometry and handoff only; no production code is changed and no runtime pass is claimed.
