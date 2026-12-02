@@ -289,6 +289,8 @@ jobs:
       - name: Run production MainActivity full flow on a clean API36 Pixel 6
         id: api36-production-flow
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API36_INSTRUMENTATION_TIMEOUT_SECONDS: "2400"
         with:
           api-level: 36
           target: google_apis
@@ -296,7 +298,7 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 8192M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu host -no-snapshot -noaudio -no-boot-anim
           disable-linux-hw-accel: false
           disable-animations: true
           emulator-boot-timeout: 1200
