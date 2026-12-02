@@ -83,6 +83,9 @@ class SlimSamVisionEncoder {
         val options = OrtSession.SessionOptions().apply {
           setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
           setIntraOpNumThreads(intraOpThreadCount)
+          // The encoder's large intermediate tensors can leave several GB cached in the
+          // per-session CPU arena after a run. Do not retain those work buffers across photos.
+          setCPUArenaAllocator(false)
         }
         val modelBytes = modelFile.readBytes()
         val created = options.use { opts ->
