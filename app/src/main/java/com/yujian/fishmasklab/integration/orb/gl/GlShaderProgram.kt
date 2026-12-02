@@ -2,33 +2,18 @@ package com.yujian.fishmasklab.integration.orb.gl
 
 import android.opengl.GLES30
 import java.nio.FloatBuffer
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Small GLES 3 shader wrapper used by the migrated Water World renderers. */
 class GlShaderProgram(vertexSource: String, fragmentSource: String, label: String) {
-  val programId: Int
+  val programId: Int = createLinkedShaderProgram(vertexSource, fragmentSource, label)
   private val uniformLocations = HashMap<String, Int>()
+  private val released = AtomicBoolean(false)
 
-  init {
-    val vertex = compile(GLES30.GL_VERTEX_SHADER, vertexSource, "$label vertex")
-    val fragment = compile(GLES30.GL_FRAGMENT_SHADER, fragmentSource, "$label fragment")
-    programId = GLES30.glCreateProgram().also { id ->
-      check(id != 0) { "$label: glCreateProgram failed" }
-      GLES30.glAttachShader(id, vertex)
-      GLES30.glAttachShader(id, fragment)
-      GLES30.glLinkProgram(id)
-      val status = IntArray(1)
-      GLES30.glGetProgramiv(id, GLES30.GL_LINK_STATUS, status, 0)
-      if (status[0] == 0) {
-        val log = GLES30.glGetProgramInfoLog(id)
-        GLES30.glDeleteProgram(id)
-        throw IllegalStateException("$label: shader link failed: $log")
-      }
-    }
-    GLES30.glDeleteShader(vertex)
-    GLES30.glDeleteShader(fragment)
+  fun use() {
+    check(!released.get()) { "Cannot use released GL program $programId" }
+    GLES30.glUseProgram(programId)
   }
-
-  fun use() = GLES30.glUseProgram(programId)
 
   /** Exposes the linked-program location for runtime inspection receipts. */
   fun uniformLocation(name: String): Int = location(name)
@@ -57,26 +42,16 @@ class GlShaderProgram(vertexSource: String, fragmentSource: String, label: Strin
   fun setFloatArray(name: String, values: FloatArray) =
     GLES30.glUniform1fv(location(name), values.size, values, 0)
 
-  fun release() = GLES30.glDeleteProgram(programId)
+  fun release() {
+    if (!released.compareAndSet(false, true)) return
+    uniformLocations.clear()
+    GLES30.glDeleteProgram(programId)
+  }
 
   private fun location(name: String): Int = uniformLocations.getOrPut(name) {
     GLES30.glGetUniformLocation(programId, name)
   }
 
-  private fun compile(type: Int, source: String, label: String): Int {
-    val shader = GLES30.glCreateShader(type)
-    check(shader != 0) { "$label: glCreateShader failed" }
-    GLES30.glShaderSource(shader, source)
-    GLES30.glCompileShader(shader)
-    val status = IntArray(1)
-    GLES30.glGetShaderiv(shader, GLES30.GL_COMPILE_STATUS, status, 0)
-    if (status[0] == 0) {
-      val log = GLES30.glGetShaderInfoLog(shader)
-      GLES30.glDeleteShader(shader)
-      throw IllegalStateException("$label: shader compile failed: $log")
-    }
-    return shader
-  }
 }
 
 object GlBufferUtils {

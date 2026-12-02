@@ -111,8 +111,12 @@ import com.yujian.fishmasklab.renderer.ContourDrawReceipt
 import com.yujian.fishmasklab.renderer.FishContourGlowCanvas
 import com.yujian.fishmasklab.renderer.rememberAnimationTimelineState
 import com.yujian.fishmasklab.integration.orb.task.PhotoTextureUploadReceipt
+import com.yujian.fishmasklab.integration.orb.task.FishEnergyBranchDrawReceipt
+import com.yujian.fishmasklab.integration.orb.task.Tab2WaterWorldRuntimeStatus
+import com.yujian.fishmasklab.renderer.ContourGateIdentity
 import com.yujian.fishmasklab.integration.orb.task.Tab2DebugOptions
 import com.yujian.fishmasklab.integration.orb.task.TaskSceneLayoutSnapshot
+import java.util.UUID
 import com.yujian.fishmasklab.integration.orb.ui.Tab2WaterWorldCanvas
 
 private data class WindowBounds(
@@ -254,9 +258,14 @@ fun FishMaskHomeScreen(
               onTapViewport = viewModel::onTapViewport,
               onTimelineInitialCompleted = viewModel::onTimelineInitialWindowCompleted,
               onFpsSampled = viewModel::onFpsSampled,
+              onContourGateIdentityChanged = viewModel::onContourGateIdentityChanged,
               onContourFullyDrawn = viewModel::onContourFullyDrawn,
               onContourStable = viewModel::onContourStable,
+              onContourGateTimeout = viewModel::onContourGateTimeout,
               currentPhotoGenerationId = viewModel::currentPhotoGenerationId,
+              onVisualHostCreated = viewModel::onVisualHostCreated,
+              onVisualRuntimeStatusChanged = viewModel::onVisualRuntimeStatusChanged,
+              currentTaskId = viewModel::currentActiveTaskId,
               createPhotoUploadRequest = viewModel::createPhotoTextureUploadRequest,
               onPhotoUploadReceipt = viewModel::onPhotoTextureUploadReceipt,
               onFishEnergyArrived = viewModel::onFishEnergyArrived,
@@ -517,12 +526,17 @@ private fun PhotoStageSection(
   onTapViewport: (Float, Float, Float, Float) -> Unit,
   onTimelineInitialCompleted: () -> Unit,
   onFpsSampled: (Float) -> Unit,
-  onContourFullyDrawn: (String, String, Long) -> Unit,
-  onContourStable: (String, Long, Long) -> Unit,
+  onContourGateIdentityChanged: (ContourGateIdentity?) -> Unit,
+  onContourFullyDrawn: (ContourGateIdentity, Long) -> Unit,
+  onContourStable: (ContourGateIdentity, Long, Long) -> Unit,
+  onContourGateTimeout: (ContourGateIdentity, String) -> Unit,
   currentPhotoGenerationId: () -> Long,
+  currentTaskId: () -> Long,
+  onVisualHostCreated: (String, Long) -> Unit,
+  onVisualRuntimeStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit,
   createPhotoUploadRequest: (Long, Long) -> com.yujian.fishmasklab.integration.orb.task.PhotoTextureUploadRequest?,
   onPhotoUploadReceipt: (PhotoTextureUploadReceipt) -> Unit,
-  onFishEnergyArrived: (Long, String, Long) -> Unit,
+  onFishEnergyArrived: (FishEnergyBranchDrawReceipt) -> Unit,
 ) {
   val bitmap: Bitmap? = uiState.displayBitmap
   val mapper: ImageCoordinateMapper? = uiState.coordinateMapper
@@ -533,6 +547,16 @@ private fun PhotoStageSection(
       .padding(horizontal = 16.dp, vertical = 8.dp),
     contentAlignment = Alignment.Center,
   ) {
+    val visualHostInstanceId = remember { UUID.randomUUID().toString() }
+    val glOwnsPhoto = uiState.visualRuntimeStatus?.let { status ->
+      status.hostInstanceId == visualHostInstanceId &&
+        status.photoGenerationId == uiState.photoGenerationId &&
+        status.taskId == uiState.taskId && status.replayToken == uiState.replayToken.toLong() &&
+        status.photoDisplayReady
+    } == true
+    LaunchedEffect(visualHostInstanceId, uiState.photoGenerationId) {
+      onVisualHostCreated(visualHostInstanceId, uiState.photoGenerationId)
+    }
     val density = LocalDensity.current
     val viewportWidthPx = with(density) { maxWidth.toPx() }
     val viewportHeightPx = with(density) { maxHeight.toPx() }
@@ -574,18 +598,43 @@ private fun PhotoStageSection(
       ).joinToString(":")
     }
     val drawReceipt = remember(drawIdentity) { ContourDrawReceipt() }
+    val contourGateIdentity = remember(
+      uiState.photoGenerationId,
+      uiState.taskId,
+      contourIdentity,
+      drawIdentity,
+      uiState.replayToken,
+      displayRect,
+    ) {
+      if (contourIdentity == null || drawIdentity == null || displayRect == null) null else ContourGateIdentity(
+        photoGenerationId = uiState.photoGenerationId,
+        taskId = uiState.taskId,
+        contourIdentity = contourIdentity,
+        drawIdentity = drawIdentity,
+        replayToken = uiState.replayToken.toLong(),
+        layoutRevision = displayRect.hashCode().toLong(),
+      )
+    }
+    LaunchedEffect(contourGateIdentity) {
+      onContourGateIdentityChanged(contourGateIdentity)
+    }
     val timeline = rememberAnimationTimelineState(
       isActive = uiState.isResultVisible && uiState.contourData != null &&
-        uiState.fishBranchArrivalIdentity == contourIdentity,
+        (uiState.fishBranchArrivalIdentity == contourIdentity ||
+          uiState.visualFallbackContourIdentity == contourIdentity),
       replayToken = uiState.replayToken,
       totalWindowMs = uiState.contourConfig.totalTimelineMs,
       contourIdentity = contourIdentity,
       drawIdentity = drawIdentity,
+      photoGenerationId = uiState.photoGenerationId,
+      taskId = uiState.taskId,
+      layoutRevision = displayRect?.hashCode()?.toLong() ?: 0L,
       drawReceipt = drawReceipt,
       onInitialWindowCompleted = onTimelineInitialCompleted,
       onFpsSampled = onFpsSampled,
       onContourFullyDrawn = onContourFullyDrawn,
       onContourStable = onContourStable,
+      onGateTimeout = onContourGateTimeout,
     )
 
     Box(
@@ -606,7 +655,7 @@ private fun PhotoStageSection(
       contentAlignment = Alignment.Center,
     ) {
       if (bitmap != null && !bitmap.isRecycled) {
-        if (uiState.uploadedPhotoGenerationId != uiState.photoGenerationId) {
+        if (!glOwnsPhoto) {
           val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
           Image(
             bitmap = imageBitmap,
@@ -619,6 +668,7 @@ private fun PhotoStageSection(
           layoutSnapshot = liveLayout,
           bottomInsetPx = 0f,
           photoGenerationId = uiState.photoGenerationId,
+          hostInstanceId = visualHostInstanceId,
           photoMapper = mapper,
           contourIdentity = contourIdentity,
           contourData = uiState.contourData,
@@ -626,10 +676,12 @@ private fun PhotoStageSection(
           createPhotoUploadRequest = createPhotoUploadRequest,
           onPhotoUploadReceipt = onPhotoUploadReceipt,
           onFishEnergyArrived = onFishEnergyArrived,
+          currentTaskId = currentTaskId,
           restartToken = uiState.replayToken,
           togglePlayPauseToken = 0,
           debugOptions = Tab2DebugOptions.Default,
-          onStatusChanged = { _ -> },
+          onStatusChanged = onVisualRuntimeStatusChanged,
+          onHostCreated = onVisualHostCreated,
           onSurfaceWindowBoundsChanged = { left, top, width, height ->
             surfaceBounds = WindowBounds(left, top, width.toFloat(), height.toFloat())
           },
@@ -637,10 +689,11 @@ private fun PhotoStageSection(
         )
       }
 
-      // Perimeter L1-L4 are owned by the GLES host. The real contour remains Compose-owned and
-      // starts only after that generation's branch arrival receipt.
+      // Normal path starts on a real branch receipt. Branch-module failure may use this same
+      // real contour renderer only after an explicit degraded-fallback authorization.
       if (uiState.isResultVisible && uiState.contourData != null && displayRect != null &&
-        uiState.fishBranchArrivalIdentity == contourIdentity
+        (uiState.fishBranchArrivalIdentity == contourIdentity ||
+          uiState.visualFallbackContourIdentity == contourIdentity)
       ) {
         FishContourGlowCanvas(
           contourData = uiState.contourData,

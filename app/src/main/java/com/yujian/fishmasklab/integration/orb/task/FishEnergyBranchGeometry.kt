@@ -19,6 +19,44 @@ data class FishEnergyBranchSnapshot(
   val branchProgress: Float,
   val arrivalReached: Boolean,
   val frameTimestampNs: Long,
+  val hostInstanceId: String = "unknown",
+  val contextEpoch: Long = 0L,
+  val taskId: Long = 0L,
+  val layoutRevision: Long = 0L,
+  val replayToken: Long = 0L,
+  val targetSegmentIndex: Int = -1,
+  val targetCurveT: Float = Float.NaN,
+  val anchorErrorPx: Float = Float.NaN,
+) {
+  val targetPositionPx: Vec2 get() = targetContourPosition
+}
+
+data class PerimeterActivationReceipt(
+  val photoGenerationId: Long,
+  val contextEpoch: Long,
+  val layoutRevision: Long,
+  val taskId: Long,
+  val replayToken: Long,
+  val leftActiveProgress: Float,
+  val rightActiveProgress: Float,
+  val taskEnergySnapshot: TaskEnergySnapshot,
+  val drawStatus: String,
+  val drawCalls: Int,
+  val timestampNs: Long,
+)
+
+data class FishEnergyBranchDrawReceipt(
+  val branchId: String,
+  val contourIdentity: String,
+  val photoGenerationId: Long,
+  val contextEpoch: Long,
+  val layoutRevision: Long,
+  val taskId: Long,
+  val replayToken: Long,
+  val drawTimestampNs: Long,
+  val vertexCount: Int,
+  val glError: Int,
+  val arrivedAtRealAnchor: Boolean,
 )
 
 /** Derives a perimeter-to-mask branch exclusively from a quality-gated closed true contour. */
@@ -32,34 +70,43 @@ object FishEnergyBranchGeometry {
     contourIdentity: String,
     frameTimestampNs: Long,
     progress: Float = 0f,
+    activeLeftProgress: Float = 1f,
+    activeRightProgress: Float = 1f,
+    hostInstanceId: String = "unknown",
+    contextEpoch: Long = 0L,
+    taskId: Long = 0L,
+    layoutRevision: Long = 0L,
+    replayToken: Long = 0L,
   ): FishEnergyBranchSnapshot? {
     if (!layout.isValid() || photoGenerationId <= 0L || contourIdentity.isBlank() ||
       !contour.traceClosed || contour.terminationReason != BoundaryTerminationReason.RETURNED_TO_START ||
       mapper.origWidth <= 0 || mapper.origHeight <= 0 || contour.simplifiedPoints.size < 3 ||
+      contour.bezierSegments.isEmpty() ||
       frameTimestampNs <= 0L
     ) return null
 
-    val points = contour.simplifiedPoints.map { p ->
-      if (!p.x.isFinite() || !p.y.isFinite()) return null
-      Vec2(
-        layout.leftPx + (p.x / mapper.origWidth.toFloat()) * layout.widthPx,
-        layout.topPx + (p.y / mapper.origHeight.toFloat()) * layout.heightPx,
-      )
-    }
-    if (points.any { !it.isFinite() || it.x !in layout.leftPx..layout.rightPx || it.y !in layout.topPx..layout.bottomPx }) return null
-    val areaCentroid = polygonCentroid(points) ?: return null
+    val transform = PhotoDisplayTransform.forFit(layout, mapper.origWidth, mapper.origHeight) ?: return null
+    val curves = buildDisplayedCurves(contour, transform) ?: return null
+    val sampledCurve = sampleCurves(curves)
+    if (sampledCurve.size < 2) return null
+    val leftLimit = activeLeftProgress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    val rightLimit = activeRightProgress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    if (leftLimit <= 0f && rightLimit <= 0f) return null
 
-    // The perimeter contact is the sampled boundary nearest the actual contour polygon.
+    // The perimeter contact is selected against deterministic samples of the displayed Bezier
+    // path. The activation limits restrict the search to the perimeter already drawn this frame.
     var bestSide = PerimeterSide.LEFT
     var bestFraction = 0f
     var bestScore = Float.POSITIVE_INFINITY
     val samplesPerSide = 220
     for (side in PerimeterSide.entries) {
-      for (sampleIndex in 0..samplesPerSide) {
-        val fraction = sampleIndex / samplesPerSide.toFloat()
+      val activeLimit = if (side == PerimeterSide.LEFT) leftLimit else rightLimit
+      if (activeLimit <= 0f) continue
+      val lastSampleIndex = kotlin.math.ceil(activeLimit * samplesPerSide).toInt()
+      for (sampleIndex in 0..lastSampleIndex) {
+        val fraction = (sampleIndex / samplesPerSide.toFloat()).coerceAtMost(activeLimit)
         val sample = perimeter.sample(side, fraction)
-        val score = distanceToPolyline(sample.positionPx, points) +
-          (sample.positionPx - areaCentroid).length() * 0.0001f
+        val score = distanceToPolyline(sample.positionPx, sampledCurve)
         if (score < bestScore) {
           bestScore = score
           bestSide = side
@@ -69,16 +116,17 @@ object FishEnergyBranchGeometry {
     }
     val sourceSample = perimeter.sample(bestSide, bestFraction)
     val source = sourceSample.positionPx
-    val targetIndex = points.indices.minByOrNull { index -> distanceSquared(points[index], source) } ?: return null
-    val target = points[targetIndex]
+    val closest = closestPointOnCurves(source, curves, sampledCurve) ?: return null
+    val targetIndex = closest.segmentIndex
+    val target = closest.position
     val distance = (target - source).length()
-    if (!distance.isFinite() || distance < 1f) return null
+    if (!distance.isFinite() || distance < 1f || !target.isFinite() ||
+      target.x !in layout.leftPx..layout.rightPx || target.y !in layout.topPx..layout.bottomPx
+    ) return null
 
     val inset = max(1f, min(distance * 0.28f, min(layout.widthPx, layout.heightPx) * 0.18f))
     val c1 = clampInside(source + sourceSample.outwardNormal * -inset, layout)
-    val previous = points[(targetIndex - 1 + points.size) % points.size]
-    val next = points[(targetIndex + 1) % points.size]
-    val tangent = (next - previous).normalized()
+    val tangent = curves[targetIndex].tangent(closest.t).normalized()
     val c2 = clampInside(target - tangent * max(1f, min(distance * 0.18f, 72f)), layout)
     val controls = listOf(source, c1, c2, target)
     if (controls.any { !it.isFinite() || it.x < layout.leftPx - 0.01f || it.x > layout.rightPx + 0.01f || it.y < layout.topPx - 0.01f || it.y > layout.bottomPx + 0.01f }) return null
@@ -97,6 +145,16 @@ object FishEnergyBranchGeometry {
       branchProgress = p,
       arrivalReached = p >= 1f,
       frameTimestampNs = frameTimestampNs,
+      hostInstanceId = hostInstanceId,
+      contextEpoch = contextEpoch,
+      taskId = taskId,
+      layoutRevision = layoutRevision,
+      replayToken = replayToken,
+      targetSegmentIndex = closest.segmentIndex,
+      targetCurveT = closest.t,
+      // target is computed by evaluating this exact curve at targetCurveT; this value records
+      // the numerical residual of that evaluation, not a GPU pixel-coverage measurement.
+      anchorErrorPx = (curves[targetIndex].evaluate(closest.t) - target).length(),
     )
   }
 
@@ -110,11 +168,119 @@ object FishEnergyBranchGeometry {
       points[3] * (u * u * u)
   }
 
-  private fun distanceToPolyline(point: Vec2, points: List<Vec2>): Float {
+  private data class DisplayedBezier(
+    val start: Vec2,
+    val control1: Vec2,
+    val control2: Vec2,
+    val end: Vec2,
+  ) {
+    fun evaluate(t: Float): Vec2 {
+      val u = t.coerceIn(0f, 1f)
+      val inv = 1f - u
+      return start * (inv * inv * inv) +
+        control1 * (3f * inv * inv * u) +
+        control2 * (3f * inv * u * u) +
+        end * (u * u * u)
+    }
+
+    fun tangent(t: Float): Vec2 {
+      val u = t.coerceIn(0f, 1f)
+      val a = (control1 - start) * (3f * (1f - u) * (1f - u))
+      val b = (control2 - control1) * (6f * (1f - u) * u)
+      val c = (end - control2) * (3f * u * u)
+      return a + b + c
+    }
+  }
+
+  private data class CurveSample(val segmentIndex: Int, val t: Float, val point: Vec2)
+  private data class ClosestCurvePoint(val segmentIndex: Int, val t: Float, val position: Vec2)
+
+  private fun buildDisplayedCurves(
+    contour: ContourData,
+    transform: PhotoDisplayTransform,
+  ): List<DisplayedBezier>? {
+    val start = contour.startPoint
+    if (!start.x.isFinite() || !start.y.isFinite()) return null
+    var segmentStart = transform.originalToSurface(Vec2(start.x, start.y))
+    val curves = ArrayList<DisplayedBezier>(contour.bezierSegments.size + 1)
+    for (segment in contour.bezierSegments) {
+      val sourcePoints = listOf(
+        Vec2(segment.cp1x, segment.cp1y),
+        Vec2(segment.cp2x, segment.cp2y),
+        Vec2(segment.endX, segment.endY),
+      )
+      if (sourcePoints.any { !it.isFinite() }) return null
+      val curve = DisplayedBezier(
+        start = segmentStart,
+        control1 = transform.originalToSurface(sourcePoints[0]),
+        control2 = transform.originalToSurface(sourcePoints[1]),
+        end = transform.originalToSurface(sourcePoints[2]),
+      )
+      if (listOf(curve.start, curve.control1, curve.control2, curve.end).any { !it.isFinite() }) return null
+      curves += curve
+      segmentStart = curve.end
+    }
+
+    // FishContourGlowCanvas closes its Path after the listed cubic segments. Match Path.close()
+    // exactly when a producer returns a final endpoint that is not already the start point.
+    val displayedStart = transform.originalToSurface(Vec2(start.x, start.y))
+    if ((segmentStart - displayedStart).length() > 1e-4f) {
+      val delta = displayedStart - segmentStart
+      curves += DisplayedBezier(
+        start = segmentStart,
+        control1 = segmentStart + delta * (1f / 3f),
+        control2 = segmentStart + delta * (2f / 3f),
+        end = displayedStart,
+      )
+    }
+    return curves.takeIf { it.isNotEmpty() }
+  }
+
+  private fun sampleCurves(curves: List<DisplayedBezier>): List<CurveSample> {
+    val result = ArrayList<CurveSample>(curves.size * CURVE_SAMPLES_PER_SEGMENT)
+    for ((segmentIndex, curve) in curves.withIndex()) {
+      for (step in 0..CURVE_SAMPLES_PER_SEGMENT) {
+        val t = step / CURVE_SAMPLES_PER_SEGMENT.toFloat()
+        val point = curve.evaluate(t)
+        if (!point.isFinite()) return emptyList()
+        if (result.lastOrNull()?.point != point) result += CurveSample(segmentIndex, t, point)
+      }
+    }
+    return result
+  }
+
+  private fun closestPointOnCurves(
+    point: Vec2,
+    curves: List<DisplayedBezier>,
+    samples: List<CurveSample>,
+  ): ClosestCurvePoint? {
+    val nearest = samples.minByOrNull { distanceSquared(it.point, point) } ?: return null
+    val segment = curves.getOrNull(nearest.segmentIndex) ?: return null
+    val halfStep = 1f / CURVE_SAMPLES_PER_SEGMENT
+    var low = (nearest.t - halfStep).coerceAtLeast(0f)
+    var high = (nearest.t + halfStep).coerceAtMost(1f)
+    // Golden-section refinement narrows the nearest point on the actual cubic, instead of using
+    // the sampled chord or a simplified contour vertex as the branch endpoint.
+    repeat(32) {
+      val left = low + (high - low) * GOLDEN_SECTION_LEFT
+      val right = low + (high - low) * GOLDEN_SECTION_RIGHT
+      if (distanceSquared(segment.evaluate(left), point) <= distanceSquared(segment.evaluate(right), point)) {
+        high = right
+      } else {
+        low = left
+      }
+    }
+    val t = ((low + high) * 0.5f).coerceIn(0f, 1f)
+    val target = segment.evaluate(t)
+    if (!target.isFinite()) return null
+    return ClosestCurvePoint(nearest.segmentIndex, t, target)
+  }
+
+  private fun distanceToPolyline(point: Vec2, points: List<CurveSample>): Float {
     var best = Float.POSITIVE_INFINITY
-    for (i in points.indices) {
-      val a = points[i]
-      val b = points[(i + 1) % points.size]
+    for (i in 0 until points.lastIndex) {
+      val a = points[i].point
+      val b = points[i + 1].point
       val ab = b - a
       val length2 = ab.dot(ab)
       val t = if (length2 <= 1e-6f) 0f else ((point - a).dot(ab) / length2).coerceIn(0f, 1f)
@@ -130,28 +296,36 @@ object FishEnergyBranchGeometry {
     return dx * dx + dy * dy
   }
 
-  private fun polygonCentroid(points: List<Vec2>): Vec2? {
-    var twiceArea = 0f
-    var cx = 0f
-    var cy = 0f
-    for (i in points.indices) {
-      val a = points[i]
-      val b = points[(i + 1) % points.size]
-      val cross = a.x * b.y - b.x * a.y
-      twiceArea += cross
-      cx += (a.x + b.x) * cross
-      cy += (a.y + b.y) * cross
-    }
-    if (!twiceArea.isFinite() || kotlin.math.abs(twiceArea) < 1e-3f) {
-      val average = Vec2(points.sumOf { it.x.toDouble() }.toFloat() / points.size, points.sumOf { it.y.toDouble() }.toFloat() / points.size)
-      return average.takeIf { it.isFinite() }
-    }
-    val centroid = Vec2(cx / (3f * twiceArea), cy / (3f * twiceArea))
-    return centroid.takeIf { it.isFinite() }
-  }
-
   private fun clampInside(point: Vec2, rect: PhotoFrameGeometry): Vec2 = Vec2(
     point.x.coerceIn(rect.leftPx + 0.5f, rect.rightPx - 0.5f),
     point.y.coerceIn(rect.topPx + 0.5f, rect.bottomPx - 0.5f),
   )
+
+  private const val CURVE_SAMPLES_PER_SEGMENT = 32
+  private const val GOLDEN_SECTION_LEFT = 0.38196602f
+  private const val GOLDEN_SECTION_RIGHT = 0.618034f
+}
+
+/** One ContentScale.Fit mapping shared by the GL photo frame and Bezier branch geometry. */
+class PhotoDisplayTransform private constructor(
+  val leftPx: Float,
+  val topPx: Float,
+  val scale: Float,
+) {
+  fun originalToSurface(point: Vec2): Vec2 = Vec2(leftPx + point.x * scale, topPx + point.y * scale)
+
+  companion object {
+    fun forFit(frame: PhotoFrameGeometry, originalWidth: Int, originalHeight: Int): PhotoDisplayTransform? {
+      if (!frame.isValid() || originalWidth <= 0 || originalHeight <= 0) return null
+      val scale = min(frame.widthPx / originalWidth.toFloat(), frame.heightPx / originalHeight.toFloat())
+      if (!scale.isFinite() || scale <= 0f) return null
+      val width = originalWidth * scale
+      val height = originalHeight * scale
+      return PhotoDisplayTransform(
+        leftPx = frame.leftPx + (frame.widthPx - width) * 0.5f,
+        topPx = frame.topPx + (frame.heightPx - height) * 0.5f,
+        scale = scale,
+      )
+    }
+  }
 }

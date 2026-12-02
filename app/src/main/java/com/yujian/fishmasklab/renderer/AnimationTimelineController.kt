@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 
@@ -38,6 +39,15 @@ data class ContourStabilityProgress(
   val stableStartNs: Long? = null,
   val justStarted: Boolean = false,
   val completedAtNs: Long? = null,
+)
+
+data class ContourGateIdentity(
+  val photoGenerationId: Long,
+  val taskId: Long,
+  val contourIdentity: String,
+  val drawIdentity: String,
+  val replayToken: Long,
+  val layoutRevision: Long,
 )
 
 /** Consumes Choreographer frame timestamps and a real Canvas receipt; it never estimates elapsed time. */
@@ -118,30 +128,34 @@ fun rememberAnimationTimelineState(
   totalWindowMs: Long = 2600L,
   contourIdentity: String? = null,
   drawIdentity: String? = null,
+  photoGenerationId: Long = 0L,
+  taskId: Long = 0L,
+  layoutRevision: Long = 0L,
   drawReceipt: ContourDrawReceipt? = null,
   onInitialWindowCompleted: () -> Unit = {},
   onFpsSampled: (Float) -> Unit = {},
-  onContourFullyDrawn: (revealIdentity: String, drawIdentity: String, frameTimestampNs: Long) -> Unit = { _, _, _ -> },
-  onContourStable: (revealIdentity: String, stableStartNs: Long, stableEndNs: Long) -> Unit = { _, _, _ -> },
+  onContourFullyDrawn: (ContourGateIdentity, frameTimestampNs: Long) -> Unit = { _, _ -> },
+  onContourStable: (ContourGateIdentity, stableStartNs: Long, stableEndNs: Long) -> Unit = { _, _, _ -> },
+  onGateTimeout: (ContourGateIdentity, gate: String) -> Unit = { _, _ -> },
 ): AnimationTimelineState {
   val state = remember(totalWindowMs) { AnimationTimelineState(totalWindowMs) }
+  val latestOnGateTimeout by rememberUpdatedState(onGateTimeout)
 
-  LaunchedEffect(isActive, replayToken, contourIdentity, drawIdentity, drawReceipt) {
+  LaunchedEffect(isActive, replayToken, contourIdentity, drawIdentity, photoGenerationId, taskId, layoutRevision, drawReceipt) {
     if (!isActive) return@LaunchedEffect
     state.resetForReplay()
     val stabilityTracker = ContourStabilityTracker()
     var receiptReported = false
     var stableReported = false
-    var startNanos = -1L
     var lastFrameNanos = -1L
     var fpsAccumFrames = 0
     var fpsAccumNanos = 0L
+    var gateTimeoutReported = false
 
     while (true) {
       withFrameNanos { frameNanos ->
         state.frameTimestampNanos = frameNanos
-        if (startNanos < 0L) {
-          startNanos = frameNanos
+        if (lastFrameNanos < 0L) {
           lastFrameNanos = frameNanos
         }
         val dtNanos = (frameNanos - lastFrameNanos).coerceAtLeast(0L)
@@ -159,8 +173,11 @@ fun rememberAnimationTimelineState(
           }
         }
 
-        val currentMs = (frameNanos - startNanos) / 1_000_000f
-        state.elapsedMs = currentMs
+        // Keep animation time in active foreground frames. A long Choreographer gap caused by
+        // lifecycle pause/background time must not skip the remaining contour or Reveal gate.
+        val activeDeltaNs = if (dtNanos <= 150_000_000L) dtNanos else 0L
+        state.elapsedMs += activeDeltaNs / 1_000_000f
+        val currentMs = state.elapsedMs
 
         if (!state.hasCompletedInitialWindow && currentMs >= totalWindowMs.toFloat()) {
           state.hasCompletedInitialWindow = true
@@ -176,8 +193,14 @@ fun rememberAnimationTimelineState(
         if (receipt != null && progress.justStarted && !receiptReported) {
           receiptReported = true
           onContourFullyDrawn(
-            activeRevealIdentity ?: return@withFrameNanos,
-            activeDrawIdentity ?: return@withFrameNanos,
+            ContourGateIdentity(
+              photoGenerationId = photoGenerationId,
+              taskId = taskId,
+              contourIdentity = activeRevealIdentity ?: return@withFrameNanos,
+              drawIdentity = activeDrawIdentity ?: return@withFrameNanos,
+              replayToken = replayToken.toLong(),
+              layoutRevision = layoutRevision,
+            ),
             receipt.frameTimestampNs,
           )
         }
@@ -185,7 +208,37 @@ fun rememberAnimationTimelineState(
           stableReported = true
           val revealKey = activeRevealIdentity ?: return@withFrameNanos
           val stableStart = progress.stableStartNs ?: return@withFrameNanos
-          onContourStable(revealKey, stableStart, progress.completedAtNs)
+          val activeDraw = activeDrawIdentity ?: return@withFrameNanos
+          onContourStable(
+            ContourGateIdentity(
+              photoGenerationId = photoGenerationId,
+              taskId = taskId,
+              contourIdentity = revealKey,
+              drawIdentity = activeDraw,
+              replayToken = replayToken.toLong(),
+              layoutRevision = layoutRevision,
+            ),
+            stableStart,
+            progress.completedAtNs,
+          )
+        }
+        if (!stableReported && !gateTimeoutReported && currentMs >= totalWindowMs + 5_000f) {
+          val revealKey = activeRevealIdentity
+          val activeDraw = activeDrawIdentity
+          if (revealKey != null && activeDraw != null) {
+            gateTimeoutReported = true
+            latestOnGateTimeout(
+              ContourGateIdentity(
+                photoGenerationId = photoGenerationId,
+                taskId = taskId,
+                contourIdentity = revealKey,
+                drawIdentity = activeDraw,
+                replayToken = replayToken.toLong(),
+                layoutRevision = layoutRevision,
+              ),
+              if (receiptReported) "CONTOUR_STABILITY_TIMEOUT" else "CONTOUR_DRAW_TIMEOUT",
+            )
+          }
         }
       }
     }

@@ -1,20 +1,31 @@
 package com.yujian.fishmasklab.integration.orb.task
 
 import android.content.Context
+import android.app.ActivityManager
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import com.yujian.fishmasklab.integration.orb.gl.GlShaderProgram
+import com.yujian.fishmasklab.integration.orb.gl.GlContextLostException
 import com.yujian.fishmasklab.integration.orb.v3.CoreVolumeLifecycleState
 import com.yujian.fishmasklab.integration.waterworld.WaterWorldAssetStaging
 import com.yujian.fishmasklab.integration.waterworld.WaterWorldDynamicFrameSnapshot
 import com.yujian.fishmasklab.integration.waterworld.WaterWorldMotionRuntime
 import com.yujian.fishmasklab.integration.waterworld.WaterWorldRenderGraph
 import com.yujian.fishmasklab.integration.waterworld.WaterWorldStaticRenderer
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.max
@@ -53,6 +64,38 @@ data class Tab2WaterWorldRuntimeStatus(
   val gpuVendor: String = "NOT_QUERIED",
   val gpuRenderer: String = "NOT_QUERIED",
   val glesVersion: String = "NOT_QUERIED",
+  val hostInstanceId: String = "unknown",
+  val glContextEpoch: Long = 0L,
+  val photoGenerationId: Long = 0L,
+  val taskId: Long = 0L,
+  val replayToken: Long = 0L,
+  val layoutRevision: Long = 0L,
+  val moduleStatuses: Map<String, VisualModuleStatus> = emptyMap(),
+  val photoDisplayReady: Boolean = false,
+  val branchReady: Boolean = false,
+  val failureCode: String? = null,
+  val failureModule: String? = null,
+  val failureTimestampNs: Long? = null,
+  val branchGateState: String = "WAITING_FOR_ACTIVE_PERIMETER",
+  val estimatedGpuBytes: Long = 0L,
+  val estimatedGpuResourceBreakdown: Map<String, Long> = emptyMap(),
+  val gpuEstimateSemantics: String = "ESTIMATE_ONLY_NOT_DRIVER_MEMORY",
+  val knownTextureCount: Int = 0,
+  val knownFramebufferCount: Int = 0,
+  val systemLowMemory: Boolean = false,
+  val systemAvailableMemoryBytes: Long = 0L,
+  val perimeterActivationReceipt: PerimeterActivationReceipt? = null,
+  val fishEnergyBranchSnapshot: FishEnergyBranchSnapshot? = null,
+  val fishEnergyBranchDrawReceipt: FishEnergyBranchDrawReceipt? = null,
+)
+
+enum class VisualModuleState { NOT_STARTED, INITIALIZING, READY, FAILED, RELEASED, CONTEXT_LOST, DEFERRED_LOW_MEMORY }
+
+data class VisualModuleStatus(
+  val state: VisualModuleState = VisualModuleState.NOT_STARTED,
+  val failureCode: String? = null,
+  val failureMessage: String? = null,
+  val changedAtNs: Long = 0L,
 )
 
 /**
@@ -69,43 +112,93 @@ data class Tab2WaterWorldRuntimeStatus(
  */
 class Tab2WaterWorldSceneRenderer(
   private val appContext: Context,
-  private val onStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit = {},
+  private val hostInstanceId: String = UUID.randomUUID().toString(),
+  private val readLatestTaskId: () -> Long = { 0L },
+  @Volatile internal var onStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit = {},
   private val requestRenderCallback: () -> Unit = {},
 ) : GLSurfaceView.Renderer {
 
-  private val backgroundRenderer = Tab2UnderwaterBackgroundRenderer()
-  private val photoRenderer = PhotoTextureRenderer()
-  private val perimeterRenderer = PerimeterWaterLightRenderer(
+  private sealed class GlCommand {
+    data object TogglePlayback : GlCommand()
+    data object HostPause : GlCommand()
+    data object HostResume : GlCommand()
+  }
+
+  private data class LiveLayoutInput(
+    val snapshot: TaskSceneLayoutSnapshot,
+    val bottomInsetPx: Float,
+  )
+
+  private var backgroundRenderer = Tab2UnderwaterBackgroundRenderer()
+  private var photoRenderer = PhotoTextureRenderer()
+  private var perimeterRenderer = PerimeterWaterLightRenderer(
     material = PerimeterWaterLightMaterial.Tab2V22,
     useV2Material = true,
   )
-  private val taskEnergyRenderer = TaskEnergyRibbonRenderer()
+  private var taskEnergyRenderer = TaskEnergyRibbonRenderer()
   private val taskEnergyTimeline = TaskEnergyTimelineAdapter()
-  private val fishBranchRenderer = FishEnergyBranchRenderer()
+  private var fishBranchRenderer = FishEnergyBranchRenderer()
   private val photoUploadQueue = PhotoTextureUploadQueue()
 
   private var compositeProgram: GlShaderProgram? = null
   private var compositeVao: Int = 0
 
   private var waterWorldRenderer: WaterWorldStaticRenderer? = null
-  @Volatile
-  internal var motionRuntime: WaterWorldMotionRuntime = WaterWorldMotionRuntime()
-    private set
+  private var motionRuntime: WaterWorldMotionRuntime = WaterWorldMotionRuntime()
 
   @Volatile
   private var stagedScene: WaterWorldAssetStaging.StagedScene? = null
   @Volatile
   private var stagingError: String? = null
   private val stagingStarted = AtomicBoolean(false)
+  private val stagingTimedOut = AtomicBoolean(false)
+  private val pendingStagedMotionRuntime = AtomicReference<WaterWorldMotionRuntime?>(null)
+  private val pendingStagingFailure = AtomicReference<Exception?>(null)
+  private val pendingStagingReady = AtomicBoolean(false)
   private val disposed = AtomicBoolean(false)
+  private val hostPaused = AtomicBoolean(false)
+  private val userPlaybackPaused = AtomicBoolean(false)
+  private val glContextEpoch = AtomicLong(0L)
+  private val moduleStatuses = ConcurrentHashMap<String, VisualModuleStatus>()
+  @Volatile private var replayToken: Long = 0L
+  @Volatile private var frameFaulted: Boolean = false
+  @Volatile private var failureModule: String? = null
+  @Volatile private var failureCode: String? = null
+  @Volatile private var failureTimestampNs: Long? = null
+  @Volatile private var photoDisplayReady: Boolean = false
+  @Volatile private var perimeterActivationReceipt: PerimeterActivationReceipt? = null
+  @Volatile private var fishEnergyBranchSnapshot: FishEnergyBranchSnapshot? = null
+  @Volatile private var fishEnergyBranchDrawReceipt: FishEnergyBranchDrawReceipt? = null
+  @Volatile private var branchGateState: String = "WAITING_FOR_ACTIVE_PERIMETER"
+  @Volatile private var nextWaterWorldRetryNs: Long = 0L
+  @Volatile private var surfaceReady = false
+  @Volatile private var glContextUsable = true
+  private val surfaceReadinessElapsedNs = AtomicLong(0L)
+  private val surfaceReadinessTimedOut = AtomicBoolean(false)
+  private val surfaceWatchdogExecutor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r ->
+    Thread(r, "Tab2SurfaceReadinessWatchdog").apply { isDaemon = true }
+  }
+  @Volatile private var surfaceReadinessWatchdog: ScheduledFuture<*>? = null
+  private val foregroundGateClock = ForegroundGateClock(MAX_ACTIVE_FRAME_DELTA_NS)
+  private var layoutGateStartedActiveNs: Long? = null
+  private var photoGateStartedActiveNs: Long? = null
+  private var stagingGateStartedActiveNs: Long? = null
+  private var branchGateStartedActiveNs: Long? = null
+  @Volatile private var latestSystemLowMemory: Boolean = false
+  @Volatile private var latestSystemAvailableMemoryBytes: Long = 0L
 
   private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor { r ->
     Thread(r, "Tab2WaterWorldStaging").apply { isDaemon = true }
   }
 
-  private val liveLayout = AtomicReference<TaskSceneLayoutSnapshot?>(null)
+  private val liveLayout = AtomicReference<LiveLayoutInput?>(null)
   private val fishContourInput = AtomicReference<FishContourInput?>(null)
+  private val requestedPhotoGenerationId = AtomicLong(0L)
+  private val requestedReplayToken = AtomicLong(0L)
+  private val restartRecognitionPending = AtomicBoolean(false)
+  private val glCommands = ArrayBlockingQueue<GlCommand>(64)
   @Volatile private var currentPhotoGenerationId: Long = 0L
+  private var glThreadHandlerThread: Thread? = null
   @Volatile private var branchStartRuntimeTimeSeconds: Double? = null
   @Volatile private var branchBase: FishEnergyBranchSnapshot? = null
   @Volatile private var branchBaseKey: String? = null
@@ -113,11 +206,10 @@ class Tab2WaterWorldSceneRenderer(
   @Volatile private var pendingPhotoUploadReceipt: PhotoTextureUploadReceipt? = null
   @Volatile var onPhotoUploadReceipt: (PhotoTextureUploadReceipt) -> Unit = {}
   @Volatile var onNeedPhotoUpload: (Long) -> Unit = {}
-  @Volatile var onFishEnergyArrived: (Long, String, Long) -> Unit = { _, _, _ -> }
+  @Volatile var onFishEnergyArrived: (FishEnergyBranchDrawReceipt) -> Unit = {}
   @Volatile var readLatestPhotoGenerationId: () -> Long = { currentPhotoGenerationId }
   @Volatile private var surfaceWidth: Int = 1080
   @Volatile private var surfaceHeight: Int = 2340
-  @Volatile private var bottomSafeInsetPx: Float = 0f
   @Volatile private var hasPresentedFirstReadyFrame: Boolean = false
   @Volatile private var lastUiReportNs: Long = 0L
   @Volatile private var lastOrbViewport: Tab2OrbViewportRect? = null
@@ -140,48 +232,58 @@ class Tab2WaterWorldSceneRenderer(
 
   fun startStagingIfNeeded() {
     if (!stagingStarted.compareAndSet(false, true)) return
+    stagingTimedOut.set(false)
+    stagingGateStartedActiveNs = foregroundGateClock.elapsedNs
+    setModuleState("WaterWorldStaging", VisualModuleState.INITIALIZING)
     ioExecutor.execute {
       try {
         val staged = WaterWorldAssetStaging.stageAndLoad(
           context = appContext,
           isCancelled = { disposed.get() },
         )
-        if (disposed.get()) return@execute
+        if (disposed.get() || stagingTimedOut.get()) return@execute
         val stagedRuntime = WaterWorldMotionRuntime(profile = staged.profile)
         if (staged.profile.autoPlayOnEnter && !stagedRuntime.staticReferenceMode) {
           stagedRuntime.play(System.nanoTime())
         }
-        motionRuntime = stagedRuntime
+        pendingStagedMotionRuntime.set(stagedRuntime)
         stagedScene = staged
         stagingError = null
+        pendingStagingReady.set(true)
         requestRenderCallback()
-      } catch (t: Throwable) {
-        if (disposed.get()) return@execute
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (t: Exception) {
+        if (disposed.get() || stagingTimedOut.get()) return@execute
         stagingError = "RESOURCE_FAILED: ${t.message ?: t.javaClass.simpleName}"
-        publishStatus(isReady = false, errorMessage = stagingError)
+        pendingStagingFailure.set(t)
+        requestRenderCallback()
       }
     }
   }
 
   fun updateLiveLayout(snapshot: TaskSceneLayoutSnapshot, bottomInsetPx: Float = 0f) {
-    if (!snapshot.isFromLiveComposeLayout || !snapshot.isValid()) return
-    liveLayout.set(snapshot)
-    bottomSafeInsetPx = bottomInsetPx.coerceAtLeast(0f)
+    if (disposed.get() || !snapshot.isFromLiveComposeLayout || !snapshot.isValid()) return
+    liveLayout.set(LiveLayoutInput(snapshot, bottomInsetPx.coerceAtLeast(0f)))
+  }
+
+  fun updateReplayToken(token: Int) {
+    if (disposed.get()) return
+    requestedReplayToken.set(token.toLong().coerceAtLeast(0L))
+    requestRenderCallback()
   }
 
   fun onPhotoGenerationChanged(photoGenerationId: Long) {
-    if (photoGenerationId == currentPhotoGenerationId) return
-    currentPhotoGenerationId = photoGenerationId.coerceAtLeast(0L)
+    if (disposed.get()) return
+    val requested = photoGenerationId.coerceAtLeast(0L)
+    if (requestedPhotoGenerationId.getAndSet(requested) == requested) return
     photoUploadQueue.clear()
-    pendingPhotoUploadReceipt = null
-    fishContourInput.set(null)
-    resetFishBranch()
-    taskEnergyTimeline.restartAt(motionRuntime.currentTimeSeconds)
+    fishContourInput.get()?.takeIf { it.photoGenerationId != requested }?.let { fishContourInput.compareAndSet(it, null) }
     requestRenderCallback()
   }
 
   fun offerPhotoUpload(request: PhotoTextureUploadRequest) {
-    if (request.photoGenerationId != currentPhotoGenerationId) {
+    if (disposed.get() || request.photoGenerationId != requestedPhotoGenerationId.get()) {
       request.lease.close()
       return
     }
@@ -194,51 +296,188 @@ class Tab2WaterWorldSceneRenderer(
     contour: com.yujian.fishmasklab.domain.ContourData?,
     mapper: com.yujian.fishmasklab.domain.ImageCoordinateMapper?,
   ) {
-    if (photoGenerationId != currentPhotoGenerationId) return
+    if (disposed.get() || photoGenerationId != requestedPhotoGenerationId.get()) return
     val next = if (contourIdentity != null && contour != null && mapper != null) {
       FishContourInput(photoGenerationId, contourIdentity, contour, mapper)
     } else null
-    val previous = fishContourInput.getAndSet(next)
-    if (previous?.contourIdentity != next?.contourIdentity || previous?.photoGenerationId != next?.photoGenerationId) {
-      resetFishBranch()
-    }
+    fishContourInput.set(next)
     requestRenderCallback()
   }
 
   fun triggerPhotoRecognitionRestart() {
-    taskEnergyTimeline.restartAt(motionRuntime.currentTimeSeconds)
-    resetFishBranch()
+    if (disposed.get()) return
+    restartRecognitionPending.set(true)
     requestRenderCallback()
   }
 
   fun togglePlayPause() {
-    if (motionRuntime.isPlaying) {
-      motionRuntime.pause()
-    } else {
-      motionRuntime.resume(System.nanoTime())
-    }
-    publishStatus(isReady = hasPresentedFirstReadyFrame)
-    requestRenderCallback()
+    enqueueGlCommand(GlCommand.TogglePlayback)
   }
 
   fun onHostPause() {
-    motionRuntime.onActivityPause()
+    hostPaused.set(true)
+    enqueueGlCommand(GlCommand.HostPause)
   }
 
   fun onHostResume() {
-    motionRuntime.onActivityResume(System.nanoTime())
-    requestRenderCallback()
+    hostPaused.set(false)
+    enqueueGlCommand(GlCommand.HostResume)
+  }
+
+  /** Starts a foreground-only watchdog for the EGL window-surface readiness gate. */
+  fun startSurfaceReadinessWatchdog() {
+    if (disposed.get()) return
+    surfaceReady = false
+    surfaceReadinessElapsedNs.set(0L)
+    surfaceReadinessTimedOut.set(false)
+    surfaceReadinessWatchdog?.cancel(false)
+    surfaceReadinessWatchdog = surfaceWatchdogExecutor.scheduleAtFixedRate({
+      if (disposed.get() || hostPaused.get() || surfaceReady || surfaceReadinessTimedOut.get()) return@scheduleAtFixedRate
+      val elapsed = surfaceReadinessElapsedNs.addAndGet(SURFACE_WATCHDOG_TICK_NS)
+      if (elapsed >= GL_SURFACE_READY_TIMEOUT_NS && !surfaceReady &&
+        surfaceReadinessTimedOut.compareAndSet(false, true)
+      ) {
+        reportEglFailure("SURFACE_READY_TIMEOUT", IllegalStateException("No valid GLES window surface after 10 foreground seconds"))
+      }
+    }, SURFACE_WATCHDOG_TICK_NS, SURFACE_WATCHDOG_TICK_NS, TimeUnit.NANOSECONDS)
   }
 
   fun dispose() {
     disposed.set(true)
-    motionRuntime.onActivityPause()
+    glCommands.clear()
     photoUploadQueue.clear()
     fishContourInput.set(null)
     ioExecutor.shutdownNow()
+    surfaceReadinessWatchdog?.cancel(true)
+    surfaceWatchdogExecutor.shutdownNow()
+  }
+
+  private fun enqueueGlCommand(command: GlCommand) {
+    if (disposed.get()) return
+    if (!glCommands.offer(command)) {
+      RuntimeBreadcrumbStore.record(
+        event = "GL_COMMAND_REJECTED",
+        status = "FAILED",
+        module = "FrameCoordinator",
+        errorCode = "GL_COMMAND_QUEUE_FULL",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = requestedPhotoGenerationId.get(),
+        taskId = readLatestTaskId(),
+        replayToken = requestedReplayToken.get(),
+        metrics = mapOf("command" to command.javaClass.simpleName, "capacity" to 64),
+      )
+      return
+    }
+    requestRenderCallback()
+  }
+
+  /** Applies all mutable renderer state changes on the owning GL thread. */
+  private fun applyPendingFrameInputs() {
+    if (pendingStagingReady.getAndSet(false) && !stagingTimedOut.get()) {
+      setModuleState("WaterWorldStaging", VisualModuleState.READY)
+      stagingGateStartedActiveNs = null
+    }
+    pendingStagedMotionRuntime.getAndSet(null)?.let { motionRuntime = it }
+    pendingStagingFailure.getAndSet(null)?.let { failure ->
+      stagingGateStartedActiveNs = null
+      recordModuleFailure("WaterWorldStaging", failure)
+      publishStatus(isReady = false, errorMessage = stagingError)
+    }
+
+    val authoritativeGeneration = try {
+      readLatestPhotoGenerationId()
+    } catch (_: Exception) {
+      requestedPhotoGenerationId.get()
+    }
+    if (authoritativeGeneration != requestedPhotoGenerationId.get()) {
+      onPhotoGenerationChanged(authoritativeGeneration)
+    }
+    val requestedGeneration = requestedPhotoGenerationId.get().coerceAtLeast(0L)
+    if (requestedGeneration != currentPhotoGenerationId) {
+      val previousGeneration = currentPhotoGenerationId
+      currentPhotoGenerationId = requestedGeneration
+      photoGateStartedActiveNs = if (requestedGeneration > 0L) foregroundGateClock.elapsedNs else null
+      branchGateStartedActiveNs = null
+      pendingPhotoUploadReceipt = null
+      photoDisplayReady = false
+      perimeterActivationReceipt = null
+      fishEnergyBranchSnapshot = null
+      fishEnergyBranchDrawReceipt = null
+      moduleStatuses["PhotoDisplay"] = VisualModuleStatus(changedAtNs = System.nanoTime())
+      fishContourInput.get()?.takeIf { it.photoGenerationId != requestedGeneration }
+        ?.let { fishContourInput.compareAndSet(it, null) }
+      resetFishBranch()
+      taskEnergyTimeline.restartAt(motionRuntime.currentTimeSeconds)
+      RuntimeBreadcrumbStore.record(
+        event = "GL_PHOTO_GENERATION_APPLIED",
+        status = "SUCCESS",
+        module = "FrameCoordinator",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = requestedGeneration,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+        metrics = mapOf("previousPhotoGenerationId" to previousGeneration),
+      )
+    }
+
+    val requestedReplay = requestedReplayToken.get().coerceAtLeast(0L)
+    if (requestedReplay != replayToken) {
+      replayToken = requestedReplay
+      perimeterActivationReceipt = null
+      fishEnergyBranchDrawReceipt = null
+      resetFishBranch()
+      RuntimeBreadcrumbStore.record(
+        event = "GL_REPLAY_TOKEN_APPLIED",
+        status = "SUCCESS",
+        module = "FrameCoordinator",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+      )
+    }
+    if (restartRecognitionPending.getAndSet(false)) {
+      taskEnergyTimeline.restartAt(motionRuntime.currentTimeSeconds)
+      resetFishBranch()
+      branchGateStartedActiveNs = null
+    }
+
+    while (true) {
+      val command = glCommands.poll() ?: break
+      when (command) {
+        GlCommand.TogglePlayback -> {
+          if (motionRuntime.isPlaying) {
+            motionRuntime.pause()
+            userPlaybackPaused.set(true)
+          } else {
+            motionRuntime.resume(System.nanoTime())
+            userPlaybackPaused.set(false)
+          }
+        }
+        GlCommand.HostPause -> motionRuntime.onActivityPause()
+        GlCommand.HostResume -> motionRuntime.onActivityResume(System.nanoTime())
+      }
+    }
   }
 
   fun releaseGlResourcesOnGlThread() {
+    if (!glContextUsable) {
+      abandonResourcesFromLostContext()
+      RuntimeBreadcrumbStore.record(
+        event = "GL_RESOURCE_RELEASE_SKIPPED_CONTEXT_LOST",
+        status = "CPU_OWNERSHIP_RELEASED",
+        module = "GLHost",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+      )
+      return
+    }
     waterWorldRenderer?.release()
     waterWorldRenderer = null
     initializedStagingRoot = null
@@ -263,72 +502,374 @@ class Tab2WaterWorldSceneRenderer(
     pendingPhotoUploadReceipt = null
   }
 
+  /** Drops stale context-owned names without issuing GLES deletes into the replacement context. */
+  private fun abandonResourcesFromLostContext() {
+    waterWorldRenderer?.handleCoreContextLost()
+    waterWorldRenderer = null
+    initializedStagingRoot = null
+    backgroundRenderer = Tab2UnderwaterBackgroundRenderer()
+    photoRenderer = PhotoTextureRenderer()
+    perimeterRenderer = PerimeterWaterLightRenderer(
+      material = PerimeterWaterLightMaterial.Tab2V22,
+      useV2Material = true,
+    )
+    taskEnergyRenderer = TaskEnergyRibbonRenderer()
+    fishBranchRenderer = FishEnergyBranchRenderer()
+    compositeProgram = null
+    compositeVao = 0
+    refractionSnapshotTexId = 0
+    refractionTexWidth = 0
+    refractionTexHeight = 0
+    pendingPhotoUploadReceipt = null
+    photoDisplayReady = false
+    hasPresentedFirstReadyFrame = false
+    cachedPerimeterPhoto = null
+    cachedPerimeterTable = null
+    perimeterActivationReceipt = null
+    fishEnergyBranchSnapshot = null
+    fishEnergyBranchDrawReceipt = null
+    resetFishBranch()
+  }
+
   internal fun currentTelemetry(): JSONObject? = lastTelemetry
   internal fun currentOrbViewport(): Tab2OrbViewportRect? = lastOrbViewport
   internal fun currentPerimeterSnapshot(): Tab2PhotoPerimeterSnapshot = taskEnergyTimeline.snapshot().toLegacyPerimeterSnapshot()
 
-  override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-    waterWorldRenderer?.handleCoreContextLost()
-    releaseGlResourcesOnGlThread()
-
-    GLES30.glClearColor(0.02f, 0.20f, 0.30f, 1f)
-    backgroundRenderer.init(appContext.assets)
-    photoRenderer.init()
-    taskEnergyRenderer.init()
-    fishBranchRenderer.init()
-    try {
-      perimeterRenderer.init(appContext.assets)
-      perimeterAssetError = null
-    } catch (t: Throwable) {
-      perimeterAssetError = t.message ?: t.javaClass.simpleName
-      // Keep the independent Water World / Orb scene alive. A perimeter asset failure is
-      // fail-closed for V2 materials only; it must not suppress the Orb renderer.
-      publishStatus(isReady = false, errorMessage = perimeterAssetError)
-    }
-    gpuVendor = GLES30.glGetString(GLES30.GL_VENDOR) ?: "UNKNOWN"
-    gpuRenderer = GLES30.glGetString(GLES30.GL_RENDERER) ?: "UNKNOWN"
-    glesVersion = GLES30.glGetString(GLES30.GL_VERSION) ?: "UNKNOWN"
-
-    compositeProgram = GlShaderProgram(
-      SPHERE_COMPOSITE_VERT,
-      SPHERE_COMPOSITE_FRAG,
-      "Tab2WaterWorldSphereComposite",
+  /** Publishes EGL failures without invoking GLES or touching GL-owned mutable renderer state. */
+  fun reportEglFailure(stage: String, failure: Exception) {
+    surfaceReadinessTimedOut.set(true)
+    val safeStage = stage.filter { it.isLetterOrDigit() || it == '_' }.take(48).ifBlank { "UNKNOWN" }
+    val code = "EGL_${safeStage}_${failure.javaClass.simpleName}"
+    failureModule = "GLHost"
+    failureCode = code
+    failureTimestampNs = System.nanoTime()
+    photoDisplayReady = false
+    moduleStatuses["GLHost"] = VisualModuleStatus(
+      state = VisualModuleState.FAILED,
+      failureCode = code,
+      failureMessage = failure.message ?: failure.javaClass.simpleName,
+      changedAtNs = failureTimestampNs ?: System.nanoTime(),
     )
-    val vaoArr = IntArray(1)
-    GLES30.glGenVertexArrays(1, vaoArr, 0)
-    compositeVao = vaoArr[0]
+    RuntimeBreadcrumbStore.record(
+      event = "EGL_INITIALIZATION_FAILED",
+      status = "FAILED",
+      module = "GLHost",
+      errorCode = code,
+      hostInstanceId = hostInstanceId,
+      contextEpoch = glContextEpoch.get(),
+      photoGenerationId = requestedPhotoGenerationId.get(),
+      taskId = readLatestTaskId(),
+      replayToken = requestedReplayToken.get(),
+      metrics = mapOf(
+        "stage" to safeStage,
+        "exceptionType" to failure.javaClass.name,
+        "message" to (failure.message ?: ""),
+        "stackTrace" to failure.stackTraceToString(),
+      ),
+      durable = true,
+    )
+    onStatusChanged(
+      Tab2WaterWorldRuntimeStatus(
+        isReady = false,
+        errorMessage = code,
+        hostInstanceId = hostInstanceId,
+        glContextEpoch = glContextEpoch.get(),
+        photoGenerationId = requestedPhotoGenerationId.get(),
+        taskId = readLatestTaskId(),
+        replayToken = requestedReplayToken.get(),
+        moduleStatuses = moduleStatuses.toMap(),
+        photoDisplayReady = false,
+        failureCode = code,
+        failureModule = "GLHost",
+        failureTimestampNs = failureTimestampNs,
+      ),
+    )
+  }
 
-    startStagingIfNeeded()
-    if (currentPhotoGenerationId > 0L) {
-      val nowNs = System.nanoTime()
-      onPhotoUploadReceipt(
-        PhotoTextureUploadReceipt(
-          photoGenerationId = currentPhotoGenerationId,
-          textureId = 0,
-          width = 0,
-          height = 0,
-          uploadStartNs = nowNs,
-          uploadCompleteNs = nowNs,
-          success = false,
-          failureReason = "GL_CONTEXT_RECREATED",
-        ),
-      )
-      onNeedPhotoUpload(currentPhotoGenerationId)
+  /** Contains ordinary exceptions escaping GLSurfaceView's private GLThread and delegates fatal Errors. */
+  fun installGlThreadExceptionBoundary() {
+    val thread = Thread.currentThread()
+    if (glThreadHandlerThread === thread) return
+    val previous = thread.uncaughtExceptionHandler
+    thread.uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { failedThread, failure ->
+      if (failure is Exception) {
+        reportEglFailure("GL_THREAD_UNCAUGHT", failure)
+      } else {
+        previous?.uncaughtException(failedThread, failure)
+      }
     }
+    glThreadHandlerThread = thread
+  }
+
+  override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+    val epoch = glContextEpoch.incrementAndGet()
+    glContextUsable = true
+    foregroundGateClock.reset()
+    layoutGateStartedActiveNs = null
+    photoGateStartedActiveNs = null
+    stagingGateStartedActiveNs = if (stagingStarted.get() && stagedScene == null && !stagingTimedOut.get()) 0L else null
+    branchGateStartedActiveNs = null
+    surfaceReady = false
+    surfaceReadinessElapsedNs.set(0L)
+    surfaceReadinessTimedOut.set(false)
+    frameFaulted = false
+    failureModule = null
+    failureCode = null
+    failureTimestampNs = null
+    moduleStatuses.clear()
+    listOf(
+      "Background", "PhotoTexture", "TaskEnergy", "FishEnergyBranch", "Perimeter",
+      "PhotoDisplay", "LiveLayout", "Refraction", "WaterWorldStaging", "WaterWorld", "OrbCoreVolume", "SphereComposite",
+    ).forEach { moduleStatuses[it] = VisualModuleStatus(changedAtNs = System.nanoTime()) }
+    RuntimeBreadcrumbStore.record(
+      event = "GL_CONTEXT_CREATED",
+      status = "STARTED",
+      module = "GLHost",
+      hostInstanceId = hostInstanceId,
+      contextEpoch = epoch,
+      photoGenerationId = currentPhotoGenerationId,
+      taskId = readLatestTaskId(),
+      replayToken = replayToken,
+      durable = true,
+    )
+    try {
+      if (epoch > 1L) abandonResourcesFromLostContext() else releaseGlResourcesOnGlThread()
+      gpuVendor = GLES30.glGetString(GLES30.GL_VENDOR) ?: "UNKNOWN"
+      gpuRenderer = GLES30.glGetString(GLES30.GL_RENDERER) ?: "UNKNOWN"
+      glesVersion = GLES30.glGetString(GLES30.GL_VERSION) ?: "UNKNOWN"
+      RuntimeBreadcrumbStore.record(
+        event = "GL_RUNTIME_CAPABILITIES",
+        status = "AVAILABLE",
+        module = "GLHost",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = epoch,
+        taskId = readLatestTaskId(),
+        metrics = mapOf("vendor" to gpuVendor, "renderer" to gpuRenderer, "glesVersion" to glesVersion),
+      )
+      GLES30.glClearColor(0.02f, 0.20f, 0.30f, 1f)
+      initializeModule("Background", { backgroundRenderer.release() }) { backgroundRenderer.init(appContext.assets) }
+      initializeModule("PhotoTexture", { photoRenderer.release() }) { photoRenderer.init() }
+      initializeModule("TaskEnergy", { taskEnergyRenderer.release() }) { taskEnergyRenderer.init() }
+      initializeModule("FishEnergyBranch", { fishBranchRenderer.release() }) { fishBranchRenderer.init() }
+      initializeModule("Perimeter", { perimeterRenderer.release() }) {
+        perimeterRenderer.init(appContext.assets)
+        perimeterAssetError = null
+      }
+      initializeModule("SphereComposite", { releaseCompositeResources() }) {
+        compositeProgram = GlShaderProgram(
+          SPHERE_COMPOSITE_VERT,
+          SPHERE_COMPOSITE_FRAG,
+          "Tab2WaterWorldSphereComposite",
+        )
+        val vaoArr = IntArray(1)
+        GLES30.glGenVertexArrays(1, vaoArr, 0)
+        compositeVao = vaoArr[0]
+        check(compositeVao != 0) { "Composite VAO allocation returned 0" }
+      }
+
+      startStagingIfNeeded()
+      if (currentPhotoGenerationId > 0L) {
+        val nowNs = System.nanoTime()
+        onPhotoUploadReceipt(
+          PhotoTextureUploadReceipt(
+            photoGenerationId = currentPhotoGenerationId,
+            textureId = 0,
+            width = 0,
+            height = 0,
+            uploadStartNs = nowNs,
+            uploadCompleteNs = nowNs,
+            success = false,
+            failureReason = "GL_CONTEXT_RECREATED",
+          ),
+        )
+        onNeedPhotoUpload(currentPhotoGenerationId)
+      }
+      RuntimeBreadcrumbStore.record(
+        event = "GL_CONTEXT_CREATED",
+        status = "SUCCESS",
+        module = "GLHost",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = epoch,
+        taskId = readLatestTaskId(),
+      )
+      publishStatus(isReady = false)
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: GlContextLostException) {
+      markGlContextLost(failure.module, failure.error)
+    } catch (failure: Exception) {
+      recordModuleFailure("GLHost", failure)
+      frameFaulted = true
+      publishStatus(isReady = false, errorMessage = failure.message ?: failure.javaClass.simpleName)
+    }
+  }
+
+  private inline fun initializeModule(module: String, cleanup: () -> Unit, initialize: () -> Unit) {
+    val breadcrumbModule = when (module) {
+      "FishEnergyBranch" -> "FISH_BRANCH"
+      "Perimeter" -> "PERIMETER"
+      "PhotoTexture" -> "PHOTO_TEXTURE"
+      else -> module.replace(Regex("[^A-Za-z0-9]+"), "_").uppercase()
+    }
+    RuntimeBreadcrumbStore.record(
+      event = "${breadcrumbModule}_INIT_START",
+      status = "STARTED",
+      module = module,
+      hostInstanceId = hostInstanceId,
+      contextEpoch = glContextEpoch.get(),
+      photoGenerationId = currentPhotoGenerationId,
+      taskId = readLatestTaskId(),
+      replayToken = replayToken,
+    )
+    setModuleState(module, VisualModuleState.INITIALIZING)
+    try {
+      initialize()
+      checkGlError("$module Init")
+      setModuleState(module, VisualModuleState.READY)
+      RuntimeBreadcrumbStore.record(
+        event = "${breadcrumbModule}_INIT_READY",
+        status = "READY",
+        module = module,
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+      )
+    } catch (cancelled: CancellationException) {
+      try { cleanup() } catch (_: Exception) { }
+      throw cancelled
+    } catch (failure: GlContextLostException) {
+      throw failure
+    } catch (failure: Exception) {
+      RuntimeBreadcrumbStore.record(
+        event = "${breadcrumbModule}_INIT_FAILED",
+        status = "FAILED",
+        module = module,
+        errorCode = failure.javaClass.simpleName,
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+        metrics = mapOf("message" to (failure.message ?: "")),
+      )
+      val cleanupFailure = try {
+        cleanup()
+        null
+      } catch (cleanupException: Exception) {
+        cleanupException
+      }
+      recordModuleFailure(module, failure, cleanupFailure)
+    }
+  }
+
+  private fun setModuleState(module: String, state: VisualModuleState) {
+    if (moduleStatuses[module]?.state == state) return
+    moduleStatuses[module] = VisualModuleStatus(state = state, changedAtNs = System.nanoTime())
+    RuntimeBreadcrumbStore.record(
+      event = "GL_MODULE_${state.name}",
+      status = state.name,
+      module = module,
+      hostInstanceId = hostInstanceId,
+      contextEpoch = glContextEpoch.get(),
+      photoGenerationId = currentPhotoGenerationId,
+      taskId = readLatestTaskId(),
+      layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+      replayToken = replayToken,
+    )
+  }
+
+  private fun recordModuleFailure(module: String, failure: Exception, cleanupFailure: Throwable? = null) {
+    val code = failure.javaClass.simpleName
+    moduleStatuses[module] = VisualModuleStatus(
+      state = VisualModuleState.FAILED,
+      failureCode = code,
+      failureMessage = failure.message ?: code,
+      changedAtNs = System.nanoTime(),
+    )
+    failureModule = module
+    failureCode = code
+    failureTimestampNs = System.nanoTime()
+    if (module == "Perimeter") perimeterAssetError = failure.message ?: code
+    if (module == "PhotoTexture") photoDisplayReady = false
+    if (module == "PhotoDisplay") photoDisplayReady = false
+    if (module == "FishEnergyBranch") fishEnergyBranchDrawReceipt = null
+    RuntimeBreadcrumbStore.record(
+      event = "GL_MODULE_FAILED",
+      status = "FAILED",
+      module = module,
+      errorCode = code,
+      hostInstanceId = hostInstanceId,
+      contextEpoch = glContextEpoch.get(),
+      photoGenerationId = currentPhotoGenerationId,
+      taskId = readLatestTaskId(),
+      layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+      replayToken = replayToken,
+      metrics = mapOf(
+        "message" to (failure.message ?: ""),
+        "cleanup" to if (cleanupFailure == null) "SUCCESS" else "FAILED:${cleanupFailure.javaClass.simpleName}",
+      ),
+    )
+  }
+
+  private fun releaseCompositeResources() {
+    compositeProgram?.release()
+    compositeProgram = null
+    if (compositeVao != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(compositeVao), 0)
+    compositeVao = 0
   }
 
   override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-    surfaceWidth = max(1, width)
-    surfaceHeight = max(1, height)
-    GLES30.glViewport(0, 0, surfaceWidth, surfaceHeight)
-    ensureRefractionSnapshotTexture(surfaceWidth, surfaceHeight)
+    try {
+      surfaceWidth = max(1, width)
+      surfaceHeight = max(1, height)
+      surfaceReady = true
+      surfaceReadinessTimedOut.set(false)
+      GLES30.glViewport(0, 0, surfaceWidth, surfaceHeight)
+      when (moduleStatuses["Refraction"]?.state) {
+        VisualModuleState.READY -> runModule("Refraction") { ensureRefractionSnapshotTexture(surfaceWidth, surfaceHeight) }
+        VisualModuleState.NOT_STARTED, VisualModuleState.RELEASED -> initializeModule("Refraction", {
+          if (refractionSnapshotTexId != 0) GLES30.glDeleteTextures(1, intArrayOf(refractionSnapshotTexId), 0)
+          refractionSnapshotTexId = 0
+          refractionTexWidth = 0
+          refractionTexHeight = 0
+        }) { ensureRefractionSnapshotTexture(surfaceWidth, surfaceHeight) }
+        else -> Unit
+      }
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: GlContextLostException) {
+      markGlContextLost(failure.module, failure.error)
+    } catch (failure: Exception) {
+      frameFaulted = true
+      recordModuleFailure("SurfaceResize", failure)
+      publishStatus(isReady = false, errorMessage = failure.message ?: failure.javaClass.simpleName)
+    }
   }
 
   override fun onDrawFrame(gl: GL10?) {
-    if (disposed.get()) return
-    val authoritativeGeneration = runCatching { readLatestPhotoGenerationId() }.getOrDefault(currentPhotoGenerationId)
-    if (authoritativeGeneration != currentPhotoGenerationId) onPhotoGenerationChanged(authoritativeGeneration)
+    if (disposed.get() || frameFaulted) return
+    try {
+      drawFrameInternal(gl)
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: GlContextLostException) {
+      // Context-owned names are abandoned by onSurfaceCreated; do not issue deletes here.
+      markGlContextLost(failure.module, failure.error)
+    } catch (failure: Exception) {
+      frameFaulted = true
+      recordModuleFailure("FrameCoordinator", failure)
+      publishStatus(isReady = false, errorMessage = failure.message ?: failure.javaClass.simpleName)
+    }
+  }
+
+  private fun drawFrameInternal(gl: GL10?) {
+    applyPendingFrameInputs()
     val nowNs = System.nanoTime()
+    advanceActiveFrameClock(nowNs)
+    checkStagingDeadline()
+    checkPhotoDisplayDeadline()
     // Exactly one authoritative clock tick per GL frame. Task Energy below consumes this
     // runtime time even when the staged Water World renderer is not ready yet.
     val frameRuntime = motionRuntime
@@ -339,18 +880,51 @@ class Tab2WaterWorldSceneRenderer(
     val sh = surfaceHeight
 
     photoUploadQueue.takeFor(currentPhotoGenerationId)?.let { request ->
-      val receipt = photoRenderer.upload(request)
-      if (receipt.success) pendingPhotoUploadReceipt = receipt else onPhotoUploadReceipt(receipt)
+      if (moduleStatuses["PhotoTexture"]?.state == VisualModuleState.READY) {
+        val receipt = photoRenderer.upload(request)
+        if (receipt.success) {
+          pendingPhotoUploadReceipt = receipt
+        } else {
+          onPhotoUploadReceipt(receipt)
+          if (receipt.contextLost) throw GlContextLostException("PhotoTextureUpload", GL_CONTEXT_LOST)
+          recordModuleFailure(
+            "PhotoDisplay",
+            IllegalStateException(receipt.failureReason ?: "Photo texture upload failed"),
+          )
+        }
+      } else {
+        request.lease.close()
+        onPhotoUploadReceipt(
+          PhotoTextureUploadReceipt(
+            photoGenerationId = request.photoGenerationId,
+            textureId = 0,
+            width = 0,
+            height = 0,
+            uploadStartNs = request.requestTimestampNs,
+            uploadCompleteNs = System.nanoTime(),
+            success = false,
+            failureReason = "PHOTO_RENDERER_NOT_READY",
+          ),
+        )
+      }
     }
 
     // 1. Layer 1: Exact frozen underwater PNG background (full-screen, aspect-preserving)
     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-    backgroundRenderer.draw(sw, sh)
+    runModule("Background") {
+      backgroundRenderer.draw(sw, sh)
+      checkGlError("Background")
+    }
 
     // 2. Resolve unified layout for upper photo frame & lower 1:1 Water World sphere viewport
     val resolvedLayout = resolveEffectiveLayout(sw, sh) ?: run {
+      checkLiveLayoutDeadline()
       publishStatus(isReady = false, errorMessage = "WAITING_FOR_LIVE_COMPOSE_LAYOUT")
       return
+    }
+    layoutGateStartedActiveNs = null
+    if (moduleStatuses["LiveLayout"]?.state == VisualModuleState.FAILED) {
+      setModuleState("LiveLayout", VisualModuleState.READY)
     }
     val table = getOrBuildPerimeterTable(resolvedLayout.photoFrame)
     val taskEnergySnapshot = taskEnergyTimeline.advanceAt(
@@ -362,13 +936,13 @@ class Tab2WaterWorldSceneRenderer(
       surfaceWidthPx = sw,
       surfaceHeightPx = sh,
       photoFrame = resolvedLayout.photoFrame,
-      bottomSafeInsetPx = bottomSafeInsetPx,
+      bottomSafeInsetPx = liveLayout.get()?.bottomInsetPx ?: 0f,
     )
     lastOrbViewport = orbViewport
 
     // 3. Layer 2: Shared Tab 3 Water World V2.1 Full Dynamic Ecosystem
     val err = stagingError
-    if (err == null) {
+    if (err == null && moduleStatuses["WaterWorldStaging"]?.state == VisualModuleState.READY) {
       val staged = stagedScene
       if (staged != null) {
         ensureWaterWorldInitialized(staged)
@@ -376,7 +950,10 @@ class Tab2WaterWorldSceneRenderer(
         if (ww != null) {
           val coreReady = checkCoreVolumeReady(ww)
           if (coreReady) {
-            renderAndCompositeWaterWorld(ww, orbViewport, sw, sh, motionSnapshot)
+            runModule("WaterWorld") { renderAndCompositeWaterWorld(ww, orbViewport, motionSnapshot) }
+            if (moduleStatuses["WaterWorld"]?.state == VisualModuleState.READY) {
+              runModule("SphereComposite") { compositeSphereIntoScreen(ww, orbViewport, sw, sh) }
+            }
           }
         }
       }
@@ -386,24 +963,33 @@ class Tab2WaterWorldSceneRenderer(
     // bottom-center boundary and cannot cover the photo contents.
     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
     GLES30.glViewport(0, 0, sw, sh)
-    taskEnergyRenderer.draw(
-      layout = resolvedLayout,
-      snapshot = taskEnergySnapshot,
-      hdrScale = 1.0f,
-      debugOptions = debugOptions.toPerimeterDebugOptions(),
-    )
+    runModule("TaskEnergy") {
+      taskEnergyRenderer.draw(
+        layout = resolvedLayout,
+        snapshot = taskEnergySnapshot,
+        hdrScale = 1.0f,
+        debugOptions = debugOptions.toPerimeterDebugOptions(),
+      )
+      checkGlError("TaskEnergy")
+    }
 
-    // 4. Layer 3: Upper Rounded Photo (Direct sRGB display color mode + CENTER_CROP UV transform)
+    // 4. Layer 3: Upper Rounded Photo. The live frame already has ContentScale.Fit dimensions,
+    // so identity UVs preserve the same original-photo transform used by Compose and the contour.
     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
     GLES30.glViewport(0, 0, sw, sh)
-    val photoDrawn = photoRenderer.drawPhoto(
-      layout = resolvedLayout,
-      hdrScale = 1.0f,
-      expectedPhotoGenerationId = currentPhotoGenerationId,
-      colorMode = PhotoDisplayColorMode.DIRECT_DISPLAY_SRGB,
-      useCenterCropUv = true,
-    )
+    val photoDrawn = runModule("PhotoTexture") {
+      photoRenderer.drawPhoto(
+        layout = resolvedLayout,
+        hdrScale = 1.0f,
+        expectedPhotoGenerationId = currentPhotoGenerationId,
+        colorMode = PhotoDisplayColorMode.DIRECT_DISPLAY_SRGB,
+        useCenterCropUv = false,
+      ).also { if (it) checkGlError("PhotoTexture") }
+    } ?: false
+    photoDisplayReady = photoDrawn
     if (photoDrawn) {
+      photoGateStartedActiveNs = null
+      setModuleState("PhotoDisplay", VisualModuleState.READY)
       pendingPhotoUploadReceipt?.takeIf { it.photoGenerationId == currentPhotoGenerationId }?.let {
         pendingPhotoUploadReceipt = null
         onPhotoUploadReceipt(it)
@@ -412,28 +998,57 @@ class Tab2WaterWorldSceneRenderer(
 
     // 5. Capture Perimeter Refraction Snapshot (Zero feedback loop: copy default framebuffer 0 -> RGBA8 texture)
     val activeRefractionTexId = if (debugOptions.enableRefraction) {
-      ensureRefractionSnapshotTexture(sw, sh)
-      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, refractionSnapshotTexId)
-      GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, sw, sh)
-      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-      refractionSnapshotTexId
+      runModule("Refraction") {
+        ensureRefractionSnapshotTexture(sw, sh)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, refractionSnapshotTexId)
+        GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, sw, sh)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        checkGlError("Refraction")
+        refractionSnapshotTexId
+      } ?: 0
     } else {
       0
     }
 
     // 6. Layer 4: V2 L1-L4 GPU materials, driven by the same Task Energy snapshot.
-    perimeterRenderer.draw(
-      layout = resolvedLayout,
-      table = table,
-      snapshot = taskEnergySnapshot,
-      hdrScale = 1.0f,
-      refractionTexId = activeRefractionTexId,
-      fboWidth = sw,
-      fboHeight = sh,
-      debugOptions = debugOptions.toPerimeterDebugOptions(),
-    )
+    val perimeterDrawSucceeded = runModule("Perimeter") {
+      perimeterRenderer.draw(
+        layout = resolvedLayout,
+        table = table,
+        snapshot = taskEnergySnapshot,
+        hdrScale = 1.0f,
+        refractionTexId = activeRefractionTexId,
+        fboWidth = sw,
+        fboHeight = sh,
+        debugOptions = debugOptions.toPerimeterDebugOptions(),
+      )
+      val glError = GLES30.glGetError()
+      check(glError == GLES30.GL_NO_ERROR) { "Perimeter draw failed with GL error 0x${glError.toString(16)}" }
+      perimeterRenderer.lastDrawStats.drawCalls > 0
+    } ?: false
+    val layoutRevision = resolvedLayout.hashCode().toLong()
+    perimeterActivationReceipt = if (
+      perimeterDrawSucceeded && (taskEnergySnapshot.leftProgress > 0f || taskEnergySnapshot.rightProgress > 0f)
+    ) {
+      PerimeterActivationReceipt(
+        photoGenerationId = currentPhotoGenerationId,
+        contextEpoch = glContextEpoch.get(),
+        layoutRevision = layoutRevision,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+        leftActiveProgress = taskEnergySnapshot.leftProgress,
+        rightActiveProgress = taskEnergySnapshot.rightProgress,
+        taskEnergySnapshot = taskEnergySnapshot,
+        drawStatus = "DRAW_SUBMITTED",
+        drawCalls = perimeterRenderer.lastDrawStats.drawCalls,
+        timestampNs = System.nanoTime(),
+      )
+    } else null
 
-    drawFishEnergyBranch(resolvedLayout, table, frameRuntimeTime, nowNs)
+    runModule("FishEnergyBranch") {
+      drawFishEnergyBranch(resolvedLayout, table, perimeterActivationReceipt, frameRuntimeTime, nowNs)
+    }
+    checkActiveFrontierAndBranchDeadline()
 
     if (nowNs - lastUiReportNs >= 250_000_000L) {
       lastUiReportNs = nowNs
@@ -444,6 +1059,180 @@ class Tab2WaterWorldSceneRenderer(
         perimeterState = taskEnergySnapshot.toLegacyPerimeterSnapshot().state,
       )
     }
+  }
+
+  private inline fun <T> runModule(module: String, draw: () -> T): T? {
+    if (moduleStatuses[module]?.state != VisualModuleState.READY) return null
+    return try {
+      draw()
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: GlContextLostException) {
+      throw failure
+    } catch (failure: Exception) {
+      if (failure.message.orEmpty().contains("0x${GL_CONTEXT_LOST.toString(16)}", ignoreCase = true)) {
+        throw GlContextLostException(module, GL_CONTEXT_LOST)
+      }
+      val cleanupFailure = try {
+        when (module) {
+          "Background" -> backgroundRenderer.release()
+          "PhotoTexture" -> photoRenderer.release()
+          "TaskEnergy" -> taskEnergyRenderer.release()
+          "FishEnergyBranch" -> fishBranchRenderer.release()
+          "Perimeter" -> perimeterRenderer.release()
+          "Refraction" -> {
+            if (refractionSnapshotTexId != 0) GLES30.glDeleteTextures(1, intArrayOf(refractionSnapshotTexId), 0)
+            refractionSnapshotTexId = 0
+            refractionTexWidth = 0
+            refractionTexHeight = 0
+          }
+          "SphereComposite" -> releaseCompositeResources()
+          "WaterWorld" -> waterWorldRenderer?.release()
+        }
+        null
+      } catch (cleanupException: Exception) {
+        cleanupException
+      }
+      if (module == "WaterWorld") {
+        waterWorldRenderer = null
+        initializedStagingRoot = null
+      }
+      if (module == "PhotoTexture") photoDisplayReady = false
+      recordModuleFailure(module, failure, cleanupFailure)
+      null
+    }
+  }
+
+  private fun checkGlError(module: String) {
+    val error = GLES30.glGetError()
+    if (error == GL_CONTEXT_LOST) throw GlContextLostException(module, error)
+    check(error == GLES30.GL_NO_ERROR) { "$module draw failed with GL error 0x${error.toString(16)}" }
+  }
+
+  private fun advanceActiveFrameClock(nowNs: Long) {
+    foregroundGateClock.advance(nowNs, hostPaused.get() || userPlaybackPaused.get())
+  }
+
+  private fun checkStagingDeadline() {
+    val started = stagingGateStartedActiveNs ?: return
+    if (moduleStatuses["WaterWorldStaging"]?.state != VisualModuleState.INITIALIZING) {
+      stagingGateStartedActiveNs = null
+      return
+    }
+    if (foregroundGateClock.elapsedNs - started < WATER_WORLD_STAGING_TIMEOUT_NS) return
+    if (!stagingTimedOut.compareAndSet(false, true)) return
+    stagingGateStartedActiveNs = null
+    stagingError = "RESOURCE_FAILED: Water World asset staging exceeded 30 foreground seconds"
+    recordModuleFailure("WaterWorldStaging", IllegalStateException("WATER_WORLD_STAGING_TIMEOUT"))
+    publishStatus(isReady = hasPresentedFirstReadyFrame, errorMessage = stagingError)
+  }
+
+  private fun checkLiveLayoutDeadline() {
+    val started = layoutGateStartedActiveNs ?: foregroundGateClock.elapsedNs.also { layoutGateStartedActiveNs = it }
+    if (foregroundGateClock.elapsedNs - started < LIVE_LAYOUT_READY_TIMEOUT_NS ||
+      moduleStatuses["LiveLayout"]?.state == VisualModuleState.FAILED
+    ) return
+    recordModuleFailure("LiveLayout", IllegalStateException("LIVE_LAYOUT_TIMEOUT"))
+    publishStatus(isReady = false, errorMessage = "LIVE_LAYOUT_TIMEOUT")
+  }
+
+  private fun checkPhotoDisplayDeadline() {
+    if (currentPhotoGenerationId <= 0L || photoDisplayReady ||
+      moduleStatuses["PhotoDisplay"]?.state == VisualModuleState.FAILED
+    ) return
+    val started = photoGateStartedActiveNs ?: foregroundGateClock.elapsedNs.also { photoGateStartedActiveNs = it }
+    if (foregroundGateClock.elapsedNs - started < GL_PHOTO_PRESENT_TIMEOUT_NS) return
+    recordModuleFailure("PhotoDisplay", IllegalStateException("GL_PHOTO_PRESENT_TIMEOUT"))
+    photoGateStartedActiveNs = null
+    val failedAtNs = System.nanoTime()
+    onPhotoUploadReceipt(
+      PhotoTextureUploadReceipt(
+        photoGenerationId = currentPhotoGenerationId,
+        textureId = 0,
+        width = 0,
+        height = 0,
+        uploadStartNs = failedAtNs,
+        uploadCompleteNs = failedAtNs,
+        success = false,
+        failureReason = "GL_PHOTO_PRESENT_TIMEOUT",
+      ),
+    )
+    publishStatus(isReady = false, errorMessage = "GL_PHOTO_PRESENT_TIMEOUT")
+  }
+
+  private fun checkActiveFrontierAndBranchDeadline() {
+    val contour = fishContourInput.get()?.takeIf {
+      it.photoGenerationId == currentPhotoGenerationId && photoDisplayReady
+    }
+    val modulesReady = moduleStatuses["TaskEnergy"]?.state == VisualModuleState.READY &&
+      moduleStatuses["Perimeter"]?.state == VisualModuleState.READY &&
+      moduleStatuses["FishEnergyBranch"]?.state == VisualModuleState.READY
+    if (contour == null || !modulesReady) {
+      branchGateStartedActiveNs = null
+      return
+    }
+    val receipt = fishEnergyBranchDrawReceipt
+    if (receipt?.arrivedAtRealAnchor == true && receipt.contourIdentity == contour.contourIdentity) {
+      branchGateStartedActiveNs = null
+      return
+    }
+    val started = branchGateStartedActiveNs ?: foregroundGateClock.elapsedNs.also {
+      branchGateStartedActiveNs = it
+      setBranchGateState("WAITING_FOR_ACTIVE_FRONTIER_OR_BRANCH")
+    }
+    if (foregroundGateClock.elapsedNs - started < ACTIVE_FRONTIER_BRANCH_TIMEOUT_NS) return
+    recordModuleFailure(
+      "FishEnergyBranch",
+      IllegalStateException("ACTIVE_FRONTIER_OR_BRANCH_TIMEOUT"),
+    )
+    try {
+      fishBranchRenderer.release()
+    } catch (cleanupFailure: Exception) {
+      RuntimeBreadcrumbStore.record(
+        event = "FISH_BRANCH_TIMEOUT_RELEASE_FAILED",
+        status = "FAILED",
+        module = "FishEnergyBranch",
+        errorCode = cleanupFailure.javaClass.simpleName,
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+      )
+    }
+    branchGateStartedActiveNs = null
+    setBranchGateState("TIMEOUT_ACTIVE_FRONTIER_OR_BRANCH")
+    publishStatus(isReady = hasPresentedFirstReadyFrame, errorMessage = "VISUAL_DEGRADED_CONTOUR_FALLBACK")
+  }
+
+  private fun markGlContextLost(module: String, error: Int) {
+    frameFaulted = true
+    glContextUsable = false
+    photoDisplayReady = false
+    failureModule = "GLHost"
+    failureCode = "GL_CONTEXT_LOST"
+    failureTimestampNs = System.nanoTime()
+    moduleStatuses.keys.toList().forEach { name ->
+      moduleStatuses[name] = VisualModuleStatus(
+        state = VisualModuleState.CONTEXT_LOST,
+        failureCode = "GL_CONTEXT_LOST",
+        failureMessage = "Context lost while $module was using GLES",
+        changedAtNs = failureTimestampNs ?: System.nanoTime(),
+      )
+    }
+    RuntimeBreadcrumbStore.record(
+      event = "GL_CONTEXT_LOST",
+      status = "CONTEXT_LOST",
+      module = module,
+      errorCode = "0x${error.toString(16)}",
+      hostInstanceId = hostInstanceId,
+      contextEpoch = glContextEpoch.get(),
+      photoGenerationId = currentPhotoGenerationId,
+      taskId = readLatestTaskId(),
+      replayToken = replayToken,
+      durable = true,
+    )
+    publishStatus(isReady = false, errorMessage = "GL_CONTEXT_LOST")
   }
 
   private fun ensureRefractionSnapshotTexture(w: Int, h: Int) {
@@ -462,36 +1251,97 @@ class Tab2WaterWorldSceneRenderer(
     GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
     GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+    val allocationError = GLES30.glGetError()
+    check(allocationError == GLES30.GL_NO_ERROR) {
+      "Refraction snapshot allocation failed with GL error 0x${allocationError.toString(16)}"
+    }
     refractionTexWidth = w
     refractionTexHeight = h
   }
 
   private fun ensureWaterWorldInitialized(staged: WaterWorldAssetStaging.StagedScene) {
     if (waterWorldRenderer != null && initializedStagingRoot == staged.rootDir.absolutePath) return
+    if (moduleStatuses["WaterWorld"]?.state == VisualModuleState.FAILED) return
+    val nowNs = System.nanoTime()
+    if (moduleStatuses["WaterWorld"]?.state == VisualModuleState.DEFERRED_LOW_MEMORY && nowNs < nextWaterWorldRetryNs) return
+    val memoryInfo = ActivityManager.MemoryInfo()
+    val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    activityManager?.getMemoryInfo(memoryInfo)
+    latestSystemLowMemory = memoryInfo.lowMemory
+    latestSystemAvailableMemoryBytes = memoryInfo.availMem
+    if (memoryInfo.lowMemory) {
+      nextWaterWorldRetryNs = nowNs + WATER_WORLD_LOW_MEMORY_RETRY_NS
+      moduleStatuses["WaterWorld"] = VisualModuleStatus(
+        state = VisualModuleState.DEFERRED_LOW_MEMORY,
+        failureCode = "SYSTEM_LOW_MEMORY",
+        failureMessage = "GPU-heavy Water World initialization deferred until system memory recovers",
+        changedAtNs = nowNs,
+      )
+      RuntimeBreadcrumbStore.record(
+        event = "WATER_WORLD_INIT_DEFERRED",
+        status = VisualModuleState.DEFERRED_LOW_MEMORY.name,
+        module = "WaterWorld",
+        errorCode = "SYSTEM_LOW_MEMORY",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+        metrics = mapOf("availableMemoryBytes" to memoryInfo.availMem, "retryAfterNs" to nextWaterWorldRetryNs),
+      )
+      publishStatus(isReady = hasPresentedFirstReadyFrame, errorMessage = "WATER_WORLD_DEFERRED_LOW_MEMORY")
+      return
+    }
+    setModuleState("WaterWorld", VisualModuleState.INITIALIZING)
+    var candidate: WaterWorldStaticRenderer? = null
     try {
       waterWorldRenderer?.release()
-      val renderer = WaterWorldStaticRenderer(
+      candidate = WaterWorldStaticRenderer(
         root = staged.rootDir,
         assetManager = appContext.assets,
         backdropMode = WaterWorldStaticRenderer.BackdropMode.TRANSPARENT_COMPOSITE,
       )
-      renderer.initialize(staged.scene)
-      waterWorldRenderer = renderer
+      candidate.initialize(staged.scene)
+      waterWorldRenderer = candidate
       initializedStagingRoot = staged.rootDir.absolutePath
       stagingError = null
-    } catch (t: Throwable) {
-      waterWorldRenderer?.release()
+      setModuleState("WaterWorld", VisualModuleState.READY)
+    } catch (cancelled: CancellationException) {
+      try { candidate?.release() } catch (_: Exception) { }
+      throw cancelled
+    } catch (failure: GlContextLostException) {
+      throw failure
+    } catch (t: Exception) {
+      if (t.message.orEmpty().contains("0x${GL_CONTEXT_LOST.toString(16)}", ignoreCase = true)) {
+        throw GlContextLostException("WaterWorldInit", GL_CONTEXT_LOST)
+      }
+      val cleanupFailure = try {
+        candidate?.release()
+        null
+      } catch (cleanup: Exception) {
+        cleanup
+      }
+      try { waterWorldRenderer?.release() } catch (_: Exception) { }
       waterWorldRenderer = null
       stagingError = "WATER_WORLD_INIT_FAILED: ${t.message ?: t.javaClass.simpleName}"
+      recordModuleFailure("WaterWorld", t, cleanupFailure)
       publishStatus(isReady = false, errorMessage = stagingError)
     }
   }
 
   private fun checkCoreVolumeReady(ww: WaterWorldStaticRenderer): Boolean {
-    if (!ww.requiresCoreVolume || ww.isCoreVolumeReady) return true
+    if (moduleStatuses["OrbCoreVolume"]?.state == VisualModuleState.FAILED) return false
+    if (!ww.requiresCoreVolume || ww.isCoreVolumeReady) {
+      setModuleState("OrbCoreVolume", VisualModuleState.READY)
+      return true
+    }
+    if ((moduleStatuses["OrbCoreVolume"]?.state ?: VisualModuleState.NOT_STARTED) == VisualModuleState.NOT_STARTED) {
+      setModuleState("OrbCoreVolume", VisualModuleState.INITIALIZING)
+    }
     ww.pollCoreVolumeUpload()
     if (ww.coreVolumeLifecycleState == CoreVolumeLifecycleState.CORE_VOLUME_ERROR) {
       stagingError = "CORE_VOLUME_ERROR: ${ww.coreVolumeStatusMessage}"
+      recordModuleFailure("OrbCoreVolume", IllegalStateException(ww.coreVolumeStatusMessage))
       publishStatus(isReady = false, errorMessage = stagingError)
       return false
     }
@@ -501,36 +1351,27 @@ class Tab2WaterWorldSceneRenderer(
   private fun renderAndCompositeWaterWorld(
     ww: WaterWorldStaticRenderer,
     viewport: Tab2OrbViewportRect,
-    surfaceW: Int,
-    surfaceH: Int,
     snapshot: WaterWorldDynamicFrameSnapshot,
   ) {
-    try {
-      val telemetry = ww.renderDynamic(
-        snapshot = snapshot,
-        mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+    val telemetry = ww.renderDynamic(
+      snapshot = snapshot,
+      mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+    )
+    val passCount = telemetry.optInt("passCount", 0)
+    val opticalCount = telemetry.optInt("opticalNodeCount", 0)
+    val fboComplete = telemetry.optBoolean("fboComplete", false)
+    check(fboComplete && passCount == 11 && opticalCount == 5) {
+      "Incomplete Water World Render Graph in Tab 2: fbo=$fboComplete passes=$passCount optics=$opticalCount"
+    }
+    lastTelemetry = telemetry
+
+    if (!hasPresentedFirstReadyFrame) {
+      hasPresentedFirstReadyFrame = true
+      publishStatus(
+        isReady = true,
+        orbViewport = viewport,
+        perimeterState = taskEnergyTimeline.snapshot().toLegacyPerimeterSnapshot().state,
       )
-      val passCount = telemetry.optInt("passCount", 0)
-      val opticalCount = telemetry.optInt("opticalNodeCount", 0)
-      val fboComplete = telemetry.optBoolean("fboComplete", false)
-      check(fboComplete && passCount == 11 && opticalCount == 5) {
-        "Incomplete Water World Render Graph in Tab 2: fbo=$fboComplete passes=$passCount optics=$opticalCount"
-      }
-      lastTelemetry = telemetry
-
-      compositeSphereIntoScreen(ww, viewport, surfaceW, surfaceH)
-
-      if (!hasPresentedFirstReadyFrame) {
-        hasPresentedFirstReadyFrame = true
-        publishStatus(
-          isReady = true,
-          orbViewport = viewport,
-          perimeterState = taskEnergyTimeline.snapshot().toLegacyPerimeterSnapshot().state,
-        )
-      }
-    } catch (t: Throwable) {
-      stagingError = "WATER_WORLD_RENDER_FAILED: ${t.message ?: t.javaClass.simpleName}"
-      publishStatus(isReady = false, errorMessage = stagingError)
     }
   }
 
@@ -540,10 +1381,10 @@ class Tab2WaterWorldSceneRenderer(
     surfaceW: Int,
     surfaceH: Int,
   ) {
-    val prog = compositeProgram ?: return
+    val prog = checkNotNull(compositeProgram) { "Sphere composite Program is unavailable" }
     val texId = ww.finalTargetTextureId
-    val opt = ww.activeOpticalConfig ?: return
-    if (texId == 0 || compositeVao == 0) return
+    val opt = checkNotNull(ww.activeOpticalConfig) { "Water World optical config is unavailable" }
+    check(texId != 0 && compositeVao != 0) { "Sphere composite resources are invalid" }
 
     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
     GLES30.glViewport(viewport.leftPx, viewport.bottomPx, viewport.sidePx, viewport.sidePx)
@@ -567,10 +1408,11 @@ class Tab2WaterWorldSceneRenderer(
     GLES30.glBindVertexArray(0)
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
     GLES30.glViewport(0, 0, surfaceW, surfaceH)
+    checkGlError("SphereComposite")
   }
 
   private fun resolveEffectiveLayout(sw: Int, sh: Int): TaskSceneLayoutSnapshot? {
-    val current = liveLayout.get()
+    val current = liveLayout.get()?.snapshot
     return current?.takeIf {
       it.isFromLiveComposeLayout && it.isValid() && it.surfaceWidthPx == sw && it.surfaceHeightPx == sh
     }
@@ -579,15 +1421,40 @@ class Tab2WaterWorldSceneRenderer(
   private fun drawFishEnergyBranch(
     layout: TaskSceneLayoutSnapshot,
     perimeter: PerimeterArcLengthTable,
+    activation: PerimeterActivationReceipt?,
     runtimeTimeSeconds: Double,
     frameTimestampNs: Long,
   ) {
-    val input = fishContourInput.get() ?: return
+    val currentLayoutRevision = layout.hashCode().toLong()
+    if (activation == null || activation.drawStatus != "DRAW_SUBMITTED" || activation.drawCalls <= 0 ||
+      activation.photoGenerationId != currentPhotoGenerationId ||
+      activation.contextEpoch != glContextEpoch.get() || activation.layoutRevision != currentLayoutRevision ||
+      activation.taskId != readLatestTaskId() || activation.replayToken != replayToken
+    ) {
+      setBranchGateState("WAITING_FOR_ACTIVE_PERIMETER")
+      return
+    }
+    val input = fishContourInput.get() ?: run {
+      setBranchGateState("WAITING_FOR_REAL_CONTOUR")
+      return
+    }
     if (input.photoGenerationId != currentPhotoGenerationId ||
       !photoRenderer.isPhotoTextureLoadedFor(input.photoGenerationId)
-    ) return
-    val key = listOf(input.photoGenerationId, input.contourIdentity, layout.photoFrame,
-      input.mapper.origWidth, input.mapper.origHeight).joinToString("|")
+    ) {
+      setBranchGateState("WAITING_FOR_CURRENT_PHOTO_PRESENT")
+      return
+    }
+    val key = listOf(
+      input.photoGenerationId,
+      input.contourIdentity,
+      layout.photoFrame,
+      input.mapper.origWidth,
+      input.mapper.origHeight,
+      activation.contextEpoch,
+      activation.taskId,
+      activation.layoutRevision,
+      activation.replayToken,
+    ).joinToString("|")
     if (key != branchBaseKey) {
       branchBaseKey = key
       branchBase = FishEnergyBranchGeometry.create(
@@ -598,23 +1465,63 @@ class Tab2WaterWorldSceneRenderer(
         photoGenerationId = input.photoGenerationId,
         contourIdentity = input.contourIdentity,
         frameTimestampNs = frameTimestampNs,
+        activeLeftProgress = activation.leftActiveProgress,
+        activeRightProgress = activation.rightActiveProgress,
+        hostInstanceId = hostInstanceId,
+        contextEpoch = activation.contextEpoch,
+        taskId = activation.taskId,
+        layoutRevision = activation.layoutRevision,
+        replayToken = activation.replayToken,
       )
       branchStartRuntimeTimeSeconds = runtimeTimeSeconds
       lastBranchArrivalId = null
     }
-    val base = branchBase ?: return
-    val startedAt = branchStartRuntimeTimeSeconds ?: return
+    val base = branchBase ?: run {
+      setBranchGateState("GEOMETRY_FAILED")
+      return
+    }
+    val startedAt = branchStartRuntimeTimeSeconds ?: run {
+      setBranchGateState("GEOMETRY_FAILED")
+      return
+    }
     val progress = ((runtimeTimeSeconds - startedAt) / FISH_BRANCH_TRAVEL_SECONDS).toFloat().coerceIn(0f, 1f)
     val frame = base.copy(
       branchProgress = progress,
       arrivalReached = progress >= 1f,
       frameTimestampNs = frameTimestampNs,
     )
-    val arrived = fishBranchRenderer.draw(frame, layout)
-    if (arrived && lastBranchArrivalId != frame.branchId) {
+    fishEnergyBranchSnapshot = frame
+    val receipt = fishBranchRenderer.draw(frame, layout)
+    fishEnergyBranchDrawReceipt = receipt
+    if (receipt?.arrivedAtRealAnchor == true &&
+      receipt.photoGenerationId == currentPhotoGenerationId &&
+      receipt.contextEpoch == glContextEpoch.get() &&
+      receipt.layoutRevision == currentLayoutRevision &&
+      receipt.taskId == readLatestTaskId() && receipt.replayToken == replayToken &&
+      lastBranchArrivalId != frame.branchId
+    ) {
       lastBranchArrivalId = frame.branchId
-      onFishEnergyArrived(frame.photoGenerationId, frame.contourIdentity, frameTimestampNs)
+      setBranchGateState("REAL_BRANCH_ARRIVED")
+      onFishEnergyArrived(receipt)
+    } else if (receipt != null) {
+      setBranchGateState(if (receipt.arrivedAtRealAnchor) "STALE_DRAW_RECEIPT" else "BRANCH_DRAWING")
     }
+  }
+
+  private fun setBranchGateState(next: String) {
+    if (branchGateState == next) return
+    branchGateState = next
+    RuntimeBreadcrumbStore.record(
+      event = "FISH_BRANCH_GATE",
+      status = next,
+      module = "FishEnergyBranch",
+      hostInstanceId = hostInstanceId,
+      contextEpoch = glContextEpoch.get(),
+      photoGenerationId = currentPhotoGenerationId,
+      taskId = readLatestTaskId(),
+      layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+      replayToken = replayToken,
+    )
   }
 
   private fun resetFishBranch() {
@@ -650,6 +1557,20 @@ class Tab2WaterWorldSceneRenderer(
     val energy = taskEnergyTimeline.snapshot()
     val drawStats = perimeterRenderer.lastDrawStats
     val taskDrawStats = taskEnergyRenderer.lastDrawStats
+    val photoMipEstimate = if (photoRenderer.sourceWidthPx > 0 && photoRenderer.sourceHeightPx > 0) {
+      photoRenderer.sourceWidthPx.toLong() * photoRenderer.sourceHeightPx.toLong() * 4L * 4L / 3L
+    } else 0L
+    val refractionEstimate = if (refractionSnapshotTexId != 0) refractionTexWidth.toLong() * refractionTexHeight.toLong() * 4L else 0L
+    val waterWorldFinalTargetEstimate = waterWorldRenderer?.takeIf { it.finalTargetTextureId != 0 }
+      ?.let { it.finalTargetSize.toLong() * it.finalTargetSize.toLong() * 4L } ?: 0L
+    val gpuEstimateBreakdown = mapOf(
+      "photoRgba8MipApproxBytes" to photoMipEstimate,
+      "refractionRgba8Bytes" to refractionEstimate,
+      "waterWorldFinalTargetLowerBoundRgba8Bytes" to waterWorldFinalTargetEstimate,
+    )
+    val knownTextures = (if (photoRenderer.isPhotoTextureLoaded) 1 else 0) +
+      (if (refractionSnapshotTexId != 0) 1 else 0) + perimeterRenderer.loadedV2TextureIds.size +
+      (if (waterWorldRenderer?.finalTargetTextureId?.let { it != 0 } == true) 1 else 0)
     onStatusChanged(
       Tab2WaterWorldRuntimeStatus(
         isReady = isReady,
@@ -692,6 +1613,29 @@ class Tab2WaterWorldSceneRenderer(
         gpuVendor = gpuVendor,
         gpuRenderer = gpuRenderer,
         glesVersion = glesVersion,
+        hostInstanceId = hostInstanceId,
+        glContextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        replayToken = replayToken,
+        layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+        moduleStatuses = moduleStatuses.toMap(),
+        photoDisplayReady = photoDisplayReady,
+        branchReady = moduleStatuses["FishEnergyBranch"]?.state == VisualModuleState.READY,
+        failureCode = failureCode,
+        failureModule = failureModule,
+        failureTimestampNs = failureTimestampNs,
+        branchGateState = branchGateState,
+        estimatedGpuBytes = gpuEstimateBreakdown.values.sum(),
+        estimatedGpuResourceBreakdown = gpuEstimateBreakdown,
+        gpuEstimateSemantics = "LOWER_BOUND_ESTIMATE_ONLY_NOT_DRIVER_MEMORY",
+        knownTextureCount = knownTextures,
+        knownFramebufferCount = if (waterWorldRenderer?.finalTargetTextureId?.let { it != 0 } == true) 1 else 0,
+        systemLowMemory = latestSystemLowMemory,
+        systemAvailableMemoryBytes = latestSystemAvailableMemoryBytes,
+        perimeterActivationReceipt = perimeterActivationReceipt,
+        fishEnergyBranchSnapshot = fishEnergyBranchSnapshot,
+        fishEnergyBranchDrawReceipt = fishEnergyBranchDrawReceipt,
       ),
     )
   }
@@ -718,6 +1662,15 @@ private fun TaskEnergySnapshot.toLegacyPerimeterSnapshot(): Tab2PhotoPerimeterSn
 
   companion object {
     private const val FISH_BRANCH_TRAVEL_SECONDS = 0.72
+    private const val GL_CONTEXT_LOST = 0x0507
+    private const val WATER_WORLD_LOW_MEMORY_RETRY_NS = 5_000_000_000L
+    private const val SURFACE_WATCHDOG_TICK_NS = 250_000_000L
+    private const val GL_SURFACE_READY_TIMEOUT_NS = 10_000_000_000L
+    private const val LIVE_LAYOUT_READY_TIMEOUT_NS = 5_000_000_000L
+    private const val GL_PHOTO_PRESENT_TIMEOUT_NS = 5_000_000_000L
+    private const val WATER_WORLD_STAGING_TIMEOUT_NS = 30_000_000_000L
+    private const val ACTIVE_FRONTIER_BRANCH_TIMEOUT_NS = 10_000_000_000L
+    private const val MAX_ACTIVE_FRAME_DELTA_NS = 150_000_000L
     val SPHERE_COMPOSITE_VERT = """#version 300 es
       precision highp float;
       precision highp int;

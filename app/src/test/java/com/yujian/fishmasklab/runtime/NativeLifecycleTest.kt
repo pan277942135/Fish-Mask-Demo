@@ -124,8 +124,9 @@ class NativeLifecycleTest {
       assertTrue(encoder.isClosed())
       assertTrue(decoder.isClosed())
       assertTrue(segmenter.isClosed())
-      assertTrue(loaded.displayBitmap.isRecycled)
+      assertFalse("Display bitmap owner release must not recycle a bitmap possibly retained by Compose/HWUI", loaded.displayBitmap.isRecycled)
       assertTrue(loaded.workBitmap.isRecycled)
+      loaded.displayBitmap.recycle()
       assertTrue(vm.coordinator.isShutdownComplete())
 
       assertPhaseOrder(
@@ -140,7 +141,7 @@ class NativeLifecycleTest {
         ShutdownPhase.CLOSE_YOLOX_SESSION,
         ShutdownPhase.CLOSE_SLIMSAM_ENCODER_SESSION,
         ShutdownPhase.CLOSE_SLIMSAM_DECODER_SESSION,
-        ShutdownPhase.RECYCLE_DISPLAY_BITMAP,
+        ShutdownPhase.RELEASE_DISPLAY_BITMAP_OWNER,
         ShutdownPhase.RECYCLE_WORK_BITMAP,
         ShutdownPhase.SHUTDOWN_COMPLETE,
       )
@@ -199,8 +200,9 @@ class NativeLifecycleTest {
       assertTrue(encoder.isClosed())
       assertTrue(decoder.isClosed())
       assertTrue(yolox.isClosed())
-      assertTrue(loaded.displayBitmap.isRecycled)
+      assertFalse("Display bitmap owner release must not recycle a bitmap possibly retained by Compose/HWUI", loaded.displayBitmap.isRecycled)
       assertTrue(loaded.workBitmap.isRecycled)
+      loaded.displayBitmap.recycle()
     }
 
   @Test
@@ -274,8 +276,9 @@ class NativeLifecycleTest {
       assertTrue(decoder.isClosed())
       assertTrue(encoder.isClosed())
       assertTrue(yolox.isClosed())
-      assertTrue(loaded.displayBitmap.isRecycled)
+      assertFalse("Display bitmap owner release must not recycle a bitmap possibly retained by Compose/HWUI", loaded.displayBitmap.isRecycled)
       assertTrue(loaded.workBitmap.isRecycled)
+      loaded.displayBitmap.recycle()
     }
 
   @Test
@@ -345,7 +348,7 @@ class NativeLifecycleTest {
     }
 
   @Test
-  fun `switching photos mid-flight and cancelAndResetToEmpty recycle superseded bitmaps cleanly`() =
+  fun `switching photos mid-flight releases work bitmap and leaves display bitmap to Compose GC`() =
     runBlocking {
       val app = ApplicationProvider.getApplicationContext<Application>()
       val yolox = YoloxFishDetector(app)
@@ -382,13 +385,15 @@ class NativeLifecycleTest {
           .first { it.photoGenerationId == 2L && (it.state == PipelineState.PLAYING || it.state == PipelineState.ERROR) }
       }
       assertEquals(PipelineState.PLAYING, photo2Done.state)
-      assertTrue("Superseded photo1 displayBitmap must be recycled", photo1.displayBitmap.isRecycled)
+      assertFalse("Superseded display bitmap may still be referenced by Compose/HWUI", photo1.displayBitmap.isRecycled)
       assertTrue("Superseded photo1 workBitmap must be recycled", photo1.workBitmap.isRecycled)
 
       vm.cancelAndResetToEmpty()
       assertEquals(PipelineState.EMPTY, vm.uiState.value.pipelineState)
       vm.clearForTestAndAwait()
-      assertTrue("photo2 displayBitmap must be recycled on clear", photo2.displayBitmap.isRecycled)
+      assertFalse("Display bitmap is not explicitly recycled while Compose/HWUI references are opaque", photo2.displayBitmap.isRecycled)
       assertTrue("photo2 workBitmap must be recycled on clear", photo2.workBitmap.isRecycled)
+      photo1.displayBitmap.recycle()
+      photo2.displayBitmap.recycle()
     }
 }

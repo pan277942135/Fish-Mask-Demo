@@ -412,7 +412,7 @@ class RecognitionPipelineCoordinator(
           if (performanceSessionId != null) {
             performanceSessions[taskId] = performanceSessionId
             performanceSessionStartNs[taskId] = photoPickStartNs
-            performanceRecorder?.recordStageSpan(
+            performanceRecorder.recordStageSpan(
               performanceSessionId,
               "photo_selected",
               photoPickStartNs,
@@ -426,7 +426,7 @@ class RecognitionPipelineCoordinator(
               ),
             )
             photoLoadStageSpans.forEach { span ->
-              performanceRecorder?.recordStageSpan(
+              performanceRecorder.recordStageSpan(
                 performanceSessionId,
                 span.stageName,
                 span.startNs,
@@ -505,12 +505,56 @@ class RecognitionPipelineCoordinator(
           )
           performanceRecorder?.captureResourceSample("before_yolox_inference", taskId, photoGenerationId)
           emitIfCurrent(taskId, photoGenerationId, PipelineState.DETECTING)
-          val outcome = withTimeout(INFERENCE_TIMEOUT_MS) {
-            // Use the canonical display/original-coordinate bitmap for detection. The work bitmap is
-            // pre-downscaled to 1024px and would introduce a second resize before YOLOX, while SAM,
-            // the mapper, and the Web reference all use the canonical photo dimensions.
-            yoloxDetector.detectDetailed(samBitmap, mapper)
+          RuntimeBreadcrumbStore.record(
+            event = "ORT_YOLOX_RUN_START",
+            status = "STARTED",
+            module = "YOLOX",
+            photoGenerationId = photoGenerationId,
+            taskId = taskId,
+            metrics = mapOf("width" to mapper.origWidth, "height" to mapper.origHeight),
+          )
+          val outcome = try {
+            withTimeout(INFERENCE_TIMEOUT_MS) {
+              // Use the canonical display/original-coordinate bitmap for detection. The work bitmap is
+              // pre-downscaled to 1024px and would introduce a second resize before YOLOX, while SAM,
+              // the mapper, and the Web reference all use the canonical photo dimensions.
+              yoloxDetector.detectDetailed(samBitmap, mapper)
+            }
+          } catch (cancelled: CancellationException) {
+            RuntimeBreadcrumbStore.record(
+              event = "ORT_YOLOX_RUN_CANCELLED",
+              status = "CANCELLED",
+              module = "YOLOX",
+              photoGenerationId = photoGenerationId,
+              taskId = taskId,
+              errorCode = cancelled.javaClass.simpleName,
+            )
+            throw cancelled
+          } catch (failure: Exception) {
+            RuntimeBreadcrumbStore.record(
+              event = "ORT_YOLOX_RUN_FAILED",
+              status = "FAILED",
+              module = "YOLOX",
+              photoGenerationId = photoGenerationId,
+              taskId = taskId,
+              errorCode = failure.javaClass.simpleName,
+              metrics = mapOf("message" to (failure.message ?: "")),
+            )
+            throw failure
           }
+          RuntimeBreadcrumbStore.record(
+            event = "ORT_YOLOX_RUN_END",
+            status = "SUCCESS",
+            module = "YOLOX",
+            photoGenerationId = photoGenerationId,
+            taskId = taskId,
+            metrics = mapOf(
+              "durationMs" to outcome.totalDurationMs,
+              "rawCandidateCount" to outcome.rawCandidateCount,
+              "postNmsCandidateCount" to outcome.postNmsCandidateCount,
+              "hasDetection" to (outcome.detection != null),
+            ),
+          )
           val det = outcome.detection
           detectorDurationMs = outcome.totalDurationMs
           outcome.stages.forEach { stage ->
@@ -594,25 +638,70 @@ class RecognitionPipelineCoordinator(
         }
 
         // Step 3: SlimSAM Preprocessing & Vision Encoder (reused on tap-to-refocus)
-        val (cachedEmbedding, reusedEmbedding) = withTimeout(INFERENCE_TIMEOUT_MS) {
-          slimSamSegmenter.prepareOrReuseEmbedding(
-            photoBitmap = samBitmap,
-            photoKey = photoGenerationId,
-            forceReencode = false,
-            recorder = performanceRecorder,
-            onStage = { stage ->
-              when (stage) {
-                SlimSamStage.PREPROCESSING -> {
-                  val startedNs = SystemClock.elapsedRealtimeNanos()
-                  runCatching { onSlimSamPreprocessingStarted?.invoke(startedNs) }
-                    .onFailure { Log.e("RecognitionPipelineCoordinator", "SlimSAM preprocess observer failed", it) }
-                  emitIfCurrent(taskId, photoGenerationId, PipelineState.SAM_PREPROCESSING, detection = detection)
+        var encoderRunStartedNs = 0L
+        val (cachedEmbedding, reusedEmbedding) = try {
+          withTimeout(INFERENCE_TIMEOUT_MS) {
+            slimSamSegmenter.prepareOrReuseEmbedding(
+              photoBitmap = samBitmap,
+              photoKey = photoGenerationId,
+              forceReencode = false,
+              recorder = performanceRecorder,
+              onStage = { stage ->
+                when (stage) {
+                  SlimSamStage.PREPROCESSING -> {
+                    val startedNs = SystemClock.elapsedRealtimeNanos()
+                    runCatching { onSlimSamPreprocessingStarted?.invoke(startedNs) }
+                      .onFailure { Log.e("RecognitionPipelineCoordinator", "SlimSAM preprocess observer failed", it) }
+                    emitIfCurrent(taskId, photoGenerationId, PipelineState.SAM_PREPROCESSING, detection = detection)
+                  }
+                  SlimSamStage.ENCODER -> {
+                    encoderRunStartedNs = SystemClock.elapsedRealtimeNanos()
+                    RuntimeBreadcrumbStore.record(
+                      event = "ORT_ENCODER_RUN_START",
+                      status = "STARTED",
+                      module = "SlimSAMEncoder",
+                      photoGenerationId = photoGenerationId,
+                      taskId = taskId,
+                      metrics = mapOf("timestampMonoNs" to encoderRunStartedNs),
+                    )
+                    performanceRecorder?.captureResourceSample("before_slimsamm_encoder", taskId, photoGenerationId)
+                    emitIfCurrent(taskId, photoGenerationId, PipelineState.SAM_ENCODER, detection = detection)
+                  }
+                  else -> Unit
                 }
-                SlimSamStage.ENCODER ->
-                  emitIfCurrent(taskId, photoGenerationId, PipelineState.SAM_ENCODER, detection = detection)
-                else -> Unit
-              }
-            },
+              },
+            )
+          }
+        } catch (cancelled: CancellationException) {
+          if (encoderRunStartedNs > 0L) RuntimeBreadcrumbStore.record(
+            event = "ORT_ENCODER_RUN_CANCELLED",
+            status = "CANCELLED",
+            module = "SlimSAMEncoder",
+            photoGenerationId = photoGenerationId,
+            taskId = taskId,
+            errorCode = cancelled.javaClass.simpleName,
+          )
+          throw cancelled
+        } catch (failure: Exception) {
+          if (encoderRunStartedNs > 0L) RuntimeBreadcrumbStore.record(
+            event = "ORT_ENCODER_RUN_FAILED",
+            status = "FAILED",
+            module = "SlimSAMEncoder",
+            photoGenerationId = photoGenerationId,
+            taskId = taskId,
+            errorCode = failure.javaClass.simpleName,
+            metrics = mapOf("message" to (failure.message ?: "")),
+          )
+          throw failure
+        }
+        if (!reusedEmbedding && encoderRunStartedNs > 0L) {
+          RuntimeBreadcrumbStore.record(
+            event = "ORT_ENCODER_RUN_END",
+            status = "SUCCESS",
+            module = "SlimSAMEncoder",
+            photoGenerationId = photoGenerationId,
+            taskId = taskId,
+            metrics = mapOf("durationNs" to (cachedEmbedding.embedding.encoderEndNs - encoderRunStartedNs).coerceAtLeast(0L)),
           )
         }
         ensureActive()
@@ -698,7 +787,16 @@ class RecognitionPipelineCoordinator(
             reusedEmbedding = reusedEmbedding,
             onStage = { stage ->
               when (stage) {
-                SlimSamStage.DECODER ->
+                SlimSamStage.DECODER -> {
+                  RuntimeBreadcrumbStore.record(
+                    event = "ORT_DECODER_RUN_START",
+                    status = "STARTED",
+                    module = "SlimSAMDecoder",
+                    photoGenerationId = photoGenerationId,
+                    taskId = taskId,
+                    metrics = mapOf("reusedEmbedding" to reusedEmbedding),
+                  )
+                  performanceRecorder?.captureResourceSample("before_slimsamm_decoder", taskId, photoGenerationId)
                   emitIfCurrent(
                     taskId = taskId,
                     photoGenerationId = photoGenerationId,
@@ -706,7 +804,17 @@ class RecognitionPipelineCoordinator(
                     detection = detection,
                     reusedEncoderEmbedding = reusedEmbedding,
                   )
-                SlimSamStage.POSTPROCESSING ->
+                }
+                SlimSamStage.POSTPROCESSING -> {
+                  RuntimeBreadcrumbStore.record(
+                    event = "ORT_DECODER_RUN_END",
+                    status = "SUCCESS",
+                    module = "SlimSAMDecoder",
+                    photoGenerationId = photoGenerationId,
+                    taskId = taskId,
+                    metrics = mapOf("reusedEmbedding" to reusedEmbedding),
+                  )
+                  performanceRecorder?.captureResourceSample("after_slimsamm_decoder", taskId, photoGenerationId)
                   emitIfCurrent(
                     taskId = taskId,
                     photoGenerationId = photoGenerationId,
@@ -714,6 +822,7 @@ class RecognitionPipelineCoordinator(
                     detection = detection,
                     reusedEncoderEmbedding = reusedEmbedding,
                   )
+                }
                 else -> Unit
               }
             },
@@ -1120,10 +1229,10 @@ class RecognitionPipelineCoordinator(
 
   /**
    * Closes cached embeddings and native ONNX sessions in strict deterministic order after
-   * [awaitAllNativeOperations] completes, then optionally recycles Bitmaps and marks completion.
+   * [awaitAllNativeOperations] completes, then releases bitmap owner references and marks completion.
    */
   suspend fun closeNativeResources(
-    recycleBitmaps: (() -> Unit)? = null,
+    releaseBitmapReferences: (() -> Unit)? = null,
   ) {
     if (nativeClosed.compareAndSet(false, true)) {
       withContext(NonCancellable) {
@@ -1141,7 +1250,7 @@ class RecognitionPipelineCoordinator(
 
         slimSamSegmenter.close()
 
-        recycleBitmaps?.invoke()
+        releaseBitmapReferences?.invoke()
 
         shutdownCompleteFlag = true
         recordPhase(ShutdownPhase.SHUTDOWN_COMPLETE)
@@ -1150,11 +1259,11 @@ class RecognitionPipelineCoordinator(
   }
 
   suspend fun shutdownAndAwait(
-    recycleBitmaps: (() -> Unit)? = null,
+    releaseBitmapReferences: (() -> Unit)? = null,
   ) {
     beginShutdown()
     awaitAllNativeOperations()
-    closeNativeResources(recycleBitmaps = recycleBitmaps)
+    closeNativeResources(releaseBitmapReferences = releaseBitmapReferences)
   }
 
   fun shutdown() {

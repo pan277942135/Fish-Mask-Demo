@@ -2,10 +2,15 @@ package com.yujian.fishmasklab.integration.orb.ui
 
 import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -22,8 +27,15 @@ import com.yujian.fishmasklab.integration.orb.task.Tab2WaterWorldSceneRenderer
 import com.yujian.fishmasklab.integration.orb.task.TaskSceneLayoutSnapshot
 import com.yujian.fishmasklab.integration.orb.task.PhotoTextureUploadRequest
 import com.yujian.fishmasklab.integration.orb.task.PhotoTextureUploadReceipt
+import com.yujian.fishmasklab.integration.orb.task.FishEnergyBranchDrawReceipt
 import com.yujian.fishmasklab.domain.ContourData
 import com.yujian.fishmasklab.domain.ImageCoordinateMapper
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
+import javax.microedition.khronos.egl.EGL10
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLContext
+import javax.microedition.khronos.egl.EGLDisplay
+import javax.microedition.khronos.egl.EGLSurface
 
 /**
  * Isolated GLES 3.0 [GLSurfaceView] host for Tab 2 (`TAB2_V22_LAYOUT_PHOTO_PIPELINE_PERIMETER_RUNTIME_CLOSURE_V1`).
@@ -38,34 +50,48 @@ fun Tab2WaterWorldCanvas(
   layoutSnapshot: TaskSceneLayoutSnapshot?,
   bottomInsetPx: Float,
   photoGenerationId: Long,
+  hostInstanceId: String,
+  currentTaskId: () -> Long,
   photoMapper: ImageCoordinateMapper?,
   contourIdentity: String?,
   contourData: ContourData?,
   currentPhotoGenerationId: () -> Long,
   createPhotoUploadRequest: (Long, Long) -> PhotoTextureUploadRequest?,
   onPhotoUploadReceipt: (PhotoTextureUploadReceipt) -> Unit,
-  onFishEnergyArrived: (Long, String, Long) -> Unit,
+  onFishEnergyArrived: (FishEnergyBranchDrawReceipt) -> Unit,
   restartToken: Int,
   togglePlayPauseToken: Int,
   debugOptions: Tab2DebugOptions,
   onStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit,
+  onHostCreated: (String, Long) -> Unit,
   onSurfaceWindowBoundsChanged: (left: Float, top: Float, width: Int, height: Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
   var glViewRef = remember { arrayOfNulls<GLSurfaceView>(1) }
+  var glPhotoPresented by remember { mutableStateOf(false) }
+  val latestOnStatusChanged by rememberUpdatedState(onStatusChanged)
 
-  val renderer = remember(context.applicationContext) {
+  val renderer = remember(context.applicationContext, hostInstanceId) {
     Tab2WaterWorldSceneRenderer(
       appContext = context.applicationContext,
-      onStatusChanged = onStatusChanged,
+      hostInstanceId = hostInstanceId,
+      readLatestTaskId = currentTaskId,
+      onStatusChanged = { status ->
+        if (status.hostInstanceId == hostInstanceId && status.photoGenerationId == currentPhotoGenerationId()) {
+          glPhotoPresented = status.photoDisplayReady
+        }
+        latestOnStatusChanged(status)
+      },
       requestRenderCallback = { glViewRef[0]?.requestRender() },
     )
   }
 
   renderer.onPhotoUploadReceipt = onPhotoUploadReceipt
   renderer.onFishEnergyArrived = onFishEnergyArrived
+  renderer.onPhotoGenerationChanged(photoGenerationId)
+  renderer.updateReplayToken(restartToken)
   renderer.readLatestPhotoGenerationId = currentPhotoGenerationId
   renderer.onNeedPhotoUpload = { generation ->
     createPhotoUploadRequest(generation, layoutSnapshot?.hashCode()?.toLong() ?: 0L)?.let(renderer::offerPhotoUpload)
@@ -78,6 +104,7 @@ fun Tab2WaterWorldCanvas(
   }
 
   LaunchedEffect(photoGenerationId, photoMapper) {
+    glPhotoPresented = false
     renderer.onPhotoGenerationChanged(photoGenerationId)
     if (photoGenerationId > 0L && photoMapper != null) {
       createPhotoUploadRequest(photoGenerationId, layoutSnapshot?.hashCode()?.toLong() ?: 0L)
@@ -123,24 +150,34 @@ fun Tab2WaterWorldCanvas(
     onDispose {
       lifecycleOwner.lifecycle.removeObserver(observer)
       val view = glViewRef[0]
+      renderer.dispose()
       view?.queueEvent { renderer.releaseGlResourcesOnGlThread() }
       view?.onPause()
-      renderer.dispose()
       glViewRef[0] = null
     }
   }
 
   AndroidView(
     factory = { ctx ->
-      GLSurfaceView(ctx).apply {
-        setEGLContextClientVersion(3)
-        setEGLConfigChooser(8, 8, 8, 8, 16, 0)
-        preserveEGLContextOnPause = true
-        setRenderer(renderer)
-        renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-        glViewRef[0] = this
+      try {
+        onHostCreated(hostInstanceId, photoGenerationId)
+        renderer.startSurfaceReadinessWatchdog()
+        GLSurfaceView(ctx).apply {
+          setEGLContextClientVersion(3)
+          setEGLConfigChooser(createGles3ConfigChooser(renderer))
+          installEglFailureBoundaries(renderer)
+          preserveEGLContextOnPause = true
+          setRenderer(renderer)
+          renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+          alpha = if (glPhotoPresented) 1f else 0f
+          glViewRef[0] = this
+        }
+      } catch (failure: Exception) {
+        renderer.reportEglFailure("GLSURFACEVIEW_SETUP", failure)
+        View(ctx).apply { alpha = 0f }
       }
     },
+    update = { view -> view.alpha = if (glPhotoPresented) 1f else 0f },
     modifier = modifier
       .testTag("tab2_water_world_gl_canvas")
       .onGloballyPositioned { coords ->
@@ -149,3 +186,158 @@ fun Tab2WaterWorldCanvas(
       },
   )
 }
+
+private fun GLSurfaceView.installEglFailureBoundaries(renderer: Tab2WaterWorldSceneRenderer) {
+  setEGLContextFactory(object : GLSurfaceView.EGLContextFactory {
+    override fun createContext(egl: EGL10, display: EGLDisplay, config: EGLConfig): EGLContext {
+      renderer.installGlThreadExceptionBoundary()
+      val context = try {
+        egl.eglCreateContext(
+          display,
+          config,
+          EGL10.EGL_NO_CONTEXT,
+          intArrayOf(EGL_CONTEXT_CLIENT_VERSION, 3, EGL10.EGL_NONE),
+        )
+      } catch (failure: Exception) {
+        renderer.reportEglFailure("CONTEXT_CREATE", failure)
+        EGL10.EGL_NO_CONTEXT
+      }
+      if (context == null || context == EGL10.EGL_NO_CONTEXT) {
+        renderer.reportEglFailure(
+          "CONTEXT_CREATE",
+          IllegalStateException("eglCreateContext returned EGL_NO_CONTEXT; eglError=0x${egl.eglGetError().toString(16)}"),
+        )
+        return EGL10.EGL_NO_CONTEXT
+      }
+      return context
+    }
+
+    override fun destroyContext(egl: EGL10, display: EGLDisplay, context: EGLContext) {
+      try {
+        if (!egl.eglDestroyContext(display, context)) {
+          renderer.reportEglFailure(
+            "CONTEXT_DESTROY",
+            IllegalStateException("eglDestroyContext failed; eglError=0x${egl.eglGetError().toString(16)}"),
+          )
+        }
+      } catch (failure: Exception) {
+        renderer.reportEglFailure("CONTEXT_DESTROY", failure)
+      }
+    }
+  })
+
+  setEGLWindowSurfaceFactory(object : GLSurfaceView.EGLWindowSurfaceFactory {
+    override fun createWindowSurface(egl: EGL10, display: EGLDisplay, config: EGLConfig, nativeWindow: Any): EGLSurface {
+      renderer.installGlThreadExceptionBoundary()
+      val surface = try {
+        egl.eglCreateWindowSurface(display, config, nativeWindow, null)
+      } catch (failure: Exception) {
+        renderer.reportEglFailure("WINDOW_SURFACE_CREATE", failure)
+        EGL10.EGL_NO_SURFACE
+      }
+      if (surface == null || surface == EGL10.EGL_NO_SURFACE) {
+        renderer.reportEglFailure(
+          "WINDOW_SURFACE_CREATE",
+          IllegalStateException("eglCreateWindowSurface returned EGL_NO_SURFACE; eglError=0x${egl.eglGetError().toString(16)}"),
+        )
+        return EGL10.EGL_NO_SURFACE
+      }
+      RuntimeBreadcrumbStore.record(
+        event = "EGL_WINDOW_SURFACE_CREATED",
+        status = "SUCCESS",
+        module = "GLHost",
+      )
+      return surface
+    }
+
+    override fun destroySurface(egl: EGL10, display: EGLDisplay, surface: EGLSurface) {
+      try {
+        if (!egl.eglDestroySurface(display, surface)) {
+          renderer.reportEglFailure(
+            "WINDOW_SURFACE_DESTROY",
+            IllegalStateException("eglDestroySurface failed; eglError=0x${egl.eglGetError().toString(16)}"),
+          )
+        }
+      } catch (failure: Exception) {
+        renderer.reportEglFailure("WINDOW_SURFACE_DESTROY", failure)
+      }
+    }
+  })
+}
+
+private fun createGles3ConfigChooser(renderer: Tab2WaterWorldSceneRenderer): GLSurfaceView.EGLConfigChooser =
+  GLSurfaceView.EGLConfigChooser { egl, display ->
+    renderer.installGlThreadExceptionBoundary()
+    fun selected(config: EGLConfig, selection: String): EGLConfig {
+      fun attribute(key: Int): Int? = IntArray(1).let { value ->
+        if (egl.eglGetConfigAttrib(display, config, key, value)) value[0] else null
+      }
+      RuntimeBreadcrumbStore.record(
+        event = "EGL_CONFIG_SELECTED",
+        status = selection,
+        module = "GLHost",
+        metrics = mapOf(
+          "redSize" to attribute(EGL_RED_SIZE),
+          "greenSize" to attribute(EGL_GREEN_SIZE),
+          "blueSize" to attribute(EGL_BLUE_SIZE),
+          "alphaSize" to attribute(EGL_ALPHA_SIZE),
+          "depthSize" to attribute(EGL_DEPTH_SIZE),
+          "stencilSize" to attribute(EGL_STENCIL_SIZE),
+          "renderableType" to attribute(EGL_RENDERABLE_TYPE),
+          "surfaceType" to attribute(EGL_SURFACE_TYPE),
+        ),
+      )
+      return config
+    }
+
+    fun findConfig(attributes: IntArray): EGLConfig? {
+      val count = IntArray(1)
+      if (!egl.eglChooseConfig(display, attributes, null, 0, count) || count[0] <= 0) return null
+      val configs = arrayOfNulls<EGLConfig>(count[0])
+      if (!egl.eglChooseConfig(display, attributes, configs, configs.size, count)) return null
+      return configs.firstOrNull { it != null }
+    }
+
+    val preferred = findConfig(intArrayOf(
+      EGL_RED_SIZE, 8,
+      EGL_GREEN_SIZE, 8,
+      EGL_BLUE_SIZE, 8,
+      EGL_ALPHA_SIZE, 8,
+      EGL_DEPTH_SIZE, 16,
+      EGL_STENCIL_SIZE, 0,
+      EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
+      EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+      EGL_NONE,
+    ))
+    if (preferred != null) return@EGLConfigChooser selected(preferred, "PREFERRED_RGBA8888_DEPTH16")
+
+    RuntimeBreadcrumbStore.record(
+      event = "EGL_CONFIG_FALLBACK_ATTEMPT",
+      status = "PREFERRED_CONFIG_UNAVAILABLE",
+      module = "GLHost",
+      metrics = mapOf("fallback" to "GLES3_WINDOW_CONFIG"),
+    )
+    val gles3Fallback = findConfig(intArrayOf(
+      EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
+      EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+      EGL_NONE,
+    ))
+    if (gles3Fallback != null) return@EGLConfigChooser selected(gles3Fallback, "GLES3_FALLBACK")
+
+    val anyWindowConfig = findConfig(intArrayOf(EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_NONE))
+    anyWindowConfig?.let { return@EGLConfigChooser selected(it, "ANY_WINDOW_CONFIG_GLES3_CONTEXT_ATTEMPT") }
+      ?: throw IllegalStateException("No EGL window config is available for a GLES3 surface")
+  }
+
+private const val EGL_CONTEXT_CLIENT_VERSION = 0x3098
+private const val EGL_RED_SIZE = 0x3024
+private const val EGL_GREEN_SIZE = 0x3023
+private const val EGL_BLUE_SIZE = 0x3022
+private const val EGL_ALPHA_SIZE = 0x3021
+private const val EGL_DEPTH_SIZE = 0x3025
+private const val EGL_STENCIL_SIZE = 0x3026
+private const val EGL_RENDERABLE_TYPE = 0x3040
+private const val EGL_SURFACE_TYPE = 0x3033
+private const val EGL_WINDOW_BIT = 0x0004
+private const val EGL_OPENGL_ES3_BIT_KHR = 0x0040
+private const val EGL_NONE = 0x3038

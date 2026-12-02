@@ -29,17 +29,24 @@ import com.yujian.fishmasklab.runtime.RecognitionPerformanceRecorder
 import com.yujian.fishmasklab.runtime.RuntimeDiagnosticsStore
 import com.yujian.fishmasklab.runtime.RuntimeStageSpan
 import com.yujian.fishmasklab.runtime.RuntimeTelemetry
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import com.yujian.fishmasklab.runtime.ShutdownPhase
 import com.yujian.fishmasklab.runtime.SlimSamSegmenter
 import com.yujian.fishmasklab.runtime.YoloxFishDetector
+import com.yujian.fishmasklab.renderer.ContourGateIdentity
 import com.yujian.fishmasklab.integration.orb.task.DisplayBitmapLeaseRegistry
 import com.yujian.fishmasklab.integration.orb.task.DisplayBitmapUploadLease
 import com.yujian.fishmasklab.integration.orb.task.PhotoTextureUploadReceipt
 import com.yujian.fishmasklab.integration.orb.task.PhotoTextureUploadRequest
+import com.yujian.fishmasklab.integration.orb.task.FishEnergyBranchDrawReceipt
+import com.yujian.fishmasklab.integration.orb.task.Tab2WaterWorldRuntimeStatus
+import com.yujian.fishmasklab.integration.orb.task.VisualModuleState
+import com.yujian.fishmasklab.integration.orb.task.VisualRuntimeFallbackPolicy
 import java.io.File
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import org.json.JSONObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +64,7 @@ import kotlinx.coroutines.launch
 data class FishMaskUiState(
   val pipelineState: PipelineState = PipelineState.EMPTY,
   val photoGenerationId: Long = 0L,
+  val taskId: Long = 0L,
   val displayBitmap: Bitmap? = null,
   val uploadedPhotoGenerationId: Long? = null,
   val coordinateMapper: ImageCoordinateMapper? = null,
@@ -75,6 +83,15 @@ data class FishMaskUiState(
   val contourIdentity: String? = null,
   val contourStableRevealKey: String? = null,
   val fishBranchArrivalIdentity: String? = null,
+  val visualHostInstanceId: String? = null,
+  val visualRuntimeStatus: Tab2WaterWorldRuntimeStatus? = null,
+  val visualFallbackContourIdentity: String? = null,
+  val animationWindowComplete: Boolean = false,
+  val contourDrawComplete: Boolean = false,
+  val activeContourGateIdentity: ContourGateIdentity? = null,
+  val contourStable: Boolean = false,
+  val classificationTerminal: Boolean = false,
+  val recognitionResultReady: Boolean = false,
 ) {
   val isProcessing: Boolean
     get() = pipelineState == PipelineState.PHOTO_SELECTED ||
@@ -127,10 +144,11 @@ class FishMaskViewModel internal constructor(
 
   private val photoGenerationCounter = AtomicLong(0L)
   private val displayBitmapLeases = DisplayBitmapLeaseRegistry()
+  private val resourceSampleLock = Any()
   private var workBitmap: Bitmap? = null
   @Volatile
   private var currentDetection: FishDetection? = null
-  private var activeTaskId: Long = 0L
+  @Volatile private var activeTaskId: Long = 0L
   private var loadJob: Job? = null
   @Volatile
   private var classifierJob: Job? = null
@@ -179,8 +197,14 @@ class FishMaskViewModel internal constructor(
               event.contourData != null -> "${event.photoGenerationId}:${event.taskId}"
               else -> curr.contourIdentity
             }
+            val currentContourIsValid = (event.contourData ?: curr.contourData)?.traceClosed == true &&
+              contourIdentity != null && contourIdentity == "${curr.photoGenerationId}:${event.taskId}"
+            val fallbackRequired = curr.visualRuntimeStatus?.let {
+              VisualRuntimeFallbackPolicy.requiresContourFallback(currentContourIsValid, it)
+            } == true
             curr.copy(
               pipelineState = event.state,
+              taskId = event.taskId,
               contourData = if (event.state == PipelineState.ERROR) null else event.contourData ?: curr.contourData,
               contourIdentity = contourIdentity,
               fishBranchArrivalIdentity = if (
@@ -191,6 +215,18 @@ class FishMaskViewModel internal constructor(
                 event.state == PipelineState.ERROR ||
                 (event.contourData != null && contourIdentity != curr.contourIdentity)
               ) null else curr.contourStableRevealKey,
+              activeContourGateIdentity = if (
+                event.state == PipelineState.ERROR ||
+                (event.contourData != null && contourIdentity != curr.contourIdentity)
+              ) null else curr.activeContourGateIdentity,
+              visualFallbackContourIdentity = if (
+                event.state == PipelineState.ERROR || event.contourData == null
+              ) null else if (fallbackRequired) contourIdentity else curr.visualFallbackContourIdentity,
+              animationWindowComplete = if (event.contourData != null && contourIdentity != curr.contourIdentity) false else curr.animationWindowComplete,
+              contourDrawComplete = if (event.contourData != null && contourIdentity != curr.contourIdentity) false else curr.contourDrawComplete,
+              contourStable = if (event.contourData != null && contourIdentity != curr.contourIdentity) false else curr.contourStable,
+              classificationTerminal = if (event.contourData != null && contourIdentity != curr.contourIdentity) false else curr.classificationTerminal,
+              recognitionResultReady = if (event.contourData != null && contourIdentity != curr.contourIdentity) false else curr.recognitionResultReady,
               errorReason = event.errorReason,
               diagnosticDetail = event.diagnosticMessage,
             )
@@ -313,6 +349,20 @@ class FishMaskViewModel internal constructor(
     if (coordinator.isShutdownRequested()) return
     coordinator.recordAnimationCompletion(activeTaskId, latestShaderFps)
     val generationId = photoGenerationCounter.incrementAndGet()
+    activeTaskId = 0L
+    RuntimeBreadcrumbStore.record(
+      event = "PHOTO_PICKER_RETURNED",
+      status = "SUCCESS",
+      module = "PhotoSource",
+      photoGenerationId = generationId,
+    )
+    RuntimeBreadcrumbStore.record(
+      event = "PHOTO_DECODE_START",
+      status = "STARTED",
+      module = "ExifPhotoLoader",
+      photoGenerationId = generationId,
+    )
+    captureResourceSampleAsync("photo_decode_before", 0L, generationId)
     val prevJob = coordinator.cancelCurrentTask()
     val prevLoadJob = loadJob
     prevLoadJob?.cancel()
@@ -334,6 +384,7 @@ class FishMaskViewModel internal constructor(
       it.copy(
         pipelineState = PipelineState.PHOTO_SELECTED,
         photoGenerationId = generationId,
+        taskId = 0L,
         displayBitmap = null,
         uploadedPhotoGenerationId = null,
         coordinateMapper = null,
@@ -341,6 +392,15 @@ class FishMaskViewModel internal constructor(
         contourIdentity = null,
         contourStableRevealKey = null,
         fishBranchArrivalIdentity = null,
+        activeContourGateIdentity = null,
+        visualHostInstanceId = null,
+        visualRuntimeStatus = null,
+        visualFallbackContourIdentity = null,
+        animationWindowComplete = false,
+        contourDrawComplete = false,
+        contourStable = false,
+        classificationTerminal = false,
+        recognitionResultReady = false,
         classifierStatus = FishClassificationStatus.IDLE,
         classifierResult = null,
         errorReason = null,
@@ -366,6 +426,19 @@ class FishMaskViewModel internal constructor(
 
       try {
         val loaded = loader()
+        RuntimeBreadcrumbStore.record(
+          event = "PHOTO_DECODE_END",
+          status = "SUCCESS",
+          module = "ExifPhotoLoader",
+          photoGenerationId = generationId,
+          metrics = mapOf(
+            "displayWidth" to loaded.displayBitmap.width,
+            "displayHeight" to loaded.displayBitmap.height,
+            "workWidth" to loaded.workBitmap.width,
+            "workHeight" to loaded.workBitmap.height,
+          ),
+        )
+        captureResourceSampleAsync("photo_decode_after", 0L, generationId)
         if (!isActive || photoGenerationCounter.get() != generationId || coordinator.isShutdownRequested()) {
           recycleSafely(loaded.displayBitmap, loaded.workBitmap)
           return@launch
@@ -413,7 +486,16 @@ class FishMaskViewModel internal constructor(
           return@launch
         }
         activeTaskId = startedTaskId
+        _uiState.update { current -> if (current.photoGenerationId == generationId) current.copy(taskId = startedTaskId) else current }
       } catch (e: Exception) {
+        RuntimeBreadcrumbStore.record(
+          event = "PHOTO_DECODE_FAILED",
+          status = "FAILED",
+          module = "ExifPhotoLoader",
+          errorCode = e.javaClass.simpleName,
+          photoGenerationId = generationId,
+          metrics = mapOf("reason" to (e.message ?: "")),
+        )
         recycleSafely(workBitmap)
         workBitmap = null
         if (isActive && photoGenerationCounter.get() == generationId && !coordinator.isShutdownRequested()) {
@@ -425,6 +507,31 @@ class FishMaskViewModel internal constructor(
             )
           }
         }
+      }
+    }
+  }
+
+  private fun captureResourceSampleAsync(
+    phase: String,
+    taskId: Long,
+    photoGenerationId: Long,
+    visualStatus: Tab2WaterWorldRuntimeStatus? = null,
+    changedGlModule: String? = null,
+  ) {
+    viewModelScope.launch(Dispatchers.IO) {
+      synchronized(resourceSampleLock) {
+        performanceRecorder?.captureResourceSample(
+          phase = phase,
+          taskId = taskId,
+          photoGenerationId = photoGenerationId,
+          modelStage = phase.takeUnless { it.startsWith("gl_") } ?: "MODEL_STAGE_NOT_REPORTED",
+          glStage = if (changedGlModule == null || visualStatus == null) null else
+            "$changedGlModule:${visualStatus.moduleStatuses[changedGlModule]?.state?.name ?: "UNKNOWN"}",
+          knownTextureCount = visualStatus?.knownTextureCount,
+          knownFramebufferCount = visualStatus?.knownFramebufferCount,
+          estimatedGpuBytes = visualStatus?.estimatedGpuBytes,
+          gpuEstimateSemantics = visualStatus?.gpuEstimateSemantics ?: "NOT_CAPTURED",
+        )
       }
     }
   }
@@ -456,20 +563,95 @@ class FishMaskViewModel internal constructor(
 
   fun currentPhotoGenerationId(): Long = _uiState.value.photoGenerationId
 
+  fun currentActiveTaskId(): Long = activeTaskId
+
+  fun onVisualHostCreated(hostInstanceId: String, photoGenerationId: Long) {
+    if (hostInstanceId.isBlank()) return
+    _uiState.update { current ->
+      if (current.photoGenerationId != photoGenerationId) current
+      else if (current.visualHostInstanceId == hostInstanceId) current
+      else current.copy(
+        visualHostInstanceId = hostInstanceId,
+        visualRuntimeStatus = null,
+        uploadedPhotoGenerationId = null,
+        visualFallbackContourIdentity = null,
+      )
+    }
+  }
+
+  fun onVisualRuntimeStatusChanged(status: Tab2WaterWorldRuntimeStatus) {
+    val before = _uiState.value
+    if (status.photoGenerationId != before.photoGenerationId || status.taskId != activeTaskId ||
+      status.hostInstanceId != before.visualHostInstanceId || status.replayToken != before.replayToken.toLong() ||
+      (before.visualRuntimeStatus?.glContextEpoch ?: 0L) > status.glContextEpoch
+    ) return
+    val oldModules = before.visualRuntimeStatus?.moduleStatuses.orEmpty()
+    for ((module, newStatus) in status.moduleStatuses) {
+      if (oldModules[module]?.state != newStatus.state && newStatus.state != VisualModuleState.NOT_STARTED) {
+        captureResourceSampleAsync(
+          phase = "gl_${module.lowercase()}_${newStatus.state.name.lowercase()}",
+          taskId = status.taskId,
+          photoGenerationId = status.photoGenerationId,
+          visualStatus = status,
+          changedGlModule = module,
+        )
+      }
+    }
+    _uiState.update { current ->
+      if (status.photoGenerationId != current.photoGenerationId ||
+        status.taskId != activeTaskId || status.hostInstanceId != current.visualHostInstanceId ||
+        status.replayToken != current.replayToken.toLong() ||
+        (current.visualRuntimeStatus?.glContextEpoch ?: 0L) > status.glContextEpoch
+      ) return@update current
+      val realContourReady = current.contourData?.traceClosed == true &&
+        current.contourIdentity != null && current.contourIdentity == "${current.photoGenerationId}:${current.taskId}"
+      val displayFailed = VisualRuntimeFallbackPolicy.requiresComposePhoto(status)
+      current.copy(
+        visualRuntimeStatus = status,
+        uploadedPhotoGenerationId = if (displayFailed) null else current.uploadedPhotoGenerationId,
+        visualFallbackContourIdentity = if (
+          VisualRuntimeFallbackPolicy.requiresContourFallback(realContourReady, status)
+        ) {
+          current.contourIdentity
+        } else null,
+      )
+    }
+  }
+
   fun onPhotoTextureUploadReceipt(receipt: PhotoTextureUploadReceipt) {
+    RuntimeBreadcrumbStore.record(
+      event = if (receipt.success) "PHOTO_TEXTURE_DRAW_RECEIPT" else "PHOTO_TEXTURE_UPLOAD_FAILED",
+      status = if (receipt.success) "SUCCESS" else "FAILED",
+      module = "PhotoTextureRenderer",
+      photoGenerationId = receipt.photoGenerationId,
+      errorCode = receipt.failureReason,
+      metrics = mapOf("textureId" to receipt.textureId, "width" to receipt.width, "height" to receipt.height),
+    )
     _uiState.update { current ->
       if (current.photoGenerationId != receipt.photoGenerationId) current
       else current.copy(uploadedPhotoGenerationId = receipt.photoGenerationId.takeIf { receipt.success })
     }
   }
 
-  fun onFishEnergyArrived(photoGenerationId: Long, contourIdentity: String, timestampNs: Long) {
-    if (timestampNs <= 0L || contourIdentity.isBlank()) return
+  fun onFishEnergyArrived(receipt: FishEnergyBranchDrawReceipt) {
     _uiState.update { current ->
-      if (current.photoGenerationId != photoGenerationId || current.contourIdentity != contourIdentity || current.contourData == null) {
+      val status = current.visualRuntimeStatus
+      if (!receipt.arrivedAtRealAnchor || receipt.glError != 0 || receipt.vertexCount <= 0 ||
+        receipt.drawTimestampNs <= 0L || receipt.contourIdentity.isBlank() ||
+        current.photoGenerationId != receipt.photoGenerationId || current.taskId != receipt.taskId ||
+        current.contourIdentity != receipt.contourIdentity || current.contourData?.traceClosed != true ||
+        current.visualHostInstanceId == null || status?.hostInstanceId != current.visualHostInstanceId ||
+        status.glContextEpoch != receipt.contextEpoch || status.layoutRevision != receipt.layoutRevision ||
+        status.taskId != receipt.taskId || status.replayToken != receipt.replayToken ||
+        status.moduleStatuses["FishEnergyBranch"]?.state != VisualModuleState.READY ||
+        receipt.replayToken != current.replayToken.toLong()
+      ) {
         current
       } else {
-        current.copy(fishBranchArrivalIdentity = contourIdentity)
+        current.copy(
+          fishBranchArrivalIdentity = receipt.contourIdentity,
+          visualFallbackContourIdentity = null,
+        )
       }
     }
   }
@@ -585,6 +767,14 @@ class FishMaskViewModel internal constructor(
 
     classifierJob = viewModelScope.launch(Dispatchers.Default) {
       val waitStartNs = SystemClock.elapsedRealtimeNanos()
+      RuntimeBreadcrumbStore.record(
+        event = "CLASSIFIER_START",
+        status = "STARTED",
+        module = "FishSpeciesClassifier",
+        photoGenerationId = photoGenerationId,
+        taskId = taskId,
+        metrics = mapOf("cropIdentity" to identity.stableKey),
+      )
       classifierTrace.record(
         name = "FISH_CLASSIFIER_MODEL_WAIT_START",
         taskId = taskId,
@@ -640,6 +830,15 @@ class FishMaskViewModel internal constructor(
           detectionBox = detection.box,
           mapper = mapper,
           onInferenceStart = { inferenceStartNs ->
+            performanceRecorder?.captureResourceSample("classifier_inference_start", taskId, photoGenerationId)
+            RuntimeBreadcrumbStore.record(
+              event = "CLASSIFIER_INFERENCE_START",
+              status = "STARTED",
+              module = "FishSpeciesClassifier",
+              photoGenerationId = photoGenerationId,
+              taskId = taskId,
+              metrics = mapOf("cropIdentity" to identity.stableKey, "timestampMonoNs" to inferenceStartNs),
+            )
             classifierTrace.record(
               name = "FISH_CLASSIFIER_INFERENCE_START",
               taskId = taskId,
@@ -650,6 +849,19 @@ class FishMaskViewModel internal constructor(
               metrics = mapOf("threads" to 1, "inputShape" to "[1,3,224,224]"),
             )
           },
+        )
+        performanceRecorder?.captureResourceSample("classifier_inference_end", taskId, photoGenerationId)
+        RuntimeBreadcrumbStore.record(
+          event = "CLASSIFIER_END",
+          status = result.status.name,
+          module = "FishSpeciesClassifier",
+          photoGenerationId = photoGenerationId,
+          taskId = taskId,
+          metrics = mapOf(
+            "cropIdentity" to identity.stableKey,
+            "latencyMs" to result.latencyMs,
+            "top1" to (result.top1?.speciesKey ?: "NONE"),
+          ),
         )
         ensureActive()
         if (!isClassifierIdentityCurrent(identity, displayBitmap)) return@launch
@@ -761,6 +973,15 @@ class FishMaskViewModel internal constructor(
           metrics = mapOf("cacheHit" to false),
         )
       } catch (cancelled: CancellationException) {
+        RuntimeBreadcrumbStore.record(
+          event = "CLASSIFIER_CANCELLED",
+          status = "CANCELLED",
+          module = "FishSpeciesClassifier",
+          photoGenerationId = photoGenerationId,
+          taskId = taskId,
+          errorCode = cancelled.javaClass.simpleName,
+          metrics = mapOf("cropIdentity" to identity.stableKey),
+        )
         classifierTrace.record(
           name = "FISH_CLASSIFIER_CANCELLED",
           taskId = taskId,
@@ -770,6 +991,15 @@ class FishMaskViewModel internal constructor(
         )
         throw cancelled
       } catch (failure: Throwable) {
+        RuntimeBreadcrumbStore.record(
+          event = "CLASSIFIER_FAILED",
+          status = "FAILED",
+          module = "FishSpeciesClassifier",
+          photoGenerationId = photoGenerationId,
+          taskId = taskId,
+          errorCode = failure.javaClass.simpleName,
+          metrics = mapOf("cropIdentity" to identity.stableKey, "message" to (failure.message ?: "")),
+        )
         if (isClassifierIdentityCurrent(identity, displayBitmap)) {
           cachedClassifierIdentity = identity
           cachedClassifierResult = null
@@ -877,9 +1107,11 @@ class FishMaskViewModel internal constructor(
     _uiState.update {
       it.copy(
         pipelineState = PipelineState.PROMPT_BUILDING,
+        taskId = startedTaskId,
         contourData = null,
         contourIdentity = null,
         contourStableRevealKey = null,
+        activeContourGateIdentity = null,
         errorReason = null,
         diagnosticDetail = null,
         replayToken = it.replayToken + 1,
@@ -893,87 +1125,186 @@ class FishMaskViewModel internal constructor(
   fun onReplayClicked() {
     val state = _uiState.value
     if (!state.isResultVisible || state.contourData == null) return
-    val wasAlreadyRevealed = state.contourIdentity != null &&
-      state.contourStableRevealKey == state.contourIdentity &&
-      state.classifierStatus in setOf(
-        FishClassificationStatus.SUCCESS,
-        FishClassificationStatus.CONFIRM,
-        FishClassificationStatus.UNKNOWN,
-        FishClassificationStatus.ERROR,
-      )
     _uiState.update {
       it.copy(
         pipelineState = PipelineState.PLAYING,
+        animationWindowComplete = false,
+        contourDrawComplete = false,
+        contourStable = false,
+        classificationTerminal = false,
+        recognitionResultReady = false,
         fishBranchArrivalIdentity = null,
-        contourStableRevealKey = if (wasAlreadyRevealed) it.contourStableRevealKey else null,
+        contourStableRevealKey = null,
+        activeContourGateIdentity = null,
+        visualFallbackContourIdentity = if (
+          it.visualRuntimeStatus?.moduleStatuses?.get("FishEnergyBranch")?.state == VisualModuleState.FAILED &&
+          it.contourData?.traceClosed == true
+        ) it.contourIdentity else null,
         replayToken = it.replayToken + 1,
       )
     }
   }
 
-  fun onContourFullyDrawn(
-    revealIdentity: String,
-    drawIdentity: String,
-    frameTimestampNs: Long,
-  ) {
+  fun onContourGateIdentityChanged(identity: ContourGateIdentity?) {
+    _uiState.update { current ->
+      if (identity == null) current
+      else if (
+        identity.photoGenerationId == current.photoGenerationId &&
+        identity.taskId == activeTaskId && identity.contourIdentity == current.contourIdentity &&
+        identity.replayToken == current.replayToken.toLong()
+      ) current.copy(activeContourGateIdentity = identity) else current
+    }
+  }
+
+  fun onContourFullyDrawn(identity: ContourGateIdentity, frameTimestampNs: Long) {
     val state = _uiState.value
-    if (state.contourIdentity != revealIdentity || !state.isResultVisible) return
+    if (state.activeContourGateIdentity != identity || state.contourIdentity != identity.contourIdentity ||
+      state.photoGenerationId != identity.photoGenerationId || state.taskId != identity.taskId ||
+      state.replayToken.toLong() != identity.replayToken || !state.isResultVisible || frameTimestampNs <= 0L
+    ) return
+    _uiState.update { current ->
+      if (current.activeContourGateIdentity == identity && current.contourIdentity == identity.contourIdentity &&
+        current.photoGenerationId == identity.photoGenerationId && current.taskId == identity.taskId
+      ) current.copy(contourDrawComplete = true) else current
+    }
+    RuntimeBreadcrumbStore.record(
+      event = "CONTOUR_DRAW_COMPLETE",
+      status = "SUCCESS",
+      module = "FishContourGlowCanvas",
+      photoGenerationId = identity.photoGenerationId,
+      taskId = identity.taskId,
+      replayToken = identity.replayToken,
+      layoutRevision = identity.layoutRevision,
+      metrics = mapOf("drawIdentity" to identity.drawIdentity),
+    )
     classifierTrace.record(
       name = "FISH_CONTOUR_FULLY_DRAWN",
-      taskId = activeTaskId,
-      photoGenerationId = state.photoGenerationId,
+      taskId = identity.taskId,
+      photoGenerationId = identity.photoGenerationId,
       cropIdentity = currentClassifierIdentity?.stableKey,
-      contourIdentity = revealIdentity,
+      contourIdentity = identity.contourIdentity,
       status = "PASS",
       timestampMonoNs = frameTimestampNs,
-      metrics = mapOf("drawIdentity" to drawIdentity, "frameTimestampNs" to frameTimestampNs),
+      metrics = mapOf(
+        "drawIdentity" to identity.drawIdentity,
+        "replayToken" to identity.replayToken,
+        "layoutRevision" to identity.layoutRevision,
+        "frameTimestampNs" to frameTimestampNs,
+      ),
     )
     classifierTrace.record(
       name = "FISH_CONTOUR_STABLE_START",
-      taskId = activeTaskId,
-      photoGenerationId = state.photoGenerationId,
+      taskId = identity.taskId,
+      photoGenerationId = identity.photoGenerationId,
       cropIdentity = currentClassifierIdentity?.stableKey,
-      contourIdentity = revealIdentity,
+      contourIdentity = identity.contourIdentity,
       status = "STARTED",
       timestampMonoNs = frameTimestampNs,
     )
   }
 
-  fun onContourStable(
-    revealIdentity: String,
-    stableStartNs: Long,
-    stableEndNs: Long,
-  ) {
+  fun onContourStable(identity: ContourGateIdentity, stableStartNs: Long, stableEndNs: Long) {
     val state = _uiState.value
-    if (state.contourIdentity != revealIdentity || !state.isResultVisible) return
+    if (state.activeContourGateIdentity != identity || state.contourIdentity != identity.contourIdentity ||
+      state.photoGenerationId != identity.photoGenerationId || state.taskId != identity.taskId ||
+      state.replayToken.toLong() != identity.replayToken || !state.isResultVisible ||
+      stableStartNs <= 0L || stableEndNs - stableStartNs < 1_000_000_000L
+    ) return
     _uiState.update { current ->
-      if (current.contourIdentity == revealIdentity && current.isResultVisible) {
-        current.copy(contourStableRevealKey = revealIdentity)
-      } else current
+      if (current.activeContourGateIdentity == identity && current.contourIdentity == identity.contourIdentity &&
+        current.photoGenerationId == identity.photoGenerationId && current.taskId == identity.taskId &&
+        current.replayToken.toLong() == identity.replayToken && current.isResultVisible
+      ) current.copy(
+        contourStableRevealKey = identity.contourIdentity,
+        contourStable = true,
+      ) else current
     }
+    RuntimeBreadcrumbStore.record(
+      event = "CONTOUR_STABLE_1000MS",
+      status = "SUCCESS",
+      module = "ContourStabilityTracker",
+      photoGenerationId = identity.photoGenerationId,
+      taskId = identity.taskId,
+      replayToken = identity.replayToken,
+      layoutRevision = identity.layoutRevision,
+      metrics = mapOf("drawIdentity" to identity.drawIdentity, "stableDurationNs" to stableEndNs - stableStartNs),
+    )
     val currentState = _uiState.value
     classifierTrace.record(
       name = "FISH_CONTOUR_STABLE_COMPLETE",
-      taskId = activeTaskId,
+      taskId = identity.taskId,
       photoGenerationId = currentState.photoGenerationId,
       cropIdentity = currentClassifierIdentity?.stableKey,
-      contourIdentity = revealIdentity,
+      contourIdentity = identity.contourIdentity,
       status = "PASS",
       timestampMonoNs = stableEndNs,
       metrics = mapOf(
         "stableStartNs" to stableStartNs,
         "stableEndNs" to stableEndNs,
         "stableDurationNs" to (stableEndNs - stableStartNs).coerceAtLeast(0L),
+        "drawIdentity" to identity.drawIdentity,
+        "replayToken" to identity.replayToken,
+        "layoutRevision" to identity.layoutRevision,
       ),
     )
     coordinator.recordClassifierStageSpan(
-      activeTaskId,
+      identity.taskId,
       "contour_stable_1000ms",
       stableStartNs,
       stableEndNs,
-      metrics = mapOf("contourIdentity" to revealIdentity),
+      metrics = mapOf(
+        "contourIdentity" to identity.contourIdentity,
+        "drawIdentity" to identity.drawIdentity,
+        "photoGenerationId" to identity.photoGenerationId,
+        "taskId" to identity.taskId,
+        "replayToken" to identity.replayToken,
+        "layoutRevision" to identity.layoutRevision,
+      ),
     )
     recordSpeciesRevealIfReady()
+  }
+
+  fun onContourGateTimeout(identity: ContourGateIdentity, gate: String) {
+    val detail = when (gate) {
+      "CONTOUR_DRAW_TIMEOUT" -> "Real contour drawing did not complete in the allowed foreground window. Retry photo recognition."
+      "CONTOUR_STABILITY_TIMEOUT" -> "Real contour did not remain stable long enough for Reveal. Retry photo recognition."
+      else -> "Visual gate $gate timed out. Retry photo recognition."
+    }
+    val current = _uiState.value
+    if (current.activeContourGateIdentity != identity || current.contourIdentity != identity.contourIdentity ||
+      current.photoGenerationId != identity.photoGenerationId || current.taskId != identity.taskId ||
+      current.replayToken.toLong() != identity.replayToken || current.contourStable || !current.isResultVisible
+    ) return
+    if (!_uiState.compareAndSet(
+        current,
+        current.copy(
+          pipelineState = PipelineState.ERROR,
+          errorReason = RecognitionErrorReason.RECOGNITION_INCOMPLETE,
+          diagnosticDetail = detail,
+          classificationTerminal = false,
+          recognitionResultReady = false,
+        ),
+      )
+    ) return
+    RuntimeBreadcrumbStore.record(
+      event = "VISUAL_GATE_TIMEOUT",
+      status = "FAILED",
+      module = "FishContourGlowCanvas",
+      errorCode = gate,
+      photoGenerationId = identity.photoGenerationId,
+      taskId = identity.taskId,
+      replayToken = identity.replayToken,
+      layoutRevision = identity.layoutRevision,
+      metrics = mapOf("drawIdentity" to identity.drawIdentity),
+    )
+    coordinator.recordClassifierStageSpan(
+      identity.taskId,
+      gate.lowercase(),
+      SystemClock.elapsedRealtimeNanos(),
+      SystemClock.elapsedRealtimeNanos(),
+      status = StageOutcome.FAILED,
+      errorCode = gate,
+    )
   }
 
   private fun recordSpeciesRevealIfReady() {
@@ -987,6 +1318,20 @@ class FishMaskViewModel internal constructor(
         FishClassificationStatus.ERROR,
       )
     ) return
+    _uiState.update { state ->
+      if (state.contourIdentity == revealKey && state.contourStableRevealKey == revealKey &&
+        state.classifierStatus in setOf(
+          FishClassificationStatus.SUCCESS,
+          FishClassificationStatus.CONFIRM,
+          FishClassificationStatus.UNKNOWN,
+          FishClassificationStatus.ERROR,
+        )
+      ) state.copy(
+        classificationTerminal = true,
+        recognitionResultReady = true,
+        pipelineState = PipelineState.RESULT,
+      ) else state
+    }
     if (!speciesRevealRecordedKeys.add(revealKey)) return
     val result = current.classifierResult
     val revealedNs = SystemClock.elapsedRealtimeNanos()
@@ -1019,13 +1364,7 @@ class FishMaskViewModel internal constructor(
 
   fun onTimelineInitialWindowCompleted() {
     coordinator.recordAnimationCompletion(activeTaskId, latestShaderFps)
-    _uiState.update { curr ->
-      if (curr.pipelineState == PipelineState.PLAYING) {
-        curr.copy(pipelineState = PipelineState.RESULT)
-      } else {
-        curr
-      }
-    }
+    _uiState.update { curr -> curr.copy(animationWindowComplete = true) }
   }
 
   fun onFpsSampled(fps: Float) {
@@ -1036,6 +1375,7 @@ class FishMaskViewModel internal constructor(
   fun exportDiagnosticLogs(uri: Uri) {
     viewModelScope.launch(Dispatchers.IO) {
       val message = runCatching {
+        val exportEntries = buildDiagnosticExtraEntries()
         val output = getApplication<Application>().contentResolver.openOutputStream(uri, "w")
           ?: error("系统文件选择器未能打开目标文件")
         val result = output.use {
@@ -1044,9 +1384,7 @@ class FishMaskViewModel internal constructor(
             currentWarmup = performanceRecorder?.currentWarmupRecord(),
             auditReport = coordinator.auditReport.value,
             resourceSamples = performanceRecorder?.resourceSamplesSnapshot().orEmpty(),
-            extraEntries = mapOf(
-              "fish_classifier_trace.json" to classifierTrace.toJson().toByteArray(Charsets.UTF_8),
-            ),
+            extraEntries = exportEntries,
           )
         }
         "诊断 ZIP 已导出：${result.fileCount} 个文件，${result.totalBytes} bytes，SHA-256 ${result.zipSha256}"
@@ -1057,11 +1395,125 @@ class FishMaskViewModel internal constructor(
     }
   }
 
+  private fun buildDiagnosticExtraEntries(): Map<String, ByteArray> {
+    val current = _uiState.value
+    val breadcrumbs = RuntimeBreadcrumbStore.snapshotJsonl()
+    val lines = breadcrumbs.lineSequence().filter { it.isNotBlank() }.toList()
+    fun selectLines(predicate: (org.json.JSONObject) -> Boolean, name: String): ByteArray {
+      val selected = lines.filter { line ->
+        runCatching { predicate(org.json.JSONObject(line)) }.getOrDefault(false)
+      }
+      val content = if (selected.isEmpty()) {
+        org.json.JSONObject().put("status", "NOT_CAPTURED").put("reason", "No $name events in this process session").toString()
+      } else selected.joinToString("\n")
+      return (content + "\n").toByteArray(Charsets.UTF_8)
+    }
+
+    val status = current.visualRuntimeStatus
+    val moduleJson = org.json.JSONObject().apply {
+      status?.moduleStatuses?.forEach { (name, module) ->
+        put(name, org.json.JSONObject().apply {
+          put("state", module.state.name)
+          put("failureCode", module.failureCode ?: org.json.JSONObject.NULL)
+          put("failureMessage", module.failureMessage ?: org.json.JSONObject.NULL)
+          put("changedAtNs", module.changedAtNs)
+        })
+      }
+    }
+    val resourceSamples = performanceRecorder?.resourceSamplesSnapshot().orEmpty()
+    val resourceCoordination = org.json.JSONObject().apply {
+      put("status", if (status == null && resourceSamples.isEmpty()) "PARTIAL_NOT_CAPTURED" else "CAPTURED_WITH_LIMITATIONS")
+      put("gpuEstimateSemantics", status?.gpuEstimateSemantics ?: "NOT_CAPTURED")
+      put("estimatedGpuBytes", status?.estimatedGpuBytes ?: 0L)
+      put("estimatedGpuResourceBreakdown", org.json.JSONObject().apply {
+        status?.estimatedGpuResourceBreakdown?.forEach { (name, bytes) -> put(name, bytes) }
+      })
+      put("knownTextureCount", status?.knownTextureCount ?: 0)
+      put("knownFramebufferCount", status?.knownFramebufferCount ?: 0)
+      put("systemLowMemory", status?.systemLowMemory ?: org.json.JSONObject.NULL)
+      put("systemAvailableMemoryBytes", status?.systemAvailableMemoryBytes ?: 0L)
+      put("moduleStatuses", moduleJson)
+      put("resourceSamples", org.json.JSONArray().apply { resourceSamples.forEach { put(it.toJson()) } })
+      put("pssCapturedAtEachBoundary", true)
+      put("continuousGpuMemoryMeasurement", "NOT_AVAILABLE_ON_ANDROID_APP_API")
+      put("userEvidence", org.json.JSONObject().apply {
+        put("classification", "SECONDARY_NATIVE_MEMORY_RISK")
+        put("basis", "User-provided point samples; not a measured peak and not the confirmed shader crash cause")
+        put("currentSessionConfirmation", false)
+      })
+    }
+    val perimeterReceipt = status?.perimeterActivationReceipt
+    val branchSnapshot = status?.fishEnergyBranchSnapshot
+    val branchReceipt = status?.fishEnergyBranchDrawReceipt
+    val fishEnergyBranch = org.json.JSONObject().apply {
+      put("status", status?.branchGateState ?: "NOT_CAPTURED")
+      put("photoGenerationId", status?.photoGenerationId ?: current.photoGenerationId)
+      put("taskId", status?.taskId ?: current.taskId)
+      put("hostInstanceId", status?.hostInstanceId ?: JSONObject.NULL)
+      put("contextEpoch", status?.glContextEpoch ?: 0L)
+      put("layoutRevision", status?.layoutRevision ?: 0L)
+      put("replayToken", status?.replayToken ?: current.replayToken)
+      put("perimeterActivationReceipt", perimeterReceipt?.let { receipt -> org.json.JSONObject().apply {
+        put("drawStatus", receipt.drawStatus)
+        put("drawCalls", receipt.drawCalls)
+        put("leftActiveProgress", receipt.leftActiveProgress)
+        put("rightActiveProgress", receipt.rightActiveProgress)
+        put("timestampNs", receipt.timestampNs)
+        put("snapshotElapsedMs", receipt.taskEnergySnapshot.elapsedMs)
+      } } ?: JSONObject.NULL)
+      put("branchSnapshot", branchSnapshot?.let { branch -> org.json.JSONObject().apply {
+        put("branchId", branch.branchId)
+        put("sourcePerimeterSide", branch.sourcePerimeterSide.name)
+        put("sourcePerimeterFraction", branch.sourcePerimeterFraction)
+        put("targetContourIndex", branch.targetContourIndex)
+        put("targetSegmentIndex", branch.targetSegmentIndex)
+        put("targetCurveT", branch.targetCurveT)
+        put("targetPositionPx", org.json.JSONArray().put(branch.targetPositionPx.x).put(branch.targetPositionPx.y))
+        put("anchorErrorPx", branch.anchorErrorPx)
+        put("anchorSource", "FISH_CONTOUR_GLOW_CANVAS_BEZIER_PATH")
+        put("branchProgress", branch.branchProgress)
+        put("curveControlPoints", org.json.JSONArray().apply {
+          branch.curveControlPoints.forEach { p -> put(org.json.JSONArray().put(p.x).put(p.y)) }
+        })
+      } } ?: JSONObject.NULL)
+      put("drawReceipt", branchReceipt?.let { receipt -> org.json.JSONObject().apply {
+        put("branchId", receipt.branchId)
+        put("contourIdentity", receipt.contourIdentity)
+        put("vertexCount", receipt.vertexCount)
+        put("glError", receipt.glError)
+        put("arrivedAtRealAnchor", receipt.arrivedAtRealAnchor)
+        put("contextEpoch", receipt.contextEpoch)
+        put("layoutRevision", receipt.layoutRevision)
+        put("taskId", receipt.taskId)
+        put("replayToken", receipt.replayToken)
+        put("drawTimestampNs", receipt.drawTimestampNs)
+      } } ?: JSONObject.NULL)
+      put("visualFallbackContourIdentity", current.visualFallbackContourIdentity ?: JSONObject.NULL)
+      put("fishBranchArrivalIdentity", current.fishBranchArrivalIdentity ?: JSONObject.NULL)
+    }
+
+    return mapOf(
+      "fish_classifier_trace.json" to classifierTrace.toJson().toByteArray(Charsets.UTF_8),
+      "gl_runtime_events.jsonl" to selectLines(
+        { it.optString("module") in setOf("GLHost", "Background", "PhotoTexture", "PhotoDisplay", "LiveLayout", "TaskEnergy", "FishEnergyBranch", "Perimeter", "Refraction", "WaterWorld", "WaterWorldStaging", "SphereComposite", "OrbCoreVolume", "FrameCoordinator", "SurfaceResize") },
+        "GL runtime",
+      ),
+      "bitmap_lifecycle.jsonl" to selectLines({ it.optString("module") == "DisplayBitmapLeaseRegistry" }, "Bitmap lifecycle"),
+      "visual_gate_timeline.jsonl" to selectLines(
+        { it.optString("event").contains("BRANCH") || it.optString("event").contains("CONTOUR") || it.optString("event").contains("CLASSIFIER") || it.optString("event").contains("SPECIES") || it.optString("event").contains("GATE") },
+        "visual gate",
+      ),
+      "resource_coordination.json" to resourceCoordination.toString(2).toByteArray(Charsets.UTF_8),
+      "fish_energy_branch.json" to fishEnergyBranch.toString(2).toByteArray(Charsets.UTF_8),
+    )
+  }
+
   fun onDiagnosticExportMessageShown() {
     _uiState.update { it.copy(diagnosticExportMessage = null) }
   }
 
   fun cancelAndResetToEmpty() {
+    captureResourceSampleAsync("photo_generation_cancel", activeTaskId, _uiState.value.photoGenerationId)
     photoGenerationCounter.incrementAndGet()
     coordinator.recordAnimationCompletion(activeTaskId, latestShaderFps)
     val prevJob = coordinator.cancelCurrentTask()
@@ -1156,9 +1608,9 @@ class FishMaskViewModel internal constructor(
           runCatching { speciesClassifier.closeAndAwait() }
           coordinator.recordPhase(ShutdownPhase.WAIT_VIEWMODEL_LOAD_JOB)
           coordinator.closeNativeResources(
-            recycleBitmaps = {
+            releaseBitmapReferences = {
               displayBitmapLeases.requestOwnerRelease(oldGenerationId)
-              coordinator.recordPhase(ShutdownPhase.RECYCLE_DISPLAY_BITMAP)
+              coordinator.recordPhase(ShutdownPhase.RELEASE_DISPLAY_BITMAP_OWNER)
               recycleSafely(oldWork)
               coordinator.recordPhase(ShutdownPhase.RECYCLE_WORK_BITMAP)
             },

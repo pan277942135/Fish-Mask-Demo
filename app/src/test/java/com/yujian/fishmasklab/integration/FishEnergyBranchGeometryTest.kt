@@ -1,6 +1,7 @@
 package com.yujian.fishmasklab.integration
 
 import com.yujian.fishmasklab.domain.BoundaryTerminationReason
+import com.yujian.fishmasklab.domain.CubicBezierSegment
 import com.yujian.fishmasklab.domain.ContourData
 import com.yujian.fishmasklab.domain.ContourPoint
 import com.yujian.fishmasklab.domain.ImageCoordinateMapper
@@ -21,7 +22,7 @@ class FishEnergyBranchGeometryTest {
   private val mapper = ImageCoordinateMapper.create(1000, 500)
 
   @Test
-  fun `branch starts at actual nearest perimeter and ends at a real contour vertex`() {
+  fun `branch starts in active perimeter and ends on rendered Bezier`() {
     val contour = contour(
       listOf(
         ContourPoint(930f, 180f), ContourPoint(970f, 180f),
@@ -41,10 +42,26 @@ class FishEnergyBranchGeometryTest {
 
     assertNotNull(branch)
     assertEquals(PerimeterSide.RIGHT, branch!!.sourcePerimeterSide)
-    assertTrue(contour.simplifiedPoints.any { point ->
-      kotlin.math.abs(branch.targetContourPosition.x - point.x * 0.4f) < 0.01f &&
-        kotlin.math.abs(branch.targetContourPosition.y - point.y * 0.4f) < 0.01f
-    })
+    val targetSegment = contour.bezierSegments[branch.targetSegmentIndex]
+    val exactOriginalX = cubicX(
+      segmentStart(contour, branch.targetSegmentIndex).x,
+      targetSegment.cp1x,
+      targetSegment.cp2x,
+      targetSegment.endX,
+      branch.targetCurveT,
+    )
+    val exactOriginalY = cubicY(
+      segmentStart(contour, branch.targetSegmentIndex).y,
+      targetSegment.cp1y,
+      targetSegment.cp2y,
+      targetSegment.endY,
+      branch.targetCurveT,
+    )
+    assertTrue(kotlin.math.hypot(
+      branch.targetPositionPx.x - exactOriginalX * 0.4f,
+      branch.targetPositionPx.y - exactOriginalY * 0.4f,
+    ) <= 0.5f)
+    assertTrue(branch.anchorErrorPx <= 0.5f)
     assertEquals(4, branch.curveControlPoints.size)
     assertTrue(branch.curveControlPoints.all { it.x in photo.leftPx..photo.rightPx && it.y in photo.topPx..photo.bottomPx })
     assertEquals(branch.targetContourPosition, FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 1f))
@@ -60,11 +77,111 @@ class FishEnergyBranchGeometryTest {
     assertNull(FishEnergyBranchGeometry.create(photo, perimeter, invalid, mapper, 1L, "invalid", 1L))
   }
 
+  @Test
+  fun `perimeter activation receipt bounds source to actually active side`() {
+    val contour = contour(
+      listOf(
+        ContourPoint(930f, 180f), ContourPoint(970f, 180f),
+        ContourPoint(970f, 230f), ContourPoint(930f, 230f),
+      ),
+    )
+    assertNull(
+      FishEnergyBranchGeometry.create(
+        photo, perimeter, contour, mapper, 7L, "7:mask-1", 10L,
+        activeLeftProgress = 0f,
+        activeRightProgress = 0f,
+      ),
+    )
+    val leftOnly = FishEnergyBranchGeometry.create(
+      photo, perimeter, contour, mapper, 7L, "7:mask-1", 10L,
+      activeLeftProgress = 0.35f,
+      activeRightProgress = 0f,
+    )
+    assertNotNull(leftOnly)
+    assertEquals(PerimeterSide.LEFT, leftOnly!!.sourcePerimeterSide)
+    assertTrue(leftOnly.sourcePerimeterFraction <= 0.35f)
+
+    val rightOnly = FishEnergyBranchGeometry.create(
+      photo, perimeter, contour, mapper, 7L, "7:mask-1", 10L,
+      activeLeftProgress = 0f,
+      activeRightProgress = 0.35f,
+    )
+    assertNotNull(rightOnly)
+    assertEquals(PerimeterSide.RIGHT, rightOnly!!.sourcePerimeterSide)
+    assertTrue(rightOnly.sourcePerimeterFraction <= 0.35f)
+  }
+
+  @Test
+  fun `fit transform preserves portrait aspect ratio inside landscape photo frame`() {
+    val portraitMapper = ImageCoordinateMapper.create(500, 1000)
+    val portrait = contour(
+      listOf(
+        ContourPoint(400f, 400f), ContourPoint(450f, 400f),
+        ContourPoint(450f, 600f), ContourPoint(400f, 600f),
+      ),
+    )
+    val branch = FishEnergyBranchGeometry.create(
+      layout = photo,
+      perimeter = perimeter,
+      contour = portrait,
+      mapper = portraitMapper,
+      photoGenerationId = 2L,
+      contourIdentity = "portrait-mask",
+      frameTimestampNs = 11L,
+    )
+    assertNotNull(branch)
+    val transform = com.yujian.fishmasklab.integration.orb.task.PhotoDisplayTransform
+      .forFit(photo, portraitMapper.origWidth, portraitMapper.origHeight)!!
+    assertEquals(150f, transform.originalToSurface(
+      com.yujian.fishmasklab.integration.orb.task.Vec2(0f, 0f),
+    ).x, 0.01f)
+    assertEquals(250f, transform.originalToSurface(
+      com.yujian.fishmasklab.integration.orb.task.Vec2(500f, 1000f),
+    ).x, 0.01f)
+    assertTrue(branch!!.targetPositionPx.x in 150f..250f)
+  }
+
+  @Test
+  fun `curved Bezier anchor is evaluated on the displayed cubic within half a pixel`() {
+    val base = contour(
+      listOf(
+        ContourPoint(880f, 160f), ContourPoint(970f, 170f),
+        ContourPoint(960f, 270f), ContourPoint(890f, 260f),
+      ),
+    )
+    val curves = base.bezierSegments.toMutableList()
+    curves[0] = curves[0].copy(cp1x = 910f, cp1y = 80f, cp2x = 960f, cp2y = 120f)
+    val contour = base.copy(bezierSegments = curves)
+    val branch = FishEnergyBranchGeometry.create(
+      photo, perimeter, contour, mapper, 3L, "curved-mask", 12L,
+    )
+    assertNotNull(branch)
+    val curve = contour.bezierSegments[branch!!.targetSegmentIndex]
+    val segmentStart = if (branch.targetSegmentIndex == 0) contour.startPoint else {
+      val previous = contour.bezierSegments[branch.targetSegmentIndex - 1]
+      ContourPoint(previous.endX, previous.endY)
+    }
+    val expectedX = cubicX(segmentStart.x, curve.cp1x, curve.cp2x, curve.endX, branch.targetCurveT) * 0.4f
+    val expectedY = cubicY(segmentStart.y, curve.cp1y, curve.cp2y, curve.endY, branch.targetCurveT) * 0.4f
+    assertTrue(kotlin.math.hypot(branch.targetPositionPx.x - expectedX, branch.targetPositionPx.y - expectedY) <= 0.5f)
+  }
+
   private fun contour(points: List<ContourPoint>) = ContourData(
     rawPoints = points,
     simplifiedPoints = points,
     startPoint = points.first(),
-    bezierSegments = emptyList(),
+    bezierSegments = points.indices.map { index ->
+      val start = points[index]
+      val end = points[(index + 1) % points.size]
+      CubicBezierSegment(
+        cp1x = start.x + (end.x - start.x) / 3f,
+        cp1y = start.y + (end.y - start.y) / 3f,
+        cp2x = start.x + 2f * (end.x - start.x) / 3f,
+        cp2y = start.y + 2f * (end.y - start.y) / 3f,
+        endX = end.x,
+        endY = end.y,
+      )
+    },
     totalLength = 1f,
     rawPointCount = points.size,
     simplifiedPointCount = points.size,
@@ -72,4 +189,18 @@ class FishEnergyBranchGeometryTest {
     traceClosed = true,
     terminationReason = BoundaryTerminationReason.RETURNED_TO_START,
   )
+
+  private fun cubicX(p0: Float, p1: Float, p2: Float, p3: Float, t: Float): Float {
+    val inv = 1f - t
+    return p0 * inv * inv * inv + 3f * p1 * inv * inv * t + 3f * p2 * inv * t * t + p3 * t * t * t
+  }
+
+  private fun cubicY(p0: Float, p1: Float, p2: Float, p3: Float, t: Float): Float =
+    cubicX(p0, p1, p2, p3, t)
+
+  private fun segmentStart(contour: ContourData, segmentIndex: Int): ContourPoint =
+    if (segmentIndex == 0) contour.startPoint else {
+      val previous = contour.bezierSegments[segmentIndex - 1]
+      ContourPoint(previous.endX, previous.endY)
+    }
 }

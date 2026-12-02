@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class DisplayBitmapLeaseAndUploadQueueTest {
   @Test
-  fun `owner release waits for active GL bitmap upload lease`() {
+  fun `owner release waits for upload lease and never recycles Compose visible bitmap`() {
     val registry = DisplayBitmapLeaseRegistry()
     val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
     registry.registerOwner(1L, bitmap)
@@ -32,8 +32,9 @@ class DisplayBitmapLeaseAndUploadQueueTest {
     assertNull(registry.acquire(1L))
 
     lease!!.close()
-    assertTrue(bitmap.isRecycled)
+    assertFalse("Compose or HWUI may still hold a reference", bitmap.isRecycled)
     assertEquals(0, registry.activeLeaseCount(1L))
+    bitmap.recycle()
   }
 
   @Test
@@ -59,8 +60,10 @@ class DisplayBitmapLeaseAndUploadQueueTest {
     assertFalse(queue.offer(request(1L, registry, mapper))) // stale request is rejected and released
     registry.requestOwnerRelease(1L)
     registry.requestOwnerRelease(2L)
-    assertTrue(bitmap1.isRecycled)
-    assertTrue(bitmap2.isRecycled)
+    assertFalse("Display bitmaps are left to the last Compose/HWUI reference", bitmap1.isRecycled)
+    assertFalse(bitmap2.isRecycled)
+    bitmap1.recycle()
+    bitmap2.recycle()
   }
 
   private fun request(

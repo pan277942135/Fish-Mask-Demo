@@ -21,12 +21,18 @@ class FishEnergyBranchRenderer {
     vbo = vbos[0]
   }
 
-  /** Returns true only after a complete branch reaches its real contour anchor. */
-  fun draw(snapshot: FishEnergyBranchSnapshot, layout: TaskSceneLayoutSnapshot): Boolean {
-    val shader = program ?: return false
-    if (vao == 0 || vbo == 0 || !layout.isValid() || snapshot.curveControlPoints.size != 4) return false
+  /** Returns a receipt only after an actual, error-free draw command was submitted. */
+  fun draw(snapshot: FishEnergyBranchSnapshot, layout: TaskSceneLayoutSnapshot): FishEnergyBranchDrawReceipt? {
+    val shader = program ?: return null
+    if (vao == 0 || vbo == 0 || !layout.isValid() || snapshot.curveControlPoints.size != 4) return null
+    if (snapshot.curveControlPoints.any { !it.isFinite() } || snapshot.photoGenerationId <= 0L ||
+      snapshot.frameTimestampNs <= 0L
+    ) return null
     val progress = snapshot.branchProgress.coerceIn(0f, 1f)
-    if (progress <= 0f) return false
+    if (progress <= 0f) return null
+    val start = snapshot.curveControlPoints.first()
+    val end = snapshot.curveControlPoints.last()
+    if ((end - start).length() <= 0.001f || (end - snapshot.targetContourPosition).length() > 0.001f) return null
     val segments = 48
     val visibleSegments = (segments * progress).toInt().coerceAtLeast(1)
     val strideFloats = 4
@@ -34,7 +40,7 @@ class FishEnergyBranchRenderer {
     val widthPx = 2.2f
     for (i in 0..visibleSegments) {
       val t = progress * i / visibleSegments.toFloat()
-      val point = FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, t) ?: return false
+      val point = FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, t) ?: return null
       val before = FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, (t - 0.004f).coerceAtLeast(0f)) ?: point
       val after = FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, (t + 0.004f).coerceAtMost(1f)) ?: point
       val tangent = (after - before).normalized()
@@ -52,26 +58,48 @@ class FishEnergyBranchRenderer {
       }
     }
 
-    GLES30.glDisable(GLES30.GL_DEPTH_TEST)
-    GLES30.glDepthMask(false)
-    GLES30.glEnable(GLES30.GL_BLEND)
-    GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-    shader.use()
-    GLES30.glBindVertexArray(vao)
-    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
-    GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, vertices.size * 4, GlBufferUtils.toFloatBuffer(vertices), GLES30.GL_DYNAMIC_DRAW)
-    val strideBytes = strideFloats * 4
-    GLES30.glEnableVertexAttribArray(0)
-    GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
-    GLES30.glEnableVertexAttribArray(1)
-    GLES30.glVertexAttribPointer(1, 1, GLES30.GL_FLOAT, false, strideBytes, 8)
-    GLES30.glEnableVertexAttribArray(2)
-    GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, strideBytes, 12)
-    GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, vertices.size / strideFloats)
-    GLES30.glBindVertexArray(0)
-    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
-    GLES30.glDisable(GLES30.GL_BLEND)
-    return snapshot.arrivalReached
+    var drawSubmitted = false
+    try {
+      GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+      GLES30.glDepthMask(false)
+      GLES30.glEnable(GLES30.GL_BLEND)
+      GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+      shader.use()
+      GLES30.glBindVertexArray(vao)
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
+      GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, vertices.size * 4, GlBufferUtils.toFloatBuffer(vertices), GLES30.GL_DYNAMIC_DRAW)
+      val strideBytes = strideFloats * 4
+      GLES30.glEnableVertexAttribArray(0)
+      GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
+      GLES30.glEnableVertexAttribArray(1)
+      GLES30.glVertexAttribPointer(1, 1, GLES30.GL_FLOAT, false, strideBytes, 8)
+      GLES30.glEnableVertexAttribArray(2)
+      GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, strideBytes, 12)
+      GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, vertices.size / strideFloats)
+      drawSubmitted = true
+    } finally {
+      GLES30.glBindVertexArray(0)
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+      GLES30.glDisable(GLES30.GL_BLEND)
+    }
+    if (!drawSubmitted) return null
+    val error = GLES30.glGetError()
+    check(error == GLES30.GL_NO_ERROR) { "Fish Energy Branch draw failed with GL error 0x${error.toString(16)}" }
+    val arrived = snapshot.arrivalReached && progress >= 1f &&
+      FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, 1f) == snapshot.targetContourPosition
+    return FishEnergyBranchDrawReceipt(
+      branchId = snapshot.branchId,
+      contourIdentity = snapshot.contourIdentity,
+      photoGenerationId = snapshot.photoGenerationId,
+      contextEpoch = snapshot.contextEpoch,
+      layoutRevision = snapshot.layoutRevision,
+      taskId = snapshot.taskId,
+      replayToken = snapshot.replayToken,
+      drawTimestampNs = System.nanoTime(),
+      vertexCount = vertices.size / strideFloats,
+      glError = error,
+      arrivedAtRealAnchor = arrived,
+    )
   }
 
   fun release() {
@@ -83,8 +111,8 @@ class FishEnergyBranchRenderer {
     vbo = 0
   }
 
-  private companion object {
-    const val VERTEX_SHADER = """
+  internal companion object {
+    internal val VERTEX_SHADER = """
       #version 300 es
       layout(location=0) in vec2 aPosition;
       layout(location=1) in float aAlong;
@@ -92,8 +120,8 @@ class FishEnergyBranchRenderer {
       out float vAlong;
       out float vAlpha;
       void main() { gl_Position = vec4(aPosition, 0.0, 1.0); vAlong = aAlong; vAlpha = aAlpha; }
-    """
-    const val FRAGMENT_SHADER = """
+    """.trimIndent()
+    internal val FRAGMENT_SHADER = """
       #version 300 es
       precision mediump float;
       in float vAlong;
@@ -105,6 +133,6 @@ class FishEnergyBranchRenderer {
         float goldMix = smoothstep(0.62, 1.0, vAlong) * 0.54;
         fragColor = vec4(mix(ice, gold, goldMix), vAlpha * 0.82);
       }
-    """
+    """.trimIndent()
   }
 }

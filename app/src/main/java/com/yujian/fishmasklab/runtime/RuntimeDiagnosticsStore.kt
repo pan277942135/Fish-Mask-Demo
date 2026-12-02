@@ -1,6 +1,8 @@
 package com.yujian.fishmasklab.runtime
 
 import android.content.Context
+import com.yujian.fishmasklab.integration.orb.gl.ShaderSourceAuditRegistry
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
@@ -557,6 +559,9 @@ class RuntimeDiagnosticsStore(
     entries["gc_metrics.json"] = gcMetrics.toString(2).toByteArray(Charsets.UTF_8)
     entries["thread_config.json"] = threadConfig.toString(2).toByteArray(Charsets.UTF_8)
     entries["model_asset_manifest.json"] = bundle.modelManifestJson.toByteArray(Charsets.UTF_8)
+    entries["shader_source_audit.json"] = ShaderSourceAuditRegistry.toJson().toString(2).toByteArray(Charsets.UTF_8)
+    entries["runtime_breadcrumbs.jsonl"] = RuntimeBreadcrumbStore.snapshotJsonl().toByteArray(Charsets.UTF_8)
+    entries["runtime_breadcrumbs_status.json"] = RuntimeBreadcrumbStore.statusJson().toString(2).toByteArray(Charsets.UTF_8)
     entries["parity_test_results.json"] = externalTests.toString(2).toByteArray(Charsets.UTF_8)
     entries["test_summary.json"] = externalTests.toString(2).toByteArray(Charsets.UTF_8)
 

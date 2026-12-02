@@ -40,6 +40,7 @@ data class DeviceEnvironmentInfo(
   val pssTotalKb: Long,
   val availableMemoryKb: Long,
   val totalMemoryKb: Long,
+  val systemLowMemory: Boolean,
   val gcCollectionCount: Long,
   val gcCollectionTimeMs: Long,
   val onnxRuntimeVersion: String,
@@ -60,6 +61,7 @@ data class DeviceEnvironmentInfo(
     put("pssTotalKb", pssTotalKb)
     put("availableMemoryKb", availableMemoryKb)
     put("totalMemoryKb", totalMemoryKb)
+    put("systemLowMemory", systemLowMemory)
     put("gcCollectionCount", gcCollectionCount)
     put("gcCollectionTimeMs", gcCollectionTimeMs)
     put("onnxRuntimeVersion", onnxRuntimeVersion)
@@ -83,6 +85,7 @@ data class DeviceEnvironmentInfo(
 
       var availMemKb = 0L
       var totalMemKb = 0L
+      var systemLowMemory = false
       if (context != null) {
         runCatching {
           val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
@@ -91,6 +94,7 @@ data class DeviceEnvironmentInfo(
             am.getMemoryInfo(memInfo)
             availMemKb = (memInfo.availMem / 1024L).coerceAtLeast(0L)
             totalMemKb = (memInfo.totalMem / 1024L).coerceAtLeast(0L)
+            systemLowMemory = memInfo.lowMemory
           }
         }
       }
@@ -142,6 +146,7 @@ data class DeviceEnvironmentInfo(
         pssTotalKb = pssKb,
         availableMemoryKb = availMemKb,
         totalMemoryKb = totalMemKb,
+        systemLowMemory = systemLowMemory,
         gcCollectionCount = gcCount,
         gcCollectionTimeMs = gcTimeMs,
         onnxRuntimeVersion = ortVersion,
@@ -173,6 +178,7 @@ data class DeviceEnvironmentInfo(
         pssTotalKb = json.optLong("pssTotalKb", 0L),
         availableMemoryKb = json.optLong("availableMemoryKb", 0L),
         totalMemoryKb = json.optLong("totalMemoryKb", 0L),
+        systemLowMemory = json.optBoolean("systemLowMemory", false),
         gcCollectionCount = json.optLong("gcCollectionCount", -1L),
         gcCollectionTimeMs = json.optLong("gcCollectionTimeMs", -1L),
         onnxRuntimeVersion = json.optString("onnxRuntimeVersion", "unknown"),
@@ -455,8 +461,15 @@ data class RuntimeResourceSample(
   val nativeHeapAllocatedKb: Long,
   val pssTotalKb: Long,
   val availableMemoryKb: Long,
+  val systemLowMemory: Boolean,
   val gcCollectionCount: Long,
   val gcCollectionTimeMs: Long,
+  val modelStage: String = "NOT_CAPTURED",
+  val glStage: String? = null,
+  val knownTextureCount: Int? = null,
+  val knownFramebufferCount: Int? = null,
+  val estimatedGpuBytes: Long? = null,
+  val gpuEstimateSemantics: String = "NOT_CAPTURED",
 ) {
   fun toJson(): JSONObject = JSONObject().apply {
     put("phase", phase)
@@ -468,8 +481,15 @@ data class RuntimeResourceSample(
     put("nativeHeapAllocatedKb", nativeHeapAllocatedKb)
     put("pssTotalKb", pssTotalKb)
     put("availableMemoryKb", availableMemoryKb)
+    put("systemLowMemory", systemLowMemory)
     put("gcCollectionCount", gcCollectionCount)
     put("gcCollectionTimeMs", gcCollectionTimeMs)
+    put("modelStage", modelStage)
+    put("glStage", glStage ?: JSONObject.NULL)
+    put("knownTextureCount", knownTextureCount ?: JSONObject.NULL)
+    put("knownFramebufferCount", knownFramebufferCount ?: JSONObject.NULL)
+    put("estimatedGpuBytes", estimatedGpuBytes ?: JSONObject.NULL)
+    put("gpuEstimateSemantics", gpuEstimateSemantics)
   }
 }
 
@@ -688,6 +708,12 @@ class RecognitionPerformanceRecorder(
     phase: String,
     taskId: Long,
     photoGenerationId: Long,
+    modelStage: String = phase,
+    glStage: String? = null,
+    knownTextureCount: Int? = null,
+    knownFramebufferCount: Int? = null,
+    estimatedGpuBytes: Long? = null,
+    gpuEstimateSemantics: String = "NOT_CAPTURED",
   ): RuntimeResourceSample {
     val device = DeviceEnvironmentInfo.capture(context, executionProvider)
     val sample = RuntimeResourceSample(
@@ -700,8 +726,15 @@ class RecognitionPerformanceRecorder(
       nativeHeapAllocatedKb = device.nativeHeapAllocatedKb,
       pssTotalKb = device.pssTotalKb,
       availableMemoryKb = device.availableMemoryKb,
+      systemLowMemory = device.systemLowMemory,
       gcCollectionCount = device.gcCollectionCount,
       gcCollectionTimeMs = device.gcCollectionTimeMs,
+      modelStage = DiagnosticPrivacySanitizer.sanitizeText(modelStage),
+      glStage = glStage?.let(DiagnosticPrivacySanitizer::sanitizeText),
+      knownTextureCount = knownTextureCount,
+      knownFramebufferCount = knownFramebufferCount,
+      estimatedGpuBytes = estimatedGpuBytes,
+      gpuEstimateSemantics = DiagnosticPrivacySanitizer.sanitizeText(gpuEstimateSemantics),
     )
     resourceSamples.add(sample)
     while (resourceSamples.size > MAX_RESOURCE_SAMPLES) resourceSamples.removeAt(0)

@@ -1,11 +1,13 @@
 package com.yujian.fishmasklab.integration.orb.task
 
 import android.graphics.Bitmap
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Tracks the ViewModel-owned display Bitmap and short-lived readers such as Compose and GL.
- * The final reader close is the only point at which an owner-released Bitmap is recycled.
+ * Tracks the ViewModel-owned display Bitmap and short-lived GL upload readers.
+ * Display bitmaps are also exposed to Compose/HWUI, whose last read has no synchronous completion
+ * signal. This registry therefore never explicitly recycles them.
  */
 class DisplayBitmapLeaseRegistry {
   private data class Entry(
@@ -25,28 +27,50 @@ class DisplayBitmapLeaseRegistry {
       check(photoGenerationId !in entries) { "Bitmap generation already registered: $photoGenerationId" }
       entries[photoGenerationId] = Entry(photoGenerationId, bitmap)
     }
+    RuntimeBreadcrumbStore.record(
+      event = "BITMAP_DISPLAY_OWNER_REGISTERED",
+      status = "SUCCESS",
+      module = "DisplayBitmapLeaseRegistry",
+      photoGenerationId = photoGenerationId,
+      metrics = mapOf("width" to bitmap.width, "height" to bitmap.height, "policy" to "GC_LAST_REFERENCE"),
+    )
   }
 
-  fun acquire(photoGenerationId: Long): DisplayBitmapUploadLease? = synchronized(lock) {
-    val entry = entries[photoGenerationId] ?: return@synchronized null
-    if (entry.ownerReleased || entry.bitmap.isRecycled) return@synchronized null
-    entry.readerCount += 1
-    Lease(entry, this)
+  fun acquire(photoGenerationId: Long): DisplayBitmapUploadLease? {
+    val lease = synchronized(lock) {
+      val entry = entries[photoGenerationId] ?: return@synchronized null
+      if (entry.ownerReleased || entry.bitmap.isRecycled) return@synchronized null
+      entry.readerCount += 1
+      Lease(entry, this)
+    }
+    if (lease != null) {
+      RuntimeBreadcrumbStore.record(
+        event = "BITMAP_GL_UPLOAD_LEASE_ACQUIRED",
+        status = "SUCCESS",
+        module = "DisplayBitmapLeaseRegistry",
+        photoGenerationId = photoGenerationId,
+        metrics = mapOf("activeReaders" to activeLeaseCount(photoGenerationId)),
+      )
+    }
+    return lease
   }
 
-  /** Prevents new readers immediately and recycles after all existing readers close. */
+  /** Prevents new GL readers and drops the registry reference once upload readers are done. */
   fun requestOwnerRelease(photoGenerationId: Long) {
-    val toRecycle = synchronized(lock) {
+    synchronized(lock) {
       val entry = entries[photoGenerationId] ?: return
       entry.ownerReleased = true
       if (entry.readerCount == 0) {
         entries.remove(photoGenerationId)
-        entry.bitmap
-      } else {
-        null
       }
     }
-    recycle(toRecycle)
+    RuntimeBreadcrumbStore.record(
+      event = "BITMAP_DISPLAY_OWNER_RELEASE_REQUESTED",
+      status = "REFERENCE_RELEASED",
+      module = "DisplayBitmapLeaseRegistry",
+      photoGenerationId = photoGenerationId,
+      metrics = mapOf("activeReaders" to activeLeaseCount(photoGenerationId), "explicitRecycle" to false),
+    )
   }
 
   fun activeLeaseCount(photoGenerationId: Long): Int = synchronized(lock) {
@@ -54,23 +78,22 @@ class DisplayBitmapLeaseRegistry {
   }
 
   private fun release(entry: Entry) {
-    val toRecycle = synchronized(lock) {
+    synchronized(lock) {
       val current = entries[entry.generationId]
       if (current !== entry) return
       check(entry.readerCount > 0) { "Bitmap lease count underflow for ${entry.generationId}" }
       entry.readerCount -= 1
       if (entry.ownerReleased && entry.readerCount == 0) {
         entries.remove(entry.generationId)
-        entry.bitmap
-      } else {
-        null
       }
     }
-    recycle(toRecycle)
-  }
-
-  private fun recycle(bitmap: Bitmap?) {
-    if (bitmap != null && !bitmap.isRecycled) bitmap.recycle()
+    RuntimeBreadcrumbStore.record(
+      event = "BITMAP_GL_UPLOAD_LEASE_RELEASED",
+      status = "SUCCESS",
+      module = "DisplayBitmapLeaseRegistry",
+      photoGenerationId = entry.generationId,
+      metrics = mapOf("activeReaders" to activeLeaseCount(entry.generationId)),
+    )
   }
 
   private class Lease(

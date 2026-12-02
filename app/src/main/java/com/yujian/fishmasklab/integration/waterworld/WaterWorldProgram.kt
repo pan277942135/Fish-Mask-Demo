@@ -1,40 +1,16 @@
 package com.yujian.fishmasklab.integration.waterworld
 
 import android.opengl.GLES30
+import com.yujian.fishmasklab.integration.orb.gl.createLinkedShaderProgram
 
 /** Reusable GLSL ES 3.0 program with strict compile/link validation and uniform caching. */
 internal open class WaterWorldProgram(
     vertexSource: String = VERTEX,
     fragmentSource: String = FRAGMENT
 ) {
-    val id: Int
+    val id: Int = createLinkedShaderProgram(vertexSource, fragmentSource, "WaterWorldProgram")
     private val uniformCache = HashMap<String, Int>()
     private var released = false
-
-    init {
-        val vertex = compile(GLES30.GL_VERTEX_SHADER, vertexSource)
-        val fragment = try {
-            compile(GLES30.GL_FRAGMENT_SHADER, fragmentSource)
-        } catch (failure: Throwable) {
-            GLES30.glDeleteShader(vertex)
-            throw failure
-        }
-        id = GLES30.glCreateProgram()
-        try {
-            GLES30.glAttachShader(id, vertex)
-            GLES30.glAttachShader(id, fragment)
-            GLES30.glLinkProgram(id)
-            val status = IntArray(1)
-            GLES30.glGetProgramiv(id, GLES30.GL_LINK_STATUS, status, 0)
-            check(status[0] == GLES30.GL_TRUE) { "Program link failed: ${GLES30.glGetProgramInfoLog(id)}" }
-        } catch (failure: Throwable) {
-            GLES30.glDeleteProgram(id)
-            throw failure
-        } finally {
-            GLES30.glDeleteShader(vertex)
-            GLES30.glDeleteShader(fragment)
-        }
-    }
 
     fun use() {
         check(!released) { "Cannot use released GLSL program" }
@@ -58,19 +34,6 @@ internal open class WaterWorldProgram(
         GLES30.glDeleteProgram(id)
     }
 
-    private fun compile(type: Int, source: String): Int {
-        val shader = GLES30.glCreateShader(type)
-        GLES30.glShaderSource(shader, source)
-        GLES30.glCompileShader(shader)
-        val status = IntArray(1)
-        GLES30.glGetShaderiv(shader, GLES30.GL_COMPILE_STATUS, status, 0)
-        if (status[0] != GLES30.GL_TRUE) {
-            val log = GLES30.glGetShaderInfoLog(shader)
-            GLES30.glDeleteShader(shader)
-            error("Shader compile failed: $log")
-        }
-        return shader
-    }
     companion object {
         val VERTEX = """#version 300 es
             precision highp float;

@@ -21,6 +21,7 @@ data class PhotoTextureUploadReceipt(
   val uploadCompleteNs: Long,
   val success: Boolean,
   val failureReason: String? = null,
+  val contextLost: Boolean = false,
 )
 
 /** Single pending slot: newest generation wins; every discarded request releases its Bitmap lease. */

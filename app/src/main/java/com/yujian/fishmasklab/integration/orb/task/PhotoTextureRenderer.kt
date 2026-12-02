@@ -7,6 +7,8 @@ import com.yujian.fishmasklab.integration.orb.geometry.OrbGeometryBuilder
 import com.yujian.fishmasklab.integration.orb.gl.GlBufferUtils
 import com.yujian.fishmasklab.integration.orb.gl.GlMesh
 import com.yujian.fishmasklab.integration.orb.gl.GlShaderProgram
+import com.yujian.fishmasklab.integration.orb.gl.GlContextLostException
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 
 /**
  * Renders the fused scene background and the current ViewModel-owned EXIF-normalized photo.
@@ -65,12 +67,34 @@ class PhotoTextureRenderer {
     val bitmap = request.lease.bitmap
     var candidateTexture = 0
     var failure: String? = null
+    var contextLost = false
     try {
       require(request.lease.photoGenerationId == request.photoGenerationId) { "Bitmap lease generation mismatch" }
       require(!bitmap.isRecycled && bitmap.width == request.originalWidth && bitmap.height == request.originalHeight) {
         "Leased Bitmap is recycled or has unexpected dimensions"
       }
-      while (GLES30.glGetError() != GLES30.GL_NO_ERROR) Unit
+      val staleErrors = collectGlErrors()
+      if (GL_CONTEXT_LOST in staleErrors) throw GlContextLostException("PhotoTextureUpload", GL_CONTEXT_LOST)
+      check(staleErrors.isEmpty()) {
+        "Pre-existing GL errors before photo upload: ${staleErrors.joinToString { "0x${it.toString(16)}" }}"
+      }
+      val maxTextureSize = IntArray(1)
+      GLES30.glGetIntegerv(GLES30.GL_MAX_TEXTURE_SIZE, maxTextureSize, 0)
+      check(maxTextureSize[0] > 0 && bitmap.width <= maxTextureSize[0] && bitmap.height <= maxTextureSize[0]) {
+        "Photo texture ${bitmap.width}x${bitmap.height} exceeds GL_MAX_TEXTURE_SIZE=${maxTextureSize[0]}"
+      }
+      RuntimeBreadcrumbStore.record(
+        event = "PHOTO_TEXTURE_UPLOAD_START",
+        status = "STARTED",
+        module = "PhotoTextureRenderer",
+        photoGenerationId = request.photoGenerationId,
+        metrics = mapOf(
+          "width" to bitmap.width,
+          "height" to bitmap.height,
+          "estimatedRgbaMipBytes" to (bitmap.width.toLong() * bitmap.height.toLong() * 4L * 4L / 3L),
+          "maxTextureSize" to maxTextureSize[0],
+        ),
+      )
       val textureIds = IntArray(1)
       GLES30.glGenTextures(1, textureIds, 0)
       candidateTexture = textureIds[0]
@@ -83,6 +107,7 @@ class PhotoTextureRenderer {
       GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
       GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
       val error = GLES30.glGetError()
+      if (error == GL_CONTEXT_LOST) throw GlContextLostException("PhotoTextureUpload", error)
       check(error == GLES30.GL_NO_ERROR) { "GL photo upload failed with 0x${error.toString(16)}" }
 
       val oldTexture = photoTextureId
@@ -93,12 +118,33 @@ class PhotoTextureRenderer {
       uploadedPhotoGenerationId = request.photoGenerationId
       photoLoaded = true
       if (oldTexture != 0) GLES30.glDeleteTextures(1, intArrayOf(oldTexture), 0)
-    } catch (t: Throwable) {
-      failure = t.message ?: t.javaClass.simpleName
+      RuntimeBreadcrumbStore.record(
+        event = "PHOTO_TEXTURE_UPLOAD_END",
+        status = "SUCCESS",
+        module = "PhotoTextureRenderer",
+        photoGenerationId = request.photoGenerationId,
+        metrics = mapOf("width" to bitmap.width, "height" to bitmap.height),
+      )
+    } catch (uploadFailure: Exception) {
+      contextLost = uploadFailure is GlContextLostException
+      failure = uploadFailure.message ?: uploadFailure.javaClass.simpleName
+      RuntimeBreadcrumbStore.record(
+        event = "PHOTO_TEXTURE_UPLOAD_FAILED",
+        status = "FAILED",
+        module = "PhotoTextureRenderer",
+        errorCode = uploadFailure.javaClass.simpleName,
+        photoGenerationId = request.photoGenerationId,
+        metrics = mapOf("reason" to failure),
+      )
     } finally {
-      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-      if (candidateTexture != 0) GLES30.glDeleteTextures(1, intArrayOf(candidateTexture), 0)
-      request.lease.close()
+      try {
+        if (!contextLost) {
+          GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+          if (candidateTexture != 0) GLES30.glDeleteTextures(1, intArrayOf(candidateTexture), 0)
+        }
+      } finally {
+        request.lease.close()
+      }
     }
     val completeNs = System.nanoTime()
     return PhotoTextureUploadReceipt(
@@ -110,7 +156,19 @@ class PhotoTextureRenderer {
       uploadCompleteNs = completeNs,
       success = failure == null,
       failureReason = failure,
+      contextLost = contextLost,
     )
+  }
+
+  private fun collectGlErrors(maxErrors: Int = MAX_GL_ERRORS): List<Int> {
+    val errors = ArrayList<Int>(maxErrors)
+    repeat(maxErrors) {
+      val error = GLES30.glGetError()
+      if (error == GLES30.GL_NO_ERROR) return errors
+      errors += error
+      if (error == GL_CONTEXT_LOST) return errors
+    }
+    return errors
   }
 
   fun drawBackground(
@@ -250,5 +308,7 @@ class PhotoTextureRenderer {
   }
 
   companion object {
+    private const val MAX_GL_ERRORS = 16
+    private const val GL_CONTEXT_LOST = 0x0507
   }
 }
