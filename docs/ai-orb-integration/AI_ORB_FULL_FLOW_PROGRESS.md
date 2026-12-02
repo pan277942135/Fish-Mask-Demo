@@ -7,6 +7,7 @@
 - Device acceptance: **DEVICE_QA_PENDING**
 - Development target: `pan277942135/Fish-Mask-Demo` `main`
 - Current Main SHA at R3/R4 implementation start: `7eb884e89aba7f8555cdc8bbbfbee0bf0bba7a2f`
+- R3/R4 source implementation Main SHA: `eaaf56285d3216286e2f997f3c346a20828cd566`
 - Issue tracker: [GitHub Issue #1](https://github.com/pan277942135/Fish-Mask-Demo/issues/1)
 - Runtime receipt chain from an actual app session and user-device visual acceptance are still required before final completion.
 
@@ -58,7 +59,11 @@
 
 - Bound branch arrival acceptance to the active recognition session, GLES host, context epoch, photo, task, replay, layout, closed real contour, completed branch draw and sub-pixel anchor residual.
 - Persisted branch arrival and contour draw milestones in the existing runtime breadcrumb journal and diagnostic ZIP; added `full_flow_receipts.json` as a session snapshot.
-- Exact-HEAD Actions/APK for this implementation: pending push.
+- Main implementation commit: `eaaf56285d3216286e2f997f3c346a20828cd566`.
+- Exact-HEAD Actions: [run 46818694141](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/46818694141), PASS.
+- JUnit artifact ID `15574069983`: 81 tests, 0 failures/errors/skips.
+- Signed Debug APK artifact ID `15574651479`; SHA-256 `99704d4a69aa3f8d71a16d0ed8f41a6657198ca749f73c292c137b131720705c`; size 216,668,745 bytes; V2 signature PASS; certificate SHA-256 `795530a7e7455b3fca7833872abcaf75d9c394e5ff326c59387a575d3074fafa`.
+- Runtime/model assets: PASS, 180 locked assets and 4 model SHA256 checks.
 - Real app-session branch and contour receipts: pending user-device execution.
 
 ## R4 — Stable contour, classifier reveal and result handoff
@@ -68,6 +73,6 @@
 - Result handoff is recorded only after the result controls and reveal are drawn by Compose; the receipt is identity-scoped and included in diagnostic export. A 5-second foreground-frame timeout records `RESULT_HANDOFF_FAILED` and moves the flow to the retryable error state.
 - Photo switch, tap-to-reclassify, replay, host replacement and GL context/layout identity changes clear downstream receipts. Added negative tests for stale session, host, duration, frame count, classifier state and result handoff identity.
 - Local compile and full `:app:testDebugUnitTest`: PASS, 81 tests, 0 failures/errors/skips. Runtime/model asset verification: PASS, 180 runtime assets and 4 model assets. `git diff --check`: PASS.
-- Exact-HEAD Actions/APK for this implementation: pending push.
+- Exact-HEAD Actions and signed APK are the same R3/R4 checkpoint above; all Actions steps passed.
 - Required final Orb→contact→perimeter→branch→contour→stability→reveal→handoff runtime receipt chain and user CMS-AL20/Android 16 acceptance: **DEVICE_QA_PENDING**.
-- Next action: fetch and reconcile latest Main, push by ordinary fast-forward, verify exact-HEAD Actions/APK/signature/hash, then have the user run the app and export the diagnostic ZIP for runtime receipt validation.
+- Next action: keep Issue #1 and the Goal open for target-device runtime receipt validation. The user installs the signed APK on HUAWEI CMS-AL20 / Android 16, exercises the full photo-to-result path, and exports the diagnostic ZIP. Analyze the identity-bound `full_flow_receipts.json` and event timeline, then repair any device-observed issue.
