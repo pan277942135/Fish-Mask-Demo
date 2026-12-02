@@ -7,6 +7,8 @@ import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal const val GL_CONTEXT_LOST_ERROR = 0x0507
+
 enum class ShaderStage(val wireName: String) {
   VERTEX("VERTEX"),
   FRAGMENT("FRAGMENT"),

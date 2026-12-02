@@ -6,6 +6,8 @@ import com.yujian.fishmasklab.integration.orb.config.AIOrbConfig
 import com.yujian.fishmasklab.integration.orb.geometry.OrbGeometryBuilder
 import com.yujian.fishmasklab.integration.orb.gl.CoreFluidShaders
 import com.yujian.fishmasklab.integration.orb.gl.GlMesh
+import com.yujian.fishmasklab.integration.orb.gl.GlContextLostException
+import com.yujian.fishmasklab.integration.orb.gl.GL_CONTEXT_LOST_ERROR
 import com.yujian.fishmasklab.integration.orb.gl.GlShaderProgram
 import com.yujian.fishmasklab.integration.orb.v3.CoreVolumeLifecycleState
 import com.yujian.fishmasklab.integration.orb.v3.OrbVolumeTelemetry
@@ -65,6 +67,7 @@ class OrbFluidVolumeRenderer {
     val max3dTextureSize: Int,
     val decodeTimeMs: Float,
     val uploadTimeMs: Float,
+    val uploadTimestampNs: Long,
     val gpuMemoryBytes: Long,
     val uploadGlStatus: String,
     val raymarchSteps: Int,
@@ -99,6 +102,7 @@ class OrbFluidVolumeRenderer {
       .put("max3dTextureSize", max3dTextureSize)
       .put("decodeTimeMs", decodeTimeMs.toDouble())
       .put("uploadTimeMs", uploadTimeMs.toDouble())
+      .put("uploadTimestampNs", uploadTimestampNs)
       .put("gpuMemoryBytes", gpuMemoryBytes)
       .put("gpuMemoryMb", gpuMemoryBytes / (1024.0 * 1024.0))
       .put("uploadGlStatus", uploadGlStatus)
@@ -122,6 +126,9 @@ class OrbFluidVolumeRenderer {
 
   val volumeTelemetry: OrbVolumeTelemetry
     get() = volumeTextures.telemetry
+
+  internal val volumeTextureId: Int
+    get() = volumeTextures.volumeTexId
 
   val lifecycleState: CoreVolumeLifecycleState
     get() = volumeTextures.lifecycleState
@@ -296,56 +303,74 @@ class OrbFluidVolumeRenderer {
       "CORE_VOLUME_ERROR: 32 Z-slice GL_TEXTURE_3D not ready (state=${volTel.lifecycleState})"
     }
 
-    // Preserve Water World's depth buffer untouched; ray-sphere entry is driven by front faces.
-    // CORE_GLASS_FRAG composites premultiplied volume radiance directly over `originalBg` (`uRefractionTex`),
-    // keeping `GL_BLEND` disabled for zero duplicate blending and exact opaque FBO alpha = 1.0.
-    GLES30.glDisable(GLES30.GL_DEPTH_TEST)
-    GLES30.glDepthMask(false)
-    GLES30.glEnable(GLES30.GL_CULL_FACE)
-    GLES30.glCullFace(GLES30.GL_BACK)
-    GLES30.glDisable(GLES30.GL_BLEND)
+    var contextLost = false
+    try {
+      // Preserve Water World's depth buffer untouched; ray-sphere entry is driven by front faces.
+      // CORE_GLASS_FRAG composites premultiplied volume radiance directly over `originalBg` (`uRefractionTex`),
+      // keeping `GL_BLEND` disabled for zero duplicate blending and exact opaque FBO alpha = 1.0.
+      GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+      GLES30.glDepthMask(false)
+      GLES30.glEnable(GLES30.GL_CULL_FACE)
+      GLES30.glCullFace(GLES30.GL_BACK)
+      GLES30.glDisable(GLES30.GL_BLEND)
 
-    prog.use()
-    GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, refractionTexId)
-    prog.setInt("uRefractionTex", 0)
+      prog.use()
+      GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, refractionTexId)
+      prog.setInt("uRefractionTex", 0)
 
-    volumeTextures.bindTo(prog)
+      volumeTextures.bindTo(prog)
 
-    prog.setInt("uCoreRenderMode", CoreRenderMode.CORE_VOLUME_ONLY.shaderId)
-    prog.setInt("uCoreDiagMode", diagMode.shaderId)
-    prog.setFloat("uCoreColorShift", colorShift)
+      prog.setInt("uCoreRenderMode", CoreRenderMode.CORE_VOLUME_ONLY.shaderId)
+      prog.setInt("uCoreDiagMode", diagMode.shaderId)
+      prog.setFloat("uCoreColorShift", colorShift)
 
-    applyCommonUniforms(
-      prog = prog,
-      outerGlassModel = modelMatrix,
-      invOuterGlassModel = invModelMatrix,
-      viewMatrix = viewMatrix,
-      projMatrix = projMatrix,
-      cameraPos = cameraPos,
-      fboWidth = fboWidth,
-      fboHeight = fboHeight,
-      motion = motion,
-      hdrScale = hdrScale,
-      lighting = lighting,
-      fluidIntensity = fluidIntensity,
-      densityScale = densityScale,
-      coreTransparency = coreTransparency,
-      refraction = 0.08f,
-      overallIntensity = overallIntensity,
-      raymarchSteps = raymarchSteps.coerceIn(16, 40),
-      debugModeId = 0,
-      fidelity = fidelity,
-      taskInteriorTransmission = 1.0f,
-      taskAbsorptionGain = 1.0f,
-    )
+      applyCommonUniforms(
+        prog = prog,
+        outerGlassModel = modelMatrix,
+        invOuterGlassModel = invModelMatrix,
+        viewMatrix = viewMatrix,
+        projMatrix = projMatrix,
+        cameraPos = cameraPos,
+        fboWidth = fboWidth,
+        fboHeight = fboHeight,
+        motion = motion,
+        hdrScale = hdrScale,
+        lighting = lighting,
+        fluidIntensity = fluidIntensity,
+        densityScale = densityScale,
+        coreTransparency = coreTransparency,
+        refraction = 0.08f,
+        overallIntensity = overallIntensity,
+        raymarchSteps = raymarchSteps.coerceIn(16, 40),
+        debugModeId = 0,
+        fidelity = fidelity,
+        taskInteriorTransmission = 1.0f,
+        taskAbsorptionGain = 1.0f,
+      )
 
-    sphere.draw()
-
-    volumeTextures.unbind()
-    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-    GLES30.glDisable(GLES30.GL_CULL_FACE)
-    GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+      sphere.draw()
+      val drawError = GLES30.glGetError()
+      if (drawError == GL_CONTEXT_LOST_ERROR) {
+        contextLost = true
+        throw GlContextLostException("OrbCoreVolumeDraw", drawError)
+      }
+      check(drawError == GLES30.GL_NO_ERROR) {
+        "CORE_VOLUME_DRAW_FAILED: glDraw returned GL error 0x${drawError.toString(16)}"
+      }
+    } catch (failure: GlContextLostException) {
+      contextLost = true
+      throw failure
+    } finally {
+      if (!contextLost) {
+        volumeTextures.unbind()
+        GLES30.glBindVertexArray(0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        GLES30.glDisable(GLES30.GL_CULL_FACE)
+        GLES30.glDepthMask(false)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+      }
+    }
 
     val inspection = buildInspection(
       prog = prog,
@@ -493,6 +518,7 @@ class OrbFluidVolumeRenderer {
       max3dTextureSize = volTel.max3dTextureSize,
       decodeTimeMs = volTel.decodeTimeMs,
       uploadTimeMs = volTel.uploadTimeMs,
+      uploadTimestampNs = volTel.uploadTimestampNs,
       gpuMemoryBytes = volTel.gpuMemoryBytes,
       uploadGlStatus = volTel.uploadGlStatus,
       raymarchSteps = raymarchSteps,

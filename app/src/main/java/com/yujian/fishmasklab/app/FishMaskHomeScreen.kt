@@ -566,7 +566,7 @@ private fun PhotoStageSection(
     }
     var viewportBounds by remember { mutableStateOf<WindowBounds?>(null) }
     var surfaceBounds by remember { mutableStateOf<WindowBounds?>(null) }
-    val liveLayout = remember(viewportBounds, surfaceBounds, displayRect) {
+    val liveLayout = remember(viewportBounds, surfaceBounds, displayRect, density) {
       val view = viewportBounds
       val surface = surfaceBounds
       val fitted = displayRect
@@ -587,10 +587,11 @@ private fun PhotoStageSection(
       }
     }
     val contourIdentity = uiState.contourIdentity.takeIf { uiState.contourData != null }
-    val drawIdentity = remember(contourIdentity, uiState.replayToken, displayRect) {
+    val drawIdentity = remember(contourIdentity, uiState.replayToken, displayRect, liveLayout?.layoutRevision) {
       if (contourIdentity == null || displayRect == null) null else listOf(
         contourIdentity,
         uiState.replayToken,
+        liveLayout?.layoutRevision ?: 0L,
         displayRect.left,
         displayRect.top,
         displayRect.right,
@@ -605,6 +606,7 @@ private fun PhotoStageSection(
       drawIdentity,
       uiState.replayToken,
       displayRect,
+      liveLayout?.layoutRevision,
     ) {
       if (contourIdentity == null || drawIdentity == null || displayRect == null) null else ContourGateIdentity(
         photoGenerationId = uiState.photoGenerationId,
@@ -612,7 +614,7 @@ private fun PhotoStageSection(
         contourIdentity = contourIdentity,
         drawIdentity = drawIdentity,
         replayToken = uiState.replayToken.toLong(),
-        layoutRevision = displayRect.hashCode().toLong(),
+        layoutRevision = liveLayout?.layoutRevision ?: 0L,
       )
     }
     LaunchedEffect(contourGateIdentity) {
@@ -628,7 +630,7 @@ private fun PhotoStageSection(
       drawIdentity = drawIdentity,
       photoGenerationId = uiState.photoGenerationId,
       taskId = uiState.taskId,
-      layoutRevision = displayRect?.hashCode()?.toLong() ?: 0L,
+      layoutRevision = liveLayout?.layoutRevision ?: 0L,
       drawReceipt = drawReceipt,
       onInitialWindowCompleted = onTimelineInitialCompleted,
       onFpsSampled = onFpsSampled,
@@ -666,7 +668,6 @@ private fun PhotoStageSection(
         }
         Tab2WaterWorldCanvas(
           layoutSnapshot = liveLayout,
-          bottomInsetPx = 0f,
           photoGenerationId = uiState.photoGenerationId,
           hostInstanceId = visualHostInstanceId,
           photoMapper = mapper,

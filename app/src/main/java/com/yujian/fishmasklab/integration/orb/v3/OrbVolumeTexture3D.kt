@@ -44,6 +44,7 @@ data class OrbVolumeTelemetry(
   val volumeDepth: Int = 32,
   val decodeTimeMs: Float = 0f,
   val uploadTimeMs: Float = 0f,
+  val uploadTimestampNs: Long = 0L,
   val gpuMemoryBytes: Long = 0L,
   val max3dTextureSize: Int = 0,
   val isSrgbVolume: Boolean = true,
@@ -102,6 +103,7 @@ class OrbVolumeTexture3D {
   val isReady: Boolean
     get() = telemetry.loadState == OrbV3LoadState.LOADED &&
       telemetry.lifecycleState == CoreVolumeLifecycleState.CORE_VOLUME_READY &&
+      telemetry.uploadGlError == GLES30.GL_NO_ERROR && telemetry.uploadGlStatus == "GL_NO_ERROR" &&
       volumeTexId != 0 &&
       fluidDetailTexId != 0 &&
       causticsTexId != 0 &&
@@ -372,6 +374,9 @@ class OrbVolumeTexture3D {
     uploadAttempts += 1
     val uploadMs = (System.nanoTime() - uploadStart) * 1e-6f
     val postUploadErr = GLES30.glGetError()
+    check(postUploadErr == GLES30.GL_NO_ERROR) {
+      "3D volume resource upload ended with GL error 0x${postUploadErr.toString(16)}"
+    }
     telemetry = OrbVolumeTelemetry(
       loadState = OrbV3LoadState.LOADED,
       isLoaded = true,
@@ -380,6 +385,7 @@ class OrbVolumeTexture3D {
       volumeDepth = decoded.volumeDepth,
       decodeTimeMs = decoded.decodeTimeMs,
       uploadTimeMs = uploadMs,
+      uploadTimestampNs = System.nanoTime(),
       gpuMemoryBytes = decoded.totalGpuBytes,
       max3dTextureSize = max3d,
       isSrgbVolume = usedSrgbVolume,

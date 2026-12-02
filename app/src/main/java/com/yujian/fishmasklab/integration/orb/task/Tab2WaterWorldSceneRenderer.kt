@@ -87,6 +87,12 @@ data class Tab2WaterWorldRuntimeStatus(
   val perimeterActivationReceipt: PerimeterActivationReceipt? = null,
   val fishEnergyBranchSnapshot: FishEnergyBranchSnapshot? = null,
   val fishEnergyBranchDrawReceipt: FishEnergyBranchDrawReceipt? = null,
+  val orbReadiness: OrbReadinessSnapshot = OrbReadinessSnapshot(false, false, false, false),
+  val layoutDegraded: Boolean = false,
+  val orbBaseReadyReceipt: OrbBaseReadyReceipt? = null,
+  val orbVolumeUploadReceipt: OrbVolumeUploadReceipt? = null,
+  val orbVolumeDrawReceipt: OrbVolumeDrawReceipt? = null,
+  val orbCompositeDrawReceipt: OrbCompositeDrawReceipt? = null,
 )
 
 enum class VisualModuleState { NOT_STARTED, INITIALIZING, READY, FAILED, RELEASED, CONTEXT_LOST, DEFERRED_LOW_MEMORY }
@@ -126,7 +132,6 @@ class Tab2WaterWorldSceneRenderer(
 
   private data class LiveLayoutInput(
     val snapshot: TaskSceneLayoutSnapshot,
-    val bottomInsetPx: Float,
   )
 
   private var backgroundRenderer = Tab2UnderwaterBackgroundRenderer()
@@ -169,6 +174,10 @@ class Tab2WaterWorldSceneRenderer(
   @Volatile private var perimeterActivationReceipt: PerimeterActivationReceipt? = null
   @Volatile private var fishEnergyBranchSnapshot: FishEnergyBranchSnapshot? = null
   @Volatile private var fishEnergyBranchDrawReceipt: FishEnergyBranchDrawReceipt? = null
+  @Volatile private var orbBaseReadyReceipt: OrbBaseReadyReceipt? = null
+  @Volatile private var orbVolumeUploadReceipt: OrbVolumeUploadReceipt? = null
+  @Volatile private var orbVolumeDrawReceipt: OrbVolumeDrawReceipt? = null
+  @Volatile private var orbCompositeDrawReceipt: OrbCompositeDrawReceipt? = null
   @Volatile private var branchGateState: String = "WAITING_FOR_ACTIVE_PERIMETER"
   @Volatile private var nextWaterWorldRetryNs: Long = 0L
   @Volatile private var surfaceReady = false
@@ -262,9 +271,30 @@ class Tab2WaterWorldSceneRenderer(
     }
   }
 
-  fun updateLiveLayout(snapshot: TaskSceneLayoutSnapshot, bottomInsetPx: Float = 0f) {
+  fun updateLiveLayout(snapshot: TaskSceneLayoutSnapshot) {
     if (disposed.get() || !snapshot.isFromLiveComposeLayout || !snapshot.isValid()) return
-    liveLayout.set(LiveLayoutInput(snapshot, bottomInsetPx.coerceAtLeast(0f)))
+    val previous = liveLayout.get()
+    if (previous?.snapshot?.layoutRevision == snapshot.layoutRevision) return
+    liveLayout.set(LiveLayoutInput(snapshot))
+    if (snapshot.layoutDegraded) {
+      RuntimeBreadcrumbStore.record(
+        event = "TAB2_LAYOUT_DEGRADED",
+        status = "DEGRADED_SAFE_ORB_VIEWPORT",
+        module = "LiveLayout",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        layoutRevision = snapshot.layoutRevision,
+        replayToken = replayToken,
+        durable = true,
+        metrics = mapOf(
+          "surfacePx" to listOf(snapshot.surfaceWidthPx, snapshot.surfaceHeightPx),
+          "photoBottomPx" to snapshot.photoFrame.bottomPx,
+          "orbViewport" to listOf(snapshot.orbViewport.leftPx, snapshot.orbViewport.topPxFromTopOrigin, snapshot.orbViewport.sidePx),
+        ),
+      )
+    }
   }
 
   fun updateReplayToken(token: Int) {
@@ -404,6 +434,7 @@ class Tab2WaterWorldSceneRenderer(
       perimeterActivationReceipt = null
       fishEnergyBranchSnapshot = null
       fishEnergyBranchDrawReceipt = null
+      clearOrbReceipts()
       moduleStatuses["PhotoDisplay"] = VisualModuleStatus(changedAtNs = System.nanoTime())
       fishContourInput.get()?.takeIf { it.photoGenerationId != requestedGeneration }
         ?.let { fishContourInput.compareAndSet(it, null) }
@@ -427,6 +458,7 @@ class Tab2WaterWorldSceneRenderer(
       replayToken = requestedReplay
       perimeterActivationReceipt = null
       fishEnergyBranchDrawReceipt = null
+      clearOrbReceipts()
       resetFishBranch()
       RuntimeBreadcrumbStore.record(
         event = "GL_REPLAY_TOKEN_APPLIED",
@@ -443,6 +475,7 @@ class Tab2WaterWorldSceneRenderer(
       taskEnergyTimeline.restartAt(motionRuntime.currentTimeSeconds)
       resetFishBranch()
       branchGateStartedActiveNs = null
+      clearOrbReceipts()
     }
 
     while (true) {
@@ -498,7 +531,7 @@ class Tab2WaterWorldSceneRenderer(
     }
     refractionTexWidth = 0
     refractionTexHeight = 0
-    hasPresentedFirstReadyFrame = false
+    clearOrbReceipts()
     pendingPhotoUploadReceipt = null
   }
 
@@ -522,7 +555,7 @@ class Tab2WaterWorldSceneRenderer(
     refractionTexHeight = 0
     pendingPhotoUploadReceipt = null
     photoDisplayReady = false
-    hasPresentedFirstReadyFrame = false
+    clearOrbReceipts()
     cachedPerimeterPhoto = null
     cachedPerimeterTable = null
     perimeterActivationReceipt = null
@@ -603,6 +636,7 @@ class Tab2WaterWorldSceneRenderer(
 
   override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
     val epoch = glContextEpoch.incrementAndGet()
+    clearOrbReceipts()
     glContextUsable = true
     foregroundGateClock.reset()
     layoutGateStartedActiveNs = null
@@ -775,7 +809,7 @@ class Tab2WaterWorldSceneRenderer(
       contextEpoch = glContextEpoch.get(),
       photoGenerationId = currentPhotoGenerationId,
       taskId = readLatestTaskId(),
-      layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+      layoutRevision = liveLayout.get()?.snapshot?.layoutRevision ?: 0L,
       replayToken = replayToken,
     )
   }
@@ -795,6 +829,22 @@ class Tab2WaterWorldSceneRenderer(
     if (module == "PhotoTexture") photoDisplayReady = false
     if (module == "PhotoDisplay") photoDisplayReady = false
     if (module == "FishEnergyBranch") fishEnergyBranchDrawReceipt = null
+    when (module) {
+      "WaterWorld" -> {
+        orbBaseReadyReceipt = null
+        orbVolumeDrawReceipt = null
+        orbCompositeDrawReceipt = null
+        hasPresentedFirstReadyFrame = false
+      }
+      "SphereComposite" -> {
+        orbCompositeDrawReceipt = null
+        hasPresentedFirstReadyFrame = false
+      }
+      "OrbCoreVolume" -> {
+        orbVolumeDrawReceipt = null
+        hasPresentedFirstReadyFrame = false
+      }
+    }
     RuntimeBreadcrumbStore.record(
       event = "GL_MODULE_FAILED",
       status = "FAILED",
@@ -804,7 +854,7 @@ class Tab2WaterWorldSceneRenderer(
       contextEpoch = glContextEpoch.get(),
       photoGenerationId = currentPhotoGenerationId,
       taskId = readLatestTaskId(),
-      layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+      layoutRevision = liveLayout.get()?.snapshot?.layoutRevision ?: 0L,
       replayToken = replayToken,
       metrics = mapOf(
         "message" to (failure.message ?: ""),
@@ -926,18 +976,14 @@ class Tab2WaterWorldSceneRenderer(
     if (moduleStatuses["LiveLayout"]?.state == VisualModuleState.FAILED) {
       setModuleState("LiveLayout", VisualModuleState.READY)
     }
+    val orbIdentity = currentOrbReceiptIdentity(resolvedLayout)
     val table = getOrBuildPerimeterTable(resolvedLayout.photoFrame)
     val taskEnergySnapshot = taskEnergyTimeline.advanceAt(
       runtimeTimeSeconds = frameRuntimeTime,
       isPlaying = frameRuntimeIsPlaying,
       perimeter = table.geometry,
     )
-    val orbViewport = Tab2OrbViewportRect.compute(
-      surfaceWidthPx = sw,
-      surfaceHeightPx = sh,
-      photoFrame = resolvedLayout.photoFrame,
-      bottomSafeInsetPx = liveLayout.get()?.bottomInsetPx ?: 0f,
-    )
+    val orbViewport = resolvedLayout.orbViewport
     lastOrbViewport = orbViewport
 
     // 3. Layer 2: Shared Tab 3 Water World V2.1 Full Dynamic Ecosystem
@@ -948,11 +994,32 @@ class Tab2WaterWorldSceneRenderer(
         ensureWaterWorldInitialized(staged)
         val ww = waterWorldRenderer
         if (ww != null) {
-          val coreReady = checkCoreVolumeReady(ww)
-          if (coreReady) {
-            runModule("WaterWorld") { renderAndCompositeWaterWorld(ww, orbViewport, motionSnapshot) }
-            if (moduleStatuses["WaterWorld"]?.state == VisualModuleState.READY) {
-              runModule("SphereComposite") { compositeSphereIntoScreen(ww, orbViewport, sw, sh) }
+          // The 3D volume is progressive content. Its pending/failed state must not block the
+          // independent WaterWorld base passes or their screen composite.
+          updateCoreVolumeReadiness(ww, orbIdentity)
+          val baseReceipt = runModule("WaterWorld") {
+            renderAndCompositeWaterWorld(ww, motionSnapshot, orbIdentity)
+          }
+          if (baseReceipt != null) {
+            orbBaseReadyReceipt = baseReceipt
+            val volumeDrawError = lastTelemetry?.optString("coreVolumeDrawFailure")
+              ?.takeIf { !it.isNullOrBlank() }
+            if (volumeDrawError != null && moduleStatuses["OrbCoreVolume"]?.state != VisualModuleState.FAILED) {
+              recordModuleFailure("OrbCoreVolume", IllegalStateException(volumeDrawError))
+            }
+            val compositeReceipt = runModule("SphereComposite") {
+              compositeSphereIntoScreen(ww, orbViewport, sw, sh, orbIdentity, motionSnapshot.frameId)
+            }
+            if (compositeReceipt != null) {
+              orbCompositeDrawReceipt = compositeReceipt
+              val readiness = evaluateOrbReadiness(
+                currentIdentity = orbIdentity,
+                baseReceipt = orbBaseReadyReceipt,
+                uploadReceipt = orbVolumeUploadReceipt,
+                volumeDrawReceipt = orbVolumeDrawReceipt,
+                compositeReceipt = orbCompositeDrawReceipt,
+              )
+              if (readiness.fullOrbReady) hasPresentedFirstReadyFrame = true
             }
           }
         }
@@ -1026,7 +1093,7 @@ class Tab2WaterWorldSceneRenderer(
       check(glError == GLES30.GL_NO_ERROR) { "Perimeter draw failed with GL error 0x${glError.toString(16)}" }
       perimeterRenderer.lastDrawStats.drawCalls > 0
     } ?: false
-    val layoutRevision = resolvedLayout.hashCode().toLong()
+    val layoutRevision = resolvedLayout.layoutRevision
     perimeterActivationReceipt = if (
       perimeterDrawSucceeded && (taskEnergySnapshot.leftProgress > 0f || taskEnergySnapshot.rightProgress > 0f)
     ) {
@@ -1209,6 +1276,7 @@ class Tab2WaterWorldSceneRenderer(
     frameFaulted = true
     glContextUsable = false
     photoDisplayReady = false
+    clearOrbReceipts()
     failureModule = "GLHost"
     failureCode = "GL_CONTEXT_LOST"
     failureTimestampNs = System.nanoTime()
@@ -1329,30 +1397,62 @@ class Tab2WaterWorldSceneRenderer(
     }
   }
 
-  private fun checkCoreVolumeReady(ww: WaterWorldStaticRenderer): Boolean {
-    if (moduleStatuses["OrbCoreVolume"]?.state == VisualModuleState.FAILED) return false
-    if (!ww.requiresCoreVolume || ww.isCoreVolumeReady) {
-      setModuleState("OrbCoreVolume", VisualModuleState.READY)
-      return true
-    }
-    if ((moduleStatuses["OrbCoreVolume"]?.state ?: VisualModuleState.NOT_STARTED) == VisualModuleState.NOT_STARTED) {
+  private fun updateCoreVolumeReadiness(ww: WaterWorldStaticRenderer, identity: OrbReceiptIdentity) {
+    if (moduleStatuses["OrbCoreVolume"]?.state == VisualModuleState.FAILED) return
+    if (!ww.requiresCoreVolume) return
+    if (!ww.isCoreVolumeReady &&
+      (moduleStatuses["OrbCoreVolume"]?.state ?: VisualModuleState.NOT_STARTED) == VisualModuleState.NOT_STARTED
+    ) {
       setModuleState("OrbCoreVolume", VisualModuleState.INITIALIZING)
     }
-    ww.pollCoreVolumeUpload()
+    if (!ww.isCoreVolumeReady) ww.pollCoreVolumeUpload()
     if (ww.coreVolumeLifecycleState == CoreVolumeLifecycleState.CORE_VOLUME_ERROR) {
-      stagingError = "CORE_VOLUME_ERROR: ${ww.coreVolumeStatusMessage}"
       recordModuleFailure("OrbCoreVolume", IllegalStateException(ww.coreVolumeStatusMessage))
-      publishStatus(isReady = false, errorMessage = stagingError)
-      return false
+      return
     }
-    return ww.isCoreVolumeReady
+    if (!ww.isCoreVolumeReady) return
+
+    setModuleState("OrbCoreVolume", VisualModuleState.READY)
+    val telemetry = ww.coreVolumeTelemetry ?: return
+    val textureId = ww.coreVolumeTextureId
+    val receipt = OrbVolumeUploadReceipt(
+      identity = identity,
+      timestampNs = telemetry.uploadTimestampNs,
+      textureId = textureId,
+      width = telemetry.volumeWidth,
+      height = telemetry.volumeHeight,
+      depth = telemetry.volumeDepth,
+      uploadAttemptCount = telemetry.uploadAttemptCount,
+      glError = telemetry.uploadGlError,
+    )
+    if (orbVolumeUploadReceipt != receipt) {
+      orbVolumeUploadReceipt = receipt
+      RuntimeBreadcrumbStore.record(
+        event = "ORB_VOLUME_UPLOAD_RECEIPT",
+        status = if (receipt.glError == GLES30.GL_NO_ERROR && receipt.textureId != 0) "SUCCESS" else "FAILED",
+        module = "OrbCoreVolume",
+        hostInstanceId = identity.hostInstanceId,
+        contextEpoch = identity.contextEpoch,
+        photoGenerationId = identity.photoGenerationId,
+        taskId = identity.taskId,
+        layoutRevision = identity.layoutRevision,
+        replayToken = identity.replayToken,
+        metrics = mapOf(
+          "textureId" to receipt.textureId,
+          "dimensions" to "${receipt.width}x${receipt.height}x${receipt.depth}",
+          "uploadAttemptCount" to receipt.uploadAttemptCount,
+          "uploadTimestampNs" to receipt.timestampNs,
+          "uploadGlStatus" to telemetry.uploadGlStatus,
+        ),
+      )
+    }
   }
 
   private fun renderAndCompositeWaterWorld(
     ww: WaterWorldStaticRenderer,
-    viewport: Tab2OrbViewportRect,
     snapshot: WaterWorldDynamicFrameSnapshot,
-  ) {
+    identity: OrbReceiptIdentity,
+  ): OrbBaseReadyReceipt {
     val telemetry = ww.renderDynamic(
       snapshot = snapshot,
       mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
@@ -1360,19 +1460,76 @@ class Tab2WaterWorldSceneRenderer(
     val passCount = telemetry.optInt("passCount", 0)
     val opticalCount = telemetry.optInt("opticalNodeCount", 0)
     val fboComplete = telemetry.optBoolean("fboComplete", false)
-    check(fboComplete && passCount == 11 && opticalCount == 5) {
+    val finalTextureId = ww.finalTargetTextureId
+    check(fboComplete && passCount == 11 && opticalCount == 5 && finalTextureId != 0) {
       "Incomplete Water World Render Graph in Tab 2: fbo=$fboComplete passes=$passCount optics=$opticalCount"
     }
     lastTelemetry = telemetry
 
-    if (!hasPresentedFirstReadyFrame) {
-      hasPresentedFirstReadyFrame = true
-      publishStatus(
-        isReady = true,
-        orbViewport = viewport,
-        perimeterState = taskEnergyTimeline.snapshot().toLegacyPerimeterSnapshot().state,
+    val frameId = telemetry.optLong("frameId", snapshot.frameId)
+    check(frameId == snapshot.frameId) { "WaterWorld frame receipt did not match its input frame" }
+    orbVolumeDrawReceipt = if (telemetry.optBoolean("coreVolumeDrawnThisFrame", false)) {
+      val inspection = telemetry.optJSONObject("core3dGpuInspection")
+      OrbVolumeDrawReceipt(
+        identity = identity,
+        frameId = frameId,
+        timestampNs = System.nanoTime(),
+        programId = inspection?.optInt("programId", 0) ?: 0,
+        textureId = inspection?.optInt("volumeTextureId", 0) ?: 0,
+        width = inspection?.optInt("volumeWidth", 0) ?: 0,
+        height = inspection?.optInt("volumeHeight", 0) ?: 0,
+        depth = inspection?.optInt("volumeDepth", 0) ?: 0,
+        drawCalls = 1,
+        glError = GLES30.GL_NO_ERROR,
+      )
+    } else null
+    orbVolumeDrawReceipt?.let { receipt ->
+      RuntimeBreadcrumbStore.record(
+        event = "ORB_VOLUME_DRAW_RECEIPT",
+        status = "SUCCESS",
+        module = "OrbCoreVolume",
+        hostInstanceId = identity.hostInstanceId,
+        contextEpoch = identity.contextEpoch,
+        photoGenerationId = identity.photoGenerationId,
+        taskId = identity.taskId,
+        layoutRevision = identity.layoutRevision,
+        replayToken = identity.replayToken,
+        metrics = mapOf(
+          "frameId" to receipt.frameId,
+          "programId" to receipt.programId,
+          "textureId" to receipt.textureId,
+          "dimensions" to "${receipt.width}x${receipt.height}x${receipt.depth}",
+          "drawCalls" to receipt.drawCalls,
+        ),
       )
     }
+    val receipt = OrbBaseReadyReceipt(
+      identity = identity,
+      frameId = frameId,
+      timestampNs = System.nanoTime(),
+      passCount = passCount,
+      opticalNodeCount = opticalCount,
+      fboComplete = fboComplete,
+      finalTextureId = finalTextureId,
+    )
+    RuntimeBreadcrumbStore.record(
+      event = "ORB_BASE_READY_RECEIPT",
+      status = "SUCCESS",
+      module = "WaterWorld",
+      hostInstanceId = identity.hostInstanceId,
+      contextEpoch = identity.contextEpoch,
+      photoGenerationId = identity.photoGenerationId,
+      taskId = identity.taskId,
+      layoutRevision = identity.layoutRevision,
+      replayToken = identity.replayToken,
+      metrics = mapOf(
+        "frameId" to receipt.frameId,
+        "passCount" to receipt.passCount,
+        "opticalNodeCount" to receipt.opticalNodeCount,
+        "finalTextureId" to receipt.finalTextureId,
+      ),
+    )
+    return receipt
   }
 
   private fun compositeSphereIntoScreen(
@@ -1380,7 +1537,9 @@ class Tab2WaterWorldSceneRenderer(
     viewport: Tab2OrbViewportRect,
     surfaceW: Int,
     surfaceH: Int,
-  ) {
+    identity: OrbReceiptIdentity,
+    frameId: Long,
+  ): OrbCompositeDrawReceipt {
     val prog = checkNotNull(compositeProgram) { "Sphere composite Program is unavailable" }
     val texId = ww.finalTargetTextureId
     val opt = checkNotNull(ww.activeOpticalConfig) { "Water World optical config is unavailable" }
@@ -1409,7 +1568,46 @@ class Tab2WaterWorldSceneRenderer(
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
     GLES30.glViewport(0, 0, surfaceW, surfaceH)
     checkGlError("SphereComposite")
+    return OrbCompositeDrawReceipt(
+      identity = identity,
+      frameId = frameId,
+      timestampNs = System.nanoTime(),
+      sourceTextureId = texId,
+      viewportLeftPx = viewport.leftPx,
+      viewportBottomPx = viewport.bottomPx,
+      viewportSidePx = viewport.sidePx,
+      drawCalls = 1,
+      glError = GLES30.GL_NO_ERROR,
+    ).also { receipt ->
+      RuntimeBreadcrumbStore.record(
+        event = "ORB_COMPOSITE_DRAW_RECEIPT",
+        status = "SUCCESS",
+        module = "SphereComposite",
+        hostInstanceId = identity.hostInstanceId,
+        contextEpoch = identity.contextEpoch,
+        photoGenerationId = identity.photoGenerationId,
+        taskId = identity.taskId,
+        layoutRevision = identity.layoutRevision,
+        replayToken = identity.replayToken,
+        metrics = mapOf(
+          "frameId" to receipt.frameId,
+          "sourceTextureId" to receipt.sourceTextureId,
+          "viewport" to listOf(receipt.viewportLeftPx, receipt.viewportBottomPx, receipt.viewportSidePx),
+          "drawCalls" to receipt.drawCalls,
+          "glError" to receipt.glError,
+        ),
+      )
+    }
   }
+
+  private fun currentOrbReceiptIdentity(layout: TaskSceneLayoutSnapshot) = OrbReceiptIdentity(
+    hostInstanceId = hostInstanceId,
+    contextEpoch = glContextEpoch.get(),
+    photoGenerationId = currentPhotoGenerationId,
+    taskId = readLatestTaskId(),
+    replayToken = replayToken,
+    layoutRevision = layout.layoutRevision,
+  )
 
   private fun resolveEffectiveLayout(sw: Int, sh: Int): TaskSceneLayoutSnapshot? {
     val current = liveLayout.get()?.snapshot
@@ -1425,7 +1623,7 @@ class Tab2WaterWorldSceneRenderer(
     runtimeTimeSeconds: Double,
     frameTimestampNs: Long,
   ) {
-    val currentLayoutRevision = layout.hashCode().toLong()
+    val currentLayoutRevision = layout.layoutRevision
     if (activation == null || activation.drawStatus != "DRAW_SUBMITTED" || activation.drawCalls <= 0 ||
       activation.photoGenerationId != currentPhotoGenerationId ||
       activation.contextEpoch != glContextEpoch.get() || activation.layoutRevision != currentLayoutRevision ||
@@ -1519,7 +1717,7 @@ class Tab2WaterWorldSceneRenderer(
       contextEpoch = glContextEpoch.get(),
       photoGenerationId = currentPhotoGenerationId,
       taskId = readLatestTaskId(),
-      layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+      layoutRevision = liveLayout.get()?.snapshot?.layoutRevision ?: 0L,
       replayToken = replayToken,
     )
   }
@@ -1529,6 +1727,14 @@ class Tab2WaterWorldSceneRenderer(
     branchBaseKey = null
     branchStartRuntimeTimeSeconds = null
     lastBranchArrivalId = null
+  }
+
+  private fun clearOrbReceipts() {
+    orbBaseReadyReceipt = null
+    orbVolumeUploadReceipt = null
+    orbVolumeDrawReceipt = null
+    orbCompositeDrawReceipt = null
+    hasPresentedFirstReadyFrame = false
   }
 
   private data class FishContourInput(
@@ -1555,6 +1761,22 @@ class Tab2WaterWorldSceneRenderer(
   ) {
     val tel = lastTelemetry
     val energy = taskEnergyTimeline.snapshot()
+    val currentIdentity = liveLayout.get()?.snapshot?.let(::currentOrbReceiptIdentity)
+    val currentBaseReceipt = orbBaseReadyReceipt?.takeIf { it.identity == currentIdentity }
+    val currentUploadReceipt = orbVolumeUploadReceipt?.takeIf { it.identity == currentIdentity }
+    val currentVolumeDrawReceipt = orbVolumeDrawReceipt?.takeIf { it.identity == currentIdentity }
+    val currentCompositeReceipt = orbCompositeDrawReceipt?.takeIf { it.identity == currentIdentity }
+    val orbReadiness = if (currentIdentity != null) {
+      evaluateOrbReadiness(
+        currentIdentity = currentIdentity,
+        baseReceipt = currentBaseReceipt,
+        uploadReceipt = currentUploadReceipt,
+        volumeDrawReceipt = currentVolumeDrawReceipt,
+        compositeReceipt = currentCompositeReceipt,
+      )
+    } else {
+      OrbReadinessSnapshot(false, false, false, false)
+    }
     val drawStats = perimeterRenderer.lastDrawStats
     val taskDrawStats = taskEnergyRenderer.lastDrawStats
     val photoMipEstimate = if (photoRenderer.sourceWidthPx > 0 && photoRenderer.sourceHeightPx > 0) {
@@ -1573,8 +1795,8 @@ class Tab2WaterWorldSceneRenderer(
       (if (waterWorldRenderer?.finalTargetTextureId?.let { it != 0 } == true) 1 else 0)
     onStatusChanged(
       Tab2WaterWorldRuntimeStatus(
-        isReady = isReady,
-        isCoreVolumeReady = waterWorldRenderer?.isCoreVolumeReady == true,
+        isReady = isReady && orbReadiness.fullOrbReady,
+        isCoreVolumeReady = orbReadiness.volumeUploaded,
         isPlaying = motionRuntime.isPlaying,
         passCount = tel?.optInt("passCount", 0) ?: 0,
         opticalNodeCount = tel?.optInt("opticalNodeCount", 0) ?: 0,
@@ -1618,7 +1840,8 @@ class Tab2WaterWorldSceneRenderer(
         photoGenerationId = currentPhotoGenerationId,
         taskId = readLatestTaskId(),
         replayToken = replayToken,
-        layoutRevision = liveLayout.get()?.snapshot?.hashCode()?.toLong() ?: 0L,
+        layoutRevision = liveLayout.get()?.snapshot?.layoutRevision ?: 0L,
+        layoutDegraded = liveLayout.get()?.snapshot?.layoutDegraded ?: false,
         moduleStatuses = moduleStatuses.toMap(),
         photoDisplayReady = photoDisplayReady,
         branchReady = moduleStatuses["FishEnergyBranch"]?.state == VisualModuleState.READY,
@@ -1636,6 +1859,11 @@ class Tab2WaterWorldSceneRenderer(
         perimeterActivationReceipt = perimeterActivationReceipt,
         fishEnergyBranchSnapshot = fishEnergyBranchSnapshot,
         fishEnergyBranchDrawReceipt = fishEnergyBranchDrawReceipt,
+        orbReadiness = orbReadiness,
+        orbBaseReadyReceipt = currentBaseReceipt,
+        orbVolumeUploadReceipt = currentUploadReceipt,
+        orbVolumeDrawReceipt = currentVolumeDrawReceipt,
+        orbCompositeDrawReceipt = currentCompositeReceipt,
       ),
     )
   }

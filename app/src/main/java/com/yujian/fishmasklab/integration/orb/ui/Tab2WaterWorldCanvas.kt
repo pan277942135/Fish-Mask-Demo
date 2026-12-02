@@ -48,7 +48,6 @@ import javax.microedition.khronos.egl.EGLSurface
 @Composable
 fun Tab2WaterWorldCanvas(
   layoutSnapshot: TaskSceneLayoutSnapshot?,
-  bottomInsetPx: Float,
   photoGenerationId: Long,
   hostInstanceId: String,
   currentTaskId: () -> Long,
@@ -94,12 +93,12 @@ fun Tab2WaterWorldCanvas(
   renderer.updateReplayToken(restartToken)
   renderer.readLatestPhotoGenerationId = currentPhotoGenerationId
   renderer.onNeedPhotoUpload = { generation ->
-    createPhotoUploadRequest(generation, layoutSnapshot?.hashCode()?.toLong() ?: 0L)?.let(renderer::offerPhotoUpload)
+    createPhotoUploadRequest(generation, layoutSnapshot?.layoutRevision ?: 0L)?.let(renderer::offerPhotoUpload)
   }
 
-  LaunchedEffect(layoutSnapshot, bottomInsetPx) {
+  LaunchedEffect(layoutSnapshot) {
     if (layoutSnapshot != null && layoutSnapshot.isValid()) {
-      renderer.updateLiveLayout(layoutSnapshot, bottomInsetPx)
+      renderer.updateLiveLayout(layoutSnapshot)
     }
   }
 
@@ -107,7 +106,7 @@ fun Tab2WaterWorldCanvas(
     glPhotoPresented = false
     renderer.onPhotoGenerationChanged(photoGenerationId)
     if (photoGenerationId > 0L && photoMapper != null) {
-      createPhotoUploadRequest(photoGenerationId, layoutSnapshot?.hashCode()?.toLong() ?: 0L)
+      createPhotoUploadRequest(photoGenerationId, layoutSnapshot?.layoutRevision ?: 0L)
         ?.let(renderer::offerPhotoUpload)
     }
   }

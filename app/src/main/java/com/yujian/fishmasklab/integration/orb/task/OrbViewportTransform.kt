@@ -69,7 +69,7 @@ data class OrbViewportTransform(
   }
 
   companion object {
-    // Frozen overview orb proportions: centerX = 0.50, diameter ≈ 0.255 * W, positioned cleanly beneath status text
+    // Frozen overview orb shell diameter: approximately 0.255 * viewport width where space permits.
     const val CANONICAL_ORB_DIAMETER_OF_W = 0.255f
 
     /**
@@ -80,25 +80,10 @@ data class OrbViewportTransform(
       photo: PhotoFrameGeometry,
       surfaceWidthPx: Int,
       surfaceHeightPx: Int,
-    ): OrbViewportTransform {
-      val w = surfaceWidthPx.coerceAtLeast(64).toFloat()
-      val h = surfaceHeightPx.coerceAtLeast(64).toFloat()
-      val availableBottomSpace = (h - photo.bottomPx).coerceAtLeast(h * 0.18f)
-      val maxDiam = minOf(w * 0.32f, availableBottomSpace * 0.56f).coerceAtLeast(18f)
-      val minDiam = minOf(w * 0.14f, maxDiam)
-      val rawDiam = w * CANONICAL_ORB_DIAMETER_OF_W
-      val diam = rawDiam.coerceIn(minDiam, maxDiam)
-      // Place Orb center ~62% down the remaining space below the photo (leaving clear room for status text + Task stream!)
-      val minCenterY = photo.bottomPx + diam * 0.62f
-      val maxCenterY = (h - diam * 0.52f).coerceAtLeast(minCenterY)
-      val desiredCenterY = photo.bottomPx + availableBottomSpace * 0.64f
-      val centerY = desiredCenterY.coerceIn(minCenterY, maxCenterY)
-      return OrbViewportTransform(
-        orbCenterPx = Vec2(photo.centerX, centerY),
-        orbDiameterPx = diam,
-        surfaceWidthPx = surfaceWidthPx,
-        surfaceHeightPx = surfaceHeightPx,
-      )
-    }
+    ): OrbViewportTransform = OrbViewportLayoutAllocator.compute(
+      photoFrame = photo,
+      surfaceWidthPx = surfaceWidthPx,
+      surfaceHeightPx = surfaceHeightPx,
+    ).transform
   }
 }

@@ -16,6 +16,7 @@ data class Tab2OrbViewportRect(
   val sidePx: Int,
   val surfaceWidthPx: Int,
   val surfaceHeightPx: Int,
+  val layoutDegraded: Boolean = false,
 ) {
   val topPxFromTopOrigin: Int get() = surfaceHeightPx - (bottomPx + sidePx)
   val bottomPxFromTopOrigin: Int get() = surfaceHeightPx - bottomPx
@@ -32,29 +33,97 @@ data class Tab2OrbViewportRect(
       photoFrame: PhotoFrameGeometry,
       bottomSafeInsetPx: Float = 0f,
     ): Tab2OrbViewportRect {
-      val sw = max(1, surfaceWidthPx)
-      val sh = max(1, surfaceHeightPx)
-      val captionReservePx = max(44f, sh * 0.042f)
-      val topLimit = (photoFrame.bottomPx + captionReservePx).coerceIn(sh * 0.36f, sh * 0.68f)
-      val bottomLimit = (sh - bottomSafeInsetPx - sh * 0.012f).coerceAtLeast(topLimit + 120f)
-      val availH = (bottomLimit - topLimit).coerceAtLeast(120f)
-      val maxSideW = sw * 0.94f
-      val maxSideH = availH * 1.12f
-      val side = min(maxSideW, maxSideH).roundToInt().coerceIn(96, sw)
-      val left = ((sw - side) / 2f).roundToInt().coerceAtLeast(0)
-      val centerYFromTop = topLimit + availH * 0.50f
-      val topFromTop = (centerYFromTop - side * 0.5f)
-        .coerceIn(photoFrame.bottomPx + 4f, (sh - side).toFloat().coerceAtLeast(0f))
-      val bottomGl = (sh - (topFromTop + side)).roundToInt().coerceIn(0, (sh - side).coerceAtLeast(0))
-      return Tab2OrbViewportRect(
-        leftPx = left,
-        bottomPx = bottomGl,
-        sidePx = side,
-        surfaceWidthPx = sw,
-        surfaceHeightPx = sh,
-      )
+      return OrbViewportLayoutAllocator.compute(
+        photoFrame = photoFrame,
+        surfaceWidthPx = surfaceWidthPx,
+        surfaceHeightPx = surfaceHeightPx,
+        bottomSafeInsetPx = bottomSafeInsetPx,
+      ).viewport
     }
   }
+}
+
+data class OrbViewportLayoutAllocation(
+  val viewport: Tab2OrbViewportRect,
+  val transform: OrbViewportTransform,
+  val layoutDegraded: Boolean,
+)
+
+/** Allocates one Orb square and derives every consumer's center and shell size from that square. */
+object OrbViewportLayoutAllocator {
+  // Frozen optical_config.json sphere diameter: 2 * 422.2986621604988 / 1254.
+  const val WATERWORLD_SPHERE_DIAMETER_RATIO = 0.6735226f
+  private const val DESIRED_SHELL_DIAMETER_OF_WIDTH = 0.255f
+  private const val PHOTO_ORB_GAP_OF_HEIGHT = 0.012f
+  private const val BOTTOM_MARGIN_OF_HEIGHT = 0.012f
+  private const val MIN_SAFE_VIEWPORT_SIDE_PX = 24
+
+  fun compute(
+    photoFrame: PhotoFrameGeometry,
+    surfaceWidthPx: Int,
+    surfaceHeightPx: Int,
+    bottomSafeInsetPx: Float = 0f,
+  ): OrbViewportLayoutAllocation {
+    val sw = max(64, surfaceWidthPx)
+    val sh = max(64, surfaceHeightPx)
+    val inset = if (bottomSafeInsetPx.isFinite()) bottomSafeInsetPx.coerceIn(0f, sh * 0.25f) else 0f
+    val topBound = photoFrame.bottomPx + max(4f, sh * PHOTO_ORB_GAP_OF_HEIGHT)
+    val bottomBound = sh - inset - max(2f, sh * BOTTOM_MARGIN_OF_HEIGHT)
+    val availableHeight = (bottomBound - topBound).coerceAtLeast(0f)
+    val maxSideByWidth = (sw * 0.96f).roundToInt().coerceAtLeast(1)
+    val maxSideByHeight = availableHeight.roundToInt().coerceAtLeast(0)
+    val maxFeasibleSide = min(maxSideByWidth, maxSideByHeight)
+    val desiredSide = (sw * DESIRED_SHELL_DIAMETER_OF_WIDTH / WATERWORLD_SPHERE_DIAMETER_RATIO)
+      .roundToInt()
+      .coerceAtLeast(MIN_SAFE_VIEWPORT_SIDE_PX)
+
+    val fitsPhotoAndSafeArea = maxFeasibleSide >= MIN_SAFE_VIEWPORT_SIDE_PX
+    val side = if (fitsPhotoAndSafeArea) {
+      min(desiredSide, maxFeasibleSide)
+    } else {
+      // Deterministic degraded layout when the viewport cannot fit between photo and safe edge.
+      min(MIN_SAFE_VIEWPORT_SIDE_PX, min(sw, sh)).coerceAtLeast(1)
+    }
+    val degraded = !fitsPhotoAndSafeArea || side < desiredSide
+    val left = ((sw - side) / 2f).roundToInt().coerceIn(0, (sw - side).coerceAtLeast(0))
+
+    val minCenterY = topBound + side * 0.5f
+    val maxCenterY = bottomBound - side * 0.5f
+    val centerY = if (maxCenterY >= minCenterY) {
+      val preferredCenterY = photoFrame.bottomPx + (sh - inset - photoFrame.bottomPx) * 0.64f
+      preferredCenterY.coerceIn(minCenterY, maxCenterY)
+    } else {
+      sh - inset - side * 0.5f
+    }
+    val maxTop = (sh - side).coerceAtLeast(0)
+    val top = (centerY - side * 0.5f).roundToInt().coerceIn(0, maxTop)
+    val bottomGl = (sh - top - side).coerceIn(0, maxTop)
+    val viewport = Tab2OrbViewportRect(
+      leftPx = left,
+      bottomPx = bottomGl,
+      sidePx = side,
+      surfaceWidthPx = sw,
+      surfaceHeightPx = sh,
+      layoutDegraded = degraded,
+    )
+    val transform = OrbViewportTransform(
+      orbCenterPx = Vec2(left + side * 0.5f, top + side * 0.5f),
+      orbDiameterPx = side * WATERWORLD_SPHERE_DIAMETER_RATIO,
+      surfaceWidthPx = sw,
+      surfaceHeightPx = sh,
+    )
+    return OrbViewportLayoutAllocation(viewport, transform, degraded)
+  }
+
+  fun transformFor(viewport: Tab2OrbViewportRect): OrbViewportTransform = OrbViewportTransform(
+    orbCenterPx = Vec2(
+      viewport.leftPx + viewport.sidePx * 0.5f,
+      viewport.topPxFromTopOrigin + viewport.sidePx * 0.5f,
+    ),
+    orbDiameterPx = viewport.sidePx * WATERWORLD_SPHERE_DIAMETER_RATIO,
+    surfaceWidthPx = viewport.surfaceWidthPx,
+    surfaceHeightPx = viewport.surfaceHeightPx,
+  )
 }
 
 /**
@@ -148,21 +217,16 @@ data class Tab2PageLayoutSnapshot(
       statusRect.isValid()
 
   fun toTaskSceneLayoutSnapshot(): TaskSceneLayoutSnapshot {
-    val orbCenterX = orbViewport.leftPx + orbViewport.sidePx * 0.5f
-    val orbCenterY = orbViewport.topPxFromTopOrigin + orbViewport.sidePx * 0.5f
-    val orbDiameter = orbViewport.sidePx.toFloat().coerceAtLeast(48f)
-    val orbTransform = OrbViewportTransform(
-      surfaceWidthPx = surfaceWidthPx,
-      surfaceHeightPx = surfaceHeightPx,
-      orbCenterPx = Vec2(orbCenterX, orbCenterY),
-      orbDiameterPx = orbDiameter,
-    )
+    val orbTransform = OrbViewportLayoutAllocator.transformFor(orbViewport)
     return TaskSceneLayoutSnapshot(
       surfaceWidthPx = surfaceWidthPx,
       surfaceHeightPx = surfaceHeightPx,
       photoFrame = photoFrame,
       orbTransform = orbTransform,
       isFromLiveComposeLayout = true,
+      orbViewport = orbViewport,
+      layoutDegraded = orbViewport.layoutDegraded,
+      layoutRevision = TaskSceneLayoutSnapshot.nextLayoutRevision(),
     )
   }
 }

@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.opengl.EGL14
 import android.opengl.GLES30
 import android.os.Debug
+import com.yujian.fishmasklab.integration.orb.gl.GlContextLostException
+import com.yujian.fishmasklab.integration.orb.gl.GL_CONTEXT_LOST_ERROR
 import com.yujian.fishmasklab.integration.orb.scene.OrbFluidVolumeRenderer
 import com.yujian.fishmasklab.integration.orb.v3.CoreVolumeLifecycleState
 import org.json.JSONArray
@@ -117,6 +119,8 @@ internal class WaterWorldStaticRenderer(
     private var coreVolumeCamera: WaterWorldCoreMotionAdapter.AlignedVolumeCamera? = null
     private val transitionMaskCapture = TransitionMaskCapture()
     @Volatile private var lastCoreInspection: OrbFluidVolumeRenderer.CoreGpuInspection? = null
+    @Volatile private var coreVolumeDrawFailure: String? = null
+    @Volatile private var coreVolumeDrawSuppressed: Boolean = false
     @Volatile private var lastPresentViewport: PresentViewport? = null
     @Volatile private var presentedFrameId: Long = 0L
     @Volatile private var glErrorCount: Int = 0
@@ -258,6 +262,8 @@ internal class WaterWorldStaticRenderer(
         get() = coreVolumeRenderer?.lifecycleState ?: CoreVolumeLifecycleState.CORE_VOLUME_LOADING
     internal val coreVolumeStatusMessage: String
         get() = coreVolumeRenderer?.volumeTelemetry?.statusMessage ?: "Pending Core 3D Volume"
+    internal val coreVolumeTelemetry get() = coreVolumeRenderer?.volumeTelemetry
+    internal val coreVolumeTextureId: Int get() = coreVolumeRenderer?.volumeTextureId ?: 0
 
     internal fun pollCoreVolumeUpload(): Boolean {
         val coreVol = coreVolumeRenderer ?: return false
@@ -265,6 +271,9 @@ internal class WaterWorldStaticRenderer(
     }
 
     internal fun handleCoreContextLost() {
+        coreVolumeDrawSuppressed = false
+        coreVolumeDrawFailure = null
+        lastCoreInspection = null
         coreVolumeRenderer?.handleContextLost()
     }
 
@@ -402,6 +411,9 @@ internal class WaterWorldStaticRenderer(
         val opt = checkNotNull(opticalConfig) { "Optical config not initialized" }
         val cache = checkNotNull(textureCache) { "Texture cache not initialized" }
         require(snapshot.globalTimeSeconds >= 0.0 && snapshot.globalTimeSeconds.isFinite())
+
+        lastCoreInspection = null
+        if (!coreVolumeDrawSuppressed) coreVolumeDrawFailure = null
 
         val passRecords = mutableListOf<WaterWorldRenderGraph.PassExecutionRecord>()
         val passPngShas = JSONObject()
@@ -547,16 +559,17 @@ internal class WaterWorldStaticRenderer(
                     // Strictly zero duplicate glass shell, zero FBO feedback, zero silent 2D fallback on error.
                     val coreVol = coreVolumeRenderer
                     val coreCam = coreVolumeCamera
-                    if (coreVol != null && coreCam != null) {
+                    if (coreVol != null && coreCam != null && !coreVolumeDrawSuppressed) {
                         coreVol.uploadReadyAssetsIfNeeded(assetManager)
                         if (coreVol.volumeTelemetry.hasError) {
-                            throw IllegalStateException("CORE_VOLUME_ERROR: ${coreVol.volumeTelemetry.statusMessage}")
-                        }
-                        if (coreVol.isVolumeReady) {
-                            pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_core_3d_volume")
-                            val orbMotion = WaterWorldCoreMotionAdapter.toOrbCoreMotionSnapshot(snapshot)
-                            pool.scene.bind()
-                            lastCoreInspection = coreVol.drawVolumeOnly(
+                            coreVolumeDrawFailure = "CORE_VOLUME_UPLOAD_FAILED: ${coreVol.volumeTelemetry.statusMessage}"
+                            coreVolumeDrawSuppressed = true
+                        } else if (coreVol.isVolumeReady) {
+                            try {
+                                pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_core_3d_volume")
+                                val orbMotion = WaterWorldCoreMotionAdapter.toOrbCoreMotionSnapshot(snapshot)
+                                pool.scene.bind()
+                                val inspection = coreVol.drawVolumeOnly(
                                 modelMatrix = coreCam.modelMatrix,
                                 invModelMatrix = coreCam.invModelMatrix,
                                 viewMatrix = coreCam.viewMatrix,
@@ -569,15 +582,23 @@ internal class WaterWorldStaticRenderer(
                                 densityScale = snapshot.coreState.densityScale,
                                 colorShift = snapshot.coreState.colorShift,
                                 diagMode = OrbFluidVolumeRenderer.CoreDiagMode.PRODUCTION_COMPOSITE,
-                            )
-                            drawCount += 1
+                                )
+                                val volumeGlError = GLES30.glGetError()
+                                if (volumeGlError == GL_CONTEXT_LOST_ERROR) {
+                                    throw GlContextLostException("OrbCoreVolumeDraw", volumeGlError)
+                                }
+                                check(volumeGlError == GLES30.GL_NO_ERROR) {
+                                    "CORE_VOLUME_DRAW_FAILED: post-draw GL error 0x${volumeGlError.toString(16)}"
+                                }
+                                lastCoreInspection = inspection
+                                drawCount += 1
 
-                            val requestedCoreDiag = coreDiagModeFor(mode)
-                            if (requestedCoreDiag != null) {
-                                pool.diagnostic.bind()
-                                GLES30.glClearColor(0.008f, 0.036f, 0.058f, 1f)
-                                GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-                                lastCoreInspection = coreVol.drawVolumeOnly(
+                                val requestedCoreDiag = coreDiagModeFor(mode)
+                                if (requestedCoreDiag != null) {
+                                    pool.diagnostic.bind()
+                                    GLES30.glClearColor(0.008f, 0.036f, 0.058f, 1f)
+                                    GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                                    lastCoreInspection = coreVol.drawVolumeOnly(
                                     modelMatrix = coreCam.modelMatrix,
                                     invModelMatrix = coreCam.invModelMatrix,
                                     viewMatrix = coreCam.viewMatrix,
@@ -590,7 +611,25 @@ internal class WaterWorldStaticRenderer(
                                     densityScale = snapshot.coreState.densityScale,
                                     colorShift = snapshot.coreState.colorShift,
                                     diagMode = requestedCoreDiag,
-                                )
+                                    )
+                                }
+                            } catch (failure: GlContextLostException) {
+                                throw failure
+                            } catch (failure: Exception) {
+                                var volumeGlError = GLES30.glGetError()
+                                if (volumeGlError == GL_CONTEXT_LOST_ERROR) {
+                                    throw GlContextLostException("OrbCoreVolumeDraw", volumeGlError)
+                                }
+                                lastCoreInspection = null
+                                coreVolumeDrawFailure = failure.message ?: failure.javaClass.simpleName
+                                coreVolumeDrawSuppressed = true
+                                var attempts = 0
+                                while (volumeGlError != GLES30.GL_NO_ERROR && attempts++ < 8) {
+                                    volumeGlError = GLES30.glGetError()
+                                    if (volumeGlError == GL_CONTEXT_LOST_ERROR) {
+                                        throw GlContextLostException("OrbCoreVolumeDraw", volumeGlError)
+                                    }
+                                }
                             }
                         }
                     }
@@ -769,6 +808,7 @@ internal class WaterWorldStaticRenderer(
 
         val fboMemBytes = pool.estimatedGpuMemoryBytes()
         val coreTexMemBytes = coreVolumeRenderer?.volumeTelemetry?.gpuMemoryBytes ?: 0L
+        val coreTelemetry = coreVolumeRenderer?.volumeTelemetry
         val texMemBytes = loader.uploadedTextureBytes + coreTexMemBytes
         val totalMemBytes = fboMemBytes + texMemBytes
         val mbDiv = 1024.0 * 1024.0
@@ -834,6 +874,14 @@ internal class WaterWorldStaticRenderer(
             .put("coreVolumeSliceSemantics", snapshot.coreState.sliceSemantics)
             .put("coreFilamentStatus", snapshot.coreState.filamentStatus)
             .put("core3DVolumeEnabled", lastCoreInspection?.core3DVolumeEnabled ?: false)
+            .put("coreVolumeDrawnThisFrame", lastCoreInspection?.core3DVolumeEnabled ?: false)
+            .put("coreVolumeDrawFailure", coreVolumeDrawFailure ?: JSONObject.NULL)
+            .put("coreVolumeDrawSuppressed", coreVolumeDrawSuppressed)
+            .put("coreVolumeTextureId", coreVolumeRenderer?.volumeTextureId ?: 0)
+            .put("coreVolumeUploadGlError", coreTelemetry?.uploadGlError ?: GLES30.GL_NO_ERROR)
+            .put("coreVolumeUploadGlStatus", coreTelemetry?.uploadGlStatus ?: "PENDING")
+            .put("coreVolumeUploadTimestampNs", coreTelemetry?.uploadTimestampNs ?: 0L)
+            .put("coreVolumeUploadAttemptCount", coreTelemetry?.uploadAttemptCount ?: 0)
             .put("coreVolumeLifecycleState", coreVolumeLifecycleState.name)
             .put("coreRotationMatDet", coreValidation.determinant.toDouble())
             .put("coreRotationMatOrthoError", coreValidation.maxOrthogonalityError.toDouble())
