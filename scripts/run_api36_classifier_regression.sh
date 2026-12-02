@@ -5,15 +5,28 @@ report_dir="app/build/api36-instrumentation"
 report_file="$report_dir/four_photo_results.json"
 device_report="$report_dir/device_four_photo_results.json"
 logcat_file="$report_dir/classifier-logcat.txt"
+adb_timeout_seconds="${API36_ADB_TIMEOUT_SECONDS:-15}"
+instrumentation_timeout_seconds="${API36_INSTRUMENTATION_TIMEOUT_SECONDS:-1200}"
+if ! command -v timeout >/dev/null 2>&1; then
+  echo "GNU timeout is required to keep API36 evidence collection bounded" >&2
+  exit 2
+fi
+
+adb_bounded() {
+  timeout --kill-after=2s "${adb_timeout_seconds}s" adb "$@"
+}
+
 mkdir -p "$report_dir"
 rm -f "$report_file" "$device_report" "$logcat_file"
 rm -f "$report_dir/full_flow_diagnostics.zip" "$report_dir/full_flow_runtime_report.json"
 rm -f "$report_dir/device-logcat.txt" "$report_dir/app-exit-info.txt" "$report_dir/app-meminfo.txt"
 rm -f "$report_dir/collection-errors.txt"
 rm -f "$report_dir/emulator-memory-samples.txt" "$report_dir/.stop-memory-monitor"
+rm -f "$report_dir/host-memory-samples.txt" "$report_dir/.stop-host-memory-monitor"
+rm -f "$report_dir/host-runtime-diagnostics.txt"
 rm -f "$report_dir/instrumentation-method-results.txt"
 rm -rf "$report_dir/instrumentation-results"
-adb logcat -c >/dev/null 2>&1 || true
+adb_bounded logcat -c >/dev/null 2>&1 || true
 
 validate_captured_file() {
   local path="$1"
@@ -52,7 +65,7 @@ capture_app_file() {
   local local_path="$2"
   local format="$3"
   local partial_path="${local_path}.partial"
-  if adb exec-out run-as com.yujian.fishmasklab cat "$remote_path" \
+  if adb_bounded exec-out run-as com.yujian.fishmasklab cat "$remote_path" \
     > "$partial_path" 2>&1 && [ -s "$partial_path" ] && validate_captured_file "$partial_path" "$format"; then
     mv "$partial_path" "$local_path"
   else
@@ -69,7 +82,7 @@ pull_download_file() {
   local local_path="$2"
   local format="$3"
   local partial_path="${local_path}.partial"
-  if adb pull "$remote_path" "$partial_path" >/dev/null 2>&1 &&
+  if adb_bounded pull "$remote_path" "$partial_path" >/dev/null 2>&1 &&
     [ -s "$partial_path" ] && validate_captured_file "$partial_path" "$format"; then
     mv "$partial_path" "$local_path"
     return 0
@@ -83,12 +96,40 @@ memory_monitor_log="$report_dir/emulator-memory-samples.txt"
 (
   while [ ! -e "$memory_monitor_stopfile" ]; do
     printf 'sample_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-    adb shell 'grep -E "^(MemTotal|MemAvailable|SwapTotal|SwapFree):" /proc/meminfo; dumpsys meminfo com.yujian.fishmasklab | grep -E "Native Heap|Dalvik Heap|Graphics|EGL mtrack|GL mtrack|TOTAL|No process found"' 2>&1 || true
+    adb_bounded shell 'grep -E "^(MemTotal|MemAvailable|SwapTotal|SwapFree):" /proc/meminfo; dumpsys meminfo com.yujian.fishmasklab | grep -E "Native Heap|Dalvik Heap|Graphics|EGL mtrack|GL mtrack|TOTAL|No process found"' 2>&1 || true
     printf '\n'
-    sleep 2
+    sleep 5
   done
 ) > "$memory_monitor_log" 2>&1 &
 memory_monitor_pid=$!
+
+host_memory_stopfile="$report_dir/.stop-host-memory-monitor"
+host_memory_log="$report_dir/host-memory-samples.txt"
+(
+  while [ ! -e "$host_memory_stopfile" ]; do
+    printf 'sample_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree|CommitLimit|Committed_AS):/ {print}' /proc/meminfo
+    ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 12
+    printf '\n'
+    sleep 10
+  done
+) > "$host_memory_log" 2>&1 &
+host_memory_monitor_pid=$!
+
+collect_runner_host_diagnostics() {
+  {
+    printf 'captured_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree|CommitLimit|Committed_AS):/ {print}' /proc/meminfo
+    printf '\nLargest resident runner processes:\n'
+    ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 20
+    printf '\nKernel OOM and emulator events:\n'
+    if command -v sudo >/dev/null 2>&1; then
+      sudo -n dmesg -T 2>&1 | rg -i 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
+    else
+      dmesg -T 2>&1 | rg -i 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
+    fi
+  } > "$report_dir/host-runtime-diagnostics.txt" 2>&1
+}
 
 instrumentation_class="com.yujian.fishmasklab.runtime.FishClassifierFourPhotoInstrumentationTest"
 test_status=0
@@ -97,8 +138,9 @@ run_instrumentation_method() {
   local method_result_dir="$report_dir/instrumentation-results/$method"
   local method_status=0
   mkdir -p "$method_result_dir"
-  echo "Running API36 instrumentation method: $method"
-  ./gradlew :app:connectedDebugAndroidTest \
+  echo "Running API36 instrumentation method with ${instrumentation_timeout_seconds}s timeout: $method"
+  timeout --signal=TERM --kill-after=30s "${instrumentation_timeout_seconds}s" \
+    ./gradlew :app:connectedDebugAndroidTest \
     "-Pandroid.testInstrumentationRunnerArguments.class=${instrumentation_class}#${method}"
   method_status=$?
   printf '%s=%s\n' "$method" "$method_status" >> "$report_dir/instrumentation-method-results.txt"
@@ -128,22 +170,25 @@ pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip 
   capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
 pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-report.json "$report_dir/full_flow_runtime_report.json" json ||
   capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json" json
-adb logcat -d -v threadtime \
+adb_bounded logcat -d -v threadtime \
   > "$report_dir/device-logcat.txt" 2>/dev/null || true
-adb logcat -d -v threadtime -s FishClassifierFourPhoto:I FishClassifierTrace:I FishMaskApi36FullFlow:I \
+adb_bounded logcat -d -v threadtime -s FishClassifierFourPhoto:I FishClassifierTrace:I FishMaskApi36FullFlow:I \
   > "$logcat_file" 2>/dev/null || true
-adb shell dumpsys activity exit-info com.yujian.fishmasklab \
+adb_bounded shell dumpsys activity exit-info com.yujian.fishmasklab \
   > "$report_dir/app-exit-info.txt" 2>&1 || true
-adb shell dumpsys meminfo com.yujian.fishmasklab \
+adb_bounded shell dumpsys meminfo com.yujian.fishmasklab \
   > "$report_dir/app-meminfo.txt" 2>&1 || true
 {
   printf 'api_level='
-  adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r'
+  adb_bounded shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r'
   printf 'device_model='
-  adb shell getprop ro.product.model 2>/dev/null | tr -d '\r'
+  adb_bounded shell getprop ro.product.model 2>/dev/null | tr -d '\r'
   printf 'device_fingerprint='
-  adb shell getprop ro.build.fingerprint 2>/dev/null | tr -d '\r'
+  adb_bounded shell getprop ro.build.fingerprint 2>/dev/null | tr -d '\r'
 } > "$report_dir/emulator-device-info.txt"
+touch "$host_memory_stopfile"
+wait "$host_memory_monitor_pid" 2>/dev/null || true
+collect_runner_host_diagnostics
 
 python3 - "$report_file" "$device_report" "$logcat_file" "$test_status" <<'PY'
 import json
