@@ -5,6 +5,7 @@ report_dir="app/build/api36-instrumentation"
 report_file="$report_dir/four_photo_results.json"
 device_report="$report_dir/device_four_photo_results.json"
 logcat_file="$report_dir/classifier-logcat.txt"
+live_logcat_file="$report_dir/device-live-logcat.txt"
 run_mode="${API36_RUN_MODE:-all}"
 adb_timeout_seconds="${API36_ADB_TIMEOUT_SECONDS:-15}"
 instrumentation_timeout_seconds="${API36_INSTRUMENTATION_TIMEOUT_SECONDS:-1200}"
@@ -33,8 +34,21 @@ rm -f "$report_dir/emulator-memory-samples.txt" "$report_dir/.stop-memory-monito
 rm -f "$report_dir/host-memory-samples.txt" "$report_dir/.stop-host-memory-monitor"
 rm -f "$report_dir/host-runtime-diagnostics.txt"
 rm -f "$report_dir/instrumentation-method-results.txt"
+rm -f "$live_logcat_file"
 rm -rf "$report_dir/instrumentation-results"
 adb_bounded logcat -c >/dev/null 2>&1 || true
+
+live_logcat_pid=""
+stop_live_logcat_capture() {
+  if [ -n "$live_logcat_pid" ] && kill -0 "$live_logcat_pid" >/dev/null 2>&1; then
+    kill -TERM "$live_logcat_pid" >/dev/null 2>&1 || true
+    wait "$live_logcat_pid" 2>/dev/null || true
+  fi
+  live_logcat_pid=""
+}
+trap stop_live_logcat_capture EXIT
+adb logcat -b all -v threadtime > "$live_logcat_file" 2>&1 &
+live_logcat_pid=$!
 
 validate_captured_file() {
   local path="$1"
@@ -138,6 +152,21 @@ collect_cgroup_memory() {
 host_memory_monitor_pid=$!
 
 collect_runner_host_diagnostics() {
+  local crash_file crash_dir
+  crash_dir="$report_dir/emulator-crash-diagnostics"
+  mkdir -p "$crash_dir"
+  shopt -s nullglob
+  for crash_file in /tmp/android-runner/emu-crash-*; do
+    if [ -f "$crash_file" ]; then
+      cp -- "$crash_file" "$crash_dir/"
+    fi
+  done
+  shopt -u nullglob
+  if compgen -G "$crash_dir/emu-crash-*" >/dev/null; then
+    sha256sum "$crash_dir"/emu-crash-* > "$crash_dir/SHA256SUMS"
+  else
+    printf '%s\n' "No emulator crash database was present at collection time" > "$crash_dir/collection-status.txt"
+  fi
   {
     printf 'captured_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
     awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree|CommitLimit|Committed_AS):/ {print}' /proc/meminfo
@@ -145,6 +174,8 @@ collect_runner_host_diagnostics() {
     collect_cgroup_memory
     printf '\nLargest resident runner processes:\n'
     ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 20
+    printf '\nEmulator crash database files:\n'
+    find "$crash_dir" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
     printf '\nKernel OOM and emulator events:\n'
     local kernel_log kernel_error
     kernel_log="$(mktemp)"
@@ -206,6 +237,7 @@ fi
 if [ "$run_mode" != classifier ]; then
   run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
 fi
+stop_live_logcat_capture
 touch "$memory_monitor_stopfile"
 wait "$memory_monitor_pid" 2>/dev/null || true
 
