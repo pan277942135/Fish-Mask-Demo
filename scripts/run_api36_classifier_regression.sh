@@ -36,6 +36,57 @@ rm -f "$report_dir/host-runtime-diagnostics.txt"
 rm -f "$report_dir/instrumentation-method-results.txt"
 rm -f "$live_logcat_file"
 rm -rf "$report_dir/instrumentation-results"
+# Preserve the Pixel 6 logical dp viewport while reducing software-HWUI raster work.
+if [ "$run_mode" = full_flow ]; then
+  display_info_file="$report_dir/emulator-display-info.txt"
+  original_display_size="$(adb_bounded shell wm size 2>&1 | tr -d '\r')"
+  original_display_density="$(adb_bounded shell wm density 2>&1 | tr -d '\r')"
+  original_size_token="$(printf '%s\n' "$original_display_size" | grep -Eo '[0-9]{3,5}x[0-9]{3,5}' | tail -n 1)"
+  original_density_token="$(printf '%s\n' "$original_display_density" | grep -Eo '[0-9]{2,4}' | tail -n 1)"
+  if [[ ! "$original_size_token" =~ ^([0-9]+)x([0-9]+)$ ]]; then
+    printf 'Unable to read the Pixel 6 display dimensions/density:\n%s\n%s\n' \
+      "$original_display_size" "$original_display_density" >&2
+    exit 1
+  fi
+  original_width="${BASH_REMATCH[1]}"
+  original_height="${BASH_REMATCH[2]}"
+  if [[ ! "$original_density_token" =~ ^[0-9]+$ ]]; then
+    printf 'Unable to read the Pixel 6 display density:\n%s\n' "$original_display_density" >&2
+    exit 1
+  fi
+  original_density="${original_density_token}"
+  if (( original_width % 2 != 0 || original_height % 2 != 0 || original_density % 2 != 0 )); then
+    echo "The Pixel 6 display size and density must be even to preserve logical dp dimensions" >&2
+    exit 1
+  fi
+  target_width=$((original_width / 2))
+  target_height=$((original_height / 2))
+  target_density=$((original_density / 2))
+  if ! adb_bounded shell wm size "${target_width}x${target_height}" >/dev/null 2>&1; then
+    echo "Unable to set the half-resolution full-flow emulator display size" >&2
+    exit 1
+  fi
+  if ! adb_bounded shell wm density "$target_density" >/dev/null 2>&1; then
+    echo "Unable to set the half-resolution full-flow emulator display density" >&2
+    exit 1
+  fi
+  {
+    printf 'profile=Pixel 6 API36, same logical dp size at half pixel dimensions\n'
+    printf 'original_wm_size:\n%s\n' "$original_display_size"
+    printf 'original_wm_density:\n%s\n' "$original_display_density"
+    printf 'target_size=%sx%s\ntarget_density=%s\n' "$target_width" "$target_height" "$target_density"
+    printf 'effective_wm_size:\n'
+    adb_bounded shell wm size 2>&1 | tr -d '\r'
+    printf 'effective_wm_density:\n'
+    adb_bounded shell wm density 2>&1 | tr -d '\r'
+  } > "$display_info_file"
+  if ! grep -Fq "Override size: ${target_width}x${target_height}" "$display_info_file" ||
+    ! grep -Fq "Override density: ${target_density}" "$display_info_file"; then
+    cat "$display_info_file" >&2
+    echo "The full-flow emulator display override did not take effect" >&2
+    exit 1
+  fi
+fi
 adb_bounded logcat -c >/dev/null 2>&1 || true
 
 live_logcat_pid=""
