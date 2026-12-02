@@ -36,7 +36,7 @@ rm -f "$report_dir/host-runtime-diagnostics.txt"
 rm -f "$report_dir/instrumentation-method-results.txt"
 rm -f "$live_logcat_file"
 rm -rf "$report_dir/instrumentation-results"
-# Preserve the Pixel 6 logical dp viewport while further reducing software-HWUI raster work.
+# Preserve the API36 full-flow viewport that supports the production photo/Orb layout.
 if [ "$run_mode" = full_flow ]; then
   display_info_file="$report_dir/emulator-display-info.txt"
   original_display_size="$(adb_bounded shell wm size 2>&1 | tr -d '\r')"
@@ -55,7 +55,7 @@ if [ "$run_mode" = full_flow ]; then
     exit 1
   fi
   original_density="${original_density_token}"
-  display_reduction_divisor=4
+  display_reduction_divisor=3
   if (( original_width % display_reduction_divisor != 0 ||
     original_height % display_reduction_divisor != 0 ||
     original_density % display_reduction_divisor != 0 )); then
@@ -66,15 +66,15 @@ if [ "$run_mode" = full_flow ]; then
   target_height=$((original_height / display_reduction_divisor))
   target_density=$((original_density / display_reduction_divisor))
   if ! adb_bounded shell wm size "${target_width}x${target_height}" >/dev/null 2>&1; then
-    echo "Unable to set the one-quarter-pixel full-flow emulator display size" >&2
+    echo "Unable to set the one-third-pixel full-flow emulator display size" >&2
     exit 1
   fi
   if ! adb_bounded shell wm density "$target_density" >/dev/null 2>&1; then
-    echo "Unable to set the one-quarter-pixel full-flow emulator display density" >&2
+    echo "Unable to set the one-third-pixel full-flow emulator display density" >&2
     exit 1
   fi
   {
-    printf 'profile=Pixel 6 API36, same logical dp size at one-quarter pixel dimensions\n'
+    printf 'profile=Pixel 6 API36, same logical dp size at one-third pixel dimensions\n'
     printf 'original_wm_size:\n%s\n' "$original_display_size"
     printf 'original_wm_density:\n%s\n' "$original_display_density"
     printf 'target_size=%sx%s\ntarget_density=%s\n' "$target_width" "$target_height" "$target_density"
