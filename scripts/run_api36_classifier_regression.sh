@@ -66,11 +66,11 @@ if [ "$run_mode" = full_flow ]; then
   target_height=$((original_height / display_reduction_divisor))
   target_density=$((original_density / display_reduction_divisor))
   if ! adb_bounded shell wm size "${target_width}x${target_height}" >/dev/null 2>&1; then
-    echo "Unable to set the half-resolution full-flow emulator display size" >&2
+    echo "Unable to set the one-third-pixel full-flow emulator display size" >&2
     exit 1
   fi
   if ! adb_bounded shell wm density "$target_density" >/dev/null 2>&1; then
-    echo "Unable to set the half-resolution full-flow emulator display density" >&2
+    echo "Unable to set the one-third-pixel full-flow emulator display density" >&2
     exit 1
   fi
   {

@@ -16,16 +16,22 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 
-/** Bounded event journal. High-frequency render receipts must not force a disk sync per frame. */
+/**
+ * Bounded event journal. High-frequency render receipts stay in process memory and are merged into
+ * diagnostic exports; durable lifecycle and failure events remain synchronously persisted.
+ */
 object RuntimeBreadcrumbStore {
   private const val MAX_FILE_BYTES = 512 * 1024L
   private const val MAX_MEMORY_RECORDS = 256
+  private const val MAX_VOLATILE_RECORDS = 8_192
   private val lock = Any()
   private val processSessionId = UUID.randomUUID().toString()
   private val eventSequence = AtomicLong(0L)
   private val memoryRecords = ArrayDeque<String>()
+  private val volatileRecords = ArrayDeque<String>()
   @Volatile private var directory: File? = null
   @Volatile private var lastWriteFailure: String? = null
+  private var volatileDroppedRecordCount = 0L
 
   fun initialize(context: Context) {
     val root = File(context.applicationContext.filesDir, "runtime_diagnostics")
@@ -39,8 +45,9 @@ object RuntimeBreadcrumbStore {
   }
 
   /**
-   * Call only for infrequent lifecycle boundaries and failures. The synchronous append makes
-   * START/FAILED breadcrumbs available after a process dies without introducing per-frame I/O.
+   * Durable events are synchronously appended so lifecycle boundaries and failures survive a
+   * process exit. Non-durable high-frequency render events are buffered in bounded memory and are
+   * included in [snapshotJsonl] while this process remains alive.
    */
   fun record(
     event: String,
@@ -84,6 +91,14 @@ object RuntimeBreadcrumbStore {
     synchronized(lock) {
       memoryRecords.addLast(line)
       while (memoryRecords.size > MAX_MEMORY_RECORDS) memoryRecords.removeFirst()
+      if (!durable) {
+        volatileRecords.addLast(line)
+        while (volatileRecords.size > MAX_VOLATILE_RECORDS) {
+          volatileRecords.removeFirst()
+          volatileDroppedRecordCount++
+        }
+        return
+      }
       val root = directory ?: return
       try {
         val target = File(root, "runtime_breadcrumbs.jsonl")
@@ -91,7 +106,7 @@ object RuntimeBreadcrumbStore {
         if (target.length() + encoded.size > MAX_FILE_BYTES) rotateLocked(root, target)
         FileOutputStream(target, true).use { output ->
           output.write(encoded)
-          if (durable) output.fd.sync()
+          output.fd.sync()
         }
         lastWriteFailure = null
       } catch (failure: Exception) {
@@ -105,11 +120,29 @@ object RuntimeBreadcrumbStore {
     if (root == null) return@synchronized memoryRecords.joinToString(separator = "", postfix = if (memoryRecords.isEmpty()) "" else "\n") { "$it\n" }
     val rotated = File(root, "runtime_breadcrumbs.jsonl.1")
     val current = File(root, "runtime_breadcrumbs.jsonl")
-    buildString {
-      if (rotated.isFile) append(rotated.readText(Charsets.UTF_8))
-      if (current.isFile) append(current.readText(Charsets.UTF_8))
-      if (isEmpty()) append(memoryRecords.joinToString(separator = "\n", postfix = if (memoryRecords.isEmpty()) "" else "\n"))
+    val records = buildList {
+      if (rotated.isFile) addAll(rotated.readLines(Charsets.UTF_8))
+      if (current.isFile) addAll(current.readLines(Charsets.UTF_8))
+      addAll(volatileRecords)
+    }.filter(String::isNotBlank)
+    if (records.isEmpty()) {
+      return@synchronized memoryRecords.joinToString(separator = "", postfix = if (memoryRecords.isEmpty()) "" else "\n") { "$it\n" }
     }
+    records.mapIndexed { index, line ->
+      val json = runCatching { JSONObject(line) }.getOrNull()
+      SnapshotRecord(
+        line = line,
+        timestampEpochMs = json?.optLong("timestampEpochMs", Long.MAX_VALUE) ?: Long.MAX_VALUE,
+        timestampMonoNs = json?.optLong("timestampMonoNs", Long.MAX_VALUE) ?: Long.MAX_VALUE,
+        eventSequence = json?.optLong("eventSequence", Long.MAX_VALUE) ?: Long.MAX_VALUE,
+        insertionIndex = index,
+      )
+    }.sortedWith(
+      compareBy<SnapshotRecord> { it.timestampEpochMs }
+        .thenBy { it.timestampMonoNs }
+        .thenBy { it.eventSequence }
+        .thenBy { it.insertionIndex },
+    ).joinToString(separator = "", postfix = "\n") { "${it.line}\n" }
   }
 
   /** Returns the build SHA recorded by this pid before a historical system exit timestamp. */
@@ -144,8 +177,18 @@ object RuntimeBreadcrumbStore {
     put("lastWriteFailure", lastWriteFailure ?: JSONObject.NULL)
     put("processSessionId", processSessionId)
     put("eventSequence", eventSequence.get())
+    put("volatileBufferedRecordCount", synchronized(lock) { volatileRecords.size })
+    put("volatileDroppedRecordCount", synchronized(lock) { volatileDroppedRecordCount })
     put("retentionBytesPerFile", MAX_FILE_BYTES)
   }
+
+  private data class SnapshotRecord(
+    val line: String,
+    val timestampEpochMs: Long,
+    val timestampMonoNs: Long,
+    val eventSequence: Long,
+    val insertionIndex: Int,
+  )
 
   private fun rotateLocked(root: File, target: File) {
     val rotated = File(root, "runtime_breadcrumbs.jsonl.1")
