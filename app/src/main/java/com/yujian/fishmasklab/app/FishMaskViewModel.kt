@@ -1830,6 +1830,17 @@ class FishMaskViewModel internal constructor(
     val current = _uiState.value
     val breadcrumbs = RuntimeBreadcrumbStore.snapshotJsonl()
     val lines = breadcrumbs.lineSequence().filter { it.isNotBlank() }.toList()
+    fun contourGateIdentityJson(identity: ContourGateIdentity): JSONObject = JSONObject().apply {
+      put("sessionId", identity.sessionId)
+      put("hostInstanceId", identity.hostInstanceId)
+      put("contextEpoch", identity.contextEpoch)
+      put("photoGenerationId", identity.photoGenerationId)
+      put("taskId", identity.taskId)
+      put("replayToken", identity.replayToken)
+      put("layoutRevision", identity.layoutRevision)
+      put("contourIdentity", identity.contourIdentity)
+      put("drawIdentity", identity.drawIdentity)
+    }
     fun selectLines(predicate: (org.json.JSONObject) -> Boolean, name: String): ByteArray {
       val selected = lines.filter { line ->
         runCatching { predicate(org.json.JSONObject(line)) }.getOrDefault(false)
@@ -1915,6 +1926,7 @@ class FishMaskViewModel internal constructor(
         put("contourIdentity", receipt.contourIdentity)
         put("hostInstanceId", receipt.hostInstanceId)
         put("sessionId", receipt.sessionId)
+        put("photoGenerationId", receipt.photoGenerationId)
         put("vertexCount", receipt.vertexCount)
         put("drawCalls", receipt.drawCalls)
         put("branchProgress", receipt.branchProgress)
@@ -2052,6 +2064,16 @@ class FishMaskViewModel internal constructor(
         put("drawIdentity", identity.drawIdentity)
       } } ?: JSONObject.NULL)
       put("currentRuntimeIdentityMatches", currentRuntimeIdentityMatches)
+      put("contourGeometry", current.contourData?.let { contour -> JSONObject().apply {
+        put("identity", gateIdentity?.let { contourGateIdentityJson(it) } ?: JSONObject.NULL)
+        put("traceClosed", contour.traceClosed)
+        put("terminationReason", contour.terminationReason.name)
+        put("rawPointCount", contour.rawPointCount)
+        put("simplifiedPointCount", contour.simplifiedPointCount)
+        put("bezierSegmentCount", contour.bezierSegments.size)
+        put("totalLength", contour.totalLength)
+        put("extractionTimeMs", contour.extractionTimeMs)
+      } } ?: JSONObject.NULL)
       put("orbEnergyAndPerimeter", energyFlowReceipts)
       put("fishBranch", fishEnergyBranch)
       put("contourDraw", drawReceipt?.let { receipt -> JSONObject().apply {
@@ -2083,6 +2105,7 @@ class FishMaskViewModel internal constructor(
       } } ?: JSONObject.NULL)
       put("speciesReveal", revealReceipt?.let { receipt -> JSONObject().apply {
         put("accepted", speciesReceiptValid)
+        put("identity", contourGateIdentityJson(receipt.identity))
         put("classifierStatus", receipt.classifierStatus.name)
         put("speciesKey", receipt.speciesKey ?: JSONObject.NULL)
         put("displayNameZh", receipt.displayNameZh ?: JSONObject.NULL)

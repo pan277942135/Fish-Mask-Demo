@@ -6,6 +6,10 @@ report_file="$report_dir/four_photo_results.json"
 device_report="$report_dir/device_four_photo_results.json"
 logcat_file="$report_dir/classifier-logcat.txt"
 mkdir -p "$report_dir"
+rm -f "$report_file" "$device_report" "$logcat_file"
+rm -f "$report_dir/full_flow_diagnostics.zip" "$report_dir/full_flow_runtime_report.json"
+rm -f "$report_dir/device-logcat.txt" "$report_dir/app-exit-info.txt" "$report_dir/app-meminfo.txt"
+adb logcat -c >/dev/null 2>&1 || true
 
 ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.yujian.fishmasklab.runtime.FishClassifierFourPhotoInstrumentationTest
@@ -14,8 +18,28 @@ test_status=$?
 adb exec-out run-as com.yujian.fishmasklab \
   cat files/fish_classifier_regression/four_photo_results.json \
   > "$device_report" 2>/dev/null || true
-adb logcat -d -s FishClassifierFourPhoto:I FishClassifierTrace:I \
+adb exec-out run-as com.yujian.fishmasklab \
+  cat files/api36_full_flow/full_flow_diagnostics.zip \
+  > "$report_dir/full_flow_diagnostics.zip" 2>/dev/null || true
+adb exec-out run-as com.yujian.fishmasklab \
+  cat files/api36_full_flow/runtime_run_report.json \
+  > "$report_dir/full_flow_runtime_report.json" 2>/dev/null || true
+adb logcat -d -v threadtime \
+  > "$report_dir/device-logcat.txt" 2>/dev/null || true
+adb logcat -d -v threadtime -s FishClassifierFourPhoto:I FishClassifierTrace:I FishMaskApi36FullFlow:I \
   > "$logcat_file" 2>/dev/null || true
+adb shell dumpsys activity exit-info com.yujian.fishmasklab \
+  > "$report_dir/app-exit-info.txt" 2>&1 || true
+adb shell dumpsys meminfo com.yujian.fishmasklab \
+  > "$report_dir/app-meminfo.txt" 2>&1 || true
+{
+  printf 'api_level='
+  adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r'
+  printf 'device_model='
+  adb shell getprop ro.product.model 2>/dev/null | tr -d '\r'
+  printf 'device_fingerprint='
+  adb shell getprop ro.build.fingerprint 2>/dev/null | tr -d '\r'
+} > "$report_dir/emulator-device-info.txt"
 
 python3 - "$report_file" "$device_report" "$logcat_file" "$test_status" <<'PY'
 import json
@@ -101,7 +125,28 @@ assert timeline["callbackNs"] < timeline["slimSamPreprocessNs"]
 print(f"PASS: {len(expected)} real Android YOLOX + TFLite fixture reports verified")
 PY
 collector_status=$?
+zip_status=0
+if [ -s "$report_dir/full_flow_diagnostics.zip" ] && [ -s "$report_dir/full_flow_runtime_report.json" ]; then
+  bash scripts/verify_diagnostic_zip.sh "$report_dir/full_flow_diagnostics.zip" \
+    > "$report_dir/diagnostic-zip-verification.txt" 2>&1
+  zip_status=$?
+  if [ "$zip_status" -eq 0 ]; then
+    expected_sha="${GITHUB_SHA:-}"
+    python3 scripts/verify_api36_full_flow.py \
+      "$report_dir/full_flow_diagnostics.zip" \
+      "$report_dir/full_flow_runtime_report.json" \
+      "$expected_sha"
+    zip_status=$?
+  fi
+else
+  printf '%s\n' "API36 production-flow diagnostic ZIP or runtime report is missing" \
+    > "$report_dir/diagnostic-zip-verification.txt"
+  zip_status=1
+fi
 if [ "$test_status" -ne 0 ]; then
   exit "$test_status"
+fi
+if [ "$zip_status" -ne 0 ]; then
+  exit "$zip_status"
 fi
 exit "$collector_status"

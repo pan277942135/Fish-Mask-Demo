@@ -2,14 +2,23 @@ package com.yujian.fishmasklab.runtime
 
 import android.content.Context
 import android.os.SystemClock
+import android.os.Build
+import android.net.Uri
 import android.util.Log
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.BuildConfig
+import com.example.MainActivity
+import com.yujian.fishmasklab.app.FishMaskViewModel
 import com.yujian.fishmasklab.app.LoadedFishPhoto
 import com.yujian.fishmasklab.app.ExifPhotoLoader
+import com.yujian.fishmasklab.domain.PipelineState
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.ZipFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -221,6 +230,220 @@ class FishClassifierFourPhotoInstrumentationTest {
     }
   }
 
+  @Test
+  fun productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts() {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val targetContext = instrumentation.targetContext
+    val fixtureId = "preset_snakehead"
+    val fixtureBytes = instrumentation.context.assets.open("$fixtureId.jpg").use { it.readBytes() }
+    val expectedFixtureSha = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
+    assertEquals(expectedFixtureSha, sha256(fixtureBytes))
+
+    val fixtureFile = File(targetContext.cacheDir, "fishmask_api36_${fixtureId}.jpg")
+    fixtureFile.writeBytes(fixtureBytes)
+    val evidenceDirectory = File(targetContext.filesDir, "api36_full_flow").apply { mkdirs() }
+    val diagnosticZip = File(evidenceDirectory, "full_flow_diagnostics.zip")
+    val runtimeReportFile = File(evidenceDirectory, "runtime_run_report.json")
+    diagnosticZip.delete()
+    runtimeReportFile.delete()
+    val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
+    var productionViewModel: FishMaskViewModel? = null
+
+    try {
+      scenario.onActivity { activity ->
+        productionViewModel = ViewModelProvider(activity).get(FishMaskViewModel::class.java)
+        productionViewModel!!.onPhotoPicked(Uri.fromFile(fixtureFile))
+      }
+      val viewModel = checkNotNull(productionViewModel) { "MainActivity did not expose its production ViewModel" }
+      val flowDeadlineMs = SystemClock.elapsedRealtime() + FULL_FLOW_TIMEOUT_MS
+      var reachedTerminalState = false
+      while (SystemClock.elapsedRealtime() < flowDeadlineMs) {
+        val state = viewModel.uiState.value
+        if (state.pipelineState == PipelineState.RESULT && state.resultHandoffReceipt != null) {
+          reachedTerminalState = true
+          break
+        }
+        if (state.pipelineState == PipelineState.ERROR) {
+          reachedTerminalState = true
+          break
+        }
+        Thread.sleep(200L)
+      }
+
+      viewModel.exportDiagnosticLogs(Uri.fromFile(diagnosticZip))
+      val exportDeadlineMs = SystemClock.elapsedRealtime() + DIAGNOSTIC_EXPORT_TIMEOUT_MS
+      while (SystemClock.elapsedRealtime() < exportDeadlineMs &&
+        viewModel.uiState.value.diagnosticExportMessage == null
+      ) {
+        Thread.sleep(100L)
+      }
+
+      val state = viewModel.uiState.value
+      val exportMessage = state.diagnosticExportMessage.orEmpty()
+      val exportSucceeded = exportMessage.startsWith("诊断 ZIP 已导出：") &&
+        diagnosticZip.isFile && diagnosticZip.length() > 0L
+      var flowReceipts: JSONObject? = null
+      if (exportSucceeded) {
+        ZipFile(diagnosticZip).use { zip ->
+          val entry = checkNotNull(zip.getEntry("full_flow_receipts.json")) {
+            "Runtime diagnostic ZIP is missing full_flow_receipts.json"
+          }
+          flowReceipts = JSONObject(zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) })
+        }
+      }
+
+      val receiptStatus = flowReceipts?.optString("status", "MISSING") ?: "MISSING"
+      val runtimeReport = JSONObject()
+        .put("status", if (receiptStatus == "FULL_FLOW_CHAIN_CAPTURED" && exportSucceeded) "PASS" else "FAIL")
+        .put("executionMode", "MAIN_ACTIVITY_PRODUCTION_PIPELINE")
+        .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
+        .put("applicationId", targetContext.packageName)
+        .put("androidApi", Build.VERSION.SDK_INT)
+        .put("deviceModel", Build.MODEL)
+        .put("deviceFingerprint", Build.FINGERPRINT)
+        .put("fixtureId", fixtureId)
+        .put("fixtureSha256", expectedFixtureSha)
+        .put("terminalStateReached", reachedTerminalState)
+        .put("pipelineState", state.pipelineState.name)
+        .put("resultHandoffPresented", state.resultHandoffReceipt != null)
+        .put("classifierStatus", state.speciesRevealReceipt?.classifierStatus?.name ?: "NOT_CAPTURED")
+        .put("speciesKey", state.speciesRevealReceipt?.speciesKey ?: JSONObject.NULL)
+        .put("displayNameZh", state.speciesRevealReceipt?.displayNameZh ?: JSONObject.NULL)
+        .put("speciesScore", state.speciesRevealReceipt?.score ?: JSONObject.NULL)
+        .put("receiptStatus", receiptStatus)
+        .put("diagnosticZipExported", exportSucceeded)
+        .put("diagnosticZipPath", "files/api36_full_flow/full_flow_diagnostics.zip")
+        .put("diagnosticZipBytes", diagnosticZip.takeIf { it.isFile }?.length() ?: 0L)
+        .put("diagnosticZipSha256", diagnosticZip.takeIf { it.isFile }?.let { sha256(it.readBytes()) } ?: JSONObject.NULL)
+        .put("diagnosticExportMessage", exportMessage)
+      runtimeReportFile.writeText(runtimeReport.toString(2) + "\n")
+      Log.i(TAG, "API36_PRODUCTION_FULL_FLOW ${runtimeReport}")
+
+      assertTrue("The production pipeline did not reach RESULT or ERROR", reachedTerminalState)
+      assertEquals("Production flow failed: ${state.errorReason} ${state.diagnosticDetail}", PipelineState.RESULT, state.pipelineState)
+      assertTrue("The production result handoff receipt is missing", state.resultHandoffReceipt != null)
+      assertTrue("The actual species result was not revealed in Chinese", state.speciesRevealReceipt?.displayNameZh
+        ?.any { it.code in 0x4E00..0x9FFF } == true)
+      assertTrue("The classifier did not produce a real successful species result", state.speciesRevealReceipt
+        ?.classifierStatus?.let { it == FishClassificationStatus.SUCCESS || it == FishClassificationStatus.CONFIRM } == true)
+      assertEquals("Real model result does not match the frozen snakehead fixture", "snakehead", state.speciesRevealReceipt?.speciesKey)
+      assertEquals("Real Chinese species name does not match the frozen snakehead fixture", "黑鱼", state.speciesRevealReceipt?.displayNameZh)
+      assertTrue("Diagnostic ZIP export failed: $exportMessage", exportSucceeded)
+      assertEquals("The runtime receipt chain is incomplete", "FULL_FLOW_CHAIN_CAPTURED", receiptStatus)
+      assertEquals("PASS", runtimeReport.getString("status"))
+      assertRuntimeReceiptChain(checkNotNull(flowReceipts))
+    } catch (failure: Throwable) {
+      if (!runtimeReportFile.exists()) {
+        runtimeReportFile.writeText(
+          JSONObject()
+            .put("status", "FAIL")
+            .put("executionMode", "MAIN_ACTIVITY_PRODUCTION_PIPELINE")
+            .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
+            .put("applicationId", targetContext.packageName)
+            .put("androidApi", Build.VERSION.SDK_INT)
+            .put("fixtureId", fixtureId)
+            .put("fixtureSha256", expectedFixtureSha)
+            .put("failureType", failure.javaClass.name)
+            .put("failureMessage", failure.message ?: "")
+            .toString(2) + "\n",
+        )
+      }
+      Log.e(TAG, "API36 production full-flow instrumentation failed", failure)
+      throw failure
+    } finally {
+      scenario.close()
+      fixtureFile.delete()
+    }
+  }
+
+  private fun assertRuntimeReceiptChain(receipts: JSONObject) {
+    assertEquals("FULL_FLOW_CHAIN_CAPTURED", receipts.getString("status"))
+    assertTrue(receipts.getBoolean("currentRuntimeIdentityMatches"))
+    val identity = receipts.getJSONObject("identity")
+    for (field in RECEIPT_IDENTITY_FIELDS) {
+      assertTrue("Flow identity field is missing: $field", identity.has(field))
+    }
+    assertTrue("Recognition session ID is empty", identity.getString("sessionId").isNotBlank())
+    assertTrue("GL host ID is empty", identity.getString("hostInstanceId").isNotBlank())
+    assertTrue("GL context epoch is invalid", identity.getLong("contextEpoch") > 0L)
+    assertTrue("Photo generation is invalid", identity.getLong("photoGenerationId") > 0L)
+    assertTrue("Recognition task ID is invalid", identity.getLong("taskId") > 0L)
+    assertTrue("Scene layout revision is invalid", identity.getLong("layoutRevision") > 0L)
+    assertTrue("Contour identity is empty", identity.getString("contourIdentity").isNotBlank())
+    assertTrue("Contour draw identity is empty", identity.getString("drawIdentity").isNotBlank())
+
+    val energy = receipts.getJSONObject("orbEnergyAndPerimeter")
+    assertIdentityBinding(identity, energy.getJSONObject("identity"))
+    val orb = energy.getJSONObject("orbReadiness")
+    assertTrue("WaterWorld base Orb was not drawn", orb.getBoolean("baseReady"))
+    assertTrue("Real 3D fluid volume was not uploaded", orb.getBoolean("volumeUploaded"))
+    assertTrue("Real 3D fluid volume was not drawn", orb.getBoolean("volumeDrawn"))
+    assertTrue("Orb screen composite receipt is missing", orb.getBoolean("compositeReady"))
+    assertTrue("Orb readiness is incomplete", orb.getBoolean("fullOrbReady"))
+
+    val orbEnergy = energy.getJSONObject("orbEnergyOutputReceipt")
+    assertTrue("Orb energy has no vertices", orbEnergy.getInt("vertexCount") > 0)
+    assertTrue("Orb energy has no draw calls", orbEnergy.getInt("drawCalls") > 0)
+    assertEquals("Orb energy GLES call failed", 0, orbEnergy.getInt("glError"))
+    val contact = energy.getJSONObject("photoEnergyContactReceipt")
+    assertTrue("Orb energy did not contact the photo", contact.getBoolean("contactEventObserved"))
+    assertTrue("Photo contact has no real draw call", contact.getInt("drawCalls") > 0)
+    assertEquals("Photo contact GLES call failed", 0, contact.getInt("glError"))
+    val perimeter = energy.getJSONObject("perimeterFlowSequenceReceipt")
+    assertTrue("L1–L4 perimeter sequence is too short", perimeter.getInt("frameCount") >= 24)
+    assertTrue("L1–L4 perimeter sequence did not run for 250ms", perimeter.getLong("durationNs") >= 250_000_000L)
+    val layers = perimeter.getJSONArray("activeLayerIds")
+    val layerIds = (0 until layers.length()).map(layers::getString).toSet()
+    assertTrue("Perimeter receipt does not contain all four real layers", layerIds.containsAll(setOf("L1", "L2", "L3", "L4")))
+
+    val branch = receipts.getJSONObject("fishBranch")
+    assertIdentityBinding(identity, branch)
+    assertEquals(identity.getString("contourIdentity"), branch.getString("fishBranchArrivalIdentity"))
+    val branchDraw = branch.getJSONObject("drawReceipt")
+    assertIdentityBinding(identity, branchDraw)
+    assertEquals("Fish branch was drawn for a different contour", identity.getString("contourIdentity"), branchDraw.getString("contourIdentity"))
+    assertTrue("Fish energy did not arrive at the real contour anchor", branchDraw.getBoolean("arrivedAtRealAnchor"))
+    assertTrue("Fish branch has no GPU vertices", branchDraw.getInt("vertexCount") > 0)
+    assertTrue("Fish branch has no GLES draw calls", branchDraw.getInt("drawCalls") > 0)
+    assertEquals("Fish branch GLES call failed", 0, branchDraw.getInt("glError"))
+    assertTrue("Fish branch endpoint is not on the real anchor", branchDraw.getDouble("anchorErrorPx") <= 1.0)
+
+    val contour = receipts.getJSONObject("contourGeometry")
+    assertIdentityBinding(identity, contour.getJSONObject("identity"))
+    assertTrue("Mask-derived contour is not closed", contour.getBoolean("traceClosed"))
+    assertEquals("Contour extraction did not return to its start", "RETURNED_TO_START", contour.getString("terminationReason"))
+    assertTrue("Mask-derived contour has too few raw points", contour.getInt("rawPointCount") >= 20)
+    assertTrue("Mask-derived Bezier contour is empty", contour.getInt("bezierSegmentCount") > 0)
+
+    val draw = receipts.getJSONObject("contourDraw")
+    assertIdentityBinding(identity, draw)
+    assertTrue("Real contour draw receipt is invalid", draw.getBoolean("accepted"))
+    val stable = receipts.getJSONObject("contourStability")
+    assertIdentityBinding(identity, stable)
+    assertTrue("Contour stability receipt is invalid", stable.getBoolean("accepted"))
+    assertTrue("Contour was not stable for 1000ms", stable.getLong("durationNs") >= 1_000_000_000L)
+    assertTrue("Contour stability requires more than 8 frames", stable.getInt("frameCount") >= 8)
+
+    val species = receipts.getJSONObject("speciesReveal")
+    assertIdentityBinding(identity, species.getJSONObject("identity"))
+    assertTrue("Chinese species reveal receipt is invalid", species.getBoolean("accepted"))
+    assertTrue("Classifier did not produce SUCCESS or CONFIRM", species.getString("classifierStatus") in setOf("SUCCESS", "CONFIRM"))
+    assertTrue("Species key is missing", species.getString("speciesKey").isNotBlank())
+    assertTrue("Chinese species name is missing", species.getString("displayNameZh").any { it.code in 0x4E00..0x9FFF })
+    assertTrue("Species confidence is invalid", species.getDouble("score").isFinite())
+
+    val handoff = receipts.getJSONObject("resultHandoff")
+    assertIdentityBinding(identity, handoff)
+    assertTrue("Result handoff receipt is invalid", handoff.getBoolean("accepted"))
+  }
+
+  private fun assertIdentityBinding(expected: JSONObject, actual: JSONObject) {
+    RECEIPT_IDENTITY_FIELDS.forEach { field ->
+      assertTrue("Receipt is missing identity field $field", actual.has(field))
+      assertEquals("Receipt identity mismatch for $field", expected.get(field).toString(), actual.get(field).toString())
+    }
+  }
+
   private fun candidateJson(candidate: FishSpeciesCandidate) = JSONObject()
     .put("classIndex", candidate.classIndex)
     .put("speciesKey", candidate.speciesKey)
@@ -237,5 +460,16 @@ class FishClassifierFourPhotoInstrumentationTest {
 
   companion object {
     private const val TAG = "FishClassifierFourPhoto"
+    private const val FULL_FLOW_TIMEOUT_MS = 8 * 60 * 1000L
+    private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
+    private val RECEIPT_IDENTITY_FIELDS = listOf(
+      "sessionId",
+      "hostInstanceId",
+      "contextEpoch",
+      "photoGenerationId",
+      "taskId",
+      "replayToken",
+      "layoutRevision",
+    )
   }
 }

@@ -6,11 +6,14 @@ The active goal is **Fish-Mask-Demo AI Orb full-flow product completion** (track
 
 Before any work in this scope, read these documents:
 
-1. docs/ai-orb-integration/GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md
-2. docs/ai-orb-integration/FISH_MASK_AI_ORB_FULL_FLOW_ARCHITECTURE_V2_0.md
-3. Existing P0-01 resource, reuse, render-graph, coordinate and lifecycle records when relevant.
+1. docs/ai-orb-integration/GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_1.md
+2. docs/ai-orb-integration/GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md (preserved history)
+3. docs/ai-orb-integration/FISH_MASK_AI_ORB_FULL_FLOW_ARCHITECTURE_V2_0.md (preserved architecture)
+4. Existing P0-01 resource, reuse, render-graph, coordinate and lifecycle records when relevant.
 
 The V2.0 architecture contract and Goal document supersede older P0-01/P0-02 design/execution instructions wherever they conflict. Historical manifests and audit reports remain evidence; do not silently rewrite their original locks.
+
+For testing and Goal status, V1.1 is the additive authority over the conflicting V1.0 and Architecture V2.0 §16 API36 restriction and V1.0 / Architecture V2.0 §18 user-device completion blocker. Preserve both historical originals unchanged.
 
 ## Autonomous Goal execution
 
@@ -42,11 +45,12 @@ The V2.0 architecture contract and Goal document supersede older P0-01/P0-02 des
 
 ## Test and device boundary
 
-- Autonomously run compile, unit/Robolectric, relevant integration/contract and negative tests, resource/model integrity checks, APK build/signature verification and Exact-HEAD CI.
-- Do not run API36 Emulator/Hosted API36 testing or automated visual testing for this goal.
-- The user performs real-device visual verification. Never claim device/visual PASS without the user's evidence.
-- Every delivery must include exact Main SHA, APK SHA256, test report, build metadata and diagnostics export.
+- Autonomously run compile, unit/Robolectric, relevant integration/contract and negative tests, resource/model integrity checks, APK build/signature verification, Exact-HEAD CI, and the required API36 Android Hosted Runner gate from V1.1.
+- Use Ubuntu 24.04 Hosted Runner with `/dev/kvm` and `reactivecircus/android-emulator-runner@v2`; fail if KVM is unavailable. Do not attempt TCG in Codex Cloud.
+- Run the real four-photo model instrumentation and production MainActivity full-flow instrumentation. Do not fabricate BBox, Mask, Contour, species or receipts.
+- The user performs HUAWEI CMS-AL20 / Android 16 visual acceptance. Report `USER_DEVICE_QA_PENDING` without blocking Codex engineering work or requiring a user diagnostic ZIP. Never claim device/visual PASS without user evidence.
+- Every delivery must include exact Main SHA, APK SHA256, test report, build metadata, emulator Logcat and the runtime diagnostics ZIP generated on the emulator.
 
 ## Final reporting
 
-Report implementation, software tests, runtime evidence and device acceptance separately. The Goal is complete only when the full R1–R4 flow is evidenced and the user's real-device acceptance is recorded.
+Report implementation, software tests, Hosted API36 runtime evidence and user-device acceptance separately. Engineering Goal completion requires the real R1–R4 runtime receipts and emulator diagnostics on exact Main; `USER_DEVICE_QA_PENDING` is separately reported and does not block Goal completion.

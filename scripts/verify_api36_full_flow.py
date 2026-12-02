@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Validate runtime evidence exported by the API36 production-flow instrumentation."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import pathlib
+import sys
+import zipfile
+
+
+IDENTITY_FIELDS = (
+    "sessionId",
+    "hostInstanceId",
+    "contextEpoch",
+    "photoGenerationId",
+    "taskId",
+    "replayToken",
+    "layoutRevision",
+)
+EXPECTED_FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit(message)
+
+
+def assert_identity(expected: dict, actual: dict, label: str) -> None:
+    for field in IDENTITY_FIELDS:
+        require(field in actual, f"{label}: missing identity field {field}")
+        require(str(actual[field]) == str(expected[field]), f"{label}: {field} does not match the active session")
+
+
+def main() -> None:
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit("Usage: verify_api36_full_flow.py <diagnostic-zip> <runtime-run-report.json> [expected-git-sha]")
+    zip_path = pathlib.Path(sys.argv[1])
+    report_path = pathlib.Path(sys.argv[2])
+    expected_sha = sys.argv[3] if len(sys.argv) == 4 else ""
+    require(zip_path.is_file() and zip_path.stat().st_size > 0, f"Missing runtime ZIP: {zip_path}")
+    require(report_path.is_file() and report_path.stat().st_size > 0, f"Missing runtime report: {report_path}")
+
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    require(report.get("status") == "PASS", f"Emulator run report is not PASS: {report.get('status')}")
+    require(report.get("executionMode") == "MAIN_ACTIVITY_PRODUCTION_PIPELINE", "Report did not execute MainActivity production pipeline")
+    require(report.get("applicationId") == "com.yujian.fishmasklab", "Unexpected application ID")
+    require(report.get("androidApi") == 36, f"Expected Android API 36, got {report.get('androidApi')}")
+    require(report.get("fixtureId") == "preset_snakehead", "Unexpected full-flow real-photo fixture")
+    require(report.get("fixtureSha256") == EXPECTED_FIXTURE_SHA256, "Full-flow fixture SHA256 mismatch")
+    require(report.get("receiptStatus") == "FULL_FLOW_CHAIN_CAPTURED", "Emulator did not capture the complete R1–R4 chain")
+    require(report.get("diagnosticZipExported") is True, "Diagnostic ZIP was not exported by the emulator")
+    if expected_sha:
+        require(str(report.get("gitBuildSha", "")).startswith(expected_sha[:12]), "Instrumentation app was not built from this Actions SHA")
+
+    actual_zip_sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+    require(report.get("diagnosticZipSha256") == actual_zip_sha, "Runtime report ZIP SHA256 does not match the uploaded ZIP")
+
+    with zipfile.ZipFile(zip_path) as archive:
+        names = set(archive.namelist())
+        required_names = {
+            "SHA256SUMS",
+            "full_flow_receipts.json",
+            "runtime_breadcrumbs.jsonl",
+            "gl_runtime_events.jsonl",
+            "visual_gate_timeline.jsonl",
+            "model_asset_manifest.json",
+            "device_info.json",
+        }
+        require(required_names <= names, f"Runtime ZIP is missing entries: {sorted(required_names - names)}")
+        checksums = archive.read("SHA256SUMS").decode("utf-8").splitlines()
+        require(bool(checksums), "Runtime ZIP SHA256SUMS is empty")
+        for line in checksums:
+            digest, separator, name = line.partition("  ")
+            require(separator and name in names, f"Malformed SHA256SUMS line: {line}")
+            require(hashlib.sha256(archive.read(name)).hexdigest() == digest, f"Runtime ZIP SHA256 mismatch: {name}")
+        flow = json.loads(archive.read("full_flow_receipts.json"))
+        breadcrumbs = archive.read("runtime_breadcrumbs.jsonl").decode("utf-8")
+        gl_events = archive.read("gl_runtime_events.jsonl").decode("utf-8")
+
+    require(flow.get("status") == "FULL_FLOW_CHAIN_CAPTURED", f"Runtime receipt chain is incomplete: {flow.get('status')}")
+    require(flow.get("currentRuntimeIdentityMatches") is True, "GL runtime and contour gate identities diverged")
+    identity = flow.get("identity") or {}
+    require(identity.get("sessionId"), "Receipt chain has no session ID")
+    require(identity.get("hostInstanceId"), "Receipt chain has no GL host ID")
+    require(identity.get("contextEpoch", 0) > 0, "Receipt chain has no valid GLES context epoch")
+    require(identity.get("photoGenerationId", 0) > 0, "Receipt chain has no photo generation")
+    require(identity.get("taskId", 0) > 0, "Receipt chain has no recognition task ID")
+    require(identity.get("layoutRevision", 0) > 0, "Receipt chain has no scene layout revision")
+    require(identity.get("contourIdentity") and identity.get("drawIdentity"), "Receipt chain has no contour/draw identity")
+    energy = flow.get("orbEnergyAndPerimeter") or {}
+    assert_identity(identity, energy.get("identity") or {}, "Orb/perimeter runtime")
+    orb = energy.get("orbReadiness") or {}
+    require(all(orb.get(field) is True for field in ("baseReady", "volumeUploaded", "volumeDrawn", "compositeReady", "fullOrbReady")), "Real Orb base/volume/composite receipts are incomplete")
+    orb_output = energy.get("orbEnergyOutputReceipt") or {}
+    require(orb_output.get("vertexCount", 0) > 0 and orb_output.get("drawCalls", 0) > 0 and orb_output.get("glError") == 0, "Orb energy draw receipt is invalid")
+    contact = energy.get("photoEnergyContactReceipt") or {}
+    require(contact.get("contactEventObserved") is True and contact.get("drawCalls", 0) > 0 and contact.get("glError") == 0, "Photo contact receipt is invalid")
+    perimeter = energy.get("perimeterFlowSequenceReceipt") or {}
+    require(perimeter.get("frameCount", 0) >= 24 and perimeter.get("durationNs", 0) >= 250_000_000, "L1–L4 perimeter sequence is incomplete")
+    require(set(perimeter.get("activeLayerIds", ())) >= {"L1", "L2", "L3", "L4"}, "Perimeter receipt is missing a real layer")
+
+    branch = flow.get("fishBranch") or {}
+    assert_identity(identity, branch, "Fish energy branch")
+    require(branch.get("fishBranchArrivalIdentity") == identity.get("contourIdentity"), "Fish branch arrived at a stale contour")
+    branch_draw = branch.get("drawReceipt") or {}
+    assert_identity(identity, branch_draw, "Fish energy draw")
+    require(branch_draw.get("contourIdentity") == identity.get("contourIdentity"), "Fish branch draw receipt has a stale contour identity")
+    require(branch_draw.get("arrivedAtRealAnchor") is True and branch_draw.get("drawCalls", 0) > 0 and branch_draw.get("glError") == 0, "Fish energy did not draw and arrive at the real contour anchor")
+    require(branch_draw.get("anchorErrorPx", float("inf")) <= 1.0, "Fish energy endpoint missed the real contour anchor")
+
+    contour = flow.get("contourGeometry") or {}
+    assert_identity(identity, contour.get("identity") or {}, "Mask-derived contour")
+    require(contour.get("traceClosed") is True and contour.get("terminationReason") == "RETURNED_TO_START", "Contour is not a real closed Mask-derived trace")
+    require(contour.get("rawPointCount", 0) >= 20 and contour.get("bezierSegmentCount", 0) > 0, "Real contour geometry is incomplete")
+    contour_draw = flow.get("contourDraw") or {}
+    contour_stability = flow.get("contourStability") or {}
+    for label, receipt in (("Contour draw", contour_draw), ("Contour stability", contour_stability)):
+        assert_identity(identity, receipt, label)
+        require(receipt.get("accepted") is True, f"{label} receipt was rejected")
+    require(contour_stability.get("durationNs", 0) >= 1_000_000_000 and contour_stability.get("frameCount", 0) >= 8, "Contour was not stable for 1000ms")
+
+    species = flow.get("speciesReveal") or {}
+    assert_identity(identity, species.get("identity") or {}, "Chinese species reveal")
+    require(species.get("accepted") is True and species.get("classifierStatus") in ("SUCCESS", "CONFIRM"), "Classifier did not produce a real reveal")
+    require(species.get("speciesKey") and any("\u4e00" <= ch <= "\u9fff" for ch in species.get("displayNameZh", "")), "Chinese species name is missing")
+    handoff = flow.get("resultHandoff") or {}
+    assert_identity(identity, handoff, "Result handoff")
+    require(handoff.get("accepted") is True, "Result handoff receipt is invalid")
+    require("FISH_SPECIES_REVEAL" in breadcrumbs and "RESULT_HANDOFF_PRESENTED" in breadcrumbs, "Durable reveal/handoff breadcrumbs are missing")
+    require("OrbCoreVolume" in gl_events and "FishEnergyBranch" in gl_events, "Runtime GL event evidence is missing")
+    print(f"PASS: API36 production flow, single-session R1–R4 receipts, and diagnostic ZIP {actual_zip_sha}")
+
+
+if __name__ == "__main__":
+    main()
