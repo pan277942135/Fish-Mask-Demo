@@ -10,27 +10,124 @@ rm -f "$report_file" "$device_report" "$logcat_file"
 rm -f "$report_dir/full_flow_diagnostics.zip" "$report_dir/full_flow_runtime_report.json"
 rm -f "$report_dir/device-logcat.txt" "$report_dir/app-exit-info.txt" "$report_dir/app-meminfo.txt"
 rm -f "$report_dir/collection-errors.txt"
+rm -f "$report_dir/emulator-memory-samples.txt" "$report_dir/.stop-memory-monitor"
+rm -f "$report_dir/instrumentation-method-results.txt"
+rm -rf "$report_dir/instrumentation-results"
 adb logcat -c >/dev/null 2>&1 || true
+
+validate_captured_file() {
+  local path="$1"
+  local format="$2"
+  case "$format" in
+    json)
+      python3 - "$path" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    value = json.load(source)
+if not isinstance(value, dict):
+    raise SystemExit("captured JSON root is not an object")
+PY
+      ;;
+    zip)
+      python3 - "$path" <<'PY'
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    broken = archive.testzip()
+if broken is not None:
+    raise SystemExit(f"captured ZIP has a corrupt entry: {broken}")
+PY
+      ;;
+    *)
+      return 2
+      ;;
+  esac
+}
 
 capture_app_file() {
   local remote_path="$1"
   local local_path="$2"
+  local format="$3"
   local partial_path="${local_path}.partial"
   if adb exec-out run-as com.yujian.fishmasklab cat "$remote_path" \
-    > "$partial_path" 2>> "$report_dir/collection-errors.txt" && [ -s "$partial_path" ]; then
+    > "$partial_path" 2>&1 && [ -s "$partial_path" ] && validate_captured_file "$partial_path" "$format"; then
     mv "$partial_path" "$local_path"
   else
+    {
+      printf 'Failed to collect %s (%s)\n' "$remote_path" "$format"
+      if [ -s "$partial_path" ]; then head -c 512 "$partial_path"; printf '\n'; fi
+    } >> "$report_dir/collection-errors.txt"
     rm -f "$partial_path"
   fi
 }
 
-./gradlew :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.yujian.fishmasklab.runtime.FishClassifierFourPhotoInstrumentationTest
-test_status=$?
+pull_download_file() {
+  local remote_path="$1"
+  local local_path="$2"
+  local format="$3"
+  local partial_path="${local_path}.partial"
+  if adb pull "$remote_path" "$partial_path" >/dev/null 2>&1 &&
+    [ -s "$partial_path" ] && validate_captured_file "$partial_path" "$format"; then
+    mv "$partial_path" "$local_path"
+    return 0
+  fi
+  rm -f "$partial_path"
+  return 1
+}
 
-capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report"
-capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip"
-capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json"
+memory_monitor_stopfile="$report_dir/.stop-memory-monitor"
+memory_monitor_log="$report_dir/emulator-memory-samples.txt"
+(
+  while [ ! -e "$memory_monitor_stopfile" ]; do
+    printf 'sample_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    adb shell 'grep -E "^(MemTotal|MemAvailable|SwapTotal|SwapFree):" /proc/meminfo; dumpsys meminfo com.yujian.fishmasklab | grep -E "Native Heap|Dalvik Heap|Graphics|EGL mtrack|GL mtrack|TOTAL|No process found"' 2>&1 || true
+    printf '\n'
+    sleep 2
+  done
+) > "$memory_monitor_log" 2>&1 &
+memory_monitor_pid=$!
+
+instrumentation_class="com.yujian.fishmasklab.runtime.FishClassifierFourPhotoInstrumentationTest"
+test_status=0
+run_instrumentation_method() {
+  local method="$1"
+  local method_result_dir="$report_dir/instrumentation-results/$method"
+  local method_status=0
+  mkdir -p "$method_result_dir"
+  echo "Running API36 instrumentation method: $method"
+  ./gradlew :app:connectedDebugAndroidTest \
+    "-Pandroid.testInstrumentationRunnerArguments.class=${instrumentation_class}#${method}"
+  method_status=$?
+  printf '%s=%s\n' "$method" "$method_status" >> "$report_dir/instrumentation-method-results.txt"
+  if [ -d app/build/outputs/androidTest-results/connected/debug ]; then
+    mkdir -p "$method_result_dir/xml"
+    cp -R app/build/outputs/androidTest-results/connected/debug/. "$method_result_dir/xml/" 2>/dev/null || true
+  fi
+  if [ -d app/build/reports/androidTests/connected/debug ]; then
+    mkdir -p "$method_result_dir/html"
+    cp -R app/build/reports/androidTests/connected/debug/. "$method_result_dir/html/" 2>/dev/null || true
+  fi
+  if [ "$method_status" -ne 0 ] && [ "$test_status" -eq 0 ]; then
+    test_status="$method_status"
+  fi
+}
+
+run_instrumentation_method allFourFrozenPhotosRunRealYoloxAndOfficialTfliteClassifier
+capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
+run_instrumentation_method classifierInferenceStartsFromDetectionReadyBeforeSlimSamPreprocessing
+run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
+touch "$memory_monitor_stopfile"
+wait "$memory_monitor_pid" 2>/dev/null || true
+
+pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-four-photo-results.json "$device_report" json ||
+  capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
+pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip "$report_dir/full_flow_diagnostics.zip" zip ||
+  capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
+pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-report.json "$report_dir/full_flow_runtime_report.json" json ||
+  capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json" json
 adb logcat -d -v threadtime \
   > "$report_dir/device-logcat.txt" 2>/dev/null || true
 adb logcat -d -v threadtime -s FishClassifierFourPhoto:I FishClassifierTrace:I FishMaskApi36FullFlow:I \

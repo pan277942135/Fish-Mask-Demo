@@ -13,9 +13,11 @@
 - Historical API36 run `46167979537` confirmed the Pixel 6 profile and model output `黑鱼` with real `SUCCESS` on this exact fixture SHA. No fixture/model was changed.
 - Local `:app:testDebugUnitTest --offline --rerun-tasks`: **PASS, 81 tests, 0 failures/errors/skips** after the V1.1 diagnostic identity fields. Runtime/model integrity: **PASS, 180 runtime assets and four models**. YAML, Bash, Python syntax and `git diff --check`: **PASS**.
 - Local `:app:assembleAndroidTest` could not resolve uncached `androidx.test.espresso:espresso-core:3.7.0` / AndroidX Test artifacts because this Cloud process received `Network is unreachable` from `dl.google.com`; instrumentation compilation and execution are delegated to the networked Hosted Runner. This is recorded as an environment dependency-fetch failure, not a product PASS or product-code failure.
-- API36 runtime, hosted instrumentation compilation, full-flow receipts and emulator-generated ZIP: pending exact-HEAD Hosted Actions.
-- Latest runtime CI/APK/artifact: pending V1.1 workflow run.
-- Next action: finish diff review, commit/push the V1.1 gate by fast-forward, run and monitor exact-HEAD Hosted Actions, then repair any compile, emulator, inference, GLES or flow failures.
+- Exact-HEAD hosted run `46828527800` at `4a3422154a217ab8350b21ab0d028276f40103cc`: KVM and main compile/unit/APK gates passed; API36 full flow failed when LMK killed the app at about 780 MB RSS on the default-memory AVD. Evidence: artifact `15578692839`.
+- Exact-HEAD hosted run `46829876016` at `abb8d476d66e4ec6b22b32f4ca61ccd5dcca4688`: KVM, compile, 81 JVM/Robolectric tests, signed APK, resource closure and model hashes passed. The API36 Pixel 6 AVD had `ram-size: 4096M`; the app reached 2,957,420 kB RSS and was killed. Logcat captured a real YOLOX detection, `snakehead` classifier `SUCCESS` at 0.8687, SlimSAM encoder/decoder readiness and Orb volume upload. Evidence artifact `15580006475`; no full-flow receipt ZIP was created.
+- Correction: the failing AndroidJUnitRunner selected the production test first (`Tests 0/3 completed` at launch), so the four-photo suite was not run in either attempt. The current repair separates and orders the four-photo inference, classifier/SlimSAM timing and production full-flow instrumentation, matching the Pixel 6's 8192M RAM and sampling guest/app memory. Capture helpers now validate JSON and ZIP contents before naming them as artifacts.
+- Retry implementation is in the worktree after `abb8d476d66e4ec6b22b32f4ca61ccd5dcca4688`: 8192M Pixel 6 RAM, deterministic separate instrumentation methods, per-method XML/HTML reports, guest/app memory samples, and emulator Downloads copies of the four-photo report, actual diagnostic ZIP and runtime report. ZIP/JSON collection validates file contents before artifact naming; runtime-report `PASS` is written only after all receipt assertions pass. Shell syntax, workflow YAML, Python syntax, exact 8192M input and `git diff --check` pass. Next action: commit and fast-forward to `main`, then monitor exact-HEAD hosted regression and inspect the per-method, memory, receipt and APK evidence.
+- HUAWEI CMS-AL20 / Android 16 remains `USER_DEVICE_QA_PENDING`; it is separate and does not block hosted engineering validation.
 
 ## Current state
 
@@ -24,6 +26,7 @@
 - Device acceptance: **DEVICE_QA_PENDING**
 - Development target: `pan277942135/Fish-Mask-Demo` `main`
 - Current Main SHA at R3/R4 implementation start: `7eb884e89aba7f8555cdc8bbbfbee0bf0bba7a2f`
+- Latest Main SHA before the current API36 memory/order repair: `abb8d476d66e4ec6b22b32f4ca61ccd5dcca4688`
 - R3/R4 source implementation Main SHA: `eaaf56285d3216286e2f997f3c346a20828cd566`
 - Issue tracker: [GitHub Issue #1](https://github.com/pan277942135/Fish-Mask-Demo/issues/1)
 - Runtime receipt chain from an actual app session and user-device visual acceptance are still required before final completion.
@@ -91,5 +94,5 @@
 - Photo switch, tap-to-reclassify, replay, host replacement and GL context/layout identity changes clear downstream receipts. Added negative tests for stale session, host, duration, frame count, classifier state and result handoff identity.
 - Local compile and full `:app:testDebugUnitTest`: PASS, 81 tests, 0 failures/errors/skips. Runtime/model asset verification: PASS, 180 runtime assets and 4 model assets. `git diff --check`: PASS.
 - Exact-HEAD Actions and signed APK are the same R3/R4 checkpoint above; all Actions steps passed.
-- Required final Orb→contact→perimeter→branch→contour→stability→reveal→handoff runtime receipt chain and user CMS-AL20/Android 16 acceptance: **DEVICE_QA_PENDING**.
-- Next action: keep Issue #1 and the Goal open for target-device runtime receipt validation. The user installs the signed APK on HUAWEI CMS-AL20 / Android 16, exercises the full photo-to-result path, and exports the diagnostic ZIP. Analyze the identity-bound `full_flow_receipts.json` and event timeline, then repair any device-observed issue.
+- Required final Orb→contact→perimeter→branch→contour→stability→reveal→handoff runtime receipt chain and emulator-generated diagnostic ZIP: **HOSTED_API36_PENDING**. User CMS-AL20 / Android 16 acceptance is separately **USER_DEVICE_QA_PENDING** and does not block this Goal.
+- Next action: finish the API36 memory and deterministic test-order repair on Main. Obtain four-photo inference, classifier/SlimSAM timing, production GLES flow, same-session R1–R4 receipts, diagnostic ZIP, crash/Logcat evidence, signed APK and Exact-HEAD CI before closing the Goal. Keep Issue #1 and the Goal open while any hosted criterion remains incomplete.

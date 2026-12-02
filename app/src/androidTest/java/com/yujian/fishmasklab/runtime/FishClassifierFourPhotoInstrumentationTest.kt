@@ -1,9 +1,12 @@
 package com.yujian.fishmasklab.runtime
 
+import android.content.ContentValues
 import android.content.Context
-import android.os.SystemClock
-import android.os.Build
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.SystemClock
+import android.provider.MediaStore
 import android.util.Log
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -62,6 +65,7 @@ class FishClassifierFourPhotoInstrumentationTest {
     reportFile.parentFile?.mkdirs()
     val detector = YoloxFishDetector(targetContext)
     val classifier = FishSpeciesClassifier(targetContext)
+    var reportPublishedToDownloads = false
 
     try {
       assertTrue("Real YOLOX session must load", detector.ensureLoaded())
@@ -155,10 +159,20 @@ class FishClassifierFourPhotoInstrumentationTest {
           .put("results", results)
           .toString(2),
       )
+      reportPublishedToDownloads = runCatching {
+        publishFileToDownloads(
+          context = targetContext,
+          source = reportFile,
+          displayName = "fish-mask-api36-four-photo-results.json",
+          mimeType = "application/json",
+        )
+        true
+      }.getOrDefault(false)
       runCatching { classifier.closeAndAwait() }
       detector.close()
     }
 
+    assertTrue("Four-photo results were not persisted to emulator Downloads", reportPublishedToDownloads)
     assertEquals("Every frozen real photo must yield a real YOLOX box", fixtures.size, detectedCount)
     assertEquals("Every real YOLOX detection must be classified by TFLite", fixtures.size, classifiedCount)
   }
@@ -292,9 +306,19 @@ class FishClassifierFourPhotoInstrumentationTest {
         }
       }
 
+      val downloadedDiagnosticZip = if (exportSucceeded) {
+        publishFileToDownloads(
+          context = targetContext,
+          source = diagnosticZip,
+          displayName = "fish-mask-api36-full-flow.zip",
+          mimeType = "application/zip",
+        )
+      } else {
+        null
+      }
       val receiptStatus = flowReceipts?.optString("status", "MISSING") ?: "MISSING"
       val runtimeReport = JSONObject()
-        .put("status", if (receiptStatus == "FULL_FLOW_CHAIN_CAPTURED" && exportSucceeded) "PASS" else "FAIL")
+        .put("status", "FAIL")
         .put("executionMode", "MAIN_ACTIVITY_PRODUCTION_PIPELINE")
         .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
         .put("applicationId", targetContext.packageName)
@@ -312,12 +336,13 @@ class FishClassifierFourPhotoInstrumentationTest {
         .put("speciesScore", state.speciesRevealReceipt?.score ?: JSONObject.NULL)
         .put("receiptStatus", receiptStatus)
         .put("diagnosticZipExported", exportSucceeded)
+        .put("diagnosticZipPublishedToDownloads", downloadedDiagnosticZip != null)
+        .put("diagnosticZipDownloadsPath", "Download/FishMaskApi36/fish-mask-api36-full-flow.zip")
         .put("diagnosticZipPath", "files/api36_full_flow/full_flow_diagnostics.zip")
         .put("diagnosticZipBytes", diagnosticZip.takeIf { it.isFile }?.length() ?: 0L)
         .put("diagnosticZipSha256", diagnosticZip.takeIf { it.isFile }?.let { sha256(it.readBytes()) } ?: JSONObject.NULL)
         .put("diagnosticExportMessage", exportMessage)
       runtimeReportFile.writeText(runtimeReport.toString(2) + "\n")
-      Log.i(TAG, "API36_PRODUCTION_FULL_FLOW ${runtimeReport}")
 
       assertTrue("The production pipeline did not reach RESULT or ERROR", reachedTerminalState)
       assertEquals("Production flow failed: ${state.errorReason} ${state.diagnosticDetail}", PipelineState.RESULT, state.pipelineState)
@@ -329,23 +354,38 @@ class FishClassifierFourPhotoInstrumentationTest {
       assertEquals("Real model result does not match the frozen snakehead fixture", "snakehead", state.speciesRevealReceipt?.speciesKey)
       assertEquals("Real Chinese species name does not match the frozen snakehead fixture", "黑鱼", state.speciesRevealReceipt?.displayNameZh)
       assertTrue("Diagnostic ZIP export failed: $exportMessage", exportSucceeded)
+      assertNotNull("Diagnostic ZIP was not persisted to emulator Downloads", downloadedDiagnosticZip)
       assertEquals("The runtime receipt chain is incomplete", "FULL_FLOW_CHAIN_CAPTURED", receiptStatus)
-      assertEquals("PASS", runtimeReport.getString("status"))
       assertRuntimeReceiptChain(checkNotNull(flowReceipts))
+      runtimeReport.put("status", "PASS")
+      runtimeReportFile.writeText(runtimeReport.toString(2) + "\n")
+      publishFileToDownloads(
+        context = targetContext,
+        source = runtimeReportFile,
+        displayName = "fish-mask-api36-runtime-report.json",
+        mimeType = "application/json",
+      )
+      Log.i(TAG, "API36_PRODUCTION_FULL_FLOW ${runtimeReport}")
     } catch (failure: Throwable) {
-      if (!runtimeReportFile.exists()) {
-        runtimeReportFile.writeText(
-          JSONObject()
-            .put("status", "FAIL")
-            .put("executionMode", "MAIN_ACTIVITY_PRODUCTION_PIPELINE")
-            .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
-            .put("applicationId", targetContext.packageName)
-            .put("androidApi", Build.VERSION.SDK_INT)
-            .put("fixtureId", fixtureId)
-            .put("fixtureSha256", expectedFixtureSha)
-            .put("failureType", failure.javaClass.name)
-            .put("failureMessage", failure.message ?: "")
-            .toString(2) + "\n",
+      val failureReport = runCatching {
+        if (runtimeReportFile.isFile) JSONObject(runtimeReportFile.readText()) else JSONObject()
+      }.getOrDefault(JSONObject())
+        .put("status", "FAIL")
+        .put("executionMode", "MAIN_ACTIVITY_PRODUCTION_PIPELINE")
+        .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
+        .put("applicationId", targetContext.packageName)
+        .put("androidApi", Build.VERSION.SDK_INT)
+        .put("fixtureId", fixtureId)
+        .put("fixtureSha256", expectedFixtureSha)
+        .put("failureType", failure.javaClass.name)
+        .put("failureMessage", failure.message ?: "")
+      runtimeReportFile.writeText(failureReport.toString(2) + "\n")
+      runCatching {
+        publishFileToDownloads(
+          context = targetContext,
+          source = runtimeReportFile,
+          displayName = "fish-mask-api36-runtime-report.json",
+          mimeType = "application/json",
         )
       }
       Log.e(TAG, "API36 production full-flow instrumentation failed", failure)
@@ -457,6 +497,37 @@ class FishClassifierFourPhotoInstrumentationTest {
   private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
     .digest(bytes)
     .joinToString("") { "%02x".format(it) }
+
+  private fun publishFileToDownloads(
+    context: Context,
+    source: File,
+    displayName: String,
+    mimeType: String,
+  ): Uri {
+    val values = ContentValues().apply {
+      put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+      put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+      put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/FishMaskApi36")
+      put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    val uri = requireNotNull(context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
+      "Android Downloads could not create $displayName"
+    }
+    try {
+      val output = requireNotNull(context.contentResolver.openOutputStream(uri, "w")) {
+        "Android Downloads could not open $displayName"
+      }
+      output.use { stream -> source.inputStream().use { input -> input.copyTo(stream) } }
+      val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+      check(context.contentResolver.update(uri, published, null, null) == 1) {
+        "Android Downloads could not publish $displayName"
+      }
+      return uri
+    } catch (failure: Throwable) {
+      context.contentResolver.delete(uri, null, null)
+      throw failure
+    }
+  }
 
   companion object {
     private const val TAG = "FishClassifierFourPhoto"

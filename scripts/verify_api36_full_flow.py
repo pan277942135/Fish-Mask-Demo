@@ -51,6 +51,8 @@ def main() -> None:
     require(report.get("fixtureSha256") == EXPECTED_FIXTURE_SHA256, "Full-flow fixture SHA256 mismatch")
     require(report.get("receiptStatus") == "FULL_FLOW_CHAIN_CAPTURED", "Emulator did not capture the complete R1–R4 chain")
     require(report.get("diagnosticZipExported") is True, "Diagnostic ZIP was not exported by the emulator")
+    require(report.get("diagnosticZipPublishedToDownloads") is True, "Diagnostic ZIP was not persisted for emulator artifact collection")
+    require(report.get("diagnosticZipDownloadsPath") == "Download/FishMaskApi36/fish-mask-api36-full-flow.zip", "Unexpected emulator Downloads path")
     if expected_sha:
         require(str(report.get("gitBuildSha", "")).startswith(expected_sha[:12]), "Instrumentation app was not built from this Actions SHA")
 
