@@ -2,7 +2,7 @@
 
 ## Active long-term product goal
 
-The active goal is **Fish-Mask-Demo AI Orb full-flow product completion**.
+The active goal is **Fish-Mask-Demo AI Orb full-flow product completion** (tracking issue: https://github.com/pan277942135/Fish-Mask-Demo/issues/1).
 
 Before any work in this scope, read these documents:
 
