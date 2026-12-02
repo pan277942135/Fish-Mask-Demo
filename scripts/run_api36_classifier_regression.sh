@@ -124,9 +124,9 @@ collect_runner_host_diagnostics() {
     ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 20
     printf '\nKernel OOM and emulator events:\n'
     if command -v sudo >/dev/null 2>&1; then
-      sudo -n dmesg -T 2>&1 | rg -i 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
+      sudo -n dmesg -T 2>&1 | grep -Ei 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
     else
-      dmesg -T 2>&1 | rg -i 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
+      dmesg -T 2>&1 | grep -Ei 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
     fi
   } > "$report_dir/host-runtime-diagnostics.txt" 2>&1
 }

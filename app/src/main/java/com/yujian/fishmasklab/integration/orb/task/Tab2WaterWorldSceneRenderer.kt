@@ -1015,8 +1015,11 @@ class Tab2WaterWorldSceneRenderer(
           }
           if (baseReceipt != null) {
             orbBaseReadyReceipt = baseReceipt
-            val volumeDrawError = lastTelemetry?.optString("coreVolumeDrawFailure")
-              ?.takeIf { !it.isNullOrBlank() }
+            // WaterWorld serializes an absent failure as JSONObject.NULL. optString() turns that
+            // sentinel into the literal "null", which falsely fails OrbCoreVolume even when the
+            // frame contains a successful 3D volume draw receipt.
+            val volumeDrawError = (lastTelemetry?.opt("coreVolumeDrawFailure") as? String)
+              ?.takeIf { it.isNotBlank() }
             if (volumeDrawError != null && moduleStatuses["OrbCoreVolume"]?.state != VisualModuleState.FAILED) {
               recordModuleFailure("OrbCoreVolume", IllegalStateException(volumeDrawError))
             }
