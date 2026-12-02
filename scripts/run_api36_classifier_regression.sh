@@ -144,9 +144,9 @@ collect_cgroup_memory() {
     printf 'sample_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
     awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree|CommitLimit|Committed_AS):/ {print}' /proc/meminfo
     collect_cgroup_memory
-    ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 12
+    ps -eo pid,ppid,rss,vsz,pcpu,nlwp,comm --sort=-rss | head -n 12
     printf 'QEMU/ADB process liveness:\n'
-    ps -eo pid,ppid,stat,rss,etimes,comm | awk '$6 ~ /^(qemu-system-x86|emulator|adb)/ {print}'
+    ps -eo pid,ppid,stat,rss,pcpu,etimes,nlwp,comm | awk '$8 ~ /^(qemu-system-x86|emulator|adb)/ {print}'
     printf '\n'
     sleep 10
   done
@@ -175,9 +175,9 @@ collect_runner_host_diagnostics() {
     printf '\nRunner cgroup memory state:\n'
     collect_cgroup_memory
     printf '\nLargest resident runner processes:\n'
-    ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 20
+    ps -eo pid,ppid,rss,vsz,pcpu,nlwp,comm --sort=-rss | head -n 20
     printf '\nQEMU/ADB process liveness at collection:\n'
-    ps -eo pid,ppid,stat,rss,etimes,comm | awk '$6 ~ /^(qemu-system-x86|emulator|adb)/ {print}'
+    ps -eo pid,ppid,stat,rss,pcpu,etimes,nlwp,comm | awk '$8 ~ /^(qemu-system-x86|emulator|adb)/ {print}'
     printf '\nEmulator crash database files:\n'
     find "$crash_dir" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
     printf '\nKernel OOM and emulator events:\n'

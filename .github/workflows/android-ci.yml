@@ -235,7 +235,7 @@ jobs:
   api36-production-full-flow:
     name: API36 KVM production full-flow runtime
     needs: exact-head-basic-ci
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-8core
     timeout-minutes: 90
     steps:
       - name: Checkout exact Main commit
