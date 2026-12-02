@@ -10,12 +10,17 @@ internal object WaterWorldRenderResolutionPolicy {
             return Decision(canonicalCanvasSize, "CANONICAL_FULL_RESOLUTION")
         }
 
-        val minimumUsefulSize = minOf(256, canonicalCanvasSize)
-        val size = (orbViewportSidePx.toLong() * SOFTWARE_OVERSAMPLE_FACTOR)
+        val minimumUsefulSize = minOf(64, canonicalCanvasSize)
+        val scaledSize = (orbViewportSidePx.toLong() * SOFTWARE_OVERSAMPLE_NUMERATOR +
+            SOFTWARE_OVERSAMPLE_DENOMINATOR - 1L) / SOFTWARE_OVERSAMPLE_DENOMINATOR
+        val alignedSize = ((scaledSize + RASTER_ALIGNMENT_PX - 1L) / RASTER_ALIGNMENT_PX) * RASTER_ALIGNMENT_PX
+        val size = alignedSize
             .coerceIn(minimumUsefulSize.toLong(), canonicalCanvasSize.toLong())
             .toInt()
-        return Decision(size, "SOFTWARE_GLES_2X_ORB_VIEWPORT")
+        return Decision(size, "SOFTWARE_GLES_1_25X_ORB_VIEWPORT")
     }
 
-    private const val SOFTWARE_OVERSAMPLE_FACTOR = 2L
+    private const val SOFTWARE_OVERSAMPLE_NUMERATOR = 5L
+    private const val SOFTWARE_OVERSAMPLE_DENOMINATOR = 4L
+    private const val RASTER_ALIGNMENT_PX = 8L
 }

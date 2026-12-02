@@ -10,6 +10,7 @@ import com.yujian.fishmasklab.integration.orb.gl.GlContextLostException
 import com.yujian.fishmasklab.integration.orb.gl.GL_CONTEXT_LOST_ERROR
 import com.yujian.fishmasklab.integration.orb.scene.OrbFluidVolumeRenderer
 import com.yujian.fishmasklab.integration.orb.v3.CoreVolumeLifecycleState
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -311,6 +312,21 @@ internal class WaterWorldStaticRenderer(
                 fullSize = scene.canvasSize,
                 renderSize = resolution.size,
                 renderResolutionPolicy = resolution.policy,
+            )
+            RuntimeBreadcrumbStore.record(
+                event = "WATERWORLD_RENDER_RESOLUTION_SELECTED",
+                status = "READY",
+                module = "WaterWorld",
+                metrics = mapOf(
+                    "rendererClass" to rendererClass,
+                    "glVendor" to glVendor,
+                    "glRenderer" to glRenderer,
+                    "logicalCanvasSizePx" to scene.canvasSize,
+                    "renderTargetSizePx" to resolution.size,
+                    "renderResolutionScale" to resolution.size.toDouble() / scene.canvasSize,
+                    "orbViewportSidePx" to orbViewportSidePx,
+                    "renderResolutionPolicy" to resolution.policy,
+                ),
             )
 
             val vaoArr = IntArray(1)

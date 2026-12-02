@@ -5,25 +5,25 @@ import org.junit.Test
 
 class WaterWorldRenderResolutionPolicyTest {
     @Test
-    fun softwareGlesUsesAtLeastTwoTimesTheActualOrbViewport() {
+    fun softwareGlesAddsSmallSupersamplingHeadroomToTheActualOrbViewport() {
         val decision = WaterWorldRenderResolutionPolicy.resolve(
             canonicalCanvasSize = 1254,
             orbViewportSidePx = 126,
             rendererClass = "SOFTWARE_GLES",
         )
 
-        assertEquals(256, decision.size)
-        assertEquals("SOFTWARE_GLES_2X_ORB_VIEWPORT", decision.policy)
+        assertEquals(160, decision.size)
+        assertEquals("SOFTWARE_GLES_1_25X_ORB_VIEWPORT", decision.policy)
     }
 
     @Test
     fun softwareGlesScalesWithViewportAndNeverExceedsCanonicalCanvas() {
         assertEquals(
-            720,
+            456,
             WaterWorldRenderResolutionPolicy.resolve(1254, 360, "SOFTWARE_GLES").size,
         )
         assertEquals(
-            1254,
+            1128,
             WaterWorldRenderResolutionPolicy.resolve(1254, 900, "SOFTWARE_GLES").size,
         )
     }
@@ -42,6 +42,6 @@ class WaterWorldRenderResolutionPolicyTest {
 
     @Test
     fun smallCanonicalCanvasRemainsValid() {
-        assertEquals(100, WaterWorldRenderResolutionPolicy.resolve(100, 24, "SOFTWARE_GLES").size)
+        assertEquals(64, WaterWorldRenderResolutionPolicy.resolve(100, 24, "SOFTWARE_GLES").size)
     }
 }
