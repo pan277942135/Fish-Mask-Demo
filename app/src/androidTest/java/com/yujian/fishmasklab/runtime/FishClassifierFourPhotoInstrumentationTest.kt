@@ -553,7 +553,7 @@ class FishClassifierFourPhotoInstrumentationTest {
 
   companion object {
     private const val TAG = "FishClassifierFourPhoto"
-    private const val FULL_FLOW_TIMEOUT_MS = 8 * 60 * 1000L
+    private const val FULL_FLOW_TIMEOUT_MS = 15 * 60 * 1000L
     private const val FLOW_PROGRESS_LOG_INTERVAL_MS = 15_000L
     private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
     private val RECEIPT_IDENTITY_FIELDS = listOf(

@@ -630,6 +630,7 @@ private fun PhotoStageSection(
       contourSessionId,
       runtimeStatus?.glContextEpoch,
       runtimeStatus?.hostInstanceId,
+      runtimeStatus?.layoutRevision,
       runtimeStatus?.photoGenerationId,
       runtimeStatus?.taskId,
       runtimeStatus?.replayToken,
