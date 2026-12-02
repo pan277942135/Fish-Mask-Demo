@@ -55,6 +55,42 @@ class ContourStabilityTrackerTest {
     assertEquals(geometryChangeNs, progress.stableStartNs)
   }
 
+  @Test
+  fun `stale render session draw cannot continue a new session stability window`() {
+    val tracker = ContourStabilityTracker()
+    val firstIdentity = gateIdentity(sessionId = "session-a")
+    val replacementIdentity = gateIdentity(sessionId = "session-b")
+    val firstFrameNs = 40_000_000_000L
+    val firstDraw = receipt("draw-a", firstFrameNs).copy(gateIdentity = firstIdentity)
+    assertTrue(tracker.update("draw-a", firstDraw, firstFrameNs, firstIdentity).justStarted)
+
+    val staleFrameNs = firstFrameNs + 50_000_000L
+    val staleDraw = receipt("draw-a", staleFrameNs).copy(gateIdentity = firstIdentity)
+    assertNull(tracker.update("draw-a", staleDraw, staleFrameNs, replacementIdentity).stableStartNs)
+
+    val replacementDraw = receipt("draw-a", staleFrameNs + 50_000_000L).copy(gateIdentity = replacementIdentity)
+    val replacementProgress = tracker.update(
+      "draw-a",
+      replacementDraw,
+      replacementDraw.frameTimestampNs,
+      replacementIdentity,
+    )
+    assertTrue(replacementProgress.justStarted)
+    assertEquals(replacementDraw.frameTimestampNs, replacementProgress.stableStartNs)
+  }
+
   private fun receipt(identity: String, timestampNs: Long) =
     ContourDrawReceiptRecord(identity, timestampNs, rect)
+
+  private fun gateIdentity(sessionId: String) = ContourGateIdentity(
+    photoGenerationId = 17L,
+    taskId = 9L,
+    contourIdentity = "17:9",
+    drawIdentity = "draw-a",
+    replayToken = 2L,
+    layoutRevision = 11L,
+    sessionId = sessionId,
+    hostInstanceId = "host-a",
+    contextEpoch = 3L,
+  )
 }

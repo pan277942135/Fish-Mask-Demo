@@ -49,6 +49,7 @@ object RuntimeBreadcrumbStore {
     errorCode: String? = null,
     photoGenerationId: Long = 0L,
     taskId: Long = 0L,
+    sessionId: String? = null,
     hostInstanceId: String = "unknown",
     contextEpoch: Long = 0L,
     layoutRevision: Long = 0L,
@@ -69,6 +70,7 @@ object RuntimeBreadcrumbStore {
       put("threadName", Thread.currentThread().name)
       put("photoGenerationId", photoGenerationId)
       put("taskId", taskId)
+      put("sessionId", sessionId?.let(DiagnosticPrivacySanitizer::sanitizeText) ?: JSONObject.NULL)
       put("hostInstanceId", hostInstanceId)
       put("contextEpoch", contextEpoch)
       put("layoutRevision", layoutRevision)

@@ -51,7 +51,7 @@ class EnergyFlowReceiptsTest {
     assertEquals(null, tracker.record(perimeterFrame(identity, frameId = 12L, timestampNs = 12L, flowTime = 12f)))
   }
 
-  private fun identity() = OrbReceiptIdentity("gl-host", 7L, 21L, 8L, 3L, 15L)
+  private fun identity() = OrbReceiptIdentity("gl-host", "sess_1_2_8", 7L, 21L, 8L, 3L, 15L)
 
   private fun energyOutput(identity: OrbReceiptIdentity) = OrbEnergyOutputReceipt(
     identity = identity,

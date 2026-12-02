@@ -3,6 +3,7 @@ package com.yujian.fishmasklab.app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -58,6 +59,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -65,6 +67,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -106,7 +109,6 @@ import com.yujian.fishmasklab.domain.PipelineState
 import com.yujian.fishmasklab.domain.RecognitionErrorReason
 import com.yujian.fishmasklab.runtime.RuntimeDiagnosticsStore
 import com.yujian.fishmasklab.runtime.FishClassificationStatus
-import com.yujian.fishmasklab.runtime.FishSpeciesRevealPolicy
 import com.yujian.fishmasklab.renderer.ContourDrawReceipt
 import com.yujian.fishmasklab.renderer.FishContourGlowCanvas
 import com.yujian.fishmasklab.renderer.rememberAnimationTimelineState
@@ -263,6 +265,7 @@ fun FishMaskHomeScreen(
               onContourStable = viewModel::onContourStable,
               onContourGateTimeout = viewModel::onContourGateTimeout,
               currentPhotoGenerationId = viewModel::currentPhotoGenerationId,
+              currentSessionId = viewModel::currentRecognitionSessionId,
               onVisualHostCreated = viewModel::onVisualHostCreated,
               onVisualRuntimeStatusChanged = viewModel::onVisualRuntimeStatusChanged,
               currentTaskId = viewModel::currentActiveTaskId,
@@ -277,6 +280,8 @@ fun FishMaskHomeScreen(
       // Bottom Controls per Page State
       BottomActionArea(
         uiState = uiState,
+        onResultHandoffPresented = viewModel::onResultHandoffPresented,
+        onResultHandoffTimedOut = viewModel::onResultHandoffTimedOut,
         onTakePhoto = launchCameraFlow,
         onPickPhoto = launchGalleryFlow,
         onChangePhoto = viewModel::openSourceSheet,
@@ -528,9 +533,10 @@ private fun PhotoStageSection(
   onFpsSampled: (Float) -> Unit,
   onContourGateIdentityChanged: (ContourGateIdentity?) -> Unit,
   onContourFullyDrawn: (ContourGateIdentity, Long) -> Unit,
-  onContourStable: (ContourGateIdentity, Long, Long) -> Unit,
+  onContourStable: (ContourGateIdentity, Long, Long, Int) -> Unit,
   onContourGateTimeout: (ContourGateIdentity, String) -> Unit,
   currentPhotoGenerationId: () -> Long,
+  currentSessionId: () -> String,
   currentTaskId: () -> Long,
   onVisualHostCreated: (String, Long) -> Unit,
   onVisualRuntimeStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit,
@@ -587,9 +593,22 @@ private fun PhotoStageSection(
       }
     }
     val contourIdentity = uiState.contourIdentity.takeIf { uiState.contourData != null }
-    val drawIdentity = remember(contourIdentity, uiState.replayToken, displayRect, liveLayout?.layoutRevision) {
-      if (contourIdentity == null || displayRect == null) null else listOf(
+    val runtimeStatus = uiState.visualRuntimeStatus
+    val contourSessionId = runtimeStatus?.sessionId?.takeIf { it.isNotBlank() }
+    val drawIdentity = remember(
+      contourIdentity,
+      uiState.replayToken,
+      displayRect,
+      liveLayout?.layoutRevision,
+      contourSessionId,
+      runtimeStatus?.glContextEpoch,
+      visualHostInstanceId,
+    ) {
+      if (contourIdentity == null || displayRect == null || contourSessionId == null) null else listOf(
         contourIdentity,
+        contourSessionId,
+        visualHostInstanceId,
+        runtimeStatus.glContextEpoch,
         uiState.replayToken,
         liveLayout?.layoutRevision ?: 0L,
         displayRect.left,
@@ -607,14 +626,28 @@ private fun PhotoStageSection(
       uiState.replayToken,
       displayRect,
       liveLayout?.layoutRevision,
+      contourSessionId,
+      runtimeStatus?.glContextEpoch,
+      runtimeStatus?.hostInstanceId,
+      runtimeStatus?.photoGenerationId,
+      runtimeStatus?.taskId,
+      runtimeStatus?.replayToken,
     ) {
-      if (contourIdentity == null || drawIdentity == null || displayRect == null) null else ContourGateIdentity(
+      if (contourIdentity == null || drawIdentity == null || displayRect == null || liveLayout == null || contourSessionId == null ||
+        runtimeStatus.hostInstanceId != visualHostInstanceId ||
+        runtimeStatus.photoGenerationId != uiState.photoGenerationId || runtimeStatus.taskId != uiState.taskId ||
+        runtimeStatus.replayToken != uiState.replayToken.toLong() ||
+        runtimeStatus.layoutRevision != liveLayout.layoutRevision
+      ) null else ContourGateIdentity(
         photoGenerationId = uiState.photoGenerationId,
         taskId = uiState.taskId,
         contourIdentity = contourIdentity,
         drawIdentity = drawIdentity,
         replayToken = uiState.replayToken.toLong(),
-        layoutRevision = liveLayout?.layoutRevision ?: 0L,
+        layoutRevision = liveLayout.layoutRevision,
+        sessionId = contourSessionId,
+        hostInstanceId = visualHostInstanceId,
+        contextEpoch = runtimeStatus.glContextEpoch,
       )
     }
     LaunchedEffect(contourGateIdentity) {
@@ -631,6 +664,7 @@ private fun PhotoStageSection(
       photoGenerationId = uiState.photoGenerationId,
       taskId = uiState.taskId,
       layoutRevision = liveLayout?.layoutRevision ?: 0L,
+      gateIdentity = contourGateIdentity,
       drawReceipt = drawReceipt,
       onInitialWindowCompleted = onTimelineInitialCompleted,
       onFpsSampled = onFpsSampled,
@@ -674,6 +708,7 @@ private fun PhotoStageSection(
           contourIdentity = contourIdentity,
           contourData = uiState.contourData,
           currentPhotoGenerationId = currentPhotoGenerationId,
+          currentSessionId = currentSessionId,
           createPhotoUploadRequest = createPhotoUploadRequest,
           onPhotoUploadReceipt = onPhotoUploadReceipt,
           onFishEnergyArrived = onFishEnergyArrived,
@@ -703,6 +738,7 @@ private fun PhotoStageSection(
           contourIdentity = drawIdentity ?: "",
           frameTimestampNs = timeline.frameTimestampNanos,
           drawReceipt = drawReceipt,
+          gateIdentity = contourGateIdentity ?: return@Box,
           config = uiState.contourConfig,
           modifier = Modifier.fillMaxSize(),
         )
@@ -836,6 +872,8 @@ private fun ErrorStatusCard(
 @Composable
 private fun BottomActionArea(
   uiState: FishMaskUiState,
+  onResultHandoffPresented: (ContourGateIdentity, Long) -> Unit,
+  onResultHandoffTimedOut: (ContourGateIdentity, Long) -> Unit,
   onTakePhoto: () -> Unit,
   onPickPhoto: () -> Unit,
   onChangePhoto: () -> Unit,
@@ -843,11 +881,46 @@ private fun BottomActionArea(
   onRetrySelect: () -> Unit,
   onBackHome: () -> Unit,
 ) {
+  val handoffIdentity = uiState.activeContourGateIdentity
+  val resultHandoffPresented = uiState.pipelineState == PipelineState.RESULT &&
+    uiState.recognitionResultReady &&
+    isValidSpeciesRevealReceipt(uiState.speciesRevealReceipt, handoffIdentity) &&
+    isValidResultHandoffReceipt(uiState.resultHandoffReceipt, handoffIdentity)
+  val resultHandoffPending = uiState.pipelineState == PipelineState.RESULT &&
+    uiState.recognitionResultReady &&
+    isValidSpeciesRevealReceipt(uiState.speciesRevealReceipt, handoffIdentity) &&
+    isValidContourStabilityReceipt(uiState.contourStabilityReceipt, handoffIdentity) &&
+    !isValidResultHandoffReceipt(uiState.resultHandoffReceipt, handoffIdentity)
+  var resultDrawTimestampNs by remember(handoffIdentity) { mutableLongStateOf(0L) }
+  LaunchedEffect(handoffIdentity, resultHandoffPending, resultDrawTimestampNs) {
+    val identity = handoffIdentity ?: return@LaunchedEffect
+    if (!resultHandoffPending) return@LaunchedEffect
+    if (resultDrawTimestampNs > 0L) {
+      onResultHandoffPresented(identity, resultDrawTimestampNs)
+      return@LaunchedEffect
+    }
+    var firstFrameNs = -1L
+    while (true) {
+      val frameTimestampNs = withFrameNanos { it }
+      if (firstFrameNs < 0L) firstFrameNs = frameTimestampNs
+      if (frameTimestampNs - firstFrameNs >= 5_000_000_000L) {
+        onResultHandoffTimedOut(identity, frameTimestampNs)
+        return@LaunchedEffect
+      }
+    }
+  }
   Column(
     modifier = Modifier
       .fillMaxWidth()
       .widthIn(max = 560.dp)
-      .padding(horizontal = 24.dp, vertical = 16.dp),
+      .padding(horizontal = 24.dp, vertical = 16.dp)
+      .then(if (resultHandoffPresented) Modifier.testTag("result_handoff_page") else Modifier)
+      .drawWithContent {
+        drawContent()
+        if (resultHandoffPending && resultDrawTimestampNs == 0L) {
+          resultDrawTimestampNs = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
+        }
+      },
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     if (uiState.photoGenerationId > 0L) {
@@ -951,21 +1024,19 @@ private fun BottomActionArea(
 
 @Composable
 private fun FishSpeciesReveal(uiState: FishMaskUiState) {
-  val revealAllowed = FishSpeciesRevealPolicy.canReveal(
-    uiState.classifierStatus,
-    contourStable = uiState.contourIdentity != null &&
-      uiState.contourStableRevealKey == uiState.contourIdentity,
-  )
+  val identity = uiState.activeContourGateIdentity
+  val receipt = uiState.speciesRevealReceipt.takeIf {
+    uiState.recognitionResultReady && uiState.classificationTerminal &&
+      isValidSpeciesRevealReceipt(it, identity)
+  }
+  val classificationPending = identity != null && uiState.contourStabilityReceipt?.identity == identity &&
+    uiState.classifierStatus in setOf(FishClassificationStatus.WAITING_MODEL, FishClassificationStatus.CLASSIFYING)
   val label = when {
-    !revealAllowed -> ""
-    uiState.classifierStatus == FishClassificationStatus.WAITING_MODEL ||
-      uiState.classifierStatus == FishClassificationStatus.CLASSIFYING -> "正在识别鱼种…"
-    uiState.classifierStatus == FishClassificationStatus.SUCCESS ->
-      uiState.classifierResult?.top1?.displayNameZh.orEmpty()
-    uiState.classifierStatus == FishClassificationStatus.CONFIRM ->
-      uiState.classifierResult?.top1?.displayNameZh?.let { "疑似$it" } ?: "请确认鱼种"
-    uiState.classifierStatus == FishClassificationStatus.UNKNOWN -> "暂未识别出具体鱼种"
-    uiState.classifierStatus == FishClassificationStatus.ERROR -> "鱼种识别暂不可用"
+    receipt?.classifierStatus == FishClassificationStatus.SUCCESS -> receipt.displayNameZh.orEmpty()
+    receipt?.classifierStatus == FishClassificationStatus.CONFIRM -> receipt.displayNameZh?.let { "疑似$it" } ?: "请确认鱼种"
+    receipt?.classifierStatus == FishClassificationStatus.UNKNOWN -> "暂未识别出具体鱼种"
+    receipt?.classifierStatus == FishClassificationStatus.ERROR -> "鱼种识别暂不可用"
+    classificationPending -> "正在识别鱼种…"
     else -> ""
   }
   Surface(
@@ -980,7 +1051,7 @@ private fun FishSpeciesReveal(uiState: FishMaskUiState) {
         Text(
           text = label,
           modifier = Modifier.testTag(
-            if (uiState.classifierStatus in setOf(
+            if (receipt?.classifierStatus in setOf(
                 FishClassificationStatus.SUCCESS,
                 FishClassificationStatus.CONFIRM,
               )

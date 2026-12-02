@@ -39,6 +39,7 @@ data class ContourStabilityProgress(
   val stableStartNs: Long? = null,
   val justStarted: Boolean = false,
   val completedAtNs: Long? = null,
+  val frameCount: Int = 0,
 )
 
 data class ContourGateIdentity(
@@ -48,7 +49,19 @@ data class ContourGateIdentity(
   val drawIdentity: String,
   val replayToken: Long,
   val layoutRevision: Long,
+  val sessionId: String,
+  val hostInstanceId: String,
+  val contextEpoch: Long,
 )
+
+data class ContourStabilityReceipt(
+  val identity: ContourGateIdentity,
+  val stableStartNs: Long,
+  val stableEndNs: Long,
+  val frameCount: Int,
+) {
+  val durationNs: Long get() = stableEndNs - stableStartNs
+}
 
 /** Consumes Choreographer frame timestamps and a real Canvas receipt; it never estimates elapsed time. */
 class ContourStabilityTracker(
@@ -59,16 +72,19 @@ class ContourStabilityTracker(
   private var stableStartNs: Long? = null
   private var lastDrawNs: Long? = null
   private var lastDisplayRect: com.yujian.fishmasklab.domain.ImageCoordinateMapper.DisplayPhotoRect? = null
+  private var stableFrameCount: Int = 0
   private var completed = false
 
   fun update(
     currentContourIdentity: String?,
     receipt: ContourDrawReceiptRecord?,
     frameTimestampNs: Long,
+    gateIdentity: ContourGateIdentity? = null,
   ): ContourStabilityProgress {
     if (currentContourIdentity.isNullOrBlank() ||
       receipt == null ||
       receipt.contourIdentity != currentContourIdentity ||
+      (gateIdentity != null && receipt.gateIdentity != gateIdentity) ||
       frameTimestampNs < receipt.frameTimestampNs ||
       frameTimestampNs - receipt.frameTimestampNs > maximumDrawGapNs
     ) {
@@ -85,9 +101,11 @@ class ContourStabilityTracker(
     if (activeContourIdentity != currentContourIdentity || stableStartNs == null || continuityBroken) {
       activeContourIdentity = currentContourIdentity
       stableStartNs = receipt.frameTimestampNs
+      stableFrameCount = 0
       completed = false
       justStarted = true
     }
+    stableFrameCount++
     lastDrawNs = receipt.frameTimestampNs
     lastDisplayRect = receipt.displayRect
     val startNs = stableStartNs ?: return ContourStabilityProgress()
@@ -105,6 +123,7 @@ class ContourStabilityTracker(
       stableStartNs = startNs,
       justStarted = justStarted,
       completedAtNs = completedAt,
+      frameCount = stableFrameCount,
     )
   }
 
@@ -113,6 +132,7 @@ class ContourStabilityTracker(
     stableStartNs = null
     lastDrawNs = null
     lastDisplayRect = null
+    stableFrameCount = 0
     completed = false
   }
 }
@@ -131,17 +151,18 @@ fun rememberAnimationTimelineState(
   photoGenerationId: Long = 0L,
   taskId: Long = 0L,
   layoutRevision: Long = 0L,
+  gateIdentity: ContourGateIdentity? = null,
   drawReceipt: ContourDrawReceipt? = null,
   onInitialWindowCompleted: () -> Unit = {},
   onFpsSampled: (Float) -> Unit = {},
   onContourFullyDrawn: (ContourGateIdentity, frameTimestampNs: Long) -> Unit = { _, _ -> },
-  onContourStable: (ContourGateIdentity, stableStartNs: Long, stableEndNs: Long) -> Unit = { _, _, _ -> },
+  onContourStable: (ContourGateIdentity, stableStartNs: Long, stableEndNs: Long, frameCount: Int) -> Unit = { _, _, _, _ -> },
   onGateTimeout: (ContourGateIdentity, gate: String) -> Unit = { _, _ -> },
 ): AnimationTimelineState {
   val state = remember(totalWindowMs) { AnimationTimelineState(totalWindowMs) }
   val latestOnGateTimeout by rememberUpdatedState(onGateTimeout)
 
-  LaunchedEffect(isActive, replayToken, contourIdentity, drawIdentity, photoGenerationId, taskId, layoutRevision, drawReceipt) {
+  LaunchedEffect(isActive, replayToken, contourIdentity, drawIdentity, photoGenerationId, taskId, layoutRevision, gateIdentity, drawReceipt) {
     if (!isActive) return@LaunchedEffect
     state.resetForReplay()
     val stabilityTracker = ContourStabilityTracker()
@@ -189,53 +210,26 @@ fun rememberAnimationTimelineState(
         val receipt = if (activeRevealIdentity != null && activeDrawIdentity != null) {
           drawReceipt?.read(activeDrawIdentity)
         } else null
-        val progress = stabilityTracker.update(activeDrawIdentity, receipt, frameNanos)
+        val progress = stabilityTracker.update(activeDrawIdentity, receipt, frameNanos, gateIdentity)
         if (receipt != null && progress.justStarted && !receiptReported) {
           receiptReported = true
-          onContourFullyDrawn(
-            ContourGateIdentity(
-              photoGenerationId = photoGenerationId,
-              taskId = taskId,
-              contourIdentity = activeRevealIdentity ?: return@withFrameNanos,
-              drawIdentity = activeDrawIdentity ?: return@withFrameNanos,
-              replayToken = replayToken.toLong(),
-              layoutRevision = layoutRevision,
-            ),
-            receipt.frameTimestampNs,
-          )
+          onContourFullyDrawn(gateIdentity ?: return@withFrameNanos, receipt.frameTimestampNs)
         }
         if (progress.completedAtNs != null && !stableReported) {
           stableReported = true
-          val revealKey = activeRevealIdentity ?: return@withFrameNanos
           val stableStart = progress.stableStartNs ?: return@withFrameNanos
-          val activeDraw = activeDrawIdentity ?: return@withFrameNanos
           onContourStable(
-            ContourGateIdentity(
-              photoGenerationId = photoGenerationId,
-              taskId = taskId,
-              contourIdentity = revealKey,
-              drawIdentity = activeDraw,
-              replayToken = replayToken.toLong(),
-              layoutRevision = layoutRevision,
-            ),
+            gateIdentity ?: return@withFrameNanos,
             stableStart,
             progress.completedAtNs,
+            progress.frameCount,
           )
         }
         if (!stableReported && !gateTimeoutReported && currentMs >= totalWindowMs + 5_000f) {
-          val revealKey = activeRevealIdentity
-          val activeDraw = activeDrawIdentity
-          if (revealKey != null && activeDraw != null) {
+          if (gateIdentity != null) {
             gateTimeoutReported = true
             latestOnGateTimeout(
-              ContourGateIdentity(
-                photoGenerationId = photoGenerationId,
-                taskId = taskId,
-                contourIdentity = revealKey,
-                drawIdentity = activeDraw,
-                replayToken = replayToken.toLong(),
-                layoutRevision = layoutRevision,
-              ),
+              gateIdentity,
               if (receiptReported) "CONTOUR_STABILITY_TIMEOUT" else "CONTOUR_DRAW_TIMEOUT",
             )
           }

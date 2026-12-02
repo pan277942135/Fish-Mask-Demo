@@ -6,9 +6,9 @@
 - Product state: **IN PROGRESS**
 - Device acceptance: **DEVICE_QA_PENDING**
 - Development target: `pan277942135/Fish-Mask-Demo` `main`
-- Baseline Main SHA for this work: `4aaee32836e3412218849448702ac63269b91789`
+- Current Main SHA at R3/R4 implementation start: `7eb884e89aba7f8555cdc8bbbfbee0bf0bba7a2f`
 - Issue tracker: [GitHub Issue #1](https://github.com/pan277942135/Fish-Mask-Demo/issues/1)
-- Runtime receipt chain and user-device visual acceptance are still required before final completion.
+- Runtime receipt chain from an actual app session and user-device visual acceptance are still required before final completion.
 
 ## R1 — Real AI Orb display and unified layout
 
@@ -37,10 +37,10 @@
 - Complete suite: 70/71; `NativeLifecycleTest.switching photos mid-flight releases work bitmap and leaves display bitmap to Compose GC` reported `expected EMPTY but was PLAYING` after cancellation. JUnit artifact: `fish-mask-p0-02-r1-junit-a109aa3fd385937fdc041332aab06532eb2ca2c6`; Debug APK artifact ID: `15570477348`.
 - Root cause: a queued old pipeline event could pass a pre-update identity check, then overwrite the reset state in a later atomic update. The R2 checkpoint includes an identity recheck inside that update and invalidates the active task on reset; bitmap ownership/release behavior is unchanged.
 
-### Remaining R1 evidence
+### R1 checkpoint evidence
 
+- The stale cancellation event race repair is included in Main `7eb884e89aba7f8555cdc8bbbfbee0bf0bba7a2f`; its exact-HEAD Actions run passed the complete 75-test suite.
 - Runtime Orb receipts from a real app session and user visual acceptance: pending device execution.
-- R1 remains a software checkpoint only until the lifecycle repair passes exact-HEAD Actions and a user device session records the actual Orb receipts.
 
 ## R2 — Orb energy output, photo contact, and continuous perimeter flow
 
@@ -49,12 +49,25 @@
 - Added a 24-frame / 250 ms continuous-flow receipt that requires advancing frame and flow clocks, all L1–L3 ribbon draws, L4 particles and contact highlights, V2 material textures, and refraction.
 - Added `ai_orb_energy_flow.json` to the existing diagnostic ZIP and a short-gap geometry regression test.
 - Added a regression repair for stale pipeline events reapplying `PLAYING` after cancellation.
-- Local compile/test/assets checks: 75 tests, 0 failures/errors/skips; exact-HEAD Actions and signed Debug APK for this checkpoint: pending push.
+- Local compile/test/assets checks: 75 tests, 0 failures/errors/skips; asset check verified 180 runtime assets and 4 model assets.
+- Exact-HEAD Actions run [46812740593](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/46812740593) passed all checks at Main `7eb884e89aba7f8555cdc8bbbfbee0bf0bba7a2f`.
+- Debug APK artifact ID `15572071057`; SHA-256 `e765bb990542609d33fb9411f15a6fadbfcfd5b941736b781367cb3615cf06cc`; size 216,652,361 bytes; apksigner v2 passed. Debug certificate SHA-256 `e3317f2a998dcaded4a3317bbefccec16784af9b5c39f7d1f72e459413d095bc`.
 - R2 runtime receipts and user visual acceptance: pending device execution.
 
-## R3–R4
+## R3 — Perimeter-to-fish branch and real contour receipt chain
 
-- R3 perimeter-to-fish branch and real contour drawing: **NOT COMPLETE**.
-- R4 1000 ms contour stability, Chinese species reveal, Result handoff, and lifecycle regressions: **NOT COMPLETE**.
-- Required final runtime receipt chain: **NOT VERIFIED**.
-- Next implementation action: bind branch arrival receipts to the active GLES host, persist the branch-to-contour milestone, and audit the atomic stability/reveal gates for stale identity races.
+- Bound branch arrival acceptance to the active recognition session, GLES host, context epoch, photo, task, replay, layout, closed real contour, completed branch draw and sub-pixel anchor residual.
+- Persisted branch arrival and contour draw milestones in the existing runtime breadcrumb journal and diagnostic ZIP; added `full_flow_receipts.json` as a session snapshot.
+- Exact-HEAD Actions/APK for this implementation: pending push.
+- Real app-session branch and contour receipts: pending user-device execution.
+
+## R4 — Stable contour, classifier reveal and result handoff
+
+- Stability now requires the current contour draw receipt, at least 1 second of successive real draw frames, at least 8 frames, and an identity match across session/host/context/photo/task/replay/layout.
+- Species reveal now requires a valid stability receipt and an actual terminal classifier outcome. `SUCCESS`/`CONFIRM` require the classifier's real species key, Chinese display name and finite score; `UNKNOWN`/`ERROR` remain explicit status text without inventing a species.
+- Result handoff is recorded only after the result controls and reveal are drawn by Compose; the receipt is identity-scoped and included in diagnostic export. A 5-second foreground-frame timeout records `RESULT_HANDOFF_FAILED` and moves the flow to the retryable error state.
+- Photo switch, tap-to-reclassify, replay, host replacement and GL context/layout identity changes clear downstream receipts. Added negative tests for stale session, host, duration, frame count, classifier state and result handoff identity.
+- Local compile and full `:app:testDebugUnitTest`: PASS, 81 tests, 0 failures/errors/skips. Runtime/model asset verification: PASS, 180 runtime assets and 4 model assets. `git diff --check`: PASS.
+- Exact-HEAD Actions/APK for this implementation: pending push.
+- Required final Orb→contact→perimeter→branch→contour→stability→reveal→handoff runtime receipt chain and user CMS-AL20/Android 16 acceptance: **DEVICE_QA_PENDING**.
+- Next action: fetch and reconcile latest Main, push by ordinary fast-forward, verify exact-HEAD Actions/APK/signature/hash, then have the user run the app and export the diagnostic ZIP for runtime receipt validation.

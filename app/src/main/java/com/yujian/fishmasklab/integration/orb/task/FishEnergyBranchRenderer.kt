@@ -86,10 +86,13 @@ class FishEnergyBranchRenderer {
     val error = GLES30.glGetError()
     check(error == GLES30.GL_NO_ERROR) { "Fish Energy Branch draw failed with GL error 0x${error.toString(16)}" }
     val arrived = snapshot.arrivalReached && progress >= 1f &&
-      FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, 1f) == snapshot.targetContourPosition
+      FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, 1f) == snapshot.targetContourPosition &&
+      snapshot.anchorErrorPx.isFinite() && snapshot.anchorErrorPx <= 0.5f
     return FishEnergyBranchDrawReceipt(
       branchId = snapshot.branchId,
       contourIdentity = snapshot.contourIdentity,
+      hostInstanceId = snapshot.hostInstanceId,
+      sessionId = snapshot.sessionId,
       photoGenerationId = snapshot.photoGenerationId,
       contextEpoch = snapshot.contextEpoch,
       layoutRevision = snapshot.layoutRevision,
@@ -97,6 +100,11 @@ class FishEnergyBranchRenderer {
       replayToken = snapshot.replayToken,
       drawTimestampNs = System.nanoTime(),
       vertexCount = vertices.size / strideFloats,
+      drawCalls = 1,
+      branchProgress = progress,
+      sourcePositionPx = snapshot.sourcePosition,
+      targetPositionPx = snapshot.targetContourPosition,
+      anchorErrorPx = snapshot.anchorErrorPx,
       glError = error,
       arrivedAtRealAnchor = arrived,
     )

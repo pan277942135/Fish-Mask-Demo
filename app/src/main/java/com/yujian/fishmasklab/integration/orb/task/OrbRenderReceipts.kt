@@ -3,6 +3,7 @@ package com.yujian.fishmasklab.integration.orb.task
 /** Identity shared by actual Orb render receipts in one photo/layout/context session. */
 data class OrbReceiptIdentity(
   val hostInstanceId: String,
+  val sessionId: String,
   val contextEpoch: Long,
   val photoGenerationId: Long,
   val taskId: Long,
@@ -77,7 +78,7 @@ internal fun evaluateOrbReadiness(
   compositeReceipt: OrbCompositeDrawReceipt?,
 ): OrbReadinessSnapshot {
   val base = baseReceipt?.takeIf {
-    it.identity == currentIdentity && it.timestampNs > 0L && it.fboComplete &&
+    currentIdentity.sessionId.isNotBlank() && it.identity == currentIdentity && it.timestampNs > 0L && it.fboComplete &&
       it.passCount == REQUIRED_WATER_WORLD_PASSES &&
       it.opticalNodeCount == REQUIRED_WATER_WORLD_OPTICAL_NODES && it.finalTextureId != 0
   }

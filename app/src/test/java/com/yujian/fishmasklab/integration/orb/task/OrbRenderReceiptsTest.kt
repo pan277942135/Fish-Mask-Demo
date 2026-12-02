@@ -61,6 +61,7 @@ class OrbRenderReceiptsTest {
       identity.copy(replayToken = identity.replayToken + 1),
       identity.copy(layoutRevision = identity.layoutRevision + 1),
       identity.copy(hostInstanceId = "replacement-host"),
+      identity.copy(sessionId = "replacement-session"),
     )
 
     staleIdentities.forEach { stale ->
@@ -155,6 +156,7 @@ class OrbRenderReceiptsTest {
 
   private fun identity() = OrbReceiptIdentity(
     hostInstanceId = "gl-host-1",
+    sessionId = "sess_1_1_11",
     contextEpoch = 3L,
     photoGenerationId = 8L,
     taskId = 11L,

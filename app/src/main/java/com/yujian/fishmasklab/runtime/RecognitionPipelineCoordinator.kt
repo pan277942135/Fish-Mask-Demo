@@ -359,6 +359,9 @@ class RecognitionPipelineCoordinator(
     job
   }
 
+  /** Returns the stable performance RecognitionSession identity for one active pipeline task. */
+  fun performanceSessionId(taskId: Long): String? = performanceSessions[taskId]
+
   fun startRecognition(
     photoGenerationId: Long,
     workBitmap: Bitmap,

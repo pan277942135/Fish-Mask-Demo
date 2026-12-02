@@ -65,6 +65,7 @@ data class Tab2WaterWorldRuntimeStatus(
   val gpuRenderer: String = "NOT_QUERIED",
   val glesVersion: String = "NOT_QUERIED",
   val hostInstanceId: String = "unknown",
+  val sessionId: String = "",
   val glContextEpoch: Long = 0L,
   val photoGenerationId: Long = 0L,
   val taskId: Long = 0L,
@@ -124,6 +125,7 @@ class Tab2WaterWorldSceneRenderer(
   private val appContext: Context,
   private val hostInstanceId: String = UUID.randomUUID().toString(),
   private val readLatestTaskId: () -> Long = { 0L },
+  private val readLatestSessionId: () -> String = { "" },
   @Volatile internal var onStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit = {},
   private val requestRenderCallback: () -> Unit = {},
 ) : GLSurfaceView.Renderer {
@@ -1089,6 +1091,7 @@ class Tab2WaterWorldSceneRenderer(
           status = "SUCCESS",
           module = "TaskEnergy",
           hostInstanceId = orbIdentity.hostInstanceId,
+          sessionId = orbIdentity.sessionId,
           contextEpoch = orbIdentity.contextEpoch,
           photoGenerationId = orbIdentity.photoGenerationId,
           taskId = orbIdentity.taskId,
@@ -1138,6 +1141,7 @@ class Tab2WaterWorldSceneRenderer(
             status = "SUCCESS",
             module = "TaskEnergy",
             hostInstanceId = orbIdentity.hostInstanceId,
+            sessionId = orbIdentity.sessionId,
             contextEpoch = orbIdentity.contextEpoch,
             photoGenerationId = orbIdentity.photoGenerationId,
             taskId = orbIdentity.taskId,
@@ -1217,6 +1221,7 @@ class Tab2WaterWorldSceneRenderer(
     ) {
       PerimeterActivationReceipt(
         photoGenerationId = currentPhotoGenerationId,
+        sessionId = orbIdentity.sessionId,
         contextEpoch = glContextEpoch.get(),
         layoutRevision = layoutRevision,
         taskId = readLatestTaskId(),
@@ -1266,6 +1271,7 @@ class Tab2WaterWorldSceneRenderer(
           status = "SUCCESS",
           module = "Perimeter",
           hostInstanceId = orbIdentity.hostInstanceId,
+          sessionId = orbIdentity.sessionId,
           contextEpoch = orbIdentity.contextEpoch,
           photoGenerationId = orbIdentity.photoGenerationId,
           taskId = orbIdentity.taskId,
@@ -1292,6 +1298,7 @@ class Tab2WaterWorldSceneRenderer(
           status = "SUCCESS",
           module = "Perimeter",
           hostInstanceId = orbIdentity.hostInstanceId,
+          sessionId = orbIdentity.sessionId,
           contextEpoch = orbIdentity.contextEpoch,
           photoGenerationId = orbIdentity.photoGenerationId,
           taskId = orbIdentity.taskId,
@@ -1637,6 +1644,7 @@ class Tab2WaterWorldSceneRenderer(
         status = if (receipt.glError == GLES30.GL_NO_ERROR && receipt.textureId != 0) "SUCCESS" else "FAILED",
         module = "OrbCoreVolume",
         hostInstanceId = identity.hostInstanceId,
+        sessionId = identity.sessionId,
         contextEpoch = identity.contextEpoch,
         photoGenerationId = identity.photoGenerationId,
         taskId = identity.taskId,
@@ -1694,6 +1702,7 @@ class Tab2WaterWorldSceneRenderer(
         status = "SUCCESS",
         module = "OrbCoreVolume",
         hostInstanceId = identity.hostInstanceId,
+      sessionId = identity.sessionId,
         contextEpoch = identity.contextEpoch,
         photoGenerationId = identity.photoGenerationId,
         taskId = identity.taskId,
@@ -1722,6 +1731,7 @@ class Tab2WaterWorldSceneRenderer(
       status = "SUCCESS",
       module = "WaterWorld",
       hostInstanceId = identity.hostInstanceId,
+      sessionId = identity.sessionId,
       contextEpoch = identity.contextEpoch,
       photoGenerationId = identity.photoGenerationId,
       taskId = identity.taskId,
@@ -1789,6 +1799,7 @@ class Tab2WaterWorldSceneRenderer(
         status = "SUCCESS",
         module = "SphereComposite",
         hostInstanceId = identity.hostInstanceId,
+        sessionId = identity.sessionId,
         contextEpoch = identity.contextEpoch,
         photoGenerationId = identity.photoGenerationId,
         taskId = identity.taskId,
@@ -1807,6 +1818,7 @@ class Tab2WaterWorldSceneRenderer(
 
   private fun currentOrbReceiptIdentity(layout: TaskSceneLayoutSnapshot) = OrbReceiptIdentity(
     hostInstanceId = hostInstanceId,
+    sessionId = readLatestSessionId(),
     contextEpoch = glContextEpoch.get(),
     photoGenerationId = currentPhotoGenerationId,
     taskId = readLatestTaskId(),
@@ -1871,6 +1883,7 @@ class Tab2WaterWorldSceneRenderer(
     val currentLayoutRevision = layout.layoutRevision
     if (activation == null || activation.drawStatus != "DRAW_SUBMITTED" || activation.drawCalls <= 0 ||
       activation.photoGenerationId != currentPhotoGenerationId ||
+      activation.sessionId.isBlank() || activation.sessionId != readLatestSessionId() ||
       activation.contextEpoch != glContextEpoch.get() || activation.layoutRevision != currentLayoutRevision ||
       activation.taskId != readLatestTaskId() || activation.replayToken != replayToken
     ) {
@@ -1889,6 +1902,7 @@ class Tab2WaterWorldSceneRenderer(
     }
     val key = listOf(
       input.photoGenerationId,
+      activation.sessionId,
       input.contourIdentity,
       layout.photoFrame,
       input.mapper.origWidth,
@@ -1906,6 +1920,7 @@ class Tab2WaterWorldSceneRenderer(
         contour = input.contour,
         mapper = input.mapper,
         photoGenerationId = input.photoGenerationId,
+        sessionId = activation.sessionId,
         contourIdentity = input.contourIdentity,
         frameTimestampNs = frameTimestampNs,
         activeLeftProgress = activation.leftActiveProgress,
@@ -1938,6 +1953,7 @@ class Tab2WaterWorldSceneRenderer(
     fishEnergyBranchDrawReceipt = receipt
     if (receipt?.arrivedAtRealAnchor == true &&
       receipt.photoGenerationId == currentPhotoGenerationId &&
+      receipt.sessionId == readLatestSessionId() &&
       receipt.contextEpoch == glContextEpoch.get() &&
       receipt.layoutRevision == currentLayoutRevision &&
       receipt.taskId == readLatestTaskId() && receipt.replayToken == replayToken &&
@@ -1945,6 +1961,30 @@ class Tab2WaterWorldSceneRenderer(
     ) {
       lastBranchArrivalId = frame.branchId
       setBranchGateState("REAL_BRANCH_ARRIVED")
+      RuntimeBreadcrumbStore.record(
+        event = "FISH_BRANCH_ARRIVAL_DRAW_RECEIPT",
+        status = "SUCCESS",
+        module = "FishEnergyBranch",
+        hostInstanceId = receipt.hostInstanceId,
+        sessionId = receipt.sessionId,
+        contextEpoch = receipt.contextEpoch,
+        photoGenerationId = receipt.photoGenerationId,
+        taskId = receipt.taskId,
+        layoutRevision = receipt.layoutRevision,
+        replayToken = receipt.replayToken,
+        durable = true,
+        metrics = mapOf(
+          "branchId" to receipt.branchId,
+          "contourIdentity" to receipt.contourIdentity,
+          "sourcePositionPx" to listOf(receipt.sourcePositionPx.x, receipt.sourcePositionPx.y),
+          "targetPositionPx" to listOf(receipt.targetPositionPx.x, receipt.targetPositionPx.y),
+          "branchProgress" to receipt.branchProgress,
+          "anchorErrorPx" to receipt.anchorErrorPx,
+          "vertexCount" to receipt.vertexCount,
+          "drawCalls" to receipt.drawCalls,
+          "glError" to receipt.glError,
+        ),
+      )
       onFishEnergyArrived(receipt)
     } else if (receipt != null) {
       setBranchGateState(if (receipt.arrivedAtRealAnchor) "STALE_DRAW_RECEIPT" else "BRANCH_DRAWING")
@@ -1959,6 +1999,7 @@ class Tab2WaterWorldSceneRenderer(
       status = next,
       module = "FishEnergyBranch",
       hostInstanceId = hostInstanceId,
+      sessionId = readLatestSessionId(),
       contextEpoch = glContextEpoch.get(),
       photoGenerationId = currentPhotoGenerationId,
       taskId = readLatestTaskId(),
@@ -2102,6 +2143,7 @@ class Tab2WaterWorldSceneRenderer(
         gpuRenderer = gpuRenderer,
         glesVersion = glesVersion,
         hostInstanceId = hostInstanceId,
+        sessionId = readLatestSessionId(),
         glContextEpoch = glContextEpoch.get(),
         photoGenerationId = currentPhotoGenerationId,
         taskId = readLatestTaskId(),

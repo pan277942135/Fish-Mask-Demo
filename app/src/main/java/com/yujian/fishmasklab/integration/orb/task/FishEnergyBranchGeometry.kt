@@ -8,6 +8,7 @@ import kotlin.math.min
 
 data class FishEnergyBranchSnapshot(
   val photoGenerationId: Long,
+  val sessionId: String,
   val contourIdentity: String,
   val branchId: String,
   val sourcePerimeterSide: PerimeterSide,
@@ -33,6 +34,7 @@ data class FishEnergyBranchSnapshot(
 
 data class PerimeterActivationReceipt(
   val photoGenerationId: Long,
+  val sessionId: String,
   val contextEpoch: Long,
   val layoutRevision: Long,
   val taskId: Long,
@@ -48,6 +50,8 @@ data class PerimeterActivationReceipt(
 data class FishEnergyBranchDrawReceipt(
   val branchId: String,
   val contourIdentity: String,
+  val hostInstanceId: String,
+  val sessionId: String,
   val photoGenerationId: Long,
   val contextEpoch: Long,
   val layoutRevision: Long,
@@ -55,9 +59,42 @@ data class FishEnergyBranchDrawReceipt(
   val replayToken: Long,
   val drawTimestampNs: Long,
   val vertexCount: Int,
+  val drawCalls: Int,
+  val branchProgress: Float,
+  val sourcePositionPx: Vec2,
+  val targetPositionPx: Vec2,
+  val anchorErrorPx: Float,
   val glError: Int,
   val arrivedAtRealAnchor: Boolean,
 )
+
+internal fun isValidFishEnergyBranchArrivalReceipt(
+  receipt: FishEnergyBranchDrawReceipt?,
+  hostInstanceId: String?,
+  sessionId: String,
+  contextEpoch: Long,
+  photoGenerationId: Long,
+  taskId: Long,
+  layoutRevision: Long,
+  replayToken: Long,
+  contourIdentity: String?,
+  contourTraceClosed: Boolean,
+  branchModuleReady: Boolean,
+): Boolean = receipt?.let {
+  hostInstanceId != null && hostInstanceId.isNotBlank() && sessionId.isNotBlank() && branchModuleReady && contourTraceClosed &&
+    it.branchId.isNotBlank() && it.contourIdentity.isNotBlank() &&
+    it.hostInstanceId == hostInstanceId && it.sessionId == sessionId && it.contextEpoch == contextEpoch &&
+    it.photoGenerationId == photoGenerationId && it.taskId == taskId &&
+    it.layoutRevision == layoutRevision && it.replayToken == replayToken &&
+    it.contourIdentity == contourIdentity && it.drawTimestampNs > 0L &&
+    it.vertexCount > 0 && it.drawCalls > 0 && it.branchProgress >= 0.999f && it.branchProgress.isFinite() &&
+    it.sourcePositionPx.isFinite() && it.targetPositionPx.isFinite() &&
+    it.anchorErrorPx.isFinite() && it.anchorErrorPx <= MAX_BRANCH_ANCHOR_ERROR_PX &&
+    it.glError == NO_GL_ERROR && it.arrivedAtRealAnchor
+} == true
+
+private const val MAX_BRANCH_ANCHOR_ERROR_PX = 0.5f
+private const val NO_GL_ERROR = 0
 
 /** Derives a perimeter-to-mask branch exclusively from a quality-gated closed true contour. */
 object FishEnergyBranchGeometry {
@@ -69,6 +106,7 @@ object FishEnergyBranchGeometry {
     photoGenerationId: Long,
     contourIdentity: String,
     frameTimestampNs: Long,
+    sessionId: String = "",
     progress: Float = 0f,
     activeLeftProgress: Float = 1f,
     activeRightProgress: Float = 1f,
@@ -134,6 +172,7 @@ object FishEnergyBranchGeometry {
     val p = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
     return FishEnergyBranchSnapshot(
       photoGenerationId = photoGenerationId,
+      sessionId = sessionId,
       contourIdentity = contourIdentity,
       branchId = "$photoGenerationId:$contourIdentity:perimeter-${bestSide.name.lowercase()}-${"%.4f".format(java.util.Locale.US, bestFraction)}",
       sourcePerimeterSide = bestSide,

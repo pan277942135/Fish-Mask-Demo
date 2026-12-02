@@ -52,6 +52,7 @@ data class ContourDrawReceiptRecord(
   val contourIdentity: String,
   val frameTimestampNs: Long,
   val displayRect: ImageCoordinateMapper.DisplayPhotoRect,
+  val gateIdentity: ContourGateIdentity? = null,
 )
 
 /** Thread-safe, single-write receipt for one contour draw cycle. */
@@ -62,17 +63,18 @@ class ContourDrawReceipt {
     contourIdentity: String,
     frameTimestampNs: Long,
     displayRect: ImageCoordinateMapper.DisplayPhotoRect,
+    gateIdentity: ContourGateIdentity? = null,
   ): Boolean {
     if (contourIdentity.isBlank() || frameTimestampNs <= 0L ||
       displayRect.width <= 1f || displayRect.height <= 1f
     ) return false
     while (true) {
       val previous = latestCompleteDraw.get()
-      if (previous != null && previous.contourIdentity != contourIdentity) return false
+      if (previous != null && (previous.contourIdentity != contourIdentity || previous.gateIdentity != gateIdentity)) return false
       if (previous != null && frameTimestampNs <= previous.frameTimestampNs) return false
       if (latestCompleteDraw.compareAndSet(
           previous,
-          ContourDrawReceiptRecord(contourIdentity, frameTimestampNs, displayRect),
+          ContourDrawReceiptRecord(contourIdentity, frameTimestampNs, displayRect, gateIdentity),
         )
       ) return true
     }
@@ -102,6 +104,7 @@ fun FishContourGlowCanvas(
   displayRect: ImageCoordinateMapper.DisplayPhotoRect,
   contourIdentity: String,
   frameTimestampNs: Long,
+  gateIdentity: ContourGateIdentity,
   drawReceipt: ContourDrawReceipt,
   config: FrozenContourConfig = FrozenContourConfig(),
   modifier: Modifier = Modifier,
@@ -372,7 +375,7 @@ fun FishContourGlowCanvas(
         displayRect.height > 1f
       ) {
         // frameTimestampNs comes from the Choreographer-backed withFrameNanos clock.
-        drawReceipt.recordDrawFrame(contourIdentity, frameTimestampNs, displayRect)
+        drawReceipt.recordDrawFrame(contourIdentity, frameTimestampNs, displayRect, gateIdentity)
       }
     }
   }

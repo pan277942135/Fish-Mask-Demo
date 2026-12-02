@@ -55,6 +55,7 @@ fun Tab2WaterWorldCanvas(
   contourIdentity: String?,
   contourData: ContourData?,
   currentPhotoGenerationId: () -> Long,
+  currentSessionId: () -> String,
   createPhotoUploadRequest: (Long, Long) -> PhotoTextureUploadRequest?,
   onPhotoUploadReceipt: (PhotoTextureUploadReceipt) -> Unit,
   onFishEnergyArrived: (FishEnergyBranchDrawReceipt) -> Unit,
@@ -77,6 +78,7 @@ fun Tab2WaterWorldCanvas(
       appContext = context.applicationContext,
       hostInstanceId = hostInstanceId,
       readLatestTaskId = currentTaskId,
+      readLatestSessionId = currentSessionId,
       onStatusChanged = { status ->
         if (status.hostInstanceId == hostInstanceId && status.photoGenerationId == currentPhotoGenerationId()) {
           glPhotoPresented = status.photoDisplayReady
