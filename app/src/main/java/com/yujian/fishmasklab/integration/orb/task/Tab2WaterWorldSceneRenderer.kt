@@ -1957,41 +1957,47 @@ class Tab2WaterWorldSceneRenderer(
     fishEnergyBranchSnapshot = frame
     val receipt = fishBranchRenderer.draw(frame, layout)
     fishEnergyBranchDrawReceipt = receipt
-    if (receipt?.arrivedAtRealAnchor == true &&
-      receipt.photoGenerationId == currentPhotoGenerationId &&
-      receipt.sessionId == readLatestSessionId() &&
-      receipt.contextEpoch == glContextEpoch.get() &&
-      receipt.layoutRevision == currentLayoutRevision &&
-      receipt.taskId == readLatestTaskId() && receipt.replayToken == replayToken &&
-      lastBranchArrivalId != frame.branchId
-    ) {
-      lastBranchArrivalId = frame.branchId
+    val currentArrivalReceipt = receipt?.takeIf {
+      it.arrivedAtRealAnchor &&
+        it.branchId == frame.branchId &&
+        it.contourIdentity == input.contourIdentity &&
+        it.hostInstanceId == hostInstanceId &&
+        it.photoGenerationId == currentPhotoGenerationId &&
+        it.sessionId == readLatestSessionId() &&
+        it.contextEpoch == glContextEpoch.get() &&
+        it.layoutRevision == currentLayoutRevision &&
+        it.taskId == readLatestTaskId() && it.replayToken == replayToken
+    }
+    if (currentArrivalReceipt != null) {
       setBranchGateState("REAL_BRANCH_ARRIVED")
-      RuntimeBreadcrumbStore.record(
-        event = "FISH_BRANCH_ARRIVAL_DRAW_RECEIPT",
-        status = "SUCCESS",
-        module = "FishEnergyBranch",
-        hostInstanceId = receipt.hostInstanceId,
-        sessionId = receipt.sessionId,
-        contextEpoch = receipt.contextEpoch,
-        photoGenerationId = receipt.photoGenerationId,
-        taskId = receipt.taskId,
-        layoutRevision = receipt.layoutRevision,
-        replayToken = receipt.replayToken,
-        durable = true,
-        metrics = mapOf(
-          "branchId" to receipt.branchId,
-          "contourIdentity" to receipt.contourIdentity,
-          "sourcePositionPx" to listOf(receipt.sourcePositionPx.x, receipt.sourcePositionPx.y),
-          "targetPositionPx" to listOf(receipt.targetPositionPx.x, receipt.targetPositionPx.y),
-          "branchProgress" to receipt.branchProgress,
-          "anchorErrorPx" to receipt.anchorErrorPx,
-          "vertexCount" to receipt.vertexCount,
-          "drawCalls" to receipt.drawCalls,
-          "glError" to receipt.glError,
-        ),
-      )
-      onFishEnergyArrived(receipt)
+      if (lastBranchArrivalId != frame.branchId) {
+        lastBranchArrivalId = frame.branchId
+        RuntimeBreadcrumbStore.record(
+          event = "FISH_BRANCH_ARRIVAL_DRAW_RECEIPT",
+          status = "SUCCESS",
+          module = "FishEnergyBranch",
+          hostInstanceId = currentArrivalReceipt.hostInstanceId,
+          sessionId = currentArrivalReceipt.sessionId,
+          contextEpoch = currentArrivalReceipt.contextEpoch,
+          photoGenerationId = currentArrivalReceipt.photoGenerationId,
+          taskId = currentArrivalReceipt.taskId,
+          layoutRevision = currentArrivalReceipt.layoutRevision,
+          replayToken = currentArrivalReceipt.replayToken,
+          durable = true,
+          metrics = mapOf(
+            "branchId" to currentArrivalReceipt.branchId,
+            "contourIdentity" to currentArrivalReceipt.contourIdentity,
+            "sourcePositionPx" to listOf(currentArrivalReceipt.sourcePositionPx.x, currentArrivalReceipt.sourcePositionPx.y),
+            "targetPositionPx" to listOf(currentArrivalReceipt.targetPositionPx.x, currentArrivalReceipt.targetPositionPx.y),
+            "branchProgress" to currentArrivalReceipt.branchProgress,
+            "anchorErrorPx" to currentArrivalReceipt.anchorErrorPx,
+            "vertexCount" to currentArrivalReceipt.vertexCount,
+            "drawCalls" to currentArrivalReceipt.drawCalls,
+            "glError" to currentArrivalReceipt.glError,
+          ),
+        )
+        onFishEnergyArrived(currentArrivalReceipt)
+      }
     } else if (receipt != null) {
       setBranchGateState(if (receipt.arrivedAtRealAnchor) "STALE_DRAW_RECEIPT" else "BRANCH_DRAWING")
     }

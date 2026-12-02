@@ -105,6 +105,7 @@ def main() -> None:
 
     branch = flow.get("fishBranch") or {}
     assert_identity(identity, branch, "Fish energy branch")
+    require(branch.get("status") == "REAL_BRANCH_ARRIVED", "Fish branch gate did not preserve the accepted current arrival")
     require(branch.get("fishBranchArrivalIdentity") == identity.get("contourIdentity"), "Fish branch arrived at a stale contour")
     branch_draw = branch.get("drawReceipt") or {}
     assert_identity(identity, branch_draw, "Fish energy draw")

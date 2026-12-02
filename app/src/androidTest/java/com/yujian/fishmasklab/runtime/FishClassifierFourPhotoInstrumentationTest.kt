@@ -460,6 +460,7 @@ class FishClassifierFourPhotoInstrumentationTest {
 
     val branch = receipts.getJSONObject("fishBranch")
     assertIdentityBinding(identity, branch)
+    assertEquals("The current fish branch receipt is not accepted", "REAL_BRANCH_ARRIVED", branch.getString("status"))
     assertEquals(identity.getString("contourIdentity"), branch.getString("fishBranchArrivalIdentity"))
     val branchDraw = branch.getJSONObject("drawReceipt")
     assertIdentityBinding(identity, branchDraw)
