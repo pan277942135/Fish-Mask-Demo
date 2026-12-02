@@ -5,8 +5,16 @@ report_dir="app/build/api36-instrumentation"
 report_file="$report_dir/four_photo_results.json"
 device_report="$report_dir/device_four_photo_results.json"
 logcat_file="$report_dir/classifier-logcat.txt"
+run_mode="${API36_RUN_MODE:-all}"
 adb_timeout_seconds="${API36_ADB_TIMEOUT_SECONDS:-15}"
 instrumentation_timeout_seconds="${API36_INSTRUMENTATION_TIMEOUT_SECONDS:-1200}"
+case "$run_mode" in
+  all|classifier|full_flow) ;;
+  *)
+    echo "Unsupported API36_RUN_MODE: $run_mode (expected all, classifier, or full_flow)" >&2
+    exit 2
+    ;;
+esac
 if ! command -v timeout >/dev/null 2>&1; then
   echo "GNU timeout is required to keep API36 evidence collection bounded" >&2
   exit 2
@@ -189,10 +197,14 @@ run_instrumentation_method() {
   fi
 }
 
-run_instrumentation_method allFourFrozenPhotosRunRealYoloxAndOfficialTfliteClassifier
-capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
-run_instrumentation_method classifierInferenceStartsFromDetectionReadyBeforeSlimSamPreprocessing
-run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
+if [ "$run_mode" != full_flow ]; then
+  run_instrumentation_method allFourFrozenPhotosRunRealYoloxAndOfficialTfliteClassifier
+  capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
+  run_instrumentation_method classifierInferenceStartsFromDetectionReadyBeforeSlimSamPreprocessing
+fi
+if [ "$run_mode" != classifier ]; then
+  run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
+fi
 touch "$memory_monitor_stopfile"
 wait "$memory_monitor_pid" 2>/dev/null || true
 
@@ -222,6 +234,8 @@ touch "$host_memory_stopfile"
 wait "$host_memory_monitor_pid" 2>/dev/null || true
 collect_runner_host_diagnostics
 
+collector_status=0
+if [ "$run_mode" != full_flow ]; then
 python3 - "$report_file" "$device_report" "$logcat_file" "$test_status" <<'PY'
 import json
 import pathlib
@@ -306,8 +320,12 @@ assert timeline["callbackNs"] < timeline["slimSamPreprocessNs"]
 print(f"PASS: {len(expected)} real Android YOLOX + TFLite fixture reports verified")
 PY
 collector_status=$?
+fi
 zip_status=0
-if [ -s "$report_dir/full_flow_diagnostics.zip" ] && [ -s "$report_dir/full_flow_runtime_report.json" ]; then
+if [ "$run_mode" = classifier ]; then
+  printf '%s\n' "Production-flow diagnostic ZIP is collected by the separate full-flow emulator job" \
+    > "$report_dir/diagnostic-zip-verification.txt"
+elif [ -s "$report_dir/full_flow_diagnostics.zip" ] && [ -s "$report_dir/full_flow_runtime_report.json" ]; then
   bash scripts/verify_diagnostic_zip.sh "$report_dir/full_flow_diagnostics.zip" \
     > "$report_dir/diagnostic-zip-verification.txt" 2>&1
   zip_status=$?

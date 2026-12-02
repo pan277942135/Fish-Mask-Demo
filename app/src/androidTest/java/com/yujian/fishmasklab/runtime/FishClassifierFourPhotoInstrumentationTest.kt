@@ -269,10 +269,27 @@ class FishClassifierFourPhotoInstrumentationTest {
         productionViewModel!!.onPhotoPicked(Uri.fromFile(fixtureFile))
       }
       val viewModel = checkNotNull(productionViewModel) { "MainActivity did not expose its production ViewModel" }
-      val flowDeadlineMs = SystemClock.elapsedRealtime() + FULL_FLOW_TIMEOUT_MS
+      val flowStartedAtMs = SystemClock.elapsedRealtime()
+      val flowDeadlineMs = flowStartedAtMs + FULL_FLOW_TIMEOUT_MS
+      var nextProgressLogAtMs = flowStartedAtMs
       var reachedTerminalState = false
       while (SystemClock.elapsedRealtime() < flowDeadlineMs) {
         val state = viewModel.uiState.value
+        val nowMs = SystemClock.elapsedRealtime()
+        if (nowMs >= nextProgressLogAtMs) {
+          val identity = state.activeContourGateIdentity
+          Log.i(
+            TAG,
+            "API36_FLOW_PROGRESS elapsedMs=${nowMs - flowStartedAtMs} " +
+              "pipeline=${state.pipelineState.name} taskId=${state.taskId} " +
+              "photoGenerationId=${state.photoGenerationId} sessionId=${identity?.sessionId.orEmpty()} " +
+              "contour=${state.contourData != null} branch=${state.fishBranchArrivalIdentity.orEmpty()} " +
+              "animationWindow=${state.animationWindowComplete} contourDraw=${state.contourDrawReceipt != null} " +
+              "contourStable=${state.contourStabilityReceipt != null} classifier=${state.classifierStatus.name} " +
+              "speciesReveal=${state.speciesRevealReceipt != null} resultHandoff=${state.resultHandoffReceipt != null}",
+          )
+          nextProgressLogAtMs = nowMs + FLOW_PROGRESS_LOG_INTERVAL_MS
+        }
         if (state.pipelineState == PipelineState.RESULT && state.resultHandoffReceipt != null) {
           reachedTerminalState = true
           break
@@ -532,6 +549,7 @@ class FishClassifierFourPhotoInstrumentationTest {
   companion object {
     private const val TAG = "FishClassifierFourPhoto"
     private const val FULL_FLOW_TIMEOUT_MS = 8 * 60 * 1000L
+    private const val FLOW_PROGRESS_LOG_INTERVAL_MS = 15_000L
     private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
     private val RECEIPT_IDENTITY_FIELDS = listOf(
       "sessionId",
