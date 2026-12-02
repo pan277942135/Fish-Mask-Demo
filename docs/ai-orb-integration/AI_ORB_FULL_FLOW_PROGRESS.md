@@ -27,9 +27,19 @@
 - Development target: `pan277942135/Fish-Mask-Demo` `main`
 - Current Main SHA at R3/R4 implementation start: `7eb884e89aba7f8555cdc8bbbfbee0bf0bba7a2f`
 - Latest Main SHA before the current API36 memory/order repair: `abb8d476d66e4ec6b22b32f4ca61ccd5dcca4688`
+- Last fully validated Main before the current runner-evidence repair: `c1741f92e6cde62a864822262b500b5a2f004ee1`.
 - R3/R4 source implementation Main SHA: `eaaf56285d3216286e2f997f3c346a20828cd566`
 - Issue tracker: [GitHub Issue #1](https://github.com/pan277942135/Fish-Mask-Demo/issues/1)
 - Runtime receipt chain from an actual app session and user-device visual acceptance are still required before final completion.
+
+## 2026-12-02 current API36 checkpoint — Main `c1741f92`
+
+- The prior exact-head API36 run [46848649750](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/46848649750) passed the four-photo and classifier/SlimSAM timing methods and exported a checksum-verified 63,337-byte runtime ZIP (SHA-256 `9e6b686f5bfe0d5105662d9548a3dd908a0216cae111775611fade54fee523cb`). Its receipt report showed 51 successful 3D volume draws but no upload/energy receipts. Root cause: WaterWorld wrote `JSONObject.NULL` for an absent draw failure; `optString()` converted it to `"null"`, falsely failing `OrbCoreVolume` and stopping downstream receipt progression.
+- Main `c1741f92e6cde62a864822262b500b5a2f004ee1` fixed nullable failure parsing. Local JVM/Robolectric: 81 tests, 0 failures/errors/skips; Kotlin compile and 180-runtime-asset/four-model integrity checks passed.
+- Exact-HEAD Actions [46852318091](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/46852318091): compile/JVM/APK job **PASS**; API36 job **FAIL**. Four-photo YOLOX/TFLite and classifier/SlimSAM timing methods passed. MainActivity ran real model/Mask/Contour work, then the emulator disappeared from ADB at 162.771s, before ZIP/report collection. No fatal app stack was captured.
+- Resource evidence before disconnect: app native heap telemetry 4,777,873 KB; sampled PSS about 3.9 GB; Android LMK removed `com.google.android.googlesdksetup`; Hosted Runner `qemu-system-x86` RSS about 10.4 GB and host available memory about 2.9 GB. No OOM kernel line was captured, so host/guest memory pressure remains a hypothesis rather than a confirmed cause.
+- Signed Debug APK artifact `15589664152`: 216,668,745 bytes, SHA-256 `c8d9cd72b84dd3c936fb3a59062b9c2fd721d8402682ab84b04d40dfdcf04147`; exact commit metadata, V2 signature and runtime/model asset checks passed.
+- Next action: retain the 8 GB API36 guest for the real inference workload, cap the API36 Gradle test JVM at 2 GB/two workers, and collect cgroup memory/oom counters plus explicit `dmesg` availability. Rerun the complete Exact-HEAD API36/CI regression and verify a real MainActivity R1–R4 chain and emulator-generated ZIP. Goal remains **ACTIVE**; `USER_DEVICE_QA_PENDING` remains separate.
 
 ## R1 — Real AI Orb display and unified layout
 
@@ -95,4 +105,4 @@
 - Local compile and full `:app:testDebugUnitTest`: PASS, 81 tests, 0 failures/errors/skips. Runtime/model asset verification: PASS, 180 runtime assets and 4 model assets. `git diff --check`: PASS.
 - Exact-HEAD Actions and signed APK are the same R3/R4 checkpoint above; all Actions steps passed.
 - Required final Orb→contact→perimeter→branch→contour→stability→reveal→handoff runtime receipt chain and emulator-generated diagnostic ZIP: **HOSTED_API36_PENDING**. User CMS-AL20 / Android 16 acceptance is separately **USER_DEVICE_QA_PENDING** and does not block this Goal.
-- Next action: finish the API36 memory and deterministic test-order repair on Main. Obtain four-photo inference, classifier/SlimSAM timing, production GLES flow, same-session R1–R4 receipts, diagnostic ZIP, crash/Logcat evidence, signed APK and Exact-HEAD CI before closing the Goal. Keep Issue #1 and the Goal open while any hosted criterion remains incomplete.
+- Next action: finish the API36 runner memory-evidence repair on Main, then obtain four-photo inference, classifier/SlimSAM timing, production GLES flow, same-session R1–R4 receipts, diagnostic ZIP, crash/Logcat evidence, signed APK and Exact-HEAD CI before closing the Goal. Keep Issue #1 and the Goal open while any hosted criterion remains incomplete.

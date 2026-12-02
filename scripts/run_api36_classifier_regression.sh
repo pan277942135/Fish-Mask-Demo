@@ -105,10 +105,23 @@ memory_monitor_pid=$!
 
 host_memory_stopfile="$report_dir/.stop-host-memory-monitor"
 host_memory_log="$report_dir/host-memory-samples.txt"
+collect_cgroup_memory() {
+  local cgroup_path cgroup_dir metric
+  cgroup_path="$(awk -F: '$1 == "0" {print $3; exit}' /proc/self/cgroup)"
+  cgroup_dir="/sys/fs/cgroup${cgroup_path:-/}"
+  printf 'cgroup_path=%s\n' "${cgroup_path:-UNKNOWN}"
+  for metric in memory.current memory.peak memory.max memory.events memory.pressure; do
+    if [ -r "$cgroup_dir/$metric" ]; then
+      printf '%s:\n' "$metric"
+      cat "$cgroup_dir/$metric"
+    fi
+  done
+}
 (
   while [ ! -e "$host_memory_stopfile" ]; do
     printf 'sample_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
     awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree|CommitLimit|Committed_AS):/ {print}' /proc/meminfo
+    collect_cgroup_memory
     ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 12
     printf '\n'
     sleep 10
@@ -120,14 +133,32 @@ collect_runner_host_diagnostics() {
   {
     printf 'captured_utc=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
     awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree|CommitLimit|Committed_AS):/ {print}' /proc/meminfo
+    printf '\nRunner cgroup memory state:\n'
+    collect_cgroup_memory
     printf '\nLargest resident runner processes:\n'
     ps -eo pid,ppid,rss,vsz,comm --sort=-rss | head -n 20
     printf '\nKernel OOM and emulator events:\n'
+    local kernel_log kernel_error
+    kernel_log="$(mktemp)"
+    kernel_error="$(mktemp)"
     if command -v sudo >/dev/null 2>&1; then
-      sudo -n dmesg -T 2>&1 | grep -Ei 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
+      if sudo -n dmesg -T >"$kernel_log" 2>"$kernel_error"; then
+        grep -Ei 'out of memory|oom-kill|killed process|emulator' "$kernel_log" | tail -n 100 || true
+      else
+        printf 'dmesg_unavailable: '
+        head -c 512 "$kernel_error"
+        printf '\n'
+      fi
     else
-      dmesg -T 2>&1 | grep -Ei 'out of memory|oom-kill|killed process|emulator' | tail -n 100 || true
+      if dmesg -T >"$kernel_log" 2>"$kernel_error"; then
+        grep -Ei 'out of memory|oom-kill|killed process|emulator' "$kernel_log" | tail -n 100 || true
+      else
+        printf 'dmesg_unavailable: '
+        head -c 512 "$kernel_error"
+        printf '\n'
+      fi
     fi
+    rm -f "$kernel_log" "$kernel_error"
   } > "$report_dir/host-runtime-diagnostics.txt" 2>&1
 }
 
@@ -140,7 +171,8 @@ run_instrumentation_method() {
   mkdir -p "$method_result_dir"
   echo "Running API36 instrumentation method with ${instrumentation_timeout_seconds}s timeout: $method"
   timeout --signal=TERM --kill-after=30s "${instrumentation_timeout_seconds}s" \
-    ./gradlew :app:connectedDebugAndroidTest \
+    ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx2g -Dfile.encoding=UTF-8" --max-workers=2 \
+    :app:connectedDebugAndroidTest \
     "-Pandroid.testInstrumentationRunnerArguments.class=${instrumentation_class}#${method}"
   method_status=$?
   printf '%s=%s\n' "$method" "$method_status" >> "$report_dir/instrumentation-method-results.txt"
