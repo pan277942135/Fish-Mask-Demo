@@ -16,7 +16,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 
-/** Bounded event journal. Only low-frequency transition and failure events are written. */
+/** Bounded event journal. High-frequency render receipts must not force a disk sync per frame. */
 object RuntimeBreadcrumbStore {
   private const val MAX_FILE_BYTES = 512 * 1024L
   private const val MAX_MEMORY_RECORDS = 256

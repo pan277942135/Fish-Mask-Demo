@@ -1718,6 +1718,7 @@ class Tab2WaterWorldSceneRenderer(
           "dimensions" to "${receipt.width}x${receipt.height}x${receipt.depth}",
           "drawCalls" to receipt.drawCalls,
         ),
+        durable = false,
       )
     }
     val receipt = OrbBaseReadyReceipt(
@@ -1746,6 +1747,7 @@ class Tab2WaterWorldSceneRenderer(
         "opticalNodeCount" to receipt.opticalNodeCount,
         "finalTextureId" to receipt.finalTextureId,
       ),
+      durable = false,
     )
     return receipt
   }
@@ -1815,6 +1817,7 @@ class Tab2WaterWorldSceneRenderer(
           "drawCalls" to receipt.drawCalls,
           "glError" to receipt.glError,
         ),
+        durable = false,
       )
     }
   }
