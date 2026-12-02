@@ -286,11 +286,20 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           ls -l /dev/kvm
 
+      - name: Record hosted Mesa GLES fallback
+        run: |
+          ls -la /dev/dri 2>&1 || true
+          ldconfig -p | grep -E 'lib(EGL|GL|vulkan)' || true
+          find /usr/lib/x86_64-linux-gnu/dri -maxdepth 1 -type f -name '*dri.so' -printf '%f\n' 2>/dev/null | sort || true
+
       - name: Run production MainActivity full flow on a clean API36 Pixel 6
         id: api36-production-flow
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          API36_INSTRUMENTATION_TIMEOUT_SECONDS: "2400"
+          API36_INSTRUMENTATION_TIMEOUT_SECONDS: "1800"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_LOADER_DRIVER_OVERRIDE: swrast
+          GALLIUM_DRIVER: llvmpipe
         with:
           api-level: 36
           target: google_apis
@@ -298,7 +307,7 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 8192M
-          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -show-kernel -verbose
+          emulator-options: -no-window -gpu host -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -show-kernel -verbose
           disable-linux-hw-accel: false
           disable-animations: true
           emulator-boot-timeout: 1200
