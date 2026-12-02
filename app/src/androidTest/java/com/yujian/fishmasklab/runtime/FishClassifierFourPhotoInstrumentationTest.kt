@@ -278,11 +278,16 @@ class FishClassifierFourPhotoInstrumentationTest {
         val nowMs = SystemClock.elapsedRealtime()
         if (nowMs >= nextProgressLogAtMs) {
           val identity = state.activeContourGateIdentity
+          val visualIdentity = state.visualRuntimeStatus
           Log.i(
             TAG,
             "API36_FLOW_PROGRESS elapsedMs=${nowMs - flowStartedAtMs} " +
               "pipeline=${state.pipelineState.name} taskId=${state.taskId} " +
               "photoGenerationId=${state.photoGenerationId} sessionId=${identity?.sessionId.orEmpty()} " +
+              "runtimeSessionId=${visualIdentity?.sessionId.orEmpty()} mappedSessionId=${viewModel.currentRecognitionSessionId()} " +
+              "runtimeHostId=${visualIdentity?.hostInstanceId.orEmpty()} runtimeContextEpoch=${visualIdentity?.glContextEpoch ?: 0L} " +
+              "runtimeLayoutRevision=${visualIdentity?.layoutRevision ?: 0L} " +
+              "runtimeReplayToken=${visualIdentity?.replayToken ?: -1L} " +
               "contour=${state.contourData != null} branch=${state.fishBranchArrivalIdentity.orEmpty()} " +
               "animationWindow=${state.animationWindowComplete} contourDraw=${state.contourDrawReceipt != null} " +
               "contourStable=${state.contourStabilityReceipt != null} classifier=${state.classifierStatus.name} " +

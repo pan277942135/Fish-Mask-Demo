@@ -1329,6 +1329,39 @@ class FishMaskViewModel internal constructor(
     isCurrentContourGateSession(current, identity) && current.activeContourGateIdentity == identity && current.isResultVisible
 
   fun onContourGateIdentityChanged(identity: ContourGateIdentity?) {
+    if (identity != null) {
+      val before = _uiState.value
+      val acceptedBySession = isCurrentContourGateSession(before, identity)
+      RuntimeBreadcrumbStore.record(
+        event = if (acceptedBySession) "CONTOUR_GATE_IDENTITY_SESSION_VALID" else "CONTOUR_GATE_IDENTITY_REJECTED",
+        status = if (acceptedBySession) "SESSION_VALID" else "SESSION_OR_VIEWMODEL_MISMATCH",
+        module = "ContourGate",
+        photoGenerationId = identity.photoGenerationId,
+        taskId = identity.taskId,
+        sessionId = identity.sessionId,
+        hostInstanceId = identity.hostInstanceId,
+        contextEpoch = identity.contextEpoch,
+        layoutRevision = identity.layoutRevision,
+        replayToken = identity.replayToken,
+        durable = true,
+        metrics = mapOf(
+          "sessionMappedToTask" to (coordinator.performanceSessionId(identity.taskId) == identity.sessionId),
+          "photoGenerationMatches" to (before.photoGenerationId == identity.photoGenerationId),
+          "taskMatches" to (before.taskId == identity.taskId && activeTaskId == identity.taskId),
+          "contourIdentityMatches" to (before.contourIdentity == identity.contourIdentity),
+          "contourTraceClosed" to (before.contourData?.traceClosed == true),
+          "replayTokenMatches" to (before.replayToken.toLong() == identity.replayToken),
+          "hostInstanceMatches" to (before.visualHostInstanceId == identity.hostInstanceId),
+          "runtimeSessionMatches" to (before.visualRuntimeStatus?.sessionId == identity.sessionId),
+          "runtimeHostMatches" to (before.visualRuntimeStatus?.hostInstanceId == identity.hostInstanceId),
+          "runtimeContextMatches" to (before.visualRuntimeStatus?.glContextEpoch == identity.contextEpoch),
+          "runtimeLayoutMatches" to (before.visualRuntimeStatus?.layoutRevision == identity.layoutRevision),
+          "runtimePhotoMatches" to (before.visualRuntimeStatus?.photoGenerationId == identity.photoGenerationId),
+          "runtimeTaskMatches" to (before.visualRuntimeStatus?.taskId == identity.taskId),
+          "runtimeReplayMatches" to (before.visualRuntimeStatus?.replayToken == identity.replayToken),
+        ),
+      )
+    }
     _uiState.update { current ->
       if (identity == null) {
         if (current.activeContourGateIdentity == null) current else current.copy(
@@ -1354,6 +1387,23 @@ class FishMaskViewModel internal constructor(
         speciesRevealReceipt = null,
         resultHandoffReceipt = null,
         recognitionResultReady = false,
+      )
+    }
+    if (identity != null) {
+      val accepted = _uiState.value.activeContourGateIdentity == identity
+      RuntimeBreadcrumbStore.record(
+        event = if (accepted) "CONTOUR_GATE_IDENTITY_ACTIVATED" else "CONTOUR_GATE_IDENTITY_NOT_ACTIVATED",
+        status = if (accepted) "ACTIVE" else "REJECTED",
+        module = "ContourGate",
+        photoGenerationId = identity.photoGenerationId,
+        taskId = identity.taskId,
+        sessionId = identity.sessionId,
+        hostInstanceId = identity.hostInstanceId,
+        contextEpoch = identity.contextEpoch,
+        layoutRevision = identity.layoutRevision,
+        replayToken = identity.replayToken,
+        durable = true,
+        metrics = mapOf("contourIdentity" to identity.contourIdentity, "drawIdentity" to identity.drawIdentity),
       )
     }
   }

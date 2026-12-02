@@ -199,7 +199,8 @@ run_instrumentation_method() {
 
 if [ "$run_mode" != full_flow ]; then
   run_instrumentation_method allFourFrozenPhotosRunRealYoloxAndOfficialTfliteClassifier
-  capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-four-photo-results.json "$device_report" json ||
+    capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
   run_instrumentation_method classifierInferenceStartsFromDetectionReadyBeforeSlimSamPreprocessing
 fi
 if [ "$run_mode" != classifier ]; then
@@ -208,12 +209,16 @@ fi
 touch "$memory_monitor_stopfile"
 wait "$memory_monitor_pid" 2>/dev/null || true
 
-pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-four-photo-results.json "$device_report" json ||
-  capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
-pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip "$report_dir/full_flow_diagnostics.zip" zip ||
-  capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
-pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-report.json "$report_dir/full_flow_runtime_report.json" json ||
-  capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json" json
+if [ "$run_mode" != full_flow ]; then
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-four-photo-results.json "$device_report" json ||
+    capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
+fi
+if [ "$run_mode" != classifier ]; then
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip "$report_dir/full_flow_diagnostics.zip" zip ||
+    capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-report.json "$report_dir/full_flow_runtime_report.json" json ||
+    capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json" json
+fi
 adb_bounded logcat -d -v threadtime \
   > "$report_dir/device-logcat.txt" 2>/dev/null || true
 adb_bounded logcat -d -v threadtime -s FishClassifierFourPhoto:I FishClassifierTrace:I FishMaskApi36FullFlow:I \

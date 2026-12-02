@@ -107,6 +107,7 @@ import com.example.ui.theme.TextSecondary
 import com.yujian.fishmasklab.domain.ImageCoordinateMapper
 import com.yujian.fishmasklab.domain.PipelineState
 import com.yujian.fishmasklab.domain.RecognitionErrorReason
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import com.yujian.fishmasklab.runtime.RuntimeDiagnosticsStore
 import com.yujian.fishmasklab.runtime.FishClassificationStatus
 import com.yujian.fishmasklab.renderer.ContourDrawReceipt
@@ -650,8 +651,67 @@ private fun PhotoStageSection(
         contextEpoch = runtimeStatus.glContextEpoch,
       )
     }
+    val contourGateBlockReason = when {
+      contourIdentity == null -> "CONTOUR_NOT_READY"
+      drawIdentity == null -> "DRAW_IDENTITY_NOT_READY"
+      displayRect == null -> "PHOTO_DISPLAY_RECT_NOT_READY"
+      liveLayout == null -> "LIVE_LAYOUT_NOT_READY"
+      runtimeStatus == null -> "RUNTIME_STATUS_NOT_READY"
+      contourSessionId == null -> "SESSION_ID_NOT_READY"
+      runtimeStatus.hostInstanceId != visualHostInstanceId -> "HOST_ID_MISMATCH"
+      runtimeStatus.photoGenerationId != uiState.photoGenerationId -> "PHOTO_GENERATION_MISMATCH"
+      runtimeStatus.taskId != uiState.taskId -> "TASK_ID_MISMATCH"
+      runtimeStatus.replayToken != uiState.replayToken.toLong() -> "REPLAY_TOKEN_MISMATCH"
+      runtimeStatus.layoutRevision != liveLayout.layoutRevision -> "LAYOUT_REVISION_MISMATCH"
+      else -> "UNCLASSIFIED_GATE_BLOCK"
+    }
     LaunchedEffect(contourGateIdentity) {
       onContourGateIdentityChanged(contourGateIdentity)
+    }
+    LaunchedEffect(
+      uiState.photoGenerationId,
+      uiState.taskId,
+      uiState.contourIdentity,
+      uiState.fishBranchArrivalIdentity,
+      uiState.replayToken,
+      contourGateIdentity,
+      contourGateBlockReason,
+      runtimeStatus?.sessionId,
+      runtimeStatus?.hostInstanceId,
+      runtimeStatus?.glContextEpoch,
+      runtimeStatus?.layoutRevision,
+      liveLayout?.layoutRevision,
+    ) {
+      if (contourIdentity != null && uiState.fishBranchArrivalIdentity == contourIdentity) {
+        RuntimeBreadcrumbStore.record(
+          event = if (contourGateIdentity == null) "CONTOUR_GATE_IDENTITY_BLOCKED" else "CONTOUR_GATE_IDENTITY_CANDIDATE",
+          status = if (contourGateIdentity == null) contourGateBlockReason else "CANDIDATE_AVAILABLE",
+          module = "FishContourGlowCanvas",
+          photoGenerationId = uiState.photoGenerationId,
+          taskId = uiState.taskId,
+          sessionId = runtimeStatus?.sessionId,
+          hostInstanceId = runtimeStatus?.hostInstanceId ?: visualHostInstanceId,
+          contextEpoch = runtimeStatus?.glContextEpoch ?: 0L,
+          layoutRevision = liveLayout?.layoutRevision ?: 0L,
+          replayToken = uiState.replayToken.toLong(),
+          durable = true,
+          metrics = mapOf(
+            "contourIdentity" to contourIdentity,
+            "blockReason" to if (contourGateIdentity == null) contourGateBlockReason else null,
+            "runtimeSessionId" to runtimeStatus?.sessionId,
+            "expectedHostInstanceId" to visualHostInstanceId,
+            "runtimeHostInstanceId" to runtimeStatus?.hostInstanceId,
+            "runtimeContextEpoch" to runtimeStatus?.glContextEpoch,
+            "runtimeLayoutRevision" to runtimeStatus?.layoutRevision,
+            "composeLayoutRevision" to liveLayout?.layoutRevision,
+            "runtimePhotoGenerationId" to runtimeStatus?.photoGenerationId,
+            "runtimeTaskId" to runtimeStatus?.taskId,
+            "runtimeReplayToken" to runtimeStatus?.replayToken,
+            "sessionIdReady" to (contourSessionId != null),
+            "drawIdentityReady" to (drawIdentity != null),
+          ),
+        )
+      }
     }
     val timeline = rememberAnimationTimelineState(
       isActive = uiState.isResultVisible && uiState.contourData != null &&
