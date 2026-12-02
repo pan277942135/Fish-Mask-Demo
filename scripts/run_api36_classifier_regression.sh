@@ -211,10 +211,16 @@ run_instrumentation_method() {
   local method="$1"
   local method_result_dir="$report_dir/instrumentation-results/$method"
   local method_status=0
+  local gradle_heap="2g"
+  local gradle_max_workers=2
+  if [ "$run_mode" = full_flow ]; then
+    gradle_heap="1g"
+    gradle_max_workers=1
+  fi
   mkdir -p "$method_result_dir"
   echo "Running API36 instrumentation method with ${instrumentation_timeout_seconds}s timeout: $method"
   timeout --signal=TERM --kill-after=30s "${instrumentation_timeout_seconds}s" \
-    ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx2g -Dfile.encoding=UTF-8" --max-workers=2 \
+    ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx${gradle_heap} -Dfile.encoding=UTF-8" --max-workers="$gradle_max_workers" \
     :app:connectedDebugAndroidTest \
     "-Pandroid.testInstrumentationRunnerArguments.class=${instrumentation_class}#${method}"
   method_status=$?
