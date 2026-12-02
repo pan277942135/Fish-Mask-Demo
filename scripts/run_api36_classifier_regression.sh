@@ -55,13 +55,16 @@ if [ "$run_mode" = full_flow ]; then
     exit 1
   fi
   original_density="${original_density_token}"
-  if (( original_width % 2 != 0 || original_height % 2 != 0 || original_density % 2 != 0 )); then
-    echo "The Pixel 6 display size and density must be even to preserve logical dp dimensions" >&2
+  display_reduction_divisor=3
+  if (( original_width % display_reduction_divisor != 0 ||
+    original_height % display_reduction_divisor != 0 ||
+    original_density % display_reduction_divisor != 0 )); then
+    echo "The Pixel 6 display size and density must be divisible by ${display_reduction_divisor} to preserve logical dp dimensions" >&2
     exit 1
   fi
-  target_width=$((original_width / 2))
-  target_height=$((original_height / 2))
-  target_density=$((original_density / 2))
+  target_width=$((original_width / display_reduction_divisor))
+  target_height=$((original_height / display_reduction_divisor))
+  target_density=$((original_density / display_reduction_divisor))
   if ! adb_bounded shell wm size "${target_width}x${target_height}" >/dev/null 2>&1; then
     echo "Unable to set the half-resolution full-flow emulator display size" >&2
     exit 1
@@ -71,7 +74,7 @@ if [ "$run_mode" = full_flow ]; then
     exit 1
   fi
   {
-    printf 'profile=Pixel 6 API36, same logical dp size at half pixel dimensions\n'
+    printf 'profile=Pixel 6 API36, same logical dp size at one-third pixel dimensions\n'
     printf 'original_wm_size:\n%s\n' "$original_display_size"
     printf 'original_wm_density:\n%s\n' "$original_display_density"
     printf 'target_size=%sx%s\ntarget_density=%s\n' "$target_width" "$target_height" "$target_density"
