@@ -9,21 +9,28 @@ mkdir -p "$report_dir"
 rm -f "$report_file" "$device_report" "$logcat_file"
 rm -f "$report_dir/full_flow_diagnostics.zip" "$report_dir/full_flow_runtime_report.json"
 rm -f "$report_dir/device-logcat.txt" "$report_dir/app-exit-info.txt" "$report_dir/app-meminfo.txt"
+rm -f "$report_dir/collection-errors.txt"
 adb logcat -c >/dev/null 2>&1 || true
+
+capture_app_file() {
+  local remote_path="$1"
+  local local_path="$2"
+  local partial_path="${local_path}.partial"
+  if adb exec-out run-as com.yujian.fishmasklab cat "$remote_path" \
+    > "$partial_path" 2>> "$report_dir/collection-errors.txt" && [ -s "$partial_path" ]; then
+    mv "$partial_path" "$local_path"
+  else
+    rm -f "$partial_path"
+  fi
+}
 
 ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.yujian.fishmasklab.runtime.FishClassifierFourPhotoInstrumentationTest
 test_status=$?
 
-adb exec-out run-as com.yujian.fishmasklab \
-  cat files/fish_classifier_regression/four_photo_results.json \
-  > "$device_report" 2>/dev/null || true
-adb exec-out run-as com.yujian.fishmasklab \
-  cat files/api36_full_flow/full_flow_diagnostics.zip \
-  > "$report_dir/full_flow_diagnostics.zip" 2>/dev/null || true
-adb exec-out run-as com.yujian.fishmasklab \
-  cat files/api36_full_flow/runtime_run_report.json \
-  > "$report_dir/full_flow_runtime_report.json" 2>/dev/null || true
+capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report"
+capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip"
+capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json"
 adb logcat -d -v threadtime \
   > "$report_dir/device-logcat.txt" 2>/dev/null || true
 adb logcat -d -v threadtime -s FishClassifierFourPhoto:I FishClassifierTrace:I FishMaskApi36FullFlow:I \
