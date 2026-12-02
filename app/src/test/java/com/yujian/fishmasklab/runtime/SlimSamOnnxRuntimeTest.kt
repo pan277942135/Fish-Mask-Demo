@@ -105,15 +105,8 @@ class SlimSamOnnxRuntimeTest {
         coordinator.warmupInBackground()
         coordinator.warmupInBackground()
         withTimeout(120_000L) {
-          while (yolox.runtimeModuleState !in setOf(
-              RuntimeModuleState.INFERENCE_READY,
-              RuntimeModuleState.SKIPPED_RESOURCE,
-              RuntimeModuleState.ERROR,
-            )
-          ) {
-            delay(25L)
-          }
-          while (slimSam.encoderRuntimeState !in setOf(
+          while (coordinator.auditReport.value == null || !yolox.isReady() || !slimSam.isReady() ||
+            yolox.runtimeModuleState !in setOf(
               RuntimeModuleState.INFERENCE_READY,
               RuntimeModuleState.SKIPPED_RESOURCE,
               RuntimeModuleState.ERROR,
@@ -136,9 +129,10 @@ class SlimSamOnnxRuntimeTest {
           "YOLOX warmup must succeed or explicitly resource-skip",
           yolox.runtimeModuleState in setOf(RuntimeModuleState.INFERENCE_READY, RuntimeModuleState.SKIPPED_RESOURCE),
         )
-        assertTrue(
-          "Encoder prewarm must be ready or explicitly resource-skipped",
-          slimSam.encoderRuntimeState in setOf(RuntimeModuleState.INFERENCE_READY, RuntimeModuleState.SKIPPED_RESOURCE),
+        assertEquals(
+          "Startup must leave SlimSAM's verified session ready for the first real photo instead of running a competing synthetic encoder inference",
+          RuntimeModuleState.SESSION_READY,
+          slimSam.encoderRuntimeState,
         )
         assertEquals(RuntimeModuleState.PROCESSOR_READY, slimSam.processorRuntimeState)
         assertEquals(RuntimeModuleState.INFERENCE_READY, slimSam.decoderRuntimeState)
@@ -177,6 +171,11 @@ class SlimSamOnnxRuntimeTest {
               "Photo ${spec.id} must reach PLAYING (error=${initialEvent.errorReason}: ${initialEvent.diagnosticMessage})",
               PipelineState.PLAYING,
               initialEvent.state,
+            )
+            assertEquals(
+              "Photo ${spec.id} must run the real SlimSAM encoder on demand",
+              RuntimeModuleState.INFERENCE_READY,
+              slimSam.encoderRuntimeState,
             )
             assertFalse("Initial recognition must run encoder fresh", initialEvent.reusedEncoderEmbedding)
 

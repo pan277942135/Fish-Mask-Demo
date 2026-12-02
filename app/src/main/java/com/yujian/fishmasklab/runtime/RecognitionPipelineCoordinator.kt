@@ -147,7 +147,26 @@ class RecognitionPipelineCoordinator(
             performanceRecorder?.updateModuleState("YOLOX", RuntimeModuleState.ERROR, "YOLOX_SESSION_NOT_READY")
           }
           if (slimSamSegmenter.isReady()) {
-            slimSamSegmenter.warmupEncoder(performanceRecorder)
+            // SlimSAM's synthetic 1024x1024 encoder run uses the same ONNX session as a real
+            // photo. On the API 36 Pixel 6 runner it took ~36.7s and competed with the first
+            // selected photo until the production 35s recognition deadline expired. Keep the
+            // verified session ready and let the first real photo perform the encoder run.
+            val deferredAtNs = SystemClock.elapsedRealtimeNanos()
+            performanceRecorder?.recordWarmupStageDuration(
+              "encoder_inference_warmup",
+              deferredAtNs,
+              deferredAtNs,
+              status = StageOutcome.CANCELLED,
+              errorCode = "PREWARM_DEFERRED_TO_REAL_PHOTO",
+              metrics = mapOf(
+                "reason" to "AVOID_COMPETING_WITH_FIRST_REAL_PHOTO",
+                "encoderSessionReady" to true,
+              ),
+            )
+            Log.i(
+              "RecognitionPipelineCoordinator",
+              "SlimSAM synthetic encoder warmup deferred; first real photo owns encoder inference",
+            )
           } else {
             performanceRecorder?.updateModuleState("ENCODER", RuntimeModuleState.ERROR, "SLIMSAM_SESSION_NOT_READY")
           }
