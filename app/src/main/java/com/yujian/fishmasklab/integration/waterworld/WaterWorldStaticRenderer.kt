@@ -252,7 +252,8 @@ internal class WaterWorldStaticRenderer(
     internal fun currentPresentedFrameId(): Long = presentedFrameId
     internal fun currentGlErrorCount(): Int = glErrorCount
     internal val finalTargetTextureId: Int get() = targetPool?.finalTarget?.texture ?: 0
-    internal val finalTargetSize: Int get() = targetPool?.fullSize ?: 1254
+    internal val finalTargetCanvasSize: Int get() = targetPool?.fullSize ?: 1254
+    internal val finalTargetRenderSize: Int get() = targetPool?.renderSize ?: 1254
     internal val activeOpticalConfig: WaterWorldSceneBindings.OpticalConfig? get() = opticalConfig
     internal val activeBackdropMode: BackdropMode get() = backdropMode
     internal val requiresCoreVolume: Boolean get() = assetManager != null
@@ -282,7 +283,10 @@ internal class WaterWorldStaticRenderer(
         initialize(loaded.copy(bindings = bindings))
     }
 
-    fun initialize(scene: WaterWorldSceneBindings.LoadedScene) {
+    fun initialize(
+        scene: WaterWorldSceneBindings.LoadedScene,
+        orbViewportSidePx: Int = scene.canvasSize,
+    ) {
         check(shaders == null) { "Renderer already initialized" }
         val bindings = scene.bindings
         require(bindings.isNotEmpty() && bindings.map { it.objectId }.distinct().size == bindings.size) {
@@ -294,7 +298,20 @@ internal class WaterWorldStaticRenderer(
             motionProfile = WaterWorldMotionProfile.loadFromAssetRoot(root)
             opticalConfig = scene.opticalConfig
             shaders = WaterWorldShaders()
-            targetPool = WaterWorldRenderTargetPool(scene.canvasSize)
+            val glVendor = GLES30.glGetString(GLES30.GL_VENDOR).orEmpty()
+            val glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty()
+            val glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty()
+            val rendererClass = WaterWorldGpuRendererClassifier.classify(glVendor, glRenderer, glVersion)
+            val resolution = WaterWorldRenderResolutionPolicy.resolve(
+                canonicalCanvasSize = scene.canvasSize,
+                orbViewportSidePx = orbViewportSidePx,
+                rendererClass = rendererClass,
+            )
+            targetPool = WaterWorldRenderTargetPool(
+                fullSize = scene.canvasSize,
+                renderSize = resolution.size,
+                renderResolutionPolicy = resolution.policy,
+            )
 
             val vaoArr = IntArray(1)
             GLES30.glGenVertexArrays(1, vaoArr, 0)
@@ -543,7 +560,10 @@ internal class WaterWorldStaticRenderer(
 
                 WaterWorldRenderGraph.PassId.SPHERE_BACK -> {
                     pool.copyColor(pool.scene, pool.snapshot, "pass03_pre_glass_back")
-                    renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 0, diagnosticOnly = false)
+                    renderGlassPass(
+                        s, opt, snapshot, pool.snapshot, pool.scene,
+                        canvasSize = pool.fullSize, passSide = 0, diagnosticOnly = false,
+                    )
                     drawCount = 1
                     opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.GLASS_REFRACTION.wireId
                 }
@@ -551,7 +571,10 @@ internal class WaterWorldStaticRenderer(
                 WaterWorldRenderGraph.PassId.WATER_INTERIOR -> {
                     pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_water")
                     val waterbedTex = stageDraws.firstOrNull()?.texture ?: whiteTexture
-                    renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.scene, diagnosticOnly = false)
+                    renderWaterPass(
+                        s, opt, snapshot, pool.snapshot, waterbedTex, pool.scene,
+                        canvasSize = pool.fullSize, diagnosticOnly = false,
+                    )
                     drawCount = 1
                     opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.WATER_NORMAL_DISTORTION.wireId
 
@@ -576,8 +599,8 @@ internal class WaterWorldStaticRenderer(
                                 projMatrix = coreCam.projMatrix,
                                 cameraPos = coreCam.cameraPos,
                                 refractionTexId = pool.snapshot.texture,
-                                fboWidth = pool.fullSize,
-                                fboHeight = pool.fullSize,
+                                fboWidth = pool.scene.size,
+                                fboHeight = pool.scene.height,
                                 motion = orbMotion,
                                 densityScale = snapshot.coreState.densityScale,
                                 colorShift = snapshot.coreState.colorShift,
@@ -605,8 +628,8 @@ internal class WaterWorldStaticRenderer(
                                     projMatrix = coreCam.projMatrix,
                                     cameraPos = coreCam.cameraPos,
                                     refractionTexId = pool.snapshot.texture,
-                                    fboWidth = pool.fullSize,
-                                    fboHeight = pool.fullSize,
+                                    fboWidth = pool.diagnostic.size,
+                                    fboHeight = pool.diagnostic.height,
                                     motion = orbMotion,
                                     densityScale = snapshot.coreState.densityScale,
                                     colorShift = snapshot.coreState.colorShift,
@@ -635,7 +658,10 @@ internal class WaterWorldStaticRenderer(
                     }
 
                     if (capturePassDir != null || mode == WaterWorldRenderGraph.DiagnosticMode.OPTICAL_WATER_DISTORTION) {
-                        renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.diagnostic, diagnosticOnly = true)
+                        renderWaterPass(
+                            s, opt, snapshot, pool.snapshot, waterbedTex, pool.diagnostic,
+                            canvasSize = pool.fullSize, diagnosticOnly = true,
+                        )
                         if (capturePassDir != null) {
                             opticalPngShas.put(
                                 "water_normal_distortion",
@@ -672,14 +698,16 @@ internal class WaterWorldStaticRenderer(
                 }
 
                 WaterWorldRenderGraph.PassId.LIGHTING -> {
-                    renderCausticsPass(s, opt, snapshot, pool.scene, diagnosticOnly = false)
+                    renderCausticsPass(s, opt, snapshot, pool.scene, canvasSize = pool.fullSize, diagnosticOnly = false)
                     drawCount = 1
                     opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.CAUSTICS.wireId
                     if (capturePassDir != null || mode == WaterWorldRenderGraph.DiagnosticMode.OPTICAL_CAUSTICS) {
                         pool.diagnostic.bind()
                         GLES30.glClearColor(0f, 0f, 0f, 1f)
                         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-                        renderCausticsPass(s, opt, snapshot, pool.diagnostic, diagnosticOnly = true)
+                        renderCausticsPass(
+                            s, opt, snapshot, pool.diagnostic, canvasSize = pool.fullSize, diagnosticOnly = true,
+                        )
                         if (capturePassDir != null) {
                             opticalPngShas.put(
                                 "caustics",
@@ -691,11 +719,17 @@ internal class WaterWorldStaticRenderer(
 
                 WaterWorldRenderGraph.PassId.SPHERE_FRONT -> {
                     pool.copyColor(pool.scene, pool.snapshot, "pass09_pre_glass_front")
-                    renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 1, diagnosticOnly = false)
+                    renderGlassPass(
+                        s, opt, snapshot, pool.snapshot, pool.scene,
+                        canvasSize = pool.fullSize, passSide = 1, diagnosticOnly = false,
+                    )
                     drawCount = 1
                     opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.GLASS_REFRACTION.wireId
                     if (capturePassDir != null || mode == WaterWorldRenderGraph.DiagnosticMode.OPTICAL_GLASS_REFRACTION) {
-                        renderGlassPass(s, opt, snapshot, pool.snapshot, pool.diagnostic, passSide = 1, diagnosticOnly = true)
+                        renderGlassPass(
+                            s, opt, snapshot, pool.snapshot, pool.diagnostic,
+                            canvasSize = pool.fullSize, passSide = 1, diagnosticOnly = true,
+                        )
                         if (capturePassDir != null) {
                             opticalPngShas.put(
                                 "glass_refraction",
@@ -832,7 +866,10 @@ internal class WaterWorldStaticRenderer(
             .put("glslVersion", glslVersion)
             .put("androidApi", android.os.Build.VERSION.SDK_INT)
             .put("deviceModel", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim())
-            .put("renderResolution", JSONArray(listOf(pool.fullSize, pool.fullSize)))
+            .put("renderResolution", JSONArray(listOf(pool.renderSize, pool.renderSize)))
+            .put("logicalCanvasResolution", JSONArray(listOf(pool.fullSize, pool.fullSize)))
+            .put("renderResolutionScale", pool.renderSize.toDouble() / pool.fullSize)
+            .put("renderResolutionPolicy", pool.renderResolutionPolicy)
             .put("fboFormat", "GL_RGBA8+GL_DEPTH_COMPONENT24")
             .put("shaderPrograms", JSONArray(WaterWorldShaders.SHADER_PROGRAM_NAMES))
             .put("shaderProgramCount", s.allPrograms().size + if (coreVolumeRenderer != null) 1 else 0)
@@ -1006,6 +1043,7 @@ internal class WaterWorldStaticRenderer(
                     snapshot = request.snapshot,
                     snapshotTarget = pool.snapshot,
                     dst = pool.maskCapture,
+                    canvasSize = pool.fullSize,
                     passSide = if (request.objectId == "sphere_back") 0 else 1,
                     diagnosticOnly = true,
                 )
@@ -1019,11 +1057,14 @@ internal class WaterWorldStaticRenderer(
                     snapshotTarget = pool.snapshot,
                     waterbedTex = item.texture,
                     dst = pool.maskCapture,
+                    canvasSize = pool.fullSize,
                     diagnosticOnly = true,
                 )
             }
             "underwater_caustics_lighting" -> {
-                renderCausticsPass(s, opt, request.snapshot, pool.maskCapture, diagnosticOnly = true)
+                renderCausticsPass(
+                    s, opt, request.snapshot, pool.maskCapture, canvasSize = pool.fullSize, diagnosticOnly = true,
+                )
             }
             else -> error("CONTRIBUTION_MASK is unsupported for DrawBinding " + request.objectId)
         }
@@ -1049,8 +1090,8 @@ internal class WaterWorldStaticRenderer(
             projMatrix = camera.projMatrix,
             cameraPos = camera.cameraPos,
             refractionTexId = pool.snapshot.texture,
-            fboWidth = pool.fullSize,
-            fboHeight = pool.fullSize,
+            fboWidth = pool.maskCapture.size,
+            fboHeight = pool.maskCapture.height,
             motion = coreMotion,
             densityScale = request.snapshot.coreState.densityScale,
             colorShift = request.snapshot.coreState.colorShift,
@@ -1229,6 +1270,7 @@ internal class WaterWorldStaticRenderer(
         snapshotTarget: WaterWorldRenderTarget,
         waterbedTex: Int,
         dst: WaterWorldRenderTarget,
+        canvasSize: Int,
         diagnosticOnly: Boolean
     ) {
         check(snapshotTarget.texture != dst.texture) { "FBO feedback in Water pass" }
@@ -1245,7 +1287,7 @@ internal class WaterWorldStaticRenderer(
         }
         val wo = snapshot.waterOptics
         s.water.use()
-        GLES30.glUniform2f(s.water.uniform("uCanvas"), dst.size.toFloat(), dst.height.toFloat())
+        GLES30.glUniform2f(s.water.uniform("uCanvas"), canvasSize.toFloat(), canvasSize.toFloat())
         GLES30.glUniform2f(s.water.uniform("uSphereCenter"), opt.sphereCenterPx[0], opt.sphereCenterPx[1])
         GLES30.glUniform1f(s.water.uniform("uSphereInnerRadius"), opt.sphereInnerRadiusPx)
         GLES30.glUniform1f(s.water.uniform("uNormalStrength"), opt.waterNormalStrength)
@@ -1275,6 +1317,7 @@ internal class WaterWorldStaticRenderer(
         snapshot: WaterWorldDynamicFrameSnapshot,
         snapshotTarget: WaterWorldRenderTarget,
         dst: WaterWorldRenderTarget,
+        canvasSize: Int,
         passSide: Int,
         diagnosticOnly: Boolean
     ) {
@@ -1285,7 +1328,7 @@ internal class WaterWorldStaticRenderer(
         GLES30.glDisable(GLES30.GL_BLEND)
         val wo = snapshot.waterOptics
         s.glass.use()
-        GLES30.glUniform2f(s.glass.uniform("uCanvas"), dst.size.toFloat(), dst.height.toFloat())
+        GLES30.glUniform2f(s.glass.uniform("uCanvas"), canvasSize.toFloat(), canvasSize.toFloat())
         GLES30.glUniform2f(s.glass.uniform("uSphereCenter"), opt.sphereCenterPx[0], opt.sphereCenterPx[1])
         GLES30.glUniform1f(s.glass.uniform("uSphereOuterRadius"), opt.sphereOuterRadiusPx)
         GLES30.glUniform1i(s.glass.uniform("uPassSide"), passSide)
@@ -1322,6 +1365,7 @@ internal class WaterWorldStaticRenderer(
         opt: WaterWorldSceneBindings.OpticalConfig,
         snapshot: WaterWorldDynamicFrameSnapshot,
         dst: WaterWorldRenderTarget,
+        canvasSize: Int,
         diagnosticOnly: Boolean
     ) {
         dst.bind()
@@ -1335,7 +1379,7 @@ internal class WaterWorldStaticRenderer(
         }
         val wo = snapshot.waterOptics
         s.caustics.use()
-        GLES30.glUniform2f(s.caustics.uniform("uCanvas"), dst.size.toFloat(), dst.height.toFloat())
+        GLES30.glUniform2f(s.caustics.uniform("uCanvas"), canvasSize.toFloat(), canvasSize.toFloat())
         GLES30.glUniform2f(s.caustics.uniform("uSphereCenter"), opt.sphereCenterPx[0], opt.sphereCenterPx[1])
         GLES30.glUniform1f(s.caustics.uniform("uSphereInnerRadius"), opt.sphereInnerRadiusPx)
         GLES30.glUniform2fv(s.caustics.uniform("uSunOrigin"), 1, opt.sunOriginNorm, 0)

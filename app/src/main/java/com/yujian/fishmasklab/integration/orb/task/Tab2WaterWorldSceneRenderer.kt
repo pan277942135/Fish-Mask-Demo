@@ -1004,7 +1004,7 @@ class Tab2WaterWorldSceneRenderer(
     if (err == null && moduleStatuses["WaterWorldStaging"]?.state == VisualModuleState.READY) {
       val staged = stagedScene
       if (staged != null) {
-        ensureWaterWorldInitialized(staged)
+        ensureWaterWorldInitialized(staged, orbViewport.sidePx)
         val ww = waterWorldRenderer
         if (ww != null) {
           // The 3D volume is progressive content. Its pending/failed state must not block the
@@ -1542,7 +1542,7 @@ class Tab2WaterWorldSceneRenderer(
     refractionTexHeight = h
   }
 
-  private fun ensureWaterWorldInitialized(staged: WaterWorldAssetStaging.StagedScene) {
+  private fun ensureWaterWorldInitialized(staged: WaterWorldAssetStaging.StagedScene, orbViewportSidePx: Int) {
     if (waterWorldRenderer != null && initializedStagingRoot == staged.rootDir.absolutePath) return
     if (moduleStatuses["WaterWorld"]?.state == VisualModuleState.FAILED) return
     val nowNs = System.nanoTime()
@@ -1584,7 +1584,7 @@ class Tab2WaterWorldSceneRenderer(
         assetManager = appContext.assets,
         backdropMode = WaterWorldStaticRenderer.BackdropMode.TRANSPARENT_COMPOSITE,
       )
-      candidate.initialize(staged.scene)
+      candidate.initialize(staged.scene, orbViewportSidePx)
       waterWorldRenderer = candidate
       initializedStagingRoot = staged.rootDir.absolutePath
       stagingError = null
@@ -1776,7 +1776,7 @@ class Tab2WaterWorldSceneRenderer(
     GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texId)
     prog.setInt("uWaterWorldTex", 0)
-    prog.setVec2("uCanvasSize", ww.finalTargetSize.toFloat(), ww.finalTargetSize.toFloat())
+    prog.setVec2("uCanvasSize", ww.finalTargetCanvasSize.toFloat(), ww.finalTargetCanvasSize.toFloat())
     prog.setVec2("uSphereCenterPx", opt.sphereCenterPx[0], opt.sphereCenterPx[1])
     prog.setFloat("uSphereOuterRadiusPx", opt.sphereOuterRadiusPx)
 
@@ -2094,7 +2094,7 @@ class Tab2WaterWorldSceneRenderer(
     } else 0L
     val refractionEstimate = if (refractionSnapshotTexId != 0) refractionTexWidth.toLong() * refractionTexHeight.toLong() * 4L else 0L
     val waterWorldFinalTargetEstimate = waterWorldRenderer?.takeIf { it.finalTargetTextureId != 0 }
-      ?.let { it.finalTargetSize.toLong() * it.finalTargetSize.toLong() * 4L } ?: 0L
+      ?.let { it.finalTargetRenderSize.toLong() * it.finalTargetRenderSize.toLong() * 4L } ?: 0L
     val gpuEstimateBreakdown = mapOf(
       "photoRgba8MipApproxBytes" to photoMipEstimate,
       "refractionRgba8Bytes" to refractionEstimate,

@@ -3,12 +3,17 @@ package com.yujian.fishmasklab.integration.waterworld
 import android.opengl.GLES30
 
 /**
- * Pooled offscreen RenderTarget manager supporting full-resolution RGBA8+Depth24 targets
- * and downsampled Bloom targets (1/2x and 1/4x). Enforces FBO completeness, prevents
+ * Pooled offscreen RenderTarget manager supporting a canonical logical canvas, configurable
+ * physical scene raster targets, canonical-resolution Mask captures, and downsampled Bloom targets.
+ * Enforces FBO completeness, prevents
  * FBO texture read/write feedback loops, and guarantees clean single-release lifecycle.
  */
 internal class WaterWorldRenderTargetPool(
-    val fullSize: Int = 1254
+    /** Canonical WaterWorld scene coordinates; meshes and optical configuration use this size. */
+    val fullSize: Int = 1254,
+    /** Physical raster size for the scene's color/depth and bloom targets. */
+    val renderSize: Int = fullSize,
+    val renderResolutionPolicy: String = "CANONICAL_FULL_RESOLUTION",
 ) {
     data class PooledTargetSpec(
         val key: String,
@@ -39,12 +44,25 @@ internal class WaterWorldRenderTargetPool(
         acquire("coreVolumeSliceCapture", 256, 256, withDepth = false, colorFormat = WaterWorldRenderTarget.ColorFormat.R8)
     }
 
+    init {
+        require(fullSize > 0) { "Invalid logical canvas size: $fullSize" }
+        require(renderSize > 0 && renderSize <= fullSize) {
+            "Invalid WaterWorld raster size $renderSize for logical canvas $fullSize"
+        }
+    }
+
     fun acquireFullRes(
         key: String,
         withDepth: Boolean = true,
         colorFormat: WaterWorldRenderTarget.ColorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
     ): WaterWorldRenderTarget =
-        acquire(key, fullSize, fullSize, withDepth, colorFormat)
+        acquire(key, renderSize, renderSize, withDepth, colorFormat)
+
+    private fun acquireCanonicalResolution(
+        key: String,
+        withDepth: Boolean,
+        colorFormat: WaterWorldRenderTarget.ColorFormat,
+    ): WaterWorldRenderTarget = acquire(key, fullSize, fullSize, withDepth, colorFormat)
 
     fun acquireDownsampled(
         key: String,
@@ -52,7 +70,7 @@ internal class WaterWorldRenderTargetPool(
         colorFormat: WaterWorldRenderTarget.ColorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
     ): WaterWorldRenderTarget {
         require(divisor >= 1) { "Invalid downsample divisor: $divisor" }
-        val w = (fullSize / divisor).coerceAtLeast(1)
+        val w = (renderSize / divisor).coerceAtLeast(1)
         return acquire(key, w, w, withDepth = false, colorFormat = colorFormat)
     }
 
@@ -91,7 +109,7 @@ internal class WaterWorldRenderTargetPool(
 
     private fun acquireMaskCapture(): WaterWorldRenderTarget {
         return try {
-            acquireFullRes(
+            acquireCanonicalResolution(
                 key = "maskCapture",
                 withDepth = false,
                 colorFormat = WaterWorldRenderTarget.ColorFormat.R8,
@@ -100,7 +118,7 @@ internal class WaterWorldRenderTargetPool(
             while (GLES30.glGetError() != GLES30.GL_NO_ERROR) {
                 // Drain errors from an unsupported R8 allocation before using the GLES 3 RGBA8 fallback.
             }
-            acquireFullRes(
+            acquireCanonicalResolution(
                 key = "maskCapture",
                 withDepth = false,
                 colorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
