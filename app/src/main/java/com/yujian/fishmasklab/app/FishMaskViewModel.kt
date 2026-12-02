@@ -1794,7 +1794,7 @@ class FishMaskViewModel internal constructor(
   }
 
   fun onTimelineInitialWindowCompleted() {
-    coordinator.recordAnimationCompletion(activeTaskId, latestShaderFps)
+    coordinator.recordAnimationWindowCompletion(activeTaskId, latestShaderFps)
     _uiState.update { curr -> curr.copy(animationWindowComplete = true) }
   }
 

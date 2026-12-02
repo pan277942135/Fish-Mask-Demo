@@ -86,7 +86,11 @@ class RecognitionLifecycleTest {
       val context = ApplicationProvider.getApplicationContext<Context>()
       val yolox = YoloxFishDetector(context)
       val slimSam = SlimSamSegmenter(context)
-      val coordinator = RecognitionPipelineCoordinator(yolox, slimSam)
+      val coordinator = RecognitionPipelineCoordinator(
+        yolox,
+        slimSam,
+        performanceRecorder = RecognitionPerformanceRecorder(context),
+      )
 
       try {
         val fishBmp = javaClass.classLoader!!.getResourceAsStream("preset_fish.jpg")!!
@@ -108,6 +112,17 @@ class RecognitionLifecycleTest {
         assertNotNull(playing1.detection)
         assertNotNull(playing1.contourData)
         assertTrue(slimSam.hasCachedEmbeddingForPhoto(10L))
+
+        val sessionBeforeVisualWindow = coordinator.performanceSessionId(t1)
+        assertNotNull("PLAYING must retain its runtime receipt session", sessionBeforeVisualWindow)
+        assertTrue(coordinator.recordAnimationWindowCompletion(t1, 60f))
+        assertEquals(
+          "Completing the initial visual window must preserve the R1–R4 session identity",
+          sessionBeforeVisualWindow,
+          coordinator.performanceSessionId(t1),
+        )
+        coordinator.recordAnimationCompletion(t1, 60f)
+        assertNull(coordinator.performanceSessionId(t1))
 
         val det = playing1.detection!!
         val tapCenter = ContourPoint(

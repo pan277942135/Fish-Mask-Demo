@@ -1192,6 +1192,20 @@ class RecognitionPipelineCoordinator(
   /** Completes animation timing after the first result animation window has actually finished. */
   fun recordAnimationCompletion(taskId: Long, shaderFps: Float? = null): Boolean {
     val sessionId = performanceSessions.remove(taskId) ?: return false
+    return recordAnimationTiming(taskId, sessionId, shaderFps)
+  }
+
+  /**
+   * Records the initial visual window while keeping its recognition session available for the
+   * contour, species reveal, and result-handoff receipts that follow the fish-branch arrival.
+   * The normal completion/cancel path removes this mapping when the task is replaced or closed.
+   */
+  fun recordAnimationWindowCompletion(taskId: Long, shaderFps: Float? = null): Boolean {
+    val sessionId = performanceSessions[taskId] ?: return false
+    return recordAnimationTiming(taskId, sessionId, shaderFps)
+  }
+
+  private fun recordAnimationTiming(taskId: Long, sessionId: String, shaderFps: Float?): Boolean {
     val animationStart = animationStartNsByTask.remove(taskId) ?: return false
     val photoPickStart = performanceSessionStartNs.remove(taskId) ?: animationStart
     performanceRecorder?.updateAnimationCompletion(
