@@ -3,6 +3,7 @@
 **Goal ID:** FISH_MASK_AI_ORB_FULL_FLOW_AUTONOMOUS_GOAL_V1  
 **Repository:** pan277942135/Fish-Mask-Demo  
 **Branch:** main only  
+**Tracking Issue:** https://github.com/pan277942135/Fish-Mask-Demo/issues/1  
 **Architecture Contract:** docs/ai-orb-integration/FISH_MASK_AI_ORB_FULL_FLOW_ARCHITECTURE_V2_0.md  
 **Repository Instructions:** /AGENTS.md  
 **Initial Main Baseline:** 9d0273226eb0c7d0bcee0c930d07b59f46b9f9ea
