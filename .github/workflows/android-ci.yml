@@ -236,7 +236,7 @@ jobs:
     name: API36 KVM production full-flow runtime
     needs: exact-head-basic-ci
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - name: Checkout exact Main commit
         uses: actions/checkout@v4
@@ -286,11 +286,53 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           ls -l /dev/kvm
 
-      - name: Record hosted Mesa GLES fallback
+      - name: Install Mesa software GL and Vulkan drivers with Xvfb
         run: |
-          ls -la /dev/dri 2>&1 || true
-          ldconfig -p | grep -E 'lib(EGL|GL|vulkan)' || true
-          find /usr/lib/x86_64-linux-gnu/dri -maxdepth 1 -type f -name '*dri.so' -printf '%f\n' 2>/dev/null | sort || true
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 mesa-utils mesa-vulkan-drivers vulkan-tools xvfb x11-utils
+
+      - name: Start Xvfb and verify llvmpipe and Lavapipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/api36-instrumentation
+          preflight="app/build/api36-instrumentation/host-gles-preflight.txt"
+          xvfb_log="app/build/api36-instrumentation/xvfb.log"
+          nohup Xvfb :99 -screen 0 1080x2400x24 +extension GLX +render -noreset >"$xvfb_log" 2>&1 &
+          echo "$!" > app/build/api36-instrumentation/xvfb.pid
+          for attempt in $(seq 1 50); do
+            if DISPLAY=:99 xdpyinfo >/dev/null 2>&1; then break; fi
+            sleep 0.2
+          done
+          DISPLAY=:99 xdpyinfo >/dev/null
+          ICD_PATH="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -n "$ICD_PATH"
+          export DISPLAY=:99
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export MESA_LOADER_DRIVER_OVERRIDE=swrast
+          export GALLIUM_DRIVER=llvmpipe
+          export VK_ICD_FILENAMES="$ICD_PATH"
+          {
+            printf 'DISPLAY=%s\n' "$DISPLAY"
+            printf 'MESA_LOADER_DRIVER_OVERRIDE=%s\n' "$MESA_LOADER_DRIVER_OVERRIDE"
+            printf 'GALLIUM_DRIVER=%s\n' "$GALLIUM_DRIVER"
+            printf 'VK_ICD_FILENAMES=%s\n' "$VK_ICD_FILENAMES"
+            ls -la /dev/dri 2>&1 || true
+            ldconfig -p | grep -E 'lib(EGL|GL|vulkan)' || true
+            find /usr/lib/x86_64-linux-gnu/dri -maxdepth 1 -type f -name '*dri.so' -printf '%f\n' | sort
+            glxinfo -B
+            vulkaninfo --summary
+          } 2>&1 | tee "$preflight"
+          grep -Eiq 'OpenGL renderer string: .*llvmpipe' "$preflight"
+          grep -Eiq 'deviceName = .*([Ll]avapipe|llvmpipe)' "$preflight"
+          {
+            printf 'DISPLAY=%s\n' "$DISPLAY"
+            printf 'LIBGL_ALWAYS_SOFTWARE=%s\n' "$LIBGL_ALWAYS_SOFTWARE"
+            printf 'MESA_LOADER_DRIVER_OVERRIDE=%s\n' "$MESA_LOADER_DRIVER_OVERRIDE"
+            printf 'GALLIUM_DRIVER=%s\n' "$GALLIUM_DRIVER"
+            printf 'VK_ICD_FILENAMES=%s\n' "$VK_ICD_FILENAMES"
+          } >> "$GITHUB_ENV"
 
       - name: Run production MainActivity full flow on a clean API36 Pixel 6
         id: api36-production-flow
@@ -307,7 +349,7 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 8192M
-          emulator-options: -no-window -gpu host -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -show-kernel -verbose
+          emulator-options: -no-window -gpu host -no-snapshot -noaudio -no-boot-anim -show-kernel -verbose
           disable-linux-hw-accel: false
           disable-animations: true
           emulator-boot-timeout: 1200
