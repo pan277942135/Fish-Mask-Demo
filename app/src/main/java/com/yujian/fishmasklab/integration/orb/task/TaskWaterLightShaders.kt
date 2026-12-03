@@ -554,11 +554,13 @@ void main() {
             // Keep a continuous ice-blue liquid body under the authored high-frequency texture.
             // The source alpha is intentionally sparse; using it as the sole alpha source made
             // most of the perimeter invisible against the bright underwater background.
-            vec3 sourceLit = source.rgb * (0.88 + 0.18 * normalLight)
+            // Preserve the authored cyan texture, but bias its red channel down so the
+            // slender ice-blue body remains distinguishable from the shallow-aqua backdrop.
+            vec3 sourceLit = source.rgb * vec3(0.26, 0.78, 0.96) * (0.88 + 0.18 * normalLight)
                 + vec3(0.42, 0.78, 1.0) * (specular * 0.34 + loopPulse * 0.14)
                 + vec3(0.48, 0.74, 0.90) * frontBoost * 0.10;
-            vec3 iceBody = vec3(0.52, 0.90, 1.28)
-                + vec3(0.04, 0.08, 0.12) * shimmer;
+            vec3 iceBody = vec3(0.12, 0.64, 1.10)
+                + vec3(0.03, 0.08, 0.12) * shimmer;
             float textureWeight = 0.78 * smoothstep(0.015, 0.24, source.a);
             col = mix(iceBody, sourceLit, textureWeight);
             alpha = max(source.a, 0.13 + 0.06 * shimmer) * uLayerVisibilityBoost;

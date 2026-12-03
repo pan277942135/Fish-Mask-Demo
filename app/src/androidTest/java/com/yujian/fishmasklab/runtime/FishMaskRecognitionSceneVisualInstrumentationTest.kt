@@ -70,7 +70,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     fun state() = checkNotNull(viewModel).uiState.value
 
     fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject) {
-      if (!checkpointStages.add(stage)) return
+      if (stage in checkpointStages) return
       val status = requireNotNull(current.visualRuntimeStatus) { "$stage has no GL runtime status" }
       val receiptIdentity = receipt.optJSONObject("identity") ?: runtimeIdentity(status)
       val existingIdentity = flowIdentity
@@ -80,15 +80,15 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         assertSameIdentity(existingIdentity, receiptIdentity, stage)
       }
 
-      instrumentation.waitForIdleSync()
+      Log.i(TAG, "VISUAL_CAPTURE_STARTED stage=$stage identity=$receiptIdentity")
       val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
         "UiAutomation.takeScreenshot returned null at $stage"
       }
+      val screenshotTimestampNs = SystemClock.elapsedRealtimeNanos()
       val screenshotFile = File(evidenceDirectory, "$stage.png")
       FileOutputStream(screenshotFile).use { output ->
         check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Unable to encode $stage screenshot" }
       }
-      val screenshotTimestampNs = SystemClock.elapsedRealtimeNanos()
       bitmap.recycle()
       val screenshotStatus = requireNotNull(state().visualRuntimeStatus) { "$stage screenshot has no GL runtime status" }
       val sceneBase = requireNotNull(screenshotStatus.sceneBaseDrawReceipt) { "$stage screenshot has no actual scene-base draw receipt" }
@@ -102,6 +102,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("screenshotTimestampNs", screenshotTimestampNs)
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
       checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotTimestampNs, screenshotReceipt)
+      checkpointStages += stage
+      Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotTimestampNs")
     }
 
     try {
