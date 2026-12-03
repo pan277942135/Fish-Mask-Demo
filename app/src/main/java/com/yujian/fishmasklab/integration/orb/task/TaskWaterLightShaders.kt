@@ -581,16 +581,17 @@ void main() {
             // strands whose changing separation creates local branch, merge and fade behavior.
             float branchA = vLoopU * 25.1327 - layerTime * 1.55 + flowVector.x * 2.0;
             float branchB = vLoopU * 37.6991 + layerTime * 1.08 - flowVector.y * 2.0;
-            float strandA = exp(-pow((u - (0.34 + 0.18 * sin(branchA))) / 0.024, 2.0));
-            float strandB = exp(-pow((u - (0.66 + 0.15 * sin(branchB))) / 0.022, 2.0));
+            float strandA = exp(-pow((u - (0.34 + 0.18 * sin(branchA))) / 0.040, 2.0));
+            float strandB = exp(-pow((u - (0.66 + 0.15 * sin(branchB))) / 0.038, 2.0));
             float branchGate = smoothstep(-0.25, 0.55, sin(vLoopU * 25.1327 - layerTime * 1.3));
-            float branchAlpha = max(strandA, strandB) * branchGate * 0.22;
+            float branchAlpha = max(strandA, strandB) * mix(0.50, 1.0, branchGate) * 0.30;
             alpha = max(source.a, branchAlpha) * uLayerVisibilityBoost;
             alphaCap = 0.50;
-            // Warm the red-to-green ratio so the translucent filament stays visibly champagne-gold
-            // over the bright cyan scene while the frozen post-scale alpha cap remains 0.50.
-            col = mix(vec3(4.80, 0.42, 0.08), source.rgb * vec3(4.80, 0.46, 0.09), step(0.012, source.a));
-            col += vec3(3.60, 0.55, 0.06) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
+            // Widen the subpixel threads slightly and keep a moving gate floor so the champagne
+            // material remains legible across the full strip at native phone resolution.
+            // These are shader-space highlights; authored path/strip geometry and the frozen cap stay unchanged.
+            col = mix(vec3(4.80, 1.42, 0.20), source.rgb * vec3(4.80, 1.48, 0.24), step(0.012, source.a));
+            col += vec3(3.60, 0.92, 0.14) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
         }
     } else if (uLayerKind == 0) {
         // L1: High-contrast translucent sapphire-ice liquid film (strict frozen cap <= 0.38!)

@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import android.view.View
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,8 +24,9 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.json.JSONArray
@@ -57,6 +59,46 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     val event: JSONObject,
   )
 
+  private class HardwareFrameCommitTracker {
+    private val lock = ReentrantLock()
+    private val committedFrameAvailable = lock.newCondition()
+    private var latestCommittedFrameTimestampNs = 0L
+
+    fun attach(decorView: View) {
+      check(Build.VERSION.SDK_INT >= 29) { "Native visual evidence requires API 29+ frame-commit callbacks" }
+      check(decorView.isHardwareAccelerated) { "RecognitionScene window is not hardware accelerated" }
+      val initialObserver = decorView.viewTreeObserver
+      check(initialObserver.isAlive) { "RecognitionScene ViewTreeObserver is not alive" }
+      initialObserver.addOnDrawListener {
+        val observer = decorView.viewTreeObserver
+        if (observer.isAlive) {
+          observer.registerFrameCommitCallback {
+            val timestampNs = SystemClock.elapsedRealtimeNanos()
+            lock.withLock {
+              latestCommittedFrameTimestampNs = maxOf(latestCommittedFrameTimestampNs, timestampNs)
+              committedFrameAvailable.signalAll()
+            }
+          }
+        }
+      }
+    }
+
+    fun awaitAfter(stage: String, receiptTimestampNs: Long, timeoutMs: Long): Long {
+      var remainingNs = TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+      val commitTimestampNs = lock.withLock {
+        while (latestCommittedFrameTimestampNs <= receiptTimestampNs && remainingNs > 0L) {
+          remainingNs = committedFrameAvailable.awaitNanos(remainingNs)
+        }
+        latestCommittedFrameTimestampNs
+      }
+      check(commitTimestampNs > receiptTimestampNs) {
+        "$stage did not observe a hardware frame committed after contour draw receipt " +
+          "$receiptTimestampNs within ${timeoutMs}ms (last=$commitTimestampNs)"
+      }
+      return commitTimestampNs
+    }
+  }
+
   @Test
   fun productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames() {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -75,6 +117,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     visualZip.delete()
 
     val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
+    val frameCommitTracker = HardwareFrameCommitTracker()
     var viewModel: FishMaskViewModel? = null
     val checkpoints = mutableListOf<VisualCheckpoint>()
     val screenshotCopyTasks = mutableListOf<ScreenshotCopyTask>()
@@ -106,24 +149,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       }
     }
 
-    fun awaitComposeFrameCommit(stage: String): Long {
-      check(Build.VERSION.SDK_INT >= 29) { "$stage requires API 29+ hardware frame-commit evidence" }
-      val committedAtNs = AtomicLong(0L)
-      val committed = CountDownLatch(1)
-      scenario.onActivity { activity ->
-        val decorView = activity.window.decorView
-        check(decorView.isHardwareAccelerated) { "$stage activity window is not hardware accelerated" }
-        check(decorView.viewTreeObserver.isAlive) { "$stage activity ViewTreeObserver is not alive" }
-        decorView.viewTreeObserver.registerFrameCommitCallback {
-          committedAtNs.set(SystemClock.elapsedRealtimeNanos())
-          committed.countDown()
-        }
-        decorView.postInvalidateOnAnimation()
-      }
-      check(committed.await(FRAME_COMMIT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-        "$stage did not receive a hardware frame-commit callback within ${FRAME_COMMIT_TIMEOUT_MS}ms"
-      }
-      return committedAtNs.get().also { check(it > 0L) { "$stage frame-commit timestamp is invalid" } }
+    fun awaitComposeFrameCommit(stage: String, receiptTimestampNs: Long): Long {
+      check(receiptTimestampNs > 0L) { "$stage contour receipt timestamp is invalid" }
+      return frameCommitTracker.awaitAfter(stage, receiptTimestampNs, FRAME_COMMIT_TIMEOUT_MS)
     }
 
     fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject): Boolean {
@@ -143,8 +171,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
       Log.i(TAG, "VISUAL_CAPTURE_STARTED stage=$stage identity=$receiptIdentity")
       val frameCommitWaitStartedNs = SystemClock.elapsedRealtimeNanos()
-      val composeFrameCommitTimestampNs = if (receipt.optJSONObject("contourProgressReceipt") != null) {
-        awaitComposeFrameCommit(stage)
+      val contourReceiptTimestampNs = receipt.optJSONObject("contourProgressReceipt")?.optLong("timestampMonoNs", 0L) ?: 0L
+      val composeFrameCommitTimestampNs = if (contourReceiptTimestampNs > 0L) {
+        awaitComposeFrameCommit(stage, contourReceiptTimestampNs)
       } else {
         0L
       }
@@ -167,12 +196,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       if (composeFrameCommitTimestampNs > 0L) {
         screenshotReceipt
           .put("composeFrameCommitTimestampNs", composeFrameCommitTimestampNs)
-          .put("composeFrameCommitWaitMs", (composeFrameCommitTimestampNs - frameCommitWaitStartedNs) / 1_000_000L)
+          .put("composeFrameCommitWaitMs", (SystemClock.elapsedRealtimeNanos() - frameCommitWaitStartedNs) / 1_000_000L)
           .put("composeFrameCommitObserved", true)
       }
       var contourCaptureDelayFailure: String? = null
       receipt.optJSONObject("contourProgressReceipt")?.let { contourReceipt ->
-        val eventTimestampNs = contourReceipt.optLong("timestampMonoNs", 0L)
+        val eventTimestampNs = contourReceiptTimestampNs
         if (eventTimestampNs > 0L) {
           val delayMs = ((screenshotRequestTimestampNs - eventTimestampNs).coerceAtLeast(0L) / 1_000_000L)
           screenshotReceipt.put("contourReceiptToScreenshotRequestDelayMs", delayMs)
@@ -245,12 +274,6 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           val metrics = event.optJSONObject("metrics") ?: continue
           val progress = metrics.optInt("milestonePercent", milestoneFromStatus(event.optString("status")))
           if (progress !in CONTOUR_PROGRESS_MILESTONES) continue
-          val drawnProgress = metrics.optDouble("drawnProgress", Double.NaN)
-          val maximumProgress = MAX_DRAWN_PROGRESS_BY_MILESTONE[progress] ?: 1.0
-          check(drawnProgress.isFinite() && drawnProgress >= progress / 100.0 && drawnProgress <= maximumProgress) {
-            "Contour milestone $progress% was not drawn at a distinct visible progress: $drawnProgress " +
-              "(frame=${metrics.optLong("frameId")})"
-          }
           val gate = contourGate
           if (event.optString("sessionId") != gate.sessionId ||
             event.optString("hostInstanceId") != gate.hostInstanceId ||
@@ -261,6 +284,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
             event.optLong("layoutRevision") != gate.layoutRevision ||
             metrics.optString("drawIdentity") != gate.drawIdentity
           ) continue
+          val drawnProgress = metrics.optDouble("drawnProgress", Double.NaN)
+          val maximumProgress = MAX_DRAWN_PROGRESS_BY_MILESTONE[progress] ?: 1.0
+          check(drawnProgress.isFinite() && drawnProgress >= progress / 100.0 && drawnProgress <= maximumProgress) {
+            "Contour milestone $progress% was not drawn at a distinct visible progress: $drawnProgress " +
+              "(frame=${metrics.optLong("frameId")})"
+          }
           val stage = "C${progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
           if (stage in checkpointStages) {
             contourProgressStages += progress
@@ -306,6 +335,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
     try {
       scenario.onActivity { activity ->
+        frameCommitTracker.attach(activity.window.decorView)
         viewModel = ViewModelProvider(activity)[FishMaskViewModel::class.java]
         viewModel!!.onPhotoPicked(Uri.fromFile(fixture))
       }
