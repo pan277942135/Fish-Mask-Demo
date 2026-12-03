@@ -179,37 +179,63 @@ object FishEnergyBranchGeometry {
       if (preferredTarget == null) activePerimeterPoints
       else activePointsBySide[activeSourceSide(target)].orEmpty().ifEmpty { activePerimeterPoints }
     val minimumPreferredBranchPx = max(24f, layout.widthPx * MIN_PREFERRED_BRANCH_LENGTH_RATIO)
-    val minimumPreferredVerticalOffsetPx = max(16f, layout.widthPx * MIN_PREFERRED_BRANCH_VERTICAL_RATIO)
-    fun preferredSource(target: Vec2): ActivePerimeterPoint? {
+    val minimumPreferredAxisOffsetPx = max(16f, layout.widthPx * MIN_PREFERRED_BRANCH_AXIS_RATIO)
+    val minimumFallbackBranchPx = max(24f, layout.widthPx * MIN_FALLBACK_BRANCH_LENGTH_RATIO)
+    fun preferredSource(target: Vec2, requireAngledConnection: Boolean = false): ActivePerimeterPoint? {
       val sources = activeSourcePool(target)
       val clearlyAngledSources = sources.filter { source ->
         val dx = target.x - source.sample.positionPx.x
         val dy = target.y - source.sample.positionPx.y
         dx * dx + dy * dy >= minimumPreferredBranchPx * minimumPreferredBranchPx &&
-          kotlin.math.abs(dy) >= minimumPreferredVerticalOffsetPx
+          kotlin.math.abs(dx) >= minimumPreferredAxisOffsetPx &&
+          kotlin.math.abs(dy) >= minimumPreferredAxisOffsetPx
       }
       if (clearlyAngledSources.isNotEmpty()) {
         return clearlyAngledSources.minByOrNull { distanceSquared(target, it.sample.positionPx) }
       }
+      if (requireAngledConnection) return null
 
       // Some real masks touch the photo's lower edge. If no source can provide the full visual
       // offset, retain the longest real active-side connection rather than silently choosing a
-      // same-height point on the vertical perimeter.
+      // short point on the perimeter. This bounded fallback keeps small/edge-touching masks live.
       return sources
-        .filter { distanceSquared(target, it.sample.positionPx) >= minimumPreferredBranchPx * minimumPreferredBranchPx }
+        .filter { distanceSquared(target, it.sample.positionPx) >= minimumFallbackBranchPx * minimumFallbackBranchPx }
         .maxWithOrNull(
-          compareBy<ActivePerimeterPoint> { kotlin.math.abs(target.y - it.sample.positionPx.y) }
-            .thenByDescending { distanceSquared(target, it.sample.positionPx) },
+          compareBy<ActivePerimeterPoint> {
+            min(
+              kotlin.math.abs(target.x - it.sample.positionPx.x),
+              kotlin.math.abs(target.y - it.sample.positionPx.y),
+            )
+          }.thenBy { distanceSquared(target, it.sample.positionPx) },
         )
     }
 
+    var requireAngledConnection = false
     val targetSeed = if (preferredTarget != null) {
-      val candidatesWithVisibleBranch = contourCandidates.filter { candidate ->
-        preferredSource(candidate.point) != null
+      data class CandidateWithClearance(val sample: CurveSample, val clearanceSquared: Float)
+
+      fun candidatesWithSource(requireAngled: Boolean): List<CandidateWithClearance> = contourCandidates.mapNotNull { candidate ->
+        if (preferredSource(candidate.point, requireAngledConnection = requireAngled) == null) return@mapNotNull null
+        val nearestActiveDistanceSquared = activeSourcePool(candidate.point).minOfOrNull { activePoint ->
+          distanceSquared(candidate.point, activePoint.sample.positionPx)
+        } ?: return@mapNotNull null
+        CandidateWithClearance(candidate, nearestActiveDistanceSquared)
       }
-      candidatesWithVisibleBranch
-        .minByOrNull { distanceSquared(it.point, preferredTarget) }
-        ?.point
+
+      // Aim into the widest real part of the detected fish silhouette instead of stopping at the
+      // contour tip nearest the Orb. The score is clearance from the receipt-active perimeter,
+      // with Orb proximity used only to break equal-clearance ties. This keeps the anchor on the
+      // closed production Bezier and makes the stream traverse visible photo area without fixed
+      // fish coordinates or synthetic geometry.
+      val stronglyAngledCandidates = candidatesWithSource(requireAngled = true)
+      val candidates = stronglyAngledCandidates.ifEmpty { candidatesWithSource(requireAngled = false) }
+      requireAngledConnection = stronglyAngledCandidates.isNotEmpty()
+      candidates
+        .minWithOrNull(
+          compareByDescending<CandidateWithClearance> { it.clearanceSquared }
+            .thenBy { distanceSquared(it.sample.point, preferredTarget) },
+        )
+        ?.sample?.point
         ?: return null
     } else {
       // Keep a clearance-based fallback for callers without a scene Orb anchor. It avoids the
@@ -233,7 +259,7 @@ object FishEnergyBranchGeometry {
     }
     val closest = closestPointOnCurves(targetSeed, curves, sampledCurve) ?: return null
     val activeSource = if (preferredTarget != null) {
-      preferredSource(closest.position)
+      preferredSource(closest.position, requireAngledConnection = requireAngledConnection)
     } else {
       activePerimeterPoints.minByOrNull { distanceSquared(it.sample.positionPx, closest.position) }
     } ?: return null
@@ -415,8 +441,9 @@ object FishEnergyBranchGeometry {
 
   private const val CURVE_SAMPLES_PER_SEGMENT = 32
   private const val MAX_BRANCH_ANCHOR_CANDIDATES = 320
-  private const val MIN_PREFERRED_BRANCH_LENGTH_RATIO = 0.12f
-  private const val MIN_PREFERRED_BRANCH_VERTICAL_RATIO = 0.06f
+  private const val MIN_PREFERRED_BRANCH_LENGTH_RATIO = 0.28f
+  private const val MIN_PREFERRED_BRANCH_AXIS_RATIO = 0.08f
+  private const val MIN_FALLBACK_BRANCH_LENGTH_RATIO = 0.12f
   private const val GOLDEN_SECTION_LEFT = 0.38196602f
   private const val GOLDEN_SECTION_RIGHT = 0.618034f
 }

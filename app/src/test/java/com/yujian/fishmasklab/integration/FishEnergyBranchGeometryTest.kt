@@ -69,7 +69,7 @@ class FishEnergyBranchGeometryTest {
   }
 
   @Test
-  fun `scene Orb preference selects a lower true contour and angled same-side active branch`() {
+  fun `scene Orb preference selects a deep true fish-body anchor and angled same-side branch`() {
     val tallPhoto = PhotoFrameGeometry(0f, 0f, 400f, 300f, 18f)
     val tallPerimeter = PerimeterArcLengthTable(PerimeterPathGeometry(tallPhoto))
     val uprightFishContour = contour(
@@ -93,12 +93,13 @@ class FishEnergyBranchGeometryTest {
 
     assertNotNull(branch)
     assertTrue(
-      "Orb-facing anchor should be on the fish's lower contour; target=${branch!!.targetPositionPx}",
-      branch.targetPositionPx.y > 220f,
+      "Anchor should reach the true body contour instead of the lower tip; target=${branch!!.targetPositionPx}",
+      branch.targetPositionPx.y in 100f..220f,
     )
     assertEquals(PerimeterSide.RIGHT, branch.sourcePerimeterSide)
-    assertTrue((branch.targetPositionPx - branch.sourcePosition).length() >= tallPhoto.widthPx * 0.12f)
-    assertTrue(kotlin.math.abs(branch.targetPositionPx.y - branch.sourcePosition.y) >= tallPhoto.widthPx * 0.06f)
+    assertTrue((branch.targetPositionPx - branch.sourcePosition).length() >= tallPhoto.widthPx * 0.28f)
+    assertTrue(kotlin.math.abs(branch.targetPositionPx.x - branch.sourcePosition.x) >= tallPhoto.widthPx * 0.08f)
+    assertTrue(kotlin.math.abs(branch.targetPositionPx.y - branch.sourcePosition.y) >= tallPhoto.widthPx * 0.08f)
     assertTrue(branch.anchorErrorPx <= 0.5f)
     assertEquals(branch.targetContourPosition, FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 1f))
   }

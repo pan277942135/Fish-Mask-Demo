@@ -226,6 +226,26 @@ def is_perimeter_light(pixel: tuple[int, int, int]) -> bool:
     return bright and chromatic and (cyan_or_green or gold)
 
 
+def count_species_reveal_gold_pixels(frame: Image.Image, status_rect: list[float]) -> int:
+    left, top, right, bottom = (int(round(value)) for value in status_rect)
+    status_width = max(1, right - left)
+    status_height = max(1, bottom - top)
+    # Ignore the left-side gold progress spinner in ProcessingStatusPill. The species label is
+    # rendered in champagne gold in the center of this status region.
+    x0 = max(0, left + int(status_width * 0.35))
+    x1 = min(frame.width, left + int(status_width * 0.90))
+    y0 = max(0, top + int(status_height * 0.10))
+    y1 = min(frame.height, bottom - int(status_height * 0.10))
+    pixels = frame.convert("RGB").load()
+    count = 0
+    for y in range(y0, max(y0, y1)):
+        for x in range(x0, max(x0, x1)):
+            red, green, blue = pixels[x, y]
+            if red >= 180 and green >= 115 and red >= blue + 25 and green >= blue + 10:
+                count += 1
+    return count
+
+
 def max_channel_delta(first: tuple[int, int, int], second: tuple[int, int, int]) -> int:
     return max(abs(first[index] - second[index]) for index in range(3))
 
@@ -391,6 +411,19 @@ def main() -> None:
     require(abs(status_center_y_ratio - 0.736) <= 0.025, f"Processing status is misplaced: {status_center_y_ratio:.4f}")
     require(photo[3] < orb_viewport[1], "Photo and Orb viewports overlap")
 
+    r01_row = next(row for row in report["screenshots"] if row["stage"] == "R01_SPECIES_REVEAL")
+    r01_receipt = r01_row.get("receipt") or {}
+    species_status = r01_receipt.get("classifierStatus")
+    species_name = str(r01_receipt.get("displayNameZh") or "")
+    require(species_status in ("SUCCESS", "CONFIRM") and species_name.strip(),
+            "R01 has no successful Chinese species reveal receipt")
+    require(r01_receipt.get("composeFrameCommitObserved") is True and
+            r01_receipt.get("composeFrameCommitTimestampNs", 0) > r01_receipt.get("presentationReceiptTimestampNs", 0),
+            "R01 screenshot was captured before Compose committed the species-reveal state")
+    species_reveal_gold_pixels = count_species_reveal_gold_pixels(screenshots["R01_SPECIES_REVEAL"], status_rect)
+    require(species_reveal_gold_pixels >= 100,
+            f"R01 screenshot does not visibly reveal the gold Chinese species name: {species_reveal_gold_pixels} pixels")
+
     flow = report.get("receiptChain", {}).get("orbEnergyAndPerimeter", {})
     perimeter = flow.get("perimeterFlowSequenceReceipt") or {}
     require(perimeter.get("frameCount", 0) >= 24 and perimeter.get("durationNs", 0) >= 250_000_000,
@@ -462,6 +495,51 @@ def main() -> None:
         for stage in ("KF03_B_BRANCH_ACTIVE", "KF04_BRANCH_ARRIVAL")
     ]
     require(motion["branchProgress"][0] < motion["branchProgress"][1], "Branch draw progress did not advance from active to arrival")
+    branch_chain = report.get("receiptChain", {}).get("fishBranch") or {}
+    branch_snapshot = branch_chain.get("branchSnapshot") or {}
+    branch_draw = branch_chain.get("drawReceipt") or {}
+    source = branch_draw.get("sourcePositionPx") or []
+    target = branch_draw.get("targetPositionPx") or []
+    require(len(source) == 2 and len(target) == 2, "Fish branch draw receipt misses source or target coordinates")
+    branch_dx = float(target[0]) - float(source[0])
+    branch_dy = float(target[1]) - float(source[1])
+    branch_length = math.hypot(branch_dx, branch_dy)
+    photo_width_px = float(photo[2]) - float(photo[0])
+    branch_length_ratio = branch_length / max(1.0, photo_width_px)
+    branch_lateral_ratio = abs(branch_dx) / max(1.0, photo_width_px)
+    branch_vertical_ratio = abs(branch_dy) / max(1.0, photo_width_px)
+    # Freeze a minimum visible body-directed connection in scene-relative coordinates. A short
+    # lower-tip stub can satisfy a real-anchor receipt while still failing the reference flow.
+    require(branch_chain.get("status") == "REAL_BRANCH_ARRIVED", "Fish branch did not reach its real contour anchor")
+    require(branch_snapshot.get("anchorSource") == "FISH_CONTOUR_GLOW_CANVAS_BEZIER_PATH",
+            "Fish branch target is not the production Bezier contour")
+    require(branch_length_ratio >= 0.28,
+            f"Fish branch connection is too short relative to the photo: {branch_length_ratio:.3f}")
+    require(branch_lateral_ratio >= 0.08 and branch_vertical_ratio >= 0.08,
+            f"Fish branch does not form a visible diagonal body-directed path: dx={branch_lateral_ratio:.3f}, dy={branch_vertical_ratio:.3f}")
+    require(branch_draw.get("arrivedAtRealAnchor") is True and branch_draw.get("anchorErrorPx", 1.0) <= 0.5,
+            "Fish branch draw receipt did not arrive within the 0.5 px real-anchor contract")
+    require(branch_draw.get("glError") == 0 and branch_draw.get("arrivalSparkDrawn") is True,
+            "Fish branch arrival draw has a GL error or no arrival spark")
+    required_branch_layers = {"outer_halo", "soft_body", "core_ribbon", "gold_filament", "energy_head", "arrival_spark"}
+    branch_layers = branch_draw.get("layerDrawCalls") or {}
+    require(required_branch_layers <= set(branch_layers) and all(branch_layers[layer] > 0 for layer in required_branch_layers),
+            "Fish branch receipt does not prove all required material layers were drawn")
+    control_points = branch_snapshot.get("curveControlPoints") or []
+    require(len(control_points) == 4, "Fish branch snapshot has no cubic Bezier controls")
+    require(math.dist(control_points[0], source) <= 0.5 and math.dist(control_points[-1], target) <= 0.5,
+            "Fish branch Bezier endpoints differ from the GPU draw receipt")
+    motion["branchGeometry"] = {
+        "sourcePositionPx": source,
+        "targetPositionPx": target,
+        "lengthPhotoWidthRatio": branch_length_ratio,
+        "lateralPhotoWidthRatio": branch_lateral_ratio,
+        "verticalPhotoWidthRatio": branch_vertical_ratio,
+        "sourcePerimeterSide": branch_snapshot.get("sourcePerimeterSide"),
+        "anchorSource": branch_snapshot.get("anchorSource"),
+        "anchorErrorPx": branch_draw.get("anchorErrorPx"),
+        "materialLayers": sorted(required_branch_layers),
+    }
 
     visual_metrics = {
         "status": "PASS",
@@ -478,6 +556,12 @@ def main() -> None:
         },
         "backgroundMatch": background_metrics,
         "perimeterCoverage": coverage,
+        "speciesReveal": {
+            "classifierStatus": species_status,
+            "displayNameZh": species_name,
+            "goldTextPixels": species_reveal_gold_pixels,
+            "presentationFrameCommitted": True,
+        },
         "motion": motion,
         "reference": {"path": str(REFERENCE), "sha256": REFERENCE_SHA256, "panels": 4},
         "contactSheet": str(contact_path),

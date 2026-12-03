@@ -150,7 +150,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     }
 
     fun awaitComposeFrameCommit(stage: String, receiptTimestampNs: Long): Long {
-      check(receiptTimestampNs > 0L) { "$stage contour receipt timestamp is invalid" }
+      check(receiptTimestampNs > 0L) { "$stage presentation receipt timestamp is invalid" }
       return frameCommitTracker.awaitAfter(stage, receiptTimestampNs, FRAME_COMMIT_TIMEOUT_MS)
     }
 
@@ -172,8 +172,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       Log.i(TAG, "VISUAL_CAPTURE_STARTED stage=$stage identity=$receiptIdentity")
       val frameCommitWaitStartedNs = SystemClock.elapsedRealtimeNanos()
       val contourReceiptTimestampNs = receipt.optJSONObject("contourProgressReceipt")?.optLong("timestampMonoNs", 0L) ?: 0L
-      val composeFrameCommitTimestampNs = if (contourReceiptTimestampNs > 0L) {
-        awaitComposeFrameCommit(stage, contourReceiptTimestampNs)
+      val speciesRevealTimestampNs = if (stage == "R01_SPECIES_REVEAL") receipt.optLong("timestampNs", 0L) else 0L
+      val presentationReceiptTimestampNs = maxOf(contourReceiptTimestampNs, speciesRevealTimestampNs)
+      val composeFrameCommitTimestampNs = if (presentationReceiptTimestampNs > 0L) {
+        awaitComposeFrameCommit(stage, presentationReceiptTimestampNs)
       } else {
         0L
       }
@@ -195,6 +197,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
       if (composeFrameCommitTimestampNs > 0L) {
         screenshotReceipt
+          .put("presentationReceiptTimestampNs", presentationReceiptTimestampNs)
           .put("composeFrameCommitTimestampNs", composeFrameCommitTimestampNs)
           .put("composeFrameCommitWaitMs", (SystemClock.elapsedRealtimeNanos() - frameCommitWaitStartedNs) / 1_000_000L)
           .put("composeFrameCommitObserved", true)
