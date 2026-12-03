@@ -62,8 +62,8 @@ class FishEnergyBranchRenderer {
     val layers = listOf(
       LayerSpec("outer_halo", 0, photoScalePx * 0.045f, 0.84f),
       LayerSpec("soft_body", 1, photoScalePx * 0.020f, 0.92f),
-      LayerSpec("core_ribbon", 2, photoScalePx * 0.009f, 1.0f),
-      LayerSpec("gold_filament", 3, max(2f, photoScalePx * 0.0075f), 1.0f),
+      LayerSpec("core_ribbon", 2, photoScalePx * 0.007f, 1.0f),
+      LayerSpec("gold_filament", 3, max(2f, photoScalePx * 0.005f), 1.0f),
       LayerSpec("energy_head", 4, photoScalePx * 0.025f, 0.95f),
     )
     val meshes = layers.map { layer -> layer to ribbonVertices(snapshot.curveControlPoints, parameters, progress, layer.halfWidthPx, layout) }
@@ -327,7 +327,7 @@ class FishEnergyBranchRenderer {
       void main() {
         vec3 ice = vec3(0.38, 0.88, 1.0);
         vec3 jade = vec3(0.18, 0.92, 0.70);
-        vec3 gold = vec3(1.0, 0.84, 0.52);
+        vec3 gold = vec3(1.0, 0.68, 0.22);
         float side = abs(vSide);
         float shimmer = 0.72 + 0.28 * sin(vAlong * 28.0 - uTime * 5.2);
         float head = exp(-pow((vAlong - uProgress) / max(0.012, uProgress * 0.032), 2.0) * 1.8);
@@ -349,14 +349,14 @@ class FishEnergyBranchRenderer {
         } else if (uLayer == 3) {
           color = gold;
           profile = 1.0 - smoothstep(0.15, 0.95, side) * 0.52;
-          alpha = 0.82 * profile * shimmer;
+          alpha = 0.98 * profile * (0.82 + 0.18 * shimmer);
         } else if (uLayer == 4) {
           color = mix(ice, gold, smoothstep(0.48, 1.0, uProgress) * 0.42);
           profile = exp(-side * side * 3.0);
           alpha = 0.95 * profile * head;
         } else {
           color = mix(vec3(1.0), gold, 0.32 + 0.18 * sin(uTime * 7.0));
-          alpha = 0.94;
+          alpha = 1.0;
         }
         fragColor = vec4(color, clamp(alpha * vAlpha * uOpacity, 0.0, 1.0));
       }

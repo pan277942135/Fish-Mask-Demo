@@ -1,11 +1,11 @@
 package com.yujian.fishmasklab.runtime
 
 import android.content.ContentValues
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
@@ -155,9 +155,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     fun awaitScreenshotCopies() {
       screenshotCopyTasks.forEach { task ->
         check(task.finished.await(SCREENSHOT_COPY_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-          "Native screencap output did not finish for ${task.stage} within ${SCREENSHOT_COPY_TIMEOUT_MS}ms"
+          "Native screenshot output did not finish for ${task.stage} within ${SCREENSHOT_COPY_TIMEOUT_MS}ms"
         }
-        task.failure.get()?.let { throw AssertionError("Native screencap copy failed at ${task.stage}", it) }
+        task.failure.get()?.let { throw AssertionError("Native screenshot copy failed at ${task.stage}", it) }
       }
     }
 
@@ -263,8 +263,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         )
       }
       val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
-      val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
-      val screenshotCommandReadyTimestampNs = SystemClock.elapsedRealtimeNanos()
+      val screenshotBitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
+        "UiAutomation returned no native display image at $stage"
+      }
+      val screenshotCaptureTimestampNs = SystemClock.elapsedRealtimeNanos()
       val screenshotFile = File(evidenceDirectory, "$stage.png")
       val stageFrameId = stageReceiptFrameId(receipt)
       val screenshotFrameId = if (stageFrameId > 0L) stageFrameId else sceneBase.frameId
@@ -272,10 +274,11 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("frameId", screenshotFrameId)
         .put("screenshotFrameId", sceneBase.frameId)
         .put("screenshotRequestTimestampNs", screenshotRequestTimestampNs)
-        .put("screenshotCommandReadyTimestampNs", screenshotCommandReadyTimestampNs)
+        .put("screenshotTimestampNs", screenshotCaptureTimestampNs)
+        .put("screenshotCaptureMethod", "UiAutomation.takeScreenshot")
         .put(
-          "screenshotCommandDispatchLatencyMs",
-          (screenshotCommandReadyTimestampNs - screenshotRequestTimestampNs) / 1_000_000L,
+          "screenshotCaptureLatencyMs",
+          (screenshotCaptureTimestampNs - screenshotRequestTimestampNs) / 1_000_000L,
         )
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
       speciesTextObservation?.let { visibleText ->
@@ -319,36 +322,39 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       screenshotCopyTasks += ScreenshotCopyTask(stage, copyFinished, copyFailure)
       Thread({
         try {
-          ParcelFileDescriptor.AutoCloseInputStream(screenshotDescriptor).use { input ->
-            FileOutputStream(screenshotFile).use { output -> input.copyTo(output) }
+          FileOutputStream(screenshotFile).use { output ->
+            check(screenshotBitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+              "UiAutomation could not encode the native screenshot at $stage"
+            }
           }
-          val screenshotTimestampNs = SystemClock.elapsedRealtimeNanos()
-          check(screenshotFile.length() > PNG_SIGNATURE.size) { "Native screencap returned an empty image at $stage" }
+          val screenshotCopyCompletedTimestampNs = SystemClock.elapsedRealtimeNanos()
+          check(screenshotFile.length() > PNG_SIGNATURE.size) { "Native screenshot returned an empty image at $stage" }
           val screenshotSignature = ByteArray(PNG_SIGNATURE.size)
           screenshotFile.inputStream().use { input ->
-            check(input.read(screenshotSignature) == PNG_SIGNATURE.size) { "Truncated native screencap at $stage" }
+            check(input.read(screenshotSignature) == PNG_SIGNATURE.size) { "Truncated native screenshot at $stage" }
           }
-          check(screenshotSignature.contentEquals(PNG_SIGNATURE)) { "Native screencap is not PNG at $stage" }
-          screenshotReceipt.put("screenshotTimestampNs", screenshotTimestampNs)
-          screenshotReceipt.put("screenshotCopyCompletedTimestampNs", screenshotTimestampNs)
-          Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotTimestampNs")
+          check(screenshotSignature.contentEquals(PNG_SIGNATURE)) { "Native screenshot is not PNG at $stage" }
+          screenshotReceipt.put("screenshotCopyCompletedTimestampNs", screenshotCopyCompletedTimestampNs)
+          Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} " +
+            "captureTimestampNs=$screenshotCaptureTimestampNs copyCompletedTimestampNs=$screenshotCopyCompletedTimestampNs")
         } catch (copyError: Throwable) {
           copyFailure.set(copyError)
-          Log.e(TAG, "Native screencap copy failed at $stage", copyError)
+          Log.e(TAG, "Native screenshot copy failed at $stage", copyError)
         } finally {
+          screenshotBitmap.recycle()
           copyFinished.countDown()
         }
-      }, "api36-screencap-$stage").apply {
+      }, "api36-screenshot-$stage").apply {
         isDaemon = true
         start()
       }
-      checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotRequestTimestampNs, screenshotReceipt)
+      checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotCaptureTimestampNs, screenshotReceipt)
       checkpointStages += stage
       screenshotCapturedThisIteration = true
       Log.i(
         TAG,
-        "VISUAL_CAPTURE_COMMAND_READY stage=$stage dispatchLatencyMs=" +
-          "${(screenshotCommandReadyTimestampNs - screenshotRequestTimestampNs) / 1_000_000L}",
+        "VISUAL_CAPTURE_SNAPSHOT_READY stage=$stage captureLatencyMs=" +
+          "${(screenshotCaptureTimestampNs - screenshotRequestTimestampNs) / 1_000_000L}",
       )
       Log.i(TAG, "VISUAL_CAPTURE_REQUESTED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotRequestTimestampNs")
       contourCaptureDelayFailure?.let { throw AssertionError(it) }

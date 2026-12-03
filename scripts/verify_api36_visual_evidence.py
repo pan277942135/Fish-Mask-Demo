@@ -423,13 +423,20 @@ def main() -> None:
     species_text_bounds = r01_receipt.get("speciesNameDrawBoundsPx") or []
     species_status_bounds = r01_receipt.get("speciesNameDrawStatusRectPx") or []
     species_text_draw_timestamp_ns = r01_receipt.get("speciesNameDrawTimestampNs", 0)
+    species_screenshot_timestamp_ns = r01_receipt.get("screenshotTimestampNs", 0)
+    require(r01_receipt.get("screenshotCaptureMethod") == "UiAutomation.takeScreenshot" and
+            species_screenshot_timestamp_ns >= r01_receipt.get("screenshotRequestTimestampNs", 0),
+            "R01 lacks an atomic native screenshot timestamp")
     require(r01_receipt.get("speciesNameDrawObserved") is True and
             species_text_draw_timestamp_ns >= r01_receipt.get("timestampNs", 0) and
-            species_text_draw_timestamp_ns <= r01_receipt.get("screenshotRequestTimestampNs", 0),
-            "R01 screenshot was requested before the actual species Text draw receipt")
+            species_text_draw_timestamp_ns <= species_screenshot_timestamp_ns,
+            "R01 native screenshot was captured before the actual species Text draw receipt")
     require(r01_receipt.get("composeFrameCommitTimestampNs", 0) >
             species_text_draw_timestamp_ns,
             "R01 screenshot frame was not committed after its actual species Text draw")
+    require(r01_receipt.get("composeFrameCommitTimestampNs", 0) <=
+            species_screenshot_timestamp_ns,
+            "R01 native screenshot was captured before the committed species-reveal frame")
     require(len(species_text_bounds) == 4 and species_text_bounds[0] < status_rect[2] and
             species_text_bounds[2] > status_rect[0] and species_text_bounds[1] < status_rect[3] and
             species_text_bounds[3] > status_rect[1],
@@ -448,8 +455,8 @@ def main() -> None:
     result_handoff_timestamp_ns = (r02_row.get("receipt") or {}).get("frameTimestampNs", 0)
     require(result_handoff_timestamp_ns - max(r01_receipt.get("timestampNs", 0), species_text_draw_timestamp_ns) >= 1_000_000_000,
             "Chinese species Text was not visibly held for one second before Result Handoff")
-    require(r01_receipt.get("screenshotRequestTimestampNs", 0) < result_handoff_timestamp_ns,
-            "R01 species reveal screenshot was captured after Result Handoff")
+    require(species_screenshot_timestamp_ns < result_handoff_timestamp_ns,
+            "R01 native screenshot was captured after Result Handoff")
 
     flow = report.get("receiptChain", {}).get("orbEnergyAndPerimeter", {})
     perimeter = flow.get("perimeterFlowSequenceReceipt") or {}
