@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -46,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +67,7 @@ import com.yujian.fishmasklab.domain.PipelineState
 import com.yujian.fishmasklab.domain.RecognitionErrorReason
 import com.yujian.fishmasklab.integration.orb.task.RecognitionSceneLayoutState
 import com.yujian.fishmasklab.integration.orb.task.RecognitionSceneLayoutSnapshot
+import com.yujian.fishmasklab.integration.orb.task.Tab2RectPx
 import com.yujian.fishmasklab.renderer.ContourGateIdentity
 import com.yujian.fishmasklab.runtime.FishClassificationStatus
 
@@ -73,6 +77,7 @@ fun RecognitionSceneOverlay(
   geometry: RecognitionSceneGeometry?,
   layoutSnapshot: RecognitionSceneLayoutSnapshot?,
   sceneVisible: Boolean,
+  onSpeciesRevealTextDrawn: (SpeciesRevealPresentationReceipt) -> Unit,
   onResultHandoffPresented: (ContourGateIdentity, Long) -> Unit,
   onResultHandoffTimedOut: (ContourGateIdentity, Long) -> Unit,
   onChangePhoto: () -> Unit,
@@ -109,13 +114,22 @@ fun RecognitionSceneOverlay(
             textAlign = TextAlign.Center,
           )
           uiState.pipelineState == PipelineState.ERROR -> Unit
+          isRevealValidForCurrentIdentity(uiState) -> FishSpeciesReveal(
+            uiState = uiState,
+            statusRectPx = statusRect,
+            onSpeciesRevealTextDrawn = onSpeciesRevealTextDrawn,
+          )
           uiState.isProcessing || !sceneVisible || (uiState.isResultVisible && !uiState.recognitionResultReady) ->
             ProcessingStatusPill(
               pipelineState = uiState.pipelineState,
               sceneVisible = sceneVisible,
               modifier = Modifier,
             )
-          uiState.photoGenerationId > 0L -> FishSpeciesReveal(uiState)
+          uiState.photoGenerationId > 0L -> FishSpeciesReveal(
+            uiState = uiState,
+            statusRectPx = statusRect,
+            onSpeciesRevealTextDrawn = onSpeciesRevealTextDrawn,
+          )
         }
       }
     }
@@ -159,6 +173,7 @@ fun RecognitionSceneOverlay(
       val height = with(density) { actionRect.heightPx.toDp() }
       RecognitionSceneResultActions(
         uiState = uiState,
+        speciesTextDrawTimestampNs = uiState.speciesRevealPresentationReceipt?.timestampNs ?: 0L,
         onResultHandoffPresented = onResultHandoffPresented,
         onResultHandoffTimedOut = onResultHandoffTimedOut,
         onChangePhoto = onChangePhoto,
@@ -171,9 +186,16 @@ fun RecognitionSceneOverlay(
   }
 }
 
+private fun isRevealValidForCurrentIdentity(uiState: FishMaskUiState): Boolean {
+  val identity = uiState.activeContourGateIdentity
+  return uiState.recognitionResultReady && uiState.classificationTerminal &&
+    isValidSpeciesRevealReceipt(uiState.speciesRevealReceipt, identity)
+}
+
 @Composable
 private fun RecognitionSceneResultActions(
   uiState: FishMaskUiState,
+  speciesTextDrawTimestampNs: Long,
   onResultHandoffPresented: (ContourGateIdentity, Long) -> Unit,
   onResultHandoffTimedOut: (ContourGateIdentity, Long) -> Unit,
   onChangePhoto: () -> Unit,
@@ -186,20 +208,23 @@ private fun RecognitionSceneResultActions(
   val handoffPresented = uiState.pipelineState == PipelineState.RESULT &&
     uiState.recognitionResultReady &&
     isValidSpeciesRevealReceipt(uiState.speciesRevealReceipt, handoffIdentity) &&
+    isValidSpeciesRevealPresentationReceipt(
+      uiState.speciesRevealPresentationReceipt,
+      uiState.speciesRevealReceipt,
+      handoffIdentity,
+    ) &&
     isValidResultHandoffReceipt(uiState.resultHandoffReceipt, handoffIdentity)
   val handoffPending = uiState.pipelineState == PipelineState.RESULT &&
     uiState.recognitionResultReady &&
     isValidSpeciesRevealReceipt(uiState.speciesRevealReceipt, handoffIdentity) &&
     isValidContourStabilityReceipt(uiState.contourStabilityReceipt, handoffIdentity) &&
     !isValidResultHandoffReceipt(uiState.resultHandoffReceipt, handoffIdentity)
-  var resultDrawTimestampNs by remember(handoffIdentity) { mutableLongStateOf(0L) }
-
-  LaunchedEffect(handoffIdentity, handoffPending, resultDrawTimestampNs) {
+  LaunchedEffect(handoffIdentity, handoffPending, speciesTextDrawTimestampNs) {
     val identity = handoffIdentity ?: return@LaunchedEffect
     if (!handoffPending) return@LaunchedEffect
-    if (resultDrawTimestampNs > 0L) {
-      val revealTimestampNs = uiState.speciesRevealReceipt?.timestampNs ?: resultDrawTimestampNs
-      val revealDwellStartsAtNs = maxOf(revealTimestampNs, resultDrawTimestampNs)
+    if (speciesTextDrawTimestampNs > 0L) {
+      val revealTimestampNs = uiState.speciesRevealReceipt?.timestampNs ?: return@LaunchedEffect
+      val revealDwellStartsAtNs = maxOf(revealTimestampNs, speciesTextDrawTimestampNs)
       val earliestHandoffTimestampNs = revealDwellStartsAtNs + SPECIES_REVEAL_MINIMUM_DWELL_NS
       while (SystemClock.elapsedRealtimeNanos() < earliestHandoffTimestampNs) {
         withFrameNanos { }
@@ -223,13 +248,7 @@ private fun RecognitionSceneResultActions(
       modifier = modifier
         .fillMaxWidth()
         .widthIn(max = 560.dp)
-        .then(if (handoffPresented) Modifier.testTag("result_handoff_page") else Modifier)
-        .drawWithContent {
-          drawContent()
-          if (handoffPending && resultDrawTimestampNs == 0L) {
-            resultDrawTimestampNs = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
-          }
-        },
+        .then(if (handoffPresented) Modifier.testTag("result_handoff_page") else Modifier),
       verticalArrangement = Arrangement.Center,
     ) {
       when {
@@ -382,7 +401,11 @@ private fun ErrorStatusCard(
 }
 
 @Composable
-private fun FishSpeciesReveal(uiState: FishMaskUiState) {
+private fun FishSpeciesReveal(
+  uiState: FishMaskUiState,
+  statusRectPx: Tab2RectPx,
+  onSpeciesRevealTextDrawn: (SpeciesRevealPresentationReceipt) -> Unit,
+) {
   val identity = uiState.activeContourGateIdentity
   val receipt = uiState.speciesRevealReceipt.takeIf {
     uiState.recognitionResultReady && uiState.classificationTerminal &&
@@ -390,25 +413,39 @@ private fun FishSpeciesReveal(uiState: FishMaskUiState) {
   }
   val classificationPending = identity != null && uiState.contourStabilityReceipt?.identity == identity &&
     uiState.classifierStatus in setOf(FishClassificationStatus.WAITING_MODEL, FishClassificationStatus.CLASSIFYING)
-  val label = when {
-    receipt?.classifierStatus == FishClassificationStatus.SUCCESS -> receipt.displayNameZh.orEmpty()
-    receipt?.classifierStatus == FishClassificationStatus.CONFIRM -> receipt.displayNameZh?.let { "疑似$it" } ?: "请确认鱼种"
-    receipt?.classifierStatus == FishClassificationStatus.UNKNOWN -> "暂未识别出具体鱼种"
-    receipt?.classifierStatus == FishClassificationStatus.ERROR -> "鱼种识别暂不可用"
-    classificationPending -> "正在识别鱼种…"
-    else -> ""
-  }
+  val label = speciesRevealDisplayText(receipt)
+    ?: if (classificationPending) "正在识别鱼种…" else ""
   Box(
     modifier = Modifier.fillMaxSize().testTag("fish_species_reveal"),
     contentAlignment = Alignment.Center,
   ) {
     if (label.isNotEmpty()) {
+      var textBoundsPx by remember(identity) { mutableStateOf<Tab2RectPx?>(null) }
       Text(
         text = label,
-        modifier = Modifier.testTag(
-          if (receipt?.classifierStatus in setOf(FishClassificationStatus.SUCCESS, FishClassificationStatus.CONFIRM))
-            "fish_species_name" else "fish_species_status",
-        ),
+        modifier = Modifier
+          .testTag(
+            if (receipt?.classifierStatus in setOf(FishClassificationStatus.SUCCESS, FishClassificationStatus.CONFIRM))
+              "fish_species_name" else "fish_species_status",
+          )
+          .onGloballyPositioned { coordinates ->
+            val bounds = coordinates.boundsInRoot()
+            textBoundsPx = Tab2RectPx(bounds.left, bounds.top, bounds.right, bounds.bottom)
+          }
+          .drawWithContent {
+            drawContent()
+            val currentReceipt = receipt ?: return@drawWithContent
+            val bounds = textBoundsPx ?: return@drawWithContent
+            onSpeciesRevealTextDrawn(
+              SpeciesRevealPresentationReceipt(
+                identity = currentReceipt.identity,
+                displayText = label,
+                textBoundsPx = bounds,
+                statusRectPx = statusRectPx,
+                timestampNs = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L),
+              ),
+            )
+          },
         color = ChampagneGoldBright,
         fontSize = 22.sp,
         fontWeight = FontWeight.SemiBold,

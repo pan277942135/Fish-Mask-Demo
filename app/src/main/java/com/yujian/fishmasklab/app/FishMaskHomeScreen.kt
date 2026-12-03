@@ -223,6 +223,7 @@ fun FishMaskHomeScreen(
         createPhotoUploadRequest = viewModel::createPhotoTextureUploadRequest,
         onPhotoUploadReceipt = viewModel::onPhotoTextureUploadReceipt,
         onFishEnergyArrived = viewModel::onFishEnergyArrived,
+        onSpeciesRevealTextDrawn = viewModel::onSpeciesRevealTextDrawn,
         onResultHandoffPresented = viewModel::onResultHandoffPresented,
         onResultHandoffTimedOut = viewModel::onResultHandoffTimedOut,
         onChangePhoto = viewModel::openSourceSheet,

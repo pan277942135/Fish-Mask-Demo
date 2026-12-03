@@ -420,33 +420,34 @@ def main() -> None:
     require(r01_receipt.get("composeFrameCommitObserved") is True and
             r01_receipt.get("composeFrameCommitTimestampNs", 0) > r01_receipt.get("presentationReceiptTimestampNs", 0),
             "R01 screenshot was captured before Compose committed the species-reveal state")
-    species_text_bounds = r01_receipt.get("speciesNameAccessibilityBoundsPx") or []
-    species_status_bounds = r01_receipt.get("speciesNameAccessibilityStatusRectPx") or []
-    require(r01_receipt.get("speciesNameAccessibilityObserved") is True and
-            r01_receipt.get("speciesNameAccessibilityTimestampNs", 0) > r01_receipt.get("timestampNs", 0) and
-            r01_receipt.get("speciesNameAccessibilityTimestampNs", 0) <= r01_receipt.get("screenshotRequestTimestampNs", 0),
-            "R01 screenshot was requested before the real species name became visible to Accessibility")
+    species_text_bounds = r01_receipt.get("speciesNameDrawBoundsPx") or []
+    species_status_bounds = r01_receipt.get("speciesNameDrawStatusRectPx") or []
+    species_text_draw_timestamp_ns = r01_receipt.get("speciesNameDrawTimestampNs", 0)
+    require(r01_receipt.get("speciesNameDrawObserved") is True and
+            species_text_draw_timestamp_ns >= r01_receipt.get("timestampNs", 0) and
+            species_text_draw_timestamp_ns <= r01_receipt.get("screenshotRequestTimestampNs", 0),
+            "R01 screenshot was requested before the actual species Text draw receipt")
     require(r01_receipt.get("composeFrameCommitTimestampNs", 0) >
-            r01_receipt.get("speciesNameAccessibilityTimestampNs", 0),
-            "R01 species-name frame was not committed after its visible text was observed")
+            species_text_draw_timestamp_ns,
+            "R01 screenshot frame was not committed after its actual species Text draw")
     require(len(species_text_bounds) == 4 and species_text_bounds[0] < status_rect[2] and
             species_text_bounds[2] > status_rect[0] and species_text_bounds[1] < status_rect[3] and
             species_text_bounds[3] > status_rect[1],
-            "R01 accessible species name is outside the frozen scene status region")
+            "R01 drawn species name is outside the frozen scene status region")
     expected_status_bounds = [math.floor(status_rect[0]), math.floor(status_rect[1]),
                               math.ceil(status_rect[2]), math.ceil(status_rect[3])]
     require(len(species_status_bounds) == 4 and species_status_bounds == expected_status_bounds,
-            "R01 accessibility query did not use the exact status area for the current frozen layout")
+            "R01 species Text receipt did not use the exact status area for the current frozen layout")
     require(expected_status_bounds[0] <= (species_text_bounds[0] + species_text_bounds[2]) * 0.5 < expected_status_bounds[2] and
             expected_status_bounds[1] <= (species_text_bounds[1] + species_text_bounds[3]) * 0.5 < expected_status_bounds[3],
-            "R01 accessibility species text center is outside the frozen status region")
+            "R01 drawn species text center is outside the frozen status region")
     species_reveal_gold_pixels = count_species_reveal_gold_pixels(screenshots["R01_SPECIES_REVEAL"], status_rect)
     require(species_reveal_gold_pixels >= 100,
             f"R01 screenshot does not visibly reveal the gold Chinese species name: {species_reveal_gold_pixels} pixels")
     r02_row = next(row for row in report["screenshots"] if row["stage"] == "R02_RESULT_HANDOFF")
     result_handoff_timestamp_ns = (r02_row.get("receipt") or {}).get("frameTimestampNs", 0)
-    require(result_handoff_timestamp_ns - r01_receipt.get("timestampNs", 0) >= 1_000_000_000,
-            "Chinese species reveal was not held for one second before Result Handoff")
+    require(result_handoff_timestamp_ns - max(r01_receipt.get("timestampNs", 0), species_text_draw_timestamp_ns) >= 1_000_000_000,
+            "Chinese species Text was not visibly held for one second before Result Handoff")
     require(r01_receipt.get("screenshotRequestTimestampNs", 0) < result_handoff_timestamp_ns,
             "R01 species reveal screenshot was captured after Result Handoff")
 

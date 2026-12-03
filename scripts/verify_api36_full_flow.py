@@ -163,12 +163,24 @@ def main() -> None:
     assert_identity(identity, species.get("identity") or {}, "Chinese species reveal")
     require(species.get("accepted") is True and species.get("classifierStatus") in ("SUCCESS", "CONFIRM"), "Classifier did not produce a real reveal")
     require(species.get("speciesKey") and any("\u4e00" <= ch <= "\u9fff" for ch in species.get("displayNameZh", "")), "Chinese species name is missing")
+    species_presentation = flow.get("speciesRevealPresentation") or {}
+    assert_identity(identity, species_presentation.get("identity") or {}, "Chinese species Text draw")
+    require(species_presentation.get("accepted") is True, "Chinese species Text was not drawn inside the status region")
+    require(species_presentation.get("displayText") == species.get("displayNameZh"), "Drawn species Text does not match the real classifier result")
+    require(species_presentation.get("timestampNs", 0) >= species.get("timestampNs", 0), "Species Text draw preceded its reveal receipt")
+    text_bounds = species_presentation.get("textBoundsPx") or []
+    status_bounds = species_presentation.get("statusRectPx") or []
+    require(len(text_bounds) == 4 and len(status_bounds) == 4 and
+            text_bounds[0] >= status_bounds[0] - 1 and text_bounds[1] >= status_bounds[1] - 1 and
+            text_bounds[2] <= status_bounds[2] + 1 and text_bounds[3] <= status_bounds[3] + 1,
+            "Species Text draw bounds do not fit the status region")
     handoff = flow.get("resultHandoff") or {}
     assert_identity(identity, handoff, "Result handoff")
     require(handoff.get("accepted") is True, "Result handoff receipt is invalid")
-    require(handoff.get("frameTimestampNs", 0) - species.get("timestampNs", 0) >= 1_000_000_000,
-            "Chinese species reveal was not held for one second before Result Handoff")
-    require("FISH_SPECIES_REVEAL" in breadcrumbs and "RESULT_HANDOFF_PRESENTED" in breadcrumbs, "Durable reveal/handoff breadcrumbs are missing")
+    require(handoff.get("frameTimestampNs", 0) - max(species.get("timestampNs", 0), species_presentation.get("timestampNs", 0)) >= 1_000_000_000,
+            "Chinese species Text was not visibly held for one second before Result Handoff")
+    require("FISH_SPECIES_REVEAL" in breadcrumbs and "FISH_SPECIES_NAME_DRAWN" in breadcrumbs and
+            "RESULT_HANDOFF_PRESENTED" in breadcrumbs, "Reveal, visible Text draw or handoff breadcrumbs are missing")
     require("OrbCoreVolume" in gl_events and "FishEnergyBranch" in gl_events, "Runtime GL event evidence is missing")
     scene_base = next((
         event for event in breadcrumb_records

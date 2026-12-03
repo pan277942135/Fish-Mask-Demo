@@ -10,7 +10,6 @@ import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.view.View
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.BuildConfig
 import com.example.MainActivity
 import com.yujian.fishmasklab.app.FishMaskViewModel
+import com.yujian.fishmasklab.app.SpeciesRevealPresentationReceipt
 import com.yujian.fishmasklab.app.isSpeciesRevealDwellSatisfied
 import com.yujian.fishmasklab.domain.PipelineState
 import com.yujian.fishmasklab.integration.orb.task.Tab2WaterWorldRuntimeStatus
@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import java.util.zip.ZipEntry
@@ -165,47 +166,55 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       return frameCommitTracker.awaitAfter(stage, receiptTimestampNs, FRAME_COMMIT_TIMEOUT_MS)
     }
 
-    fun awaitSpeciesNameVisibleBeforeHandoff(stage: String, receipt: JSONObject): VisibleSpeciesText {
+    fun awaitSpeciesNameDrawnBeforeHandoff(stage: String, receipt: JSONObject): VisibleSpeciesText {
       val speciesName = receipt.optString("displayNameZh").trim()
       check(speciesName.isNotEmpty()) { "$stage has no Chinese species name to present" }
       val expectedStatusRect = requireNotNull(currentStatusRectOnScreen(state())) {
         "$stage has no status area for its current photo, task, host and layout revision"
       }
       val deadlineMs = SystemClock.elapsedRealtime() + SPECIES_TEXT_PRESENTATION_TIMEOUT_MS
-      var lastExactTextBounds: Rect? = null
+      var lastPresentationReceipt: SpeciesRevealPresentationReceipt? = null
       while (SystemClock.elapsedRealtime() < deadlineMs) {
         val currentState = state()
-        val nodes = instrumentation.uiAutomation.rootInActiveWindow
-          ?.findAccessibilityNodeInfosByText(speciesName)
-          .orEmpty()
-        var visibleText: VisibleSpeciesText? = null
-        try {
-          val match = nodes.firstNotNullOfOrNull { node ->
-            if (!node.isVisibleToUser || node.text?.toString()?.trim() != speciesName) return@firstNotNullOfOrNull null
-            val bounds = Rect()
-            node.getBoundsInScreen(bounds)
-            lastExactTextBounds = bounds
-            val centerIsInStatus = expectedStatusRect.contains(bounds.centerX(), bounds.centerY())
-            if (bounds.isEmpty || !centerIsInStatus) null else bounds to expectedStatusRect
+        val presentation = currentState.speciesRevealPresentationReceipt
+        if (presentation != null) {
+          lastPresentationReceipt = presentation
+          assertSameIdentity(receipt.getJSONObject("identity"), gateIdentityJson(presentation.identity), "$stage species Text draw")
+          check(presentation.displayText == speciesName) {
+            "$stage drawn species Text '${presentation.displayText}' does not match the classifier result '$speciesName'"
           }
-          if (match != null) {
-            check(currentState.resultHandoffReceipt == null) {
-              "$stage species name did not become visible in the status area before Result Handoff"
-            }
-            visibleText = VisibleSpeciesText(SystemClock.elapsedRealtimeNanos(), match.first, match.second)
+          val bounds = presentation.textBoundsPx
+          val status = presentation.statusRectPx
+          val textBounds = Rect(
+            floor(bounds.leftPx).toInt(), floor(bounds.topPx).toInt(),
+            ceil(bounds.rightPx).toInt(), ceil(bounds.bottomPx).toInt(),
+          )
+          check(presentation.timestampNs >= receipt.optLong("timestampNs", Long.MAX_VALUE)) {
+            "$stage species Text draw preceded its classifier reveal receipt"
           }
-        } finally {
-          nodes.forEach(AccessibilityNodeInfo::recycle)
+          check(
+            abs(status.leftPx - expectedStatusRect.left) <= 1f &&
+              abs(status.topPx - expectedStatusRect.top) <= 1f &&
+              abs(status.rightPx - expectedStatusRect.right) <= 1f &&
+              abs(status.bottomPx - expectedStatusRect.bottom) <= 1f &&
+              !textBounds.isEmpty && expectedStatusRect.contains(textBounds.centerX(), textBounds.centerY())
+          ) {
+            "$stage actual Compose text draw is outside its current status area: " +
+              "textBounds=$textBounds, statusRect=$expectedStatusRect, recordedStatus=$status"
+          }
+          check(currentState.resultHandoffReceipt == null) {
+            "$stage Result Handoff occurred before its species Text draw was captured"
+          }
+          return VisibleSpeciesText(presentation.timestampNs, textBounds, expectedStatusRect)
         }
-        visibleText?.let { return it }
         check(currentState.resultHandoffReceipt == null) {
-          "$stage Result Handoff occurred before the species name became visible in the status area; " +
-            "statusRect=$expectedStatusRect, lastExactTextBounds=$lastExactTextBounds"
+          "$stage Result Handoff occurred before the species Text draw receipt; " +
+            "statusRect=$expectedStatusRect, presentationReceipt=$lastPresentationReceipt"
         }
         SystemClock.sleep(SPECIES_TEXT_POLL_INTERVAL_MS)
       }
       throw AssertionError(
-        "$stage species name '$speciesName' was not accessibility-visible before Result Handoff " +
+        "$stage species name '$speciesName' had no actual Compose draw receipt in the status area before Result Handoff " +
           "within ${SPECIES_TEXT_PRESENTATION_TIMEOUT_MS}ms",
       )
     }
@@ -229,12 +238,16 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       val frameCommitWaitStartedNs = SystemClock.elapsedRealtimeNanos()
       val contourReceiptTimestampNs = receipt.optJSONObject("contourProgressReceipt")?.optLong("timestampMonoNs", 0L) ?: 0L
       val speciesRevealTimestampNs = if (stage == "R01_SPECIES_REVEAL") receipt.optLong("timestampNs", 0L) else 0L
-      val presentationReceiptTimestampNs = maxOf(contourReceiptTimestampNs, speciesRevealTimestampNs)
       val speciesTextObservation = if (stage == "R01_SPECIES_REVEAL") {
-        awaitSpeciesNameVisibleBeforeHandoff(stage, receipt)
+        awaitSpeciesNameDrawnBeforeHandoff(stage, receipt)
       } else {
         null
       }
+      val presentationReceiptTimestampNs = maxOf(
+        contourReceiptTimestampNs,
+        speciesRevealTimestampNs,
+        speciesTextObservation?.timestampNs ?: 0L,
+      )
       var composeFrameCommitTimestampNs = if (presentationReceiptTimestampNs > 0L) {
         awaitComposeFrameCommit(stage, presentationReceiptTimestampNs)
       } else {
@@ -246,7 +259,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         }
         composeFrameCommitTimestampNs = maxOf(
           composeFrameCommitTimestampNs,
-          frameCommitTracker.awaitAfter("$stage accessible species text", visibleText.timestampNs, FRAME_COMMIT_TIMEOUT_MS),
+          frameCommitTracker.awaitAfter("$stage drawn species text", visibleText.timestampNs, FRAME_COMMIT_TIMEOUT_MS),
         )
       }
       val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
@@ -267,15 +280,15 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
       speciesTextObservation?.let { visibleText ->
         screenshotReceipt
-          .put("speciesNameAccessibilityObserved", true)
-          .put("speciesNameAccessibilityTimestampNs", visibleText.timestampNs)
-          .put("speciesNameAccessibilityBoundsPx", JSONArray().apply {
+          .put("speciesNameDrawObserved", true)
+          .put("speciesNameDrawTimestampNs", visibleText.timestampNs)
+          .put("speciesNameDrawBoundsPx", JSONArray().apply {
             put(visibleText.boundsOnScreen.left)
             put(visibleText.boundsOnScreen.top)
             put(visibleText.boundsOnScreen.right)
             put(visibleText.boundsOnScreen.bottom)
           })
-          .put("speciesNameAccessibilityStatusRectPx", JSONArray().apply {
+          .put("speciesNameDrawStatusRectPx", JSONArray().apply {
             put(visibleText.statusRectOnScreen.left)
             put(visibleText.statusRectOnScreen.top)
             put(visibleText.statusRectOnScreen.right)
@@ -1134,12 +1147,17 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     assertTrue(flow.getJSONObject("contourDraw").optBoolean("accepted"))
     assertTrue(flow.getJSONObject("contourStability").optLong("durationNs") >= 1_000_000_000L)
     assertTrue(flow.getJSONObject("speciesReveal").optBoolean("accepted"))
+    val presentation = flow.getJSONObject("speciesRevealPresentation")
+    assertTrue("Chinese species Text was not drawn in the status region", presentation.optBoolean("accepted"))
+    assertSameIdentity(identity, presentation.getJSONObject("identity"), "Chinese species Text draw")
+    assertTrue(presentation.optString("displayText").contains("黑鱼"))
     assertTrue(flow.getJSONObject("resultHandoff").optBoolean("accepted"))
     val speciesRevealTimestampNs = flow.getJSONObject("speciesReveal").optLong("timestampNs", 0L)
+    val speciesTextDrawTimestampNs = presentation.optLong("timestampNs", 0L)
     val resultHandoffTimestampNs = flow.getJSONObject("resultHandoff").optLong("frameTimestampNs", 0L)
     assertTrue(
-      "Chinese species reveal was not visibly held for one second before Result Handoff",
-      isSpeciesRevealDwellSatisfied(speciesRevealTimestampNs, resultHandoffTimestampNs),
+      "Chinese species Text draw was not visibly held for one second before Result Handoff",
+      isSpeciesRevealDwellSatisfied(speciesRevealTimestampNs, speciesTextDrawTimestampNs, resultHandoffTimestampNs),
     )
   }
 

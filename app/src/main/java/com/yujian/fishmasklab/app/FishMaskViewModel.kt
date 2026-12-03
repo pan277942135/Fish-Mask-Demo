@@ -42,6 +42,7 @@ import com.yujian.fishmasklab.integration.orb.task.PhotoTextureUploadRequest
 import com.yujian.fishmasklab.integration.orb.task.FishEnergyBranchDrawReceipt
 import com.yujian.fishmasklab.integration.orb.task.isValidFishEnergyBranchArrivalReceipt
 import com.yujian.fishmasklab.integration.orb.task.Tab2WaterWorldRuntimeStatus
+import com.yujian.fishmasklab.integration.orb.task.Tab2RectPx
 import com.yujian.fishmasklab.integration.orb.task.VisualModuleState
 import com.yujian.fishmasklab.integration.orb.task.VisualRuntimeFallbackPolicy
 import java.io.File
@@ -97,6 +98,7 @@ data class FishMaskUiState(
   val recognitionResultReady: Boolean = false,
   val contourStabilityReceipt: ContourStabilityReceipt? = null,
   val speciesRevealReceipt: SpeciesRevealReceipt? = null,
+  val speciesRevealPresentationReceipt: SpeciesRevealPresentationReceipt? = null,
   val resultHandoffReceipt: ResultHandoffReceipt? = null,
 ) {
   val isProcessing: Boolean
@@ -127,6 +129,15 @@ data class SpeciesRevealReceipt(
   val timestampNs: Long,
 )
 
+/** A real Compose text draw inside the current RecognitionScene status region. */
+data class SpeciesRevealPresentationReceipt(
+  val identity: ContourGateIdentity,
+  val displayText: String,
+  val textBoundsPx: Tab2RectPx,
+  val statusRectPx: Tab2RectPx,
+  val timestampNs: Long,
+)
+
 data class ContourDrawCompleteReceipt(
   val identity: ContourGateIdentity,
   val frameTimestampNs: Long,
@@ -141,9 +152,41 @@ internal const val SPECIES_REVEAL_MINIMUM_DWELL_NS = 1_000_000_000L
 
 internal fun isSpeciesRevealDwellSatisfied(
   speciesRevealTimestampNs: Long,
+  speciesTextDrawTimestampNs: Long,
   resultHandoffTimestampNs: Long,
-): Boolean = speciesRevealTimestampNs > 0L && resultHandoffTimestampNs >= speciesRevealTimestampNs &&
-  resultHandoffTimestampNs - speciesRevealTimestampNs >= SPECIES_REVEAL_MINIMUM_DWELL_NS
+): Boolean {
+  val visibleStartNs = maxOf(speciesRevealTimestampNs, speciesTextDrawTimestampNs)
+  return speciesRevealTimestampNs > 0L && speciesTextDrawTimestampNs > 0L &&
+    resultHandoffTimestampNs >= visibleStartNs &&
+    resultHandoffTimestampNs - visibleStartNs >= SPECIES_REVEAL_MINIMUM_DWELL_NS
+}
+
+internal fun speciesRevealDisplayText(receipt: SpeciesRevealReceipt?): String? = when (receipt?.classifierStatus) {
+  FishClassificationStatus.SUCCESS -> receipt.displayNameZh?.takeIf(String::isNotBlank)
+  FishClassificationStatus.CONFIRM -> receipt.displayNameZh?.takeIf(String::isNotBlank)?.let { "疑似$it" } ?: "请确认鱼种"
+  FishClassificationStatus.UNKNOWN -> "暂未识别出具体鱼种"
+  FishClassificationStatus.ERROR -> "鱼种识别暂不可用"
+  else -> null
+}
+
+internal fun isValidSpeciesRevealPresentationReceipt(
+  receipt: SpeciesRevealPresentationReceipt?,
+  revealReceipt: SpeciesRevealReceipt?,
+  identity: ContourGateIdentity?,
+): Boolean {
+  val currentIdentity = identity ?: return false
+  val reveal = revealReceipt ?: return false
+  val presentation = receipt ?: return false
+  if (!isValidSpeciesRevealReceipt(reveal, currentIdentity)) return false
+  val text = presentation.textBoundsPx
+  val status = presentation.statusRectPx
+  return presentation.identity == currentIdentity &&
+    presentation.displayText == speciesRevealDisplayText(reveal) &&
+    presentation.timestampNs >= reveal.timestampNs &&
+    text.isValid() && status.isValid() &&
+    text.leftPx >= status.leftPx - 1f && text.topPx >= status.topPx - 1f &&
+    text.rightPx <= status.rightPx + 1f && text.bottomPx <= status.bottomPx + 1f
+}
 
 internal fun isValidContourStabilityReceipt(
   receipt: ContourStabilityReceipt?,
@@ -322,6 +365,7 @@ class FishMaskViewModel internal constructor(
               recognitionResultReady = if (resetVisualGates || contourIdentity != curr.contourIdentity) false else curr.recognitionResultReady,
               contourStabilityReceipt = if (resetVisualGates) null else curr.contourStabilityReceipt,
               speciesRevealReceipt = if (resetVisualGates) null else curr.speciesRevealReceipt,
+              speciesRevealPresentationReceipt = if (resetVisualGates) null else curr.speciesRevealPresentationReceipt,
               resultHandoffReceipt = if (resetVisualGates) null else curr.resultHandoffReceipt,
               errorReason = event.errorReason,
               diagnosticDetail = event.diagnosticMessage,
@@ -500,6 +544,7 @@ class FishMaskViewModel internal constructor(
         recognitionResultReady = false,
         contourStabilityReceipt = null,
         speciesRevealReceipt = null,
+        speciesRevealPresentationReceipt = null,
         resultHandoffReceipt = null,
         classifierStatus = FishClassificationStatus.IDLE,
         classifierResult = null,
@@ -684,6 +729,7 @@ class FishMaskViewModel internal constructor(
         contourStableRevealKey = null,
         contourStabilityReceipt = null,
         speciesRevealReceipt = null,
+        speciesRevealPresentationReceipt = null,
         resultHandoffReceipt = null,
         recognitionResultReady = false,
       )
@@ -737,6 +783,7 @@ class FishMaskViewModel internal constructor(
         contourStableRevealKey = if (renderIdentityChanged) null else current.contourStableRevealKey,
         contourStabilityReceipt = if (renderIdentityChanged) null else current.contourStabilityReceipt,
         speciesRevealReceipt = if (renderIdentityChanged) null else current.speciesRevealReceipt,
+        speciesRevealPresentationReceipt = if (renderIdentityChanged) null else current.speciesRevealPresentationReceipt,
         resultHandoffReceipt = if (renderIdentityChanged) null else current.resultHandoffReceipt,
         recognitionResultReady = if (renderIdentityChanged) false else current.recognitionResultReady,
         visualFallbackContourIdentity = if (
@@ -1279,6 +1326,7 @@ class FishMaskViewModel internal constructor(
         recognitionResultReady = false,
         contourStabilityReceipt = null,
         speciesRevealReceipt = null,
+        speciesRevealPresentationReceipt = null,
         resultHandoffReceipt = null,
         classifierStatus = FishClassificationStatus.IDLE,
         classifierResult = null,
@@ -1309,6 +1357,7 @@ class FishMaskViewModel internal constructor(
         activeContourGateIdentity = null,
         contourStabilityReceipt = null,
         speciesRevealReceipt = null,
+        speciesRevealPresentationReceipt = null,
         resultHandoffReceipt = null,
         visualFallbackContourIdentity = if (
           it.visualRuntimeStatus?.moduleStatuses?.get("FishEnergyBranch")?.state == VisualModuleState.FAILED &&
@@ -1380,6 +1429,7 @@ class FishMaskViewModel internal constructor(
           contourStableRevealKey = null,
           contourStabilityReceipt = null,
           speciesRevealReceipt = null,
+          speciesRevealPresentationReceipt = null,
           resultHandoffReceipt = null,
           recognitionResultReady = false,
         )
@@ -1393,6 +1443,7 @@ class FishMaskViewModel internal constructor(
         contourStableRevealKey = null,
         contourStabilityReceipt = null,
         speciesRevealReceipt = null,
+        speciesRevealPresentationReceipt = null,
         resultHandoffReceipt = null,
         recognitionResultReady = false,
       )
@@ -1575,6 +1626,7 @@ class FishMaskViewModel internal constructor(
             recognitionResultReady = false,
             contourStabilityReceipt = null,
             speciesRevealReceipt = null,
+            speciesRevealPresentationReceipt = null,
             resultHandoffReceipt = null,
           ),
         )
@@ -1648,6 +1700,7 @@ class FishMaskViewModel internal constructor(
         recognitionResultReady = true,
         pipelineState = PipelineState.RESULT,
         speciesRevealReceipt = candidateReceipt,
+        speciesRevealPresentationReceipt = null,
       )
       if (_uiState.compareAndSet(current, updated)) {
         identity = activeIdentity
@@ -1725,10 +1778,16 @@ class FishMaskViewModel internal constructor(
         !current.recognitionResultReady || !current.classificationTerminal ||
         !isValidContourStabilityReceipt(current.contourStabilityReceipt, identity) ||
         !isValidSpeciesRevealReceipt(current.speciesRevealReceipt, identity) ||
+        !isValidSpeciesRevealPresentationReceipt(
+          current.speciesRevealPresentationReceipt,
+          current.speciesRevealReceipt,
+          identity,
+        ) ||
         !isValidResultHandoffReceipt(receipt, identity)
       ) return
       val speciesRevealTimestampNs = current.speciesRevealReceipt?.timestampNs ?: return
-      if (!isSpeciesRevealDwellSatisfied(speciesRevealTimestampNs, frameTimestampNs)) return
+      val speciesTextDrawTimestampNs = current.speciesRevealPresentationReceipt?.timestampNs ?: return
+      if (!isSpeciesRevealDwellSatisfied(speciesRevealTimestampNs, speciesTextDrawTimestampNs, frameTimestampNs)) return
       if (isValidResultHandoffReceipt(current.resultHandoffReceipt, identity)) return
       if (_uiState.compareAndSet(current, current.copy(resultHandoffReceipt = receipt))) {
         revealedSpecies = current.speciesRevealReceipt
@@ -1776,6 +1835,57 @@ class FishMaskViewModel internal constructor(
       frameTimestampNs,
       frameTimestampNs,
       metrics = mapOf("sessionId" to identity.sessionId, "contourIdentity" to identity.contourIdentity),
+    )
+  }
+
+  fun onSpeciesRevealTextDrawn(receipt: SpeciesRevealPresentationReceipt) {
+    if (receipt.timestampNs <= 0L) return
+    while (true) {
+      val current = _uiState.value
+      val identity = receipt.identity
+      if (!isCurrentContourGate(current, identity) || current.pipelineState != PipelineState.RESULT ||
+        !current.recognitionResultReady || !current.classificationTerminal ||
+        !isValidSpeciesRevealReceipt(current.speciesRevealReceipt, identity) ||
+        !isValidSpeciesRevealPresentationReceipt(receipt, current.speciesRevealReceipt, identity)
+      ) return
+      if (isValidSpeciesRevealPresentationReceipt(
+          current.speciesRevealPresentationReceipt,
+          current.speciesRevealReceipt,
+          identity,
+        )
+      ) return
+      if (_uiState.compareAndSet(current, current.copy(speciesRevealPresentationReceipt = receipt))) break
+    }
+    RuntimeBreadcrumbStore.record(
+      event = "FISH_SPECIES_NAME_DRAWN",
+      status = "DRAWN_IN_STATUS_REGION",
+      module = "FishSpeciesReveal",
+      sessionId = receipt.identity.sessionId,
+      hostInstanceId = receipt.identity.hostInstanceId,
+      contextEpoch = receipt.identity.contextEpoch,
+      photoGenerationId = receipt.identity.photoGenerationId,
+      taskId = receipt.identity.taskId,
+      replayToken = receipt.identity.replayToken,
+      layoutRevision = receipt.identity.layoutRevision,
+      durable = false,
+      metrics = mapOf(
+        "contourIdentity" to receipt.identity.contourIdentity,
+        "drawIdentity" to receipt.identity.drawIdentity,
+        "displayText" to receipt.displayText,
+        "timestampNs" to receipt.timestampNs,
+        "textBoundsPx" to listOf(
+          receipt.textBoundsPx.leftPx,
+          receipt.textBoundsPx.topPx,
+          receipt.textBoundsPx.rightPx,
+          receipt.textBoundsPx.bottomPx,
+        ),
+        "statusRectPx" to listOf(
+          receipt.statusRectPx.leftPx,
+          receipt.statusRectPx.topPx,
+          receipt.statusRectPx.rightPx,
+          receipt.statusRectPx.bottomPx,
+        ),
+      ),
     )
   }
 
@@ -2131,6 +2241,7 @@ class FishMaskViewModel internal constructor(
     val drawReceipt = current.contourDrawReceipt
     val stabilityReceipt = current.contourStabilityReceipt
     val revealReceipt = current.speciesRevealReceipt
+    val revealPresentationReceipt = current.speciesRevealPresentationReceipt
     val handoffReceipt = current.resultHandoffReceipt
     val currentRuntimeIdentityMatches = gateIdentity != null && status?.let {
       it.sessionId == gateIdentity.sessionId && it.hostInstanceId == gateIdentity.hostInstanceId &&
@@ -2153,6 +2264,11 @@ class FishMaskViewModel internal constructor(
     )
     val stableReceiptValid = isValidContourStabilityReceipt(stabilityReceipt, gateIdentity)
     val speciesReceiptValid = isValidSpeciesRevealReceipt(revealReceipt, gateIdentity)
+    val speciesPresentationValid = isValidSpeciesRevealPresentationReceipt(
+      revealPresentationReceipt,
+      revealReceipt,
+      gateIdentity,
+    )
     val resultReceiptValid = isValidResultHandoffReceipt(handoffReceipt, gateIdentity)
     val fullFlowComplete = currentRuntimeIdentityMatches && status.orbReadiness.fullOrbReady &&
       status.orbEnergyOutputReceipt != null && status.photoEnergyContactReceipt?.contactEventObserved == true &&
@@ -2161,7 +2277,7 @@ class FishMaskViewModel internal constructor(
           sequence.activeLayerIds.containsAll(setOf("L1", "L2", "L3", "L4"))
       } == true && current.fishBranchArrivalIdentity == gateIdentity.contourIdentity && validBranchReceipt &&
       isValidContourDrawCompleteReceipt(drawReceipt, gateIdentity) && stableReceiptValid &&
-      speciesReceiptValid && resultReceiptValid
+      speciesReceiptValid && speciesPresentationValid && resultReceiptValid
     val fullFlowReceipts = JSONObject().apply {
       put("status", if (fullFlowComplete) "FULL_FLOW_CHAIN_CAPTURED" else "PARTIAL")
       put("identity", gateIdentity?.let { identity -> JSONObject().apply {
@@ -2224,6 +2340,24 @@ class FishMaskViewModel internal constructor(
         put("score", receipt.score ?: JSONObject.NULL)
         put("classifierCropIdentity", receipt.classifierCropIdentity ?: JSONObject.NULL)
         put("timestampNs", receipt.timestampNs)
+      } } ?: JSONObject.NULL)
+      put("speciesRevealPresentation", revealPresentationReceipt?.let { receipt -> JSONObject().apply {
+        put("accepted", speciesPresentationValid)
+        put("identity", contourGateIdentityJson(receipt.identity))
+        put("displayText", receipt.displayText)
+        put("timestampNs", receipt.timestampNs)
+        put("textBoundsPx", org.json.JSONArray(listOf(
+          receipt.textBoundsPx.leftPx,
+          receipt.textBoundsPx.topPx,
+          receipt.textBoundsPx.rightPx,
+          receipt.textBoundsPx.bottomPx,
+        )))
+        put("statusRectPx", org.json.JSONArray(listOf(
+          receipt.statusRectPx.leftPx,
+          receipt.statusRectPx.topPx,
+          receipt.statusRectPx.rightPx,
+          receipt.statusRectPx.bottomPx,
+        )))
       } } ?: JSONObject.NULL)
       put("resultHandoff", handoffReceipt?.let { receipt -> JSONObject().apply {
         put("accepted", resultReceiptValid)

@@ -2,6 +2,7 @@ package com.yujian.fishmasklab.app
 
 import com.yujian.fishmasklab.renderer.ContourGateIdentity
 import com.yujian.fishmasklab.renderer.ContourStabilityReceipt
+import com.yujian.fishmasklab.integration.orb.task.Tab2RectPx
 import com.yujian.fishmasklab.runtime.FishClassificationStatus
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,13 +71,47 @@ class VisualFlowReceiptValidationTest {
   }
 
   @Test
-  fun resultHandoffWaitsOneSecondAfterSpeciesReveal() {
-    val revealTimestampNs = 3_000_000_000L
+  fun speciesRevealPresentationRequiresItsRealTextBoundsInsideTheCurrentStatusRegion() {
+    val identity = identity()
+    val reveal = SpeciesRevealReceipt(
+      identity = identity,
+      classifierStatus = FishClassificationStatus.SUCCESS,
+      speciesKey = "common_carp",
+      displayNameZh = "鲤鱼",
+      score = 0.94f,
+      classifierCropIdentity = "crop-17",
+      timestampNs = 3_000_000_000L,
+    )
+    val statusRect = Tab2RectPx(10f, 20f, 110f, 60f)
+    val drawnText = SpeciesRevealPresentationReceipt(
+      identity = identity,
+      displayText = "鲤鱼",
+      textBoundsPx = Tab2RectPx(40f, 30f, 80f, 50f),
+      statusRectPx = statusRect,
+      timestampNs = 3_100_000_000L,
+    )
 
-    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, 3_999_999_999L))
-    assertTrue(isSpeciesRevealDwellSatisfied(revealTimestampNs, 4_000_000_000L))
-    assertFalse(isSpeciesRevealDwellSatisfied(0L, 4_000_000_000L))
-    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, revealTimestampNs - 1L))
+    assertTrue(isValidSpeciesRevealPresentationReceipt(drawnText, reveal, identity))
+    assertFalse(isValidSpeciesRevealPresentationReceipt(drawnText, reveal, identity.copy(layoutRevision = 12L)))
+    assertFalse(isValidSpeciesRevealPresentationReceipt(drawnText.copy(displayText = "草鱼"), reveal, identity))
+    assertFalse(isValidSpeciesRevealPresentationReceipt(
+      drawnText.copy(textBoundsPx = Tab2RectPx(100f, 30f, 120f, 50f)), reveal, identity,
+    ))
+    assertFalse(isValidSpeciesRevealPresentationReceipt(
+      drawnText.copy(timestampNs = reveal.timestampNs - 1L), reveal, identity,
+    ))
+  }
+
+  @Test
+  fun resultHandoffWaitsOneSecondAfterTheSpeciesTextWasActuallyDrawn() {
+    val revealTimestampNs = 3_000_000_000L
+    val textDrawTimestampNs = 3_100_000_000L
+
+    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, textDrawTimestampNs, 4_099_999_999L))
+    assertTrue(isSpeciesRevealDwellSatisfied(revealTimestampNs, textDrawTimestampNs, 4_100_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(0L, textDrawTimestampNs, 4_100_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, 0L, 4_100_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, textDrawTimestampNs, 3_099_999_999L))
   }
 
   private fun identity() = ContourGateIdentity(
