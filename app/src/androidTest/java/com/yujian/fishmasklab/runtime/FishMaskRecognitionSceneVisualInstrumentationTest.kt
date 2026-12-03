@@ -48,9 +48,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
   private data class VisualCheckpoint(
     val stage: String,
     val screenshot: File,
-    val screenshotTimestampNs: Long,
     val receipt: JSONObject,
-  )
+  ) {
+    val screenshotTimestampNs: Long get() = receipt.optLong("screenshotTimestampNs", 0L)
+  }
 
   private data class ScreenshotCopyTask(
     val stage: String,
@@ -153,11 +154,17 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     fun state() = checkNotNull(viewModel).uiState.value
 
     fun awaitScreenshotCopies() {
+      val failures = mutableListOf<Throwable>()
       screenshotCopyTasks.forEach { task ->
-        check(task.finished.await(SCREENSHOT_COPY_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-          "Native screenshot output did not finish for ${task.stage} within ${SCREENSHOT_COPY_TIMEOUT_MS}ms"
+        if (!task.finished.await(SCREENSHOT_COPY_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+          failures += IllegalStateException(
+            "Native screenshot output did not finish for ${task.stage} within ${SCREENSHOT_COPY_TIMEOUT_MS}ms",
+          )
         }
-        task.failure.get()?.let { throw AssertionError("Native screenshot copy failed at ${task.stage}", it) }
+        task.failure.get()?.let { failures += AssertionError("Native screenshot capture/encoding failed at ${task.stage}", it) }
+      }
+      failures.firstOrNull()?.let { firstFailure ->
+        throw AssertionError("${failures.size} native screenshot task(s) did not complete cleanly", firstFailure)
       }
     }
 
@@ -263,10 +270,6 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         )
       }
       val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
-      val screenshotBitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
-        "UiAutomation returned no native display image at $stage"
-      }
-      val screenshotCaptureTimestampNs = SystemClock.elapsedRealtimeNanos()
       val screenshotFile = File(evidenceDirectory, "$stage.png")
       val stageFrameId = stageReceiptFrameId(receipt)
       val screenshotFrameId = if (stageFrameId > 0L) stageFrameId else sceneBase.frameId
@@ -274,12 +277,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("frameId", screenshotFrameId)
         .put("screenshotFrameId", sceneBase.frameId)
         .put("screenshotRequestTimestampNs", screenshotRequestTimestampNs)
-        .put("screenshotTimestampNs", screenshotCaptureTimestampNs)
         .put("screenshotCaptureMethod", "UiAutomation.takeScreenshot")
-        .put(
-          "screenshotCaptureLatencyMs",
-          (screenshotCaptureTimestampNs - screenshotRequestTimestampNs) / 1_000_000L,
-        )
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
       speciesTextObservation?.let { visibleText ->
         screenshotReceipt
@@ -321,7 +319,37 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       val copyFailure = AtomicReference<Throwable?>()
       screenshotCopyTasks += ScreenshotCopyTask(stage, copyFinished, copyFailure)
       Thread({
+        var capturedScreenshotBitmap: Bitmap? = null
         try {
+          val screenshotCaptureStartedTimestampNs = SystemClock.elapsedRealtimeNanos()
+          screenshotReceipt.put("screenshotCaptureStartedTimestampNs", screenshotCaptureStartedTimestampNs)
+          val screenshotBitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
+            "UiAutomation returned no native display image at $stage"
+          }
+          capturedScreenshotBitmap = screenshotBitmap
+          val screenshotCaptureReturnedTimestampNs = SystemClock.elapsedRealtimeNanos()
+          screenshotReceipt
+            .put("screenshotTimestampNs", screenshotCaptureStartedTimestampNs)
+            .put("screenshotCaptureReturnedTimestampNs", screenshotCaptureReturnedTimestampNs)
+            .put(
+              "screenshotCaptureRequestToStartMs",
+              (screenshotCaptureStartedTimestampNs - screenshotRequestTimestampNs) / 1_000_000L,
+            )
+            .put(
+              "screenshotCaptureLatencyMs",
+              (screenshotCaptureReturnedTimestampNs - screenshotCaptureStartedTimestampNs) / 1_000_000L,
+            )
+          if (contourReceiptTimestampNs > 0L) {
+            val captureStartDelayMs =
+              ((screenshotCaptureStartedTimestampNs - contourReceiptTimestampNs).coerceAtLeast(0L) / 1_000_000L)
+            screenshotReceipt.put("contourReceiptToScreenshotCaptureStartDelayMs", captureStartDelayMs)
+            if (captureStartDelayMs > MAX_CONTOUR_CAPTURE_DELAY_MS) {
+              copyFailure.compareAndSet(
+                null,
+                AssertionError("$stage native screenshot capture started ${captureStartDelayMs}ms after its contour draw receipt"),
+              )
+            }
+          }
           FileOutputStream(screenshotFile).use { output ->
             check(screenshotBitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
               "UiAutomation could not encode the native screenshot at $stage"
@@ -336,27 +364,24 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           check(screenshotSignature.contentEquals(PNG_SIGNATURE)) { "Native screenshot is not PNG at $stage" }
           screenshotReceipt.put("screenshotCopyCompletedTimestampNs", screenshotCopyCompletedTimestampNs)
           Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} " +
-            "captureTimestampNs=$screenshotCaptureTimestampNs copyCompletedTimestampNs=$screenshotCopyCompletedTimestampNs")
+            "captureStartedTimestampNs=$screenshotCaptureStartedTimestampNs " +
+            "captureReturnedTimestampNs=$screenshotCaptureReturnedTimestampNs " +
+            "copyCompletedTimestampNs=$screenshotCopyCompletedTimestampNs")
         } catch (copyError: Throwable) {
-          copyFailure.set(copyError)
-          Log.e(TAG, "Native screenshot copy failed at $stage", copyError)
+          copyFailure.compareAndSet(null, copyError)
+          Log.e(TAG, "Native screenshot capture/encoding failed at $stage", copyError)
         } finally {
-          screenshotBitmap.recycle()
+          capturedScreenshotBitmap?.recycle()
           copyFinished.countDown()
         }
       }, "api36-screenshot-$stage").apply {
         isDaemon = true
         start()
       }
-      checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotCaptureTimestampNs, screenshotReceipt)
+      checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotReceipt)
       checkpointStages += stage
       screenshotCapturedThisIteration = true
-      Log.i(
-        TAG,
-        "VISUAL_CAPTURE_SNAPSHOT_READY stage=$stage captureLatencyMs=" +
-          "${(screenshotCaptureTimestampNs - screenshotRequestTimestampNs) / 1_000_000L}",
-      )
-      Log.i(TAG, "VISUAL_CAPTURE_REQUESTED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotRequestTimestampNs")
+      Log.i(TAG, "VISUAL_CAPTURE_DISPATCHED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotRequestTimestampNs")
       contourCaptureDelayFailure?.let { throw AssertionError(it) }
       if (stage == "R02_RESULT_HANDOFF") resultHandoffCapturedAtMs = SystemClock.elapsedRealtime()
       return true

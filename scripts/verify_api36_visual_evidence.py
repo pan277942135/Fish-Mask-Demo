@@ -424,9 +424,13 @@ def main() -> None:
     species_status_bounds = r01_receipt.get("speciesNameDrawStatusRectPx") or []
     species_text_draw_timestamp_ns = r01_receipt.get("speciesNameDrawTimestampNs", 0)
     species_screenshot_timestamp_ns = r01_receipt.get("screenshotTimestampNs", 0)
+    species_screenshot_capture_started_ns = r01_receipt.get("screenshotCaptureStartedTimestampNs", 0)
+    species_screenshot_capture_returned_ns = r01_receipt.get("screenshotCaptureReturnedTimestampNs", 0)
     require(r01_receipt.get("screenshotCaptureMethod") == "UiAutomation.takeScreenshot" and
-            species_screenshot_timestamp_ns >= r01_receipt.get("screenshotRequestTimestampNs", 0),
-            "R01 lacks an atomic native screenshot timestamp")
+            species_screenshot_timestamp_ns == species_screenshot_capture_started_ns and
+            species_screenshot_timestamp_ns >= r01_receipt.get("screenshotRequestTimestampNs", 0) and
+            species_screenshot_capture_returned_ns >= species_screenshot_capture_started_ns,
+            "R01 lacks an atomic native screenshot request/capture interval")
     require(r01_receipt.get("speciesNameDrawObserved") is True and
             species_text_draw_timestamp_ns >= r01_receipt.get("timestampNs", 0) and
             species_text_draw_timestamp_ns <= species_screenshot_timestamp_ns,
