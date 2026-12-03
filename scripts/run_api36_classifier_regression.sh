@@ -151,15 +151,34 @@ start_visual_screenshot_capture() {
   : > "$host_log"
   : > "$report_dir/visual-screenshot-frame-map.tsv"
   (
+    activity_dump=""
+    window_dump=""
     focus_dump=""
+    probe=0
     while [ ! -e "$stopfile" ]; do
-      focus_dump="$(adb_bounded shell dumpsys window windows 2>/dev/null | tr -d '\r' | grep -E 'mCurrentFocus|mFocusedApp' | head -n 8 || true)"
-      if printf '%s\n' "$focus_dump" | grep -Eq 'com\.yujian\.fishmasklab/.*MainActivity'; then
+      activity_dump="$(adb_bounded shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E 'topResumedActivity|mResumedActivity|ResumedActivity' | head -n 8 || true)"
+      focus_dump="$activity_dump"
+      if printf '%s\n' "$activity_dump" | grep -Eq 'com\.yujian\.fishmasklab/[^[:space:]]*MainActivity'; then
         break
       fi
+      if (( probe % 5 == 0 )); then
+        window_dump="$(adb_bounded shell dumpsys window windows 2>/dev/null | tr -d '\r' | grep -E 'mCurrentFocus|mFocusedApp' | head -n 8 || true)"
+        focus_dump="$activity_dump"$'\n'"$window_dump"
+        if printf '%s\n' "$window_dump" | grep -Eq 'com\.yujian\.fishmasklab/[^[:space:]]*MainActivity'; then
+          break
+        fi
+      fi
+      if (( probe % 15 == 0 )); then
+        printf 'foreground_probe_utc=%s\n%s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" "$focus_dump" >> "$host_log"
+      fi
+      probe=$((probe + 1))
       sleep 1
     done
-    if [ -e "$stopfile" ]; then exit 0; fi
+    if [ -e "$stopfile" ]; then
+      printf 'capture_not_started=stop_requested_before_MainActivity_foreground\nlast_foreground_probe:\n%s\n' \
+        "$focus_dump" >> "$host_log"
+      exit 0
+    fi
     printf 'capture_started_utc=%s\nforeground_window:\n%s\n' \
       "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" "$focus_dump" >> "$host_log"
     frame_number=1

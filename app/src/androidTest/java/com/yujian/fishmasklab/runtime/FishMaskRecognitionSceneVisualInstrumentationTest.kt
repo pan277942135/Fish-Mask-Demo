@@ -301,9 +301,15 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               .put("orbEnergyFrameId", heartbeatStatus.orbEnergyOutputReceipt?.energyFrameId ?: JSONObject.NULL)
               .put("photoContactFrameId", heartbeatStatus.photoEnergyContactReceipt?.frameId ?: JSONObject.NULL)
               .put("perimeterFrameId", heartbeatStatus.perimeterFlowDrawReceipt?.frameId ?: JSONObject.NULL)
-              .put("perimeterSequence", heartbeatStatus.perimeterFlowSequenceReceipt?.let {
-                JSONObject().put("frameCount", it.frameCount).put("durationNs", it.durationNs)
+              .put("perimeterProgress", heartbeatStatus.perimeterFlowDrawReceipt?.let { draw ->
+                JSONObject()
+                  .put("leftProgress", draw.leftProgress)
+                  .put("rightProgress", draw.rightProgress)
+                  .put("flowTimeSec", draw.flowTimeSec)
+                  .put("frameId", draw.frameId)
               } ?: JSONObject.NULL)
+              .put("perimeterSequence", heartbeatStatus.perimeterFlowSequenceReceipt?.let(::perimeterSequenceJson)
+                ?: JSONObject.NULL)
               .put("branchDrawFrameId", heartbeatStatus.fishEnergyBranchDrawReceipt?.frameId ?: JSONObject.NULL)
               .put("branchGateState", heartbeatStatus.branchGateState)
               .put("moduleStates", moduleStates)
@@ -426,6 +432,15 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("fixtureId", FIXTURE_ID)
         .put("fixtureSha256", FIXTURE_SHA256)
         .put("capturedStages", JSONArray().apply { checkpointStages.forEach { put(it) } })
+        .put("screenshots", JSONArray().apply {
+          checkpoints.forEach { item ->
+            put(JSONObject()
+              .put("stage", item.stage)
+              .put("file", item.screenshot.name)
+              .put("timestampMonoNs", item.screenshotTimestampNs)
+              .put("receipt", item.receipt))
+          }
+        })
         .put("diagnosticZip", diagnosticZip.takeIf { it.isFile }?.name)
         .put("diagnosticZipSha256", diagnosticZip.takeIf { it.isFile }?.let { sha256(it.readBytes()) })
         .put("failureType", caught.javaClass.name)
@@ -464,9 +479,15 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               .put("orbEnergyFrameId", failedStatus.orbEnergyOutputReceipt?.energyFrameId ?: JSONObject.NULL)
               .put("photoContactFrameId", failedStatus.photoEnergyContactReceipt?.frameId ?: JSONObject.NULL)
               .put("perimeterFrameId", failedStatus.perimeterFlowDrawReceipt?.frameId ?: JSONObject.NULL)
-              .put("perimeterSequence", failedStatus.perimeterFlowSequenceReceipt?.let {
-                JSONObject().put("frameCount", it.frameCount).put("durationNs", it.durationNs)
+              .put("perimeterProgress", failedStatus.perimeterFlowDrawReceipt?.let { draw ->
+                JSONObject()
+                  .put("leftProgress", draw.leftProgress)
+                  .put("rightProgress", draw.rightProgress)
+                  .put("flowTimeSec", draw.flowTimeSec)
+                  .put("frameId", draw.frameId)
               } ?: JSONObject.NULL)
+              .put("perimeterSequence", failedStatus.perimeterFlowSequenceReceipt?.let(::perimeterSequenceJson)
+                ?: JSONObject.NULL)
               .put("branchDrawFrameId", failedStatus.fishEnergyBranchDrawReceipt?.frameId ?: JSONObject.NULL)
               .put("branchGateState", failedStatus.branchGateState)
               .put("moduleStates", JSONObject().apply {
@@ -587,7 +608,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     .put("flowTimeSec", receipt.flowTimeSec)
     .put("leftProgress", receipt.leftProgress)
     .put("rightProgress", receipt.rightProgress)
+    .put("l4PerimeterDropletCount", receipt.l4PerimeterDropletCount)
     .put("layerDrawCalls", JSONObject().apply { receipt.layerDrawCalls.forEach { (layer, count) -> put(layer, count) } })
+    .put("contactHighlightCount", receipt.contactHighlightCount)
     .put("l4DrawCalls", receipt.l4DrawCalls)
     .put("usedV2Material", receipt.usedV2Material)
     .put("refractionTextureId", receipt.refractionTextureId)

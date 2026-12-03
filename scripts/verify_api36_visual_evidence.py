@@ -155,11 +155,35 @@ def build_contact_sheet(reference_panels: list[Image.Image], screenshots: dict[s
     sheet.save(output)
 
 
-def perimeter_samples(frame: Image.Image, photo: list[float]) -> tuple[list[tuple[int, int]], int]:
+def perimeter_samples(
+    frame: Image.Image,
+    photo: list[float],
+    distances: tuple[int, ...] = (1, 4, 7, 10, 14, 18, 22),
+) -> tuple[list[tuple[int, int]], int]:
+    groups, perimeter_length = perimeter_probe_groups(frame, photo, distances)
+    return [point for group in groups for point in group], perimeter_length
+
+
+def perimeter_probe_groups(
+    frame: Image.Image,
+    photo: list[float],
+    distances: tuple[int, ...],
+) -> tuple[list[list[tuple[int, int]]], int]:
     left, top, right, bottom = map(float, photo)
     radius = min((right - left), (bottom - top)) * 0.05571
     width, height = frame.size
-    points: list[tuple[int, int]] = []
+    groups: list[list[tuple[int, int]]] = []
+
+    def add_position(x: float, y: float, nx: float, ny: float) -> None:
+        group = []
+        for distance in distances:
+            px = round(x + nx * distance)
+            py = round(y + ny * distance)
+            if 0 <= px < width and 0 <= py < height:
+                group.append((px, py))
+        if group:
+            groups.append(group)
+
     # Sample one point every two physical pixels along each rounded-rectangle section.
     def add_segment(start: tuple[float, float], end: tuple[float, float], nx: float, ny: float) -> None:
         length = math.dist(start, end)
@@ -168,12 +192,9 @@ def perimeter_samples(frame: Image.Image, photo: list[float]) -> tuple[list[tupl
             t = i / (count - 1)
             x = start[0] + (end[0] - start[0]) * t
             y = start[1] + (end[1] - start[1]) * t
-            # Probe a narrow external band and a small internal antialias band around the photo edge.
-            for distance in (4, 8, 12, 16, 20):
-                px = round(x + nx * distance)
-                py = round(y + ny * distance)
-                if 0 <= px < width and 0 <= py < height:
-                    points.append((px, py))
+            # Probe outward from the exact photo edge. The full-screen cyan background is
+            # colorful by itself, so stage-aware coverage also compares these pixels to KF01.
+            add_position(x, y, nx, ny)
 
     # Clockwise straight sections. Corners are sampled on rounded arcs below.
     add_segment((left + radius, top), (right - radius, top), 0, -1)
@@ -192,27 +213,38 @@ def perimeter_samples(frame: Image.Image, photo: list[float]) -> tuple[list[tupl
         for i in range(count):
             theta = math.radians(start_degrees + (end_degrees - start_degrees) * i / (count - 1))
             x, y = cx + radius * math.cos(theta), cy + radius * math.sin(theta)
-            for distance in (4, 8, 12, 16, 20):
-                px = round(x + math.cos(theta) * distance)
-                py = round(y + math.sin(theta) * distance)
-                if 0 <= px < width and 0 <= py < height:
-                    points.append((px, py))
-    return points, max(1, int(2 * ((right - left) + (bottom - top) - 8 * radius) + 4 * math.pi * radius))
+            add_position(x, y, math.cos(theta), math.sin(theta))
+    return groups, max(1, int(2 * ((right - left) + (bottom - top) - 8 * radius) + 4 * math.pi * radius))
 
 
-def perimeter_coverage(frame: Image.Image, photo: list[float]) -> dict:
+def is_perimeter_light(pixel: tuple[int, int, int]) -> bool:
+    red, green, blue = pixel
+    bright = max(red, green, blue) >= 175
+    chromatic = max(red, green, blue) - min(red, green, blue) >= 36
+    cyan_or_green = blue >= 135 and green >= 125 and (blue >= red + 18 or green >= red + 20)
+    gold = red >= 175 and green >= 125 and red >= blue + 25
+    return bright and chromatic and (cyan_or_green or gold)
+
+
+def max_channel_delta(first: tuple[int, int, int], second: tuple[int, int, int]) -> int:
+    return max(abs(first[index] - second[index]) for index in range(3))
+
+
+def perimeter_coverage(frame: Image.Image, baseline: Image.Image, photo: list[float]) -> dict:
     rgb = frame.convert("RGB")
-    points, perimeter_length = perimeter_samples(rgb, photo)
+    base = baseline.convert("RGB")
+    require(rgb.size == base.size, "KF01 and KF02 perimeter baselines have different dimensions")
+    groups, perimeter_length = perimeter_probe_groups(rgb, photo, (1, 4, 7, 10, 14, 18, 22))
     pixels = rgb.load()
-    # Frozen image criterion for this evidence-tool version: bright cyan, emerald, or gold edge light.
+    base_pixels = base.load()
+    # Frozen stage-aware criterion: luminous cyan/emerald/gold pixels must also differ from KF01
+    # by at least 20 channel levels. This rejects the static underwater background as ring light.
     lit = []
-    for x, y in points:
-        red, green, blue = pixels[x, y]
-        bright = max(red, green, blue) >= 175
-        chromatic = max(red, green, blue) - min(red, green, blue) >= 36
-        cyan_or_green = blue >= 135 and green >= 125 and (blue >= red + 18 or green >= red + 20)
-        gold = red >= 175 and green >= 125 and red >= blue + 25
-        lit.append(bright and chromatic and (cyan_or_green or gold))
+    for group in groups:
+        lit.append(any(
+            is_perimeter_light(pixels[x, y]) and max_channel_delta(pixels[x, y], base_pixels[x, y]) >= 20
+            for x, y in group
+        ))
     total = len(lit)
     coverage = sum(lit) / max(1, total)
     doubled = lit + lit
@@ -230,7 +262,45 @@ def perimeter_coverage(frame: Image.Image, photo: list[float]) -> dict:
         "estimatedPerimeterLengthPx": perimeter_length,
         "coverageFraction": coverage,
         "longestUnlitArcFraction": longest_gap / max(1, total),
-        "threshold": {"minChannel": 175, "minChannelSpread": 36, "externalBandPx": [4, 20]},
+        "threshold": {
+            "baselineStage": "KF01_ORB_CONTACT",
+            "minBaselineChannelDelta": 20,
+            "minChannel": 175,
+            "minChannelSpread": 36,
+            "probeOffsetsPx": [1, 4, 7, 10, 14, 18, 22],
+        },
+    }
+
+
+def perimeter_motion_metrics(first: Image.Image, second: Image.Image, baseline: Image.Image, photo: list[float]) -> dict:
+    a, b, base = first.convert("RGB"), second.convert("RGB"), baseline.convert("RGB")
+    require(a.size == b.size == base.size, "Perimeter motion samples have different dimensions")
+    coordinates, _ = perimeter_samples(a, photo, tuple(range(1, 23)))
+    coordinates = list(set(coordinates))
+    a_pixels, b_pixels, base_pixels = a.load(), b.load(), base.load()
+    eligible = changed = 0
+    max_deltas = []
+    for x, y in coordinates:
+        first_pixel, second_pixel = a_pixels[x, y], b_pixels[x, y]
+        baseline_pixel = base_pixels[x, y]
+        has_light = (
+            is_perimeter_light(first_pixel) and max_channel_delta(first_pixel, baseline_pixel) >= 20
+        ) or (
+            is_perimeter_light(second_pixel) and max_channel_delta(second_pixel, baseline_pixel) >= 20
+        )
+        if not has_light:
+            continue
+        delta = max_channel_delta(first_pixel, second_pixel)
+        eligible += 1
+        max_deltas.append(delta)
+        if delta >= 12:
+            changed += 1
+    return {
+        "eligiblePerimeterLightPixels": eligible,
+        "changedPixelsDelta12": changed,
+        "changedFractionDelta12": changed / max(1, eligible),
+        "meanMaxChannelDelta": sum(max_deltas) / max(1, len(max_deltas)),
+        "threshold": {"baselineChannelDelta": 20, "motionChannelDelta": 12, "probeOffsetsPx": [1, 22]},
     }
 
 
@@ -325,6 +395,21 @@ def main() -> None:
     perimeter = flow.get("perimeterFlowSequenceReceipt") or {}
     require(perimeter.get("frameCount", 0) >= 24 and perimeter.get("durationNs", 0) >= 250_000_000,
             "Perimeter has no continuous full-cover flow receipt")
+    continuous_events = [
+        row for row in breadcrumbs
+        if row.get("event") == "PERIMETER_CONTINUOUS_FLOW_RECEIPT" and row.get("status") == "SUCCESS"
+    ]
+    require(continuous_events, "Durable full-cover perimeter sequence breadcrumb is missing")
+    accepted_flow_event = continuous_events[-1]
+    accepted_flow_identity = {field: accepted_flow_event.get(field) for field in IDENTITY_FIELDS}
+    for field in IDENTITY_FIELDS:
+        require(str(accepted_flow_identity[field]) == str(final_identity[field]),
+                f"Continuous perimeter breadcrumb uses a different {field}")
+    accepted_flow_metrics = accepted_flow_event.get("metrics") or {}
+    require(accepted_flow_metrics.get("coverageComplete") is True and
+            accepted_flow_metrics.get("leftProgress", 0) >= 0.999 and
+            accepted_flow_metrics.get("rightProgress", 0) >= 0.999,
+            "Continuous perimeter evidence started before complete left/right photo coverage")
     flow_samples = [screenshots[f"KF03_A_FLOW_{i}"] for i in range(1, 4)]
     flow_receipts = [
         next(row["receipt"]["perimeterDraw"] for row in report["screenshots"] if row["stage"] == f"KF03_A_FLOW_{i}")
@@ -342,11 +427,21 @@ def main() -> None:
         ],
     }
     perimeter_photo = [float(value) for value in photo]
-    coverage = perimeter_coverage(screenshots["KF02_PERIMETER_COMPLETE"], perimeter_photo)
+    baseline_frame = screenshots["KF01_ORB_CONTACT"]
+    coverage = perimeter_coverage(screenshots["KF02_PERIMETER_COMPLETE"], baseline_frame, perimeter_photo)
     require(coverage["coverageFraction"] >= 0.90,
-            f"Visible perimeter coverage is below 90% using the frozen sampling threshold: {coverage['coverageFraction']:.3f}")
+            f"Photo-edge perimeter coverage is below 90% after removing the KF01 static background: {coverage['coverageFraction']:.3f}")
     require(coverage["longestUnlitArcFraction"] <= 0.015,
             f"Largest visibly unlit perimeter gap exceeds 1.5%: {coverage['longestUnlitArcFraction']:.3f}")
+    perimeter_motion = [
+        perimeter_motion_metrics(flow_samples[index], flow_samples[index + 1], baseline_frame, perimeter_photo)
+        for index in range(2)
+    ]
+    require(all(item["eligiblePerimeterLightPixels"] > 0 for item in perimeter_motion),
+            "Perimeter motion could not isolate any visible photo-edge light pixels")
+    require(all(item["changedFractionDelta12"] >= 0.01 for item in perimeter_motion),
+            "Visible perimeter light did not move enough between KF03 samples")
+    motion["perimeterPairs"] = perimeter_motion
 
     background_path = pathlib.Path("app/src/main/assets/water_world_v2_1/tab2_underwater_bg.png")
     background_metrics = background_match_metrics(screenshots["KF01_ORB_CONTACT"], background_path)

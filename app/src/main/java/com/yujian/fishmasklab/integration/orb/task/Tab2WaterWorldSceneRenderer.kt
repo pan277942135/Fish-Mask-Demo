@@ -1449,7 +1449,14 @@ class Tab2WaterWorldSceneRenderer(
         glError = GLES30.GL_NO_ERROR,
       )
       perimeterFlowDrawReceipt = flowReceipt.takeIf { isValidPerimeterFlowDrawReceipt(orbIdentity, it) }
-      val continuousReceipt = perimeterFlowSequenceTracker.record(flowReceipt)
+      // V3 is complete only after both sides cover the entire photo. Starting the continuous
+      // window during SIDE_ASCEND/ TOP_JOIN let its receipt expire before the branch gate opened.
+      val continuousReceipt = if (taskEnergySnapshot.coverageComplete) {
+        perimeterFlowSequenceTracker.record(flowReceipt)
+      } else {
+        perimeterFlowSequenceTracker.reset()
+        null
+      }
       perimeterFlowSequenceReceipt = continuousReceipt
       if (perimeterFlowDrawReceipt == null) {
         perimeterFlowDrawMilestoneRecorded = false
@@ -1504,6 +1511,9 @@ class Tab2WaterWorldSceneRenderer(
             "flowTimeStartSec" to continuousReceipt.flowTimeStartSec,
             "flowTimeEndSec" to continuousReceipt.flowTimeEndSec,
             "activeLayerIds" to continuousReceipt.activeLayerIds,
+            "leftProgress" to flowReceipt.leftProgress,
+            "rightProgress" to flowReceipt.rightProgress,
+            "coverageComplete" to taskEnergySnapshot.coverageComplete,
           ),
         )
       }
@@ -2219,7 +2229,15 @@ class Tab2WaterWorldSceneRenderer(
     }
     if (activation.leftActiveProgress < 0.999f || activation.rightActiveProgress < 0.999f) {
       resetFishEnergyBranchRun()
-      setBranchGateState("WAITING_FOR_PERIMETER_COVERAGE")
+      setBranchGateState(
+        "WAITING_FOR_PERIMETER_COVERAGE",
+        mapOf(
+          "frameId" to frameId,
+          "leftProgress" to activation.leftActiveProgress,
+          "rightProgress" to activation.rightActiveProgress,
+          "coverageComplete" to false,
+        ),
+      )
       return
     }
     val expectedFlowIdentity = OrbReceiptIdentity(
@@ -2233,9 +2251,34 @@ class Tab2WaterWorldSceneRenderer(
     )
     if (!isValidPerimeterFlowSequenceReceipt(expectedFlowIdentity, continuousFlow)) {
       resetFishEnergyBranchRun()
-      setBranchGateState("WAITING_FOR_CONTINUOUS_PERIMETER_FLOW")
+      setBranchGateState(
+        "WAITING_FOR_CONTINUOUS_PERIMETER_FLOW",
+        mapOf(
+          "frameId" to frameId,
+          "leftProgress" to activation.leftActiveProgress,
+          "rightProgress" to activation.rightActiveProgress,
+          "flowTimeSec" to activation.taskEnergySnapshot.flowTimeSec,
+          "sequenceReceiptPresent" to (continuousFlow != null),
+          "sequenceFrameCount" to (continuousFlow?.frameCount ?: 0),
+          "sequenceDurationNs" to (continuousFlow?.durationNs ?: 0L),
+        ),
+      )
       return
     }
+    val acceptedContinuousFlow = requireNotNull(continuousFlow)
+    setBranchGateState(
+      "BRANCH_STARTING_FROM_ACTIVE_PERIMETER",
+      mapOf(
+        "frameId" to frameId,
+        "leftProgress" to activation.leftActiveProgress,
+        "rightProgress" to activation.rightActiveProgress,
+        "flowTimeSec" to activation.taskEnergySnapshot.flowTimeSec,
+        "sequenceFirstFrameId" to acceptedContinuousFlow.firstFrameId,
+        "sequenceLastFrameId" to acceptedContinuousFlow.lastFrameId,
+        "sequenceFrameCount" to acceptedContinuousFlow.frameCount,
+        "sequenceDurationNs" to acceptedContinuousFlow.durationNs,
+      ),
+    )
     val input = fishContourInput.get() ?: run {
       resetFishEnergyBranchRun()
       setBranchGateState("WAITING_FOR_REAL_CONTOUR")
@@ -2359,7 +2402,7 @@ class Tab2WaterWorldSceneRenderer(
     lastBranchArrivalId = null
   }
 
-  private fun setBranchGateState(next: String) {
+  private fun setBranchGateState(next: String, metrics: Map<String, Any?> = emptyMap()) {
     if (branchGateState == next) return
     branchGateState = next
     RuntimeBreadcrumbStore.record(
@@ -2373,6 +2416,7 @@ class Tab2WaterWorldSceneRenderer(
       taskId = readLatestTaskId(),
       layoutRevision = liveLayout.get()?.snapshot?.layoutRevision ?: 0L,
       replayToken = replayToken,
+      metrics = metrics,
     )
   }
 

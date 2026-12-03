@@ -24,6 +24,9 @@ data class PerimeterWaterLightMaterial(
   val l1IceAlphaScale: Float = 1.25f,
   val l2EmeraldAlphaScale: Float = 1.15f,
   val l3GoldAlphaScale: Float = 1.10f,
+  val v2L1VisibilityBoost: Float = 1f,
+  val v2L2VisibilityBoost: Float = 1f,
+  val v2L3VisibilityBoost: Float = 1f,
   val dropletCountPerSide: Int = 11,
   val widthProfile: PerimeterRibbonWidthProfile = PerimeterRibbonWidthProfile.LEGACY_6KF_FROZEN,
   val l1AlphaCapOverride: Float = 0f,
@@ -35,6 +38,12 @@ data class PerimeterWaterLightMaterial(
     PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> l1IceAlphaScale
     PerimeterRibbonLayer.L2_EMERALD_VEIL -> l2EmeraldAlphaScale
     PerimeterRibbonLayer.L3_GOLD_FILAMENT -> l3GoldAlphaScale
+  }
+
+  fun v2VisibilityBoostFor(layer: PerimeterRibbonLayer): Float = when (layer) {
+    PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> v2L1VisibilityBoost
+    PerimeterRibbonLayer.L2_EMERALD_VEIL -> v2L2VisibilityBoost
+    PerimeterRibbonLayer.L3_GOLD_FILAMENT -> v2L3VisibilityBoost
   }
 
   fun alphaCapOverrideFor(layer: PerimeterRibbonLayer): Float = when (layer) {
@@ -71,6 +80,11 @@ data class PerimeterWaterLightMaterial(
       l1IceAlphaScale = 0.96f,
       l2EmeraldAlphaScale = 0.86f,
       l3GoldAlphaScale = 0.92f,
+      // Exact-head native screenshots showed the frozen textures were effectively lost against
+      // the cyan scene background. Raise sampled source alpha while keeping all frozen caps.
+      v2L1VisibilityBoost = 2.0f,
+      v2L2VisibilityBoost = 3.0f,
+      v2L3VisibilityBoost = 2.0f,
       dropletCountPerSide = 8,
       widthProfile = PerimeterRibbonWidthProfile.TAB2_V22_SLENDER,
       l1AlphaCapOverride = TAB2_V22_CAP_L1_ALPHA,
@@ -576,6 +590,7 @@ class PerimeterWaterLightRenderer(
 
         rProg.setInt("uLayerKind", strip.layer.shaderLayerId)
         rProg.setFloat("uLayerAlphaScale", material.alphaScaleFor(strip.layer))
+        rProg.setFloat("uLayerVisibilityBoost", material.v2VisibilityBoostFor(strip.layer))
         rProg.setFloat("uLayerAlphaCapOverride", material.alphaCapOverrideFor(strip.layer))
         if (gpuMaterials != null) {
           val textures = gpuMaterials.layers.getValue(strip.layer)

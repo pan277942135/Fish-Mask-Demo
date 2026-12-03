@@ -452,6 +452,7 @@ uniform float uFlowTime;
 uniform float uSideSign;
 uniform float uCoverageComplete; // Strictly driven from real snapshot.coverageComplete (left>=0.999 && right>=0.999)
 uniform float uLayerAlphaScale;  // Bound from PerimeterWaterLightMaterial per layer
+uniform float uLayerVisibilityBoost; // Raises sparse V2 source alpha before frozen cap enforcement
 uniform float uHdrScale;
 uniform sampler2D uTaskRefractionTex;
 uniform int uHasRefractionTex;
@@ -553,13 +554,13 @@ void main() {
             col = source.rgb * (0.88 + 0.18 * normalLight)
                 + vec3(0.42, 0.78, 1.0) * (specular * 0.34 + loopPulse * 0.14)
                 + vec3(0.48, 0.74, 0.90) * frontBoost * 0.10;
-            alpha = source.a;
+            alpha = source.a * uLayerVisibilityBoost;
             alphaCap = 0.30;
         } else if (uLayerKind == 1) {
             float plume = 0.72 + 0.28 * (0.5 + 0.5 * sin(vLoopU * 37.6991 - layerTime * 1.1 + flowVector.x * 3.0));
             col = source.rgb * (0.82 + 0.22 * normalLight)
                 + vec3(0.16, 0.46, 0.28) * (specular * 0.20 + loopPulse * 0.08);
-            alpha = source.a * plume;
+            alpha = source.a * plume * uLayerVisibilityBoost;
             alphaCap = 0.16;
         } else {
             // L3 keeps the sparse V2 gold marks and adds two narrow, asynchronous, gated
@@ -570,7 +571,7 @@ void main() {
             float strandB = exp(-pow((u - (0.66 + 0.15 * sin(branchB))) / 0.022, 2.0));
             float branchGate = smoothstep(-0.25, 0.55, sin(vLoopU * 25.1327 - layerTime * 1.3));
             float branchAlpha = max(strandA, strandB) * branchGate * 0.15;
-            alpha = max(source.a, branchAlpha);
+            alpha = max(source.a, branchAlpha) * uLayerVisibilityBoost;
             alphaCap = 0.28;
             col = mix(vec3(0.96, 0.70, 0.36), source.rgb, step(0.012, source.a));
             col += vec3(0.48, 0.32, 0.12) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
