@@ -68,7 +68,7 @@ data class PerimeterWaterLightMaterial(
     const val FROZEN_CAP_L3_ALPHA = 0.50f
 
     const val TAB2_V22_CAP_L1_ALPHA = FROZEN_CAP_L1_ALPHA
-    const val TAB2_V22_CAP_L2_ALPHA = 0.16f
+    const val TAB2_V22_CAP_L2_ALPHA = 0.20f
     const val TAB2_V22_CAP_L3_ALPHA = FROZEN_CAP_L3_ALPHA
 
     /**

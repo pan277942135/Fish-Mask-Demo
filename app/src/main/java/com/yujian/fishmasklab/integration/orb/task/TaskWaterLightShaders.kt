@@ -568,13 +568,13 @@ void main() {
             alphaCap = 0.38;
         } else if (uLayerKind == 1) {
             float plume = 0.72 + 0.28 * (0.5 + 0.5 * sin(vLoopU * 37.6991 - layerTime * 1.1 + flowVector.x * 3.0));
-            vec3 sourceLit = source.rgb * vec3(0.60, 1.90, 0.52) * (0.82 + 0.22 * normalLight)
-                + vec3(0.18, 0.72, 0.24) * (specular * 0.20 + loopPulse * 0.08);
-            vec3 emeraldVeil = vec3(0.14, 2.20, 0.38)
-                + vec3(0.04, 0.24, 0.10) * plume;
+            vec3 sourceLit = source.rgb * vec3(0.60, 1.55, 0.75) * (0.82 + 0.22 * normalLight)
+                + vec3(0.18, 0.66, 0.42) * (specular * 0.20 + loopPulse * 0.08);
+            vec3 emeraldVeil = vec3(0.18, 1.62, 0.68)
+                + vec3(0.04, 0.18, 0.16) * plume;
             float textureWeight = 0.58 * smoothstep(0.012, 0.16, source.a);
             col = mix(emeraldVeil, sourceLit, textureWeight);
-            alpha = max(source.a * plume, 0.04 + 0.02 * plume) * uLayerVisibilityBoost;
+            alpha = max(source.a * plume, 0.055 + 0.04 * plume) * uLayerVisibilityBoost;
             alphaCap = 0.24;
         } else {
             // L3 keeps the sparse V2 gold marks and adds two narrow, asynchronous, gated

@@ -43,6 +43,13 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     val receipt: JSONObject,
   )
 
+  private data class PendingContourMilestone(
+    val progress: Int,
+    val eventSequence: Long,
+    val identity: ContourGateIdentity,
+    val event: JSONObject,
+  )
+
   @Test
   fun productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames() {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -73,8 +80,11 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     var resultHandoffCapturedAtMs = 0L
     var screenshotCapturedThisIteration = false
     var lastProgressSequence = 0L
+    var lastScannedProgressSequence = 0L
     var lastKnownContourGate: ContourGateIdentity? = null
+    var pendingContourGate: ContourGateIdentity? = null
     val contourProgressStages = mutableSetOf<Int>()
+    val pendingContourMilestones = mutableMapOf<Int, PendingContourMilestone>()
     var failure: Throwable? = null
 
     fun state() = checkNotNull(viewModel).uiState.value
@@ -217,6 +227,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
           val nowMs = SystemClock.elapsedRealtime()
           val contourGate = current.activeContourGateIdentity ?: lastKnownContourGate
+          if (contourGate != pendingContourGate) {
+            pendingContourMilestones.clear()
+            pendingContourGate = contourGate
+          }
           if (contourGate != null && contourProgressStages.size < 4 && nowMs >= nextContourBreadcrumbPollAtMs) {
             nextContourBreadcrumbPollAtMs = nowMs + CONTOUR_BREADCRUMB_POLL_INTERVAL_MS
             val events = RuntimeBreadcrumbStore.snapshotRecentJsonl().lineSequence()
@@ -226,17 +240,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               .sortedBy { it.optLong("eventSequence", 0L) }
             for (event in events) {
               val sequence = event.optLong("eventSequence", 0L)
-              if (sequence <= lastProgressSequence) continue
+              if (sequence <= lastScannedProgressSequence) continue
+              lastScannedProgressSequence = maxOf(lastScannedProgressSequence, sequence)
               val metrics = event.optJSONObject("metrics")
-              if (metrics == null) {
-                lastProgressSequence = maxOf(lastProgressSequence, sequence)
-                continue
-              }
+              if (metrics == null) continue
               val progress = metrics.optInt("milestonePercent", milestoneFromStatus(event.optString("status")))
-              if (progress !in CONTOUR_PROGRESS_MILESTONES) {
-                lastProgressSequence = maxOf(lastProgressSequence, sequence)
-                continue
-              }
+              if (progress !in CONTOUR_PROGRESS_MILESTONES) continue
               val gate = contourGate
               if (event.optString("sessionId") != gate.sessionId ||
                 event.optString("hostInstanceId") != gate.hostInstanceId ||
@@ -246,38 +255,47 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
                 event.optLong("replayToken") != gate.replayToken ||
                 event.optLong("layoutRevision") != gate.layoutRevision ||
                 metrics.optString("drawIdentity") != gate.drawIdentity
-              ) {
-                lastProgressSequence = maxOf(lastProgressSequence, sequence)
-                continue
-              }
+              ) continue
               val stage = "C${progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
               if (stage in checkpointStages) {
                 contourProgressStages += progress
                 lastProgressSequence = maxOf(lastProgressSequence, sequence)
                 continue
               }
-              // Keep a valid receipt unconsumed when another checkpoint already used this
-              // iteration's single screenshot slot. The next poll retries this same event.
-              if (screenshotCapturedThisIteration) break
-              val captured = capture(
-                stage,
-                current,
-                JSONObject()
-                  .put("identity", gateIdentityJson(gate))
-                  .put("contourProgressReceipt", event),
-              )
-              if (captured) {
-                contourProgressStages += progress
-                lastProgressSequence = maxOf(lastProgressSequence, sequence)
-                Log.i(TAG, "VISUAL_CONTOUR_PROGRESS_CAPTURED percent=$progress eventSequence=$sequence")
-              } else if (stage in checkpointStages) {
-                contourProgressStages += progress
-                lastProgressSequence = maxOf(lastProgressSequence, sequence)
-              } else {
-                break
+              if (progress !in pendingContourMilestones) {
+                pendingContourMilestones[progress] = PendingContourMilestone(progress, sequence, gate, event)
               }
-              // One screenshot per iteration keeps the next capture tied to a fresh UI/GL poll.
-              break
+            }
+          }
+
+          // Capture only after scanning the entire breadcrumb snapshot. Screenshot I/O can take
+          // several seconds, longer than the bounded in-memory event tail; queued milestones must
+          // survive that delay even if their source event is evicted before the next poll.
+          if (!screenshotCapturedThisIteration && pendingContourMilestones.isNotEmpty()) {
+            val pending = pendingContourMilestones.values.minByOrNull { it.eventSequence }
+            if (pending != null) {
+              val stage = "C${pending.progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
+              if (stage in checkpointStages) {
+                contourProgressStages += pending.progress
+                lastProgressSequence = maxOf(lastProgressSequence, pending.eventSequence)
+                pendingContourMilestones.remove(pending.progress)
+              } else if (capture(
+                  stage,
+                  current,
+                  JSONObject()
+                    .put("identity", gateIdentityJson(pending.identity))
+                    .put("contourProgressReceipt", pending.event),
+                )
+              ) {
+                contourProgressStages += pending.progress
+                lastProgressSequence = maxOf(lastProgressSequence, pending.eventSequence)
+                pendingContourMilestones.remove(pending.progress)
+                Log.i(
+                  TAG,
+                  "VISUAL_CONTOUR_PROGRESS_CAPTURED percent=${pending.progress} " +
+                    "eventSequence=${pending.eventSequence}",
+                )
+              }
             }
           }
 
@@ -406,7 +424,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
             throw AssertionError(
               "Result Handoff was captured, but receipt-triggered contour screenshots are still missing " +
                 "$missing after ${POST_HANDOFF_CONTOUR_EVIDENCE_TIMEOUT_MS}ms; " +
-                "last contour event sequence=$lastProgressSequence, active gate=${state().activeContourGateIdentity != null}"
+                "last scanned contour event sequence=$lastScannedProgressSequence, " +
+                "last captured sequence=$lastProgressSequence, active gate=${state().activeContourGateIdentity != null}"
             )
           }
         }
@@ -484,6 +503,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           contourProgressStages.sorted().forEach { put(it) }
         })
         .put("lastContourEventSequence", lastProgressSequence)
+        .put("lastScannedContourEventSequence", lastScannedProgressSequence)
         .put("screenshotWidthPx", screenshotWidth)
         .put("screenshotHeightPx", screenshotHeight)
         .put("gpuVendor", finalStatus.gpuVendor)
@@ -538,6 +558,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           contourProgressStages.sorted().forEach { put(it) }
         })
         .put("lastContourEventSequence", lastProgressSequence)
+        .put("lastScannedContourEventSequence", lastScannedProgressSequence)
         .put("diagnosticZip", diagnosticZip.takeIf { it.isFile }?.name)
         .put("diagnosticZipSha256", diagnosticZip.takeIf { it.isFile }?.let { sha256(it.readBytes()) })
         .put("failureType", caught.javaClass.name)
