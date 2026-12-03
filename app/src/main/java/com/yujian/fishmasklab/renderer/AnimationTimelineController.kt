@@ -17,6 +17,9 @@ import androidx.compose.runtime.withFrameNanos
 // same real-time stability window. A longer gap still resets the window as a foreground/lifecycle
 // interruption.
 private const val MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS = 750_000_000L
+// Keep a dropped frame from advancing the contour across several receipt stages in one draw.
+// Normal 60 FPS devices stay on the original timing; slow renderers preserve each visible stage.
+private const val MAX_ANIMATION_ADVANCE_PER_FRAME_NS = 100_000_000L
 private const val MIN_CONTOUR_STABILITY_FRAME_COUNT = 8
 
 @Stable
@@ -210,7 +213,11 @@ fun rememberAnimationTimelineState(
 
         // Keep animation time in active foreground frames. A long Choreographer gap caused by
         // lifecycle pause/background time must not skip the remaining contour or Reveal gate.
-        val activeDeltaNs = if (dtNanos <= MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS) dtNanos else 0L
+        val activeDeltaNs = if (dtNanos <= MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS) {
+          dtNanos.coerceAtMost(MAX_ANIMATION_ADVANCE_PER_FRAME_NS)
+        } else {
+          0L
+        }
         state.elapsedMs += activeDeltaNs / 1_000_000f
         val currentMs = state.elapsedMs
 

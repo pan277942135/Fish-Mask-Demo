@@ -23,6 +23,7 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -105,6 +106,26 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       }
     }
 
+    fun awaitComposeFrameCommit(stage: String): Long {
+      check(Build.VERSION.SDK_INT >= 29) { "$stage requires API 29+ hardware frame-commit evidence" }
+      val committedAtNs = AtomicLong(0L)
+      val committed = CountDownLatch(1)
+      scenario.onActivity { activity ->
+        val decorView = activity.window.decorView
+        check(decorView.isHardwareAccelerated) { "$stage activity window is not hardware accelerated" }
+        check(decorView.viewTreeObserver.isAlive) { "$stage activity ViewTreeObserver is not alive" }
+        decorView.viewTreeObserver.registerFrameCommitCallback {
+          committedAtNs.set(SystemClock.elapsedRealtimeNanos())
+          committed.countDown()
+        }
+        decorView.postInvalidateOnAnimation()
+      }
+      check(committed.await(FRAME_COMMIT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+        "$stage did not receive a hardware frame-commit callback within ${FRAME_COMMIT_TIMEOUT_MS}ms"
+      }
+      return committedAtNs.get().also { check(it > 0L) { "$stage frame-commit timestamp is invalid" } }
+    }
+
     fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject): Boolean {
       if (stage in checkpointStages || screenshotCapturedThisIteration) return false
       val status = requireNotNull(current.visualRuntimeStatus) { "$stage has no GL runtime status" }
@@ -121,6 +142,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       assertSameIdentity(receiptIdentity, identityJson(sceneBase.identity), "$stage screenshot scene-base")
 
       Log.i(TAG, "VISUAL_CAPTURE_STARTED stage=$stage identity=$receiptIdentity")
+      val frameCommitWaitStartedNs = SystemClock.elapsedRealtimeNanos()
+      val composeFrameCommitTimestampNs = if (receipt.optJSONObject("contourProgressReceipt") != null) {
+        awaitComposeFrameCommit(stage)
+      } else {
+        0L
+      }
       val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
       val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
       val screenshotCommandReadyTimestampNs = SystemClock.elapsedRealtimeNanos()
@@ -137,6 +164,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           (screenshotCommandReadyTimestampNs - screenshotRequestTimestampNs) / 1_000_000L,
         )
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
+      if (composeFrameCommitTimestampNs > 0L) {
+        screenshotReceipt
+          .put("composeFrameCommitTimestampNs", composeFrameCommitTimestampNs)
+          .put("composeFrameCommitWaitMs", (composeFrameCommitTimestampNs - frameCommitWaitStartedNs) / 1_000_000L)
+          .put("composeFrameCommitObserved", true)
+      }
       var contourCaptureDelayFailure: String? = null
       receipt.optJSONObject("contourProgressReceipt")?.let { contourReceipt ->
         val eventTimestampNs = contourReceipt.optLong("timestampMonoNs", 0L)
@@ -212,6 +245,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           val metrics = event.optJSONObject("metrics") ?: continue
           val progress = metrics.optInt("milestonePercent", milestoneFromStatus(event.optString("status")))
           if (progress !in CONTOUR_PROGRESS_MILESTONES) continue
+          val drawnProgress = metrics.optDouble("drawnProgress", Double.NaN)
+          val maximumProgress = MAX_DRAWN_PROGRESS_BY_MILESTONE[progress] ?: 1.0
+          check(drawnProgress.isFinite() && drawnProgress >= progress / 100.0 && drawnProgress <= maximumProgress) {
+            "Contour milestone $progress% was not drawn at a distinct visible progress: $drawnProgress " +
+              "(frame=${metrics.optLong("frameId")})"
+          }
           val gate = contourGate
           if (event.optString("sessionId") != gate.sessionId ||
             event.optString("hostInstanceId") != gate.hostInstanceId ||
@@ -1029,6 +1068,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val POLL_INTERVAL_MS = 80L
     private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 50L
     private const val MAX_CONTOUR_CAPTURE_DELAY_MS = 1_500L
+    private const val FRAME_COMMIT_TIMEOUT_MS = 2_500L
     private const val SCREENSHOT_COPY_TIMEOUT_MS = 45_000L
     private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private const val HEARTBEAT_INTERVAL_MS = 15_000L
@@ -1037,5 +1077,11 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       "sessionId", "hostInstanceId", "contextEpoch", "photoGenerationId", "taskId", "replayToken", "layoutRevision",
     )
     private val CONTOUR_PROGRESS_MILESTONES = setOf(25, 50, 75, 100)
+    private val MAX_DRAWN_PROGRESS_BY_MILESTONE = mapOf(
+      25 to 0.45,
+      50 to 0.65,
+      75 to 0.90,
+      100 to 1.0,
+    )
   }
 }
