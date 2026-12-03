@@ -420,9 +420,33 @@ def main() -> None:
     require(r01_receipt.get("composeFrameCommitObserved") is True and
             r01_receipt.get("composeFrameCommitTimestampNs", 0) > r01_receipt.get("presentationReceiptTimestampNs", 0),
             "R01 screenshot was captured before Compose committed the species-reveal state")
+    species_text_bounds = r01_receipt.get("speciesNameAccessibilityBoundsPx") or []
+    species_status_bounds = r01_receipt.get("speciesNameAccessibilityStatusRectPx") or []
+    require(r01_receipt.get("speciesNameAccessibilityObserved") is True and
+            r01_receipt.get("speciesNameAccessibilityTimestampNs", 0) > r01_receipt.get("timestampNs", 0) and
+            r01_receipt.get("speciesNameAccessibilityTimestampNs", 0) <= r01_receipt.get("screenshotRequestTimestampNs", 0),
+            "R01 screenshot was requested before the real species name became visible to Accessibility")
+    require(r01_receipt.get("composeFrameCommitTimestampNs", 0) >
+            r01_receipt.get("speciesNameAccessibilityTimestampNs", 0),
+            "R01 species-name frame was not committed after its visible text was observed")
+    require(len(species_text_bounds) == 4 and species_text_bounds[0] < status_rect[2] and
+            species_text_bounds[2] > status_rect[0] and species_text_bounds[1] < status_rect[3] and
+            species_text_bounds[3] > status_rect[1],
+            "R01 accessible species name is outside the frozen scene status region")
+    expected_status_bounds = [math.floor(status_rect[0]), math.floor(status_rect[1]),
+                              math.ceil(status_rect[2]), math.ceil(status_rect[3])]
+    require(len(species_status_bounds) == 4 and species_status_bounds == expected_status_bounds,
+            "R01 accessibility query did not use the exact status area for the current frozen layout")
+    require(expected_status_bounds[0] <= (species_text_bounds[0] + species_text_bounds[2]) * 0.5 < expected_status_bounds[2] and
+            expected_status_bounds[1] <= (species_text_bounds[1] + species_text_bounds[3]) * 0.5 < expected_status_bounds[3],
+            "R01 accessibility species text center is outside the frozen status region")
     species_reveal_gold_pixels = count_species_reveal_gold_pixels(screenshots["R01_SPECIES_REVEAL"], status_rect)
     require(species_reveal_gold_pixels >= 100,
             f"R01 screenshot does not visibly reveal the gold Chinese species name: {species_reveal_gold_pixels} pixels")
+    r02_row = next(row for row in report["screenshots"] if row["stage"] == "R02_RESULT_HANDOFF")
+    require(r01_receipt.get("screenshotRequestTimestampNs", 0) <
+            (r02_row.get("receipt") or {}).get("frameTimestampNs", 0),
+            "R01 species reveal screenshot was captured after Result Handoff")
 
     flow = report.get("receiptChain", {}).get("orbEnergyAndPerimeter", {})
     perimeter = flow.get("perimeterFlowSequenceReceipt") or {}
@@ -515,7 +539,7 @@ def main() -> None:
             "Fish branch target is not the production Bezier contour")
     require(branch_length_ratio >= 0.28,
             f"Fish branch connection is too short relative to the photo: {branch_length_ratio:.3f}")
-    require(branch_lateral_ratio >= 0.08 and branch_vertical_ratio >= 0.24,
+    require(branch_lateral_ratio >= 0.20 and branch_vertical_ratio >= 0.24,
             f"Fish branch does not form a visible diagonal body-directed path: dx={branch_lateral_ratio:.3f}, dy={branch_vertical_ratio:.3f}")
     require(branch_draw.get("arrivedAtRealAnchor") is True and branch_draw.get("anchorErrorPx", 1.0) <= 0.5,
             "Fish branch draw receipt did not arrive within the 0.5 px real-anchor contract")
@@ -529,12 +553,21 @@ def main() -> None:
     require(len(control_points) == 4, "Fish branch snapshot has no cubic Bezier controls")
     require(math.dist(control_points[0], source) <= 0.5 and math.dist(control_points[-1], target) <= 0.5,
             "Fish branch Bezier endpoints differ from the GPU draw receipt")
+    curve_midpoint = [
+        sum(float(point[axis]) * weight for point, weight in zip(control_points, (0.125, 0.375, 0.375, 0.125)))
+        for axis in range(2)
+    ]
+    chord_midpoint = [(float(source[axis]) + float(target[axis])) * 0.5 for axis in range(2)]
+    curve_bend_ratio = math.dist(curve_midpoint, chord_midpoint) / max(1.0, photo_width_px)
+    require(curve_bend_ratio >= 0.06,
+            f"Fish branch Bezier still reads as a straight beam: midpoint bend={curve_bend_ratio:.3f} photo widths")
     motion["branchGeometry"] = {
         "sourcePositionPx": source,
         "targetPositionPx": target,
         "lengthPhotoWidthRatio": branch_length_ratio,
         "lateralPhotoWidthRatio": branch_lateral_ratio,
         "verticalPhotoWidthRatio": branch_vertical_ratio,
+        "midpointBendPhotoWidthRatio": curve_bend_ratio,
         "sourcePerimeterSide": branch_snapshot.get("sourcePerimeterSide"),
         "anchorSource": branch_snapshot.get("anchorSource"),
         "anchorErrorPx": branch_draw.get("anchorErrorPx"),

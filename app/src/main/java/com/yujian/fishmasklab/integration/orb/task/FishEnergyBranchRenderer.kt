@@ -60,11 +60,11 @@ class FishEnergyBranchRenderer {
     if (parameters.size < 2) return null
 
     val layers = listOf(
-      LayerSpec("outer_halo", 0, photoScalePx * 0.032f, 0.74f),
-      LayerSpec("soft_body", 1, photoScalePx * 0.012f, 0.82f),
-      LayerSpec("core_ribbon", 2, photoScalePx * 0.0052f, 0.96f),
-      LayerSpec("gold_filament", 3, max(0.75f, photoScalePx * 0.0017f), 0.78f),
-      LayerSpec("energy_head", 4, photoScalePx * 0.022f, 0.92f),
+      LayerSpec("outer_halo", 0, photoScalePx * 0.045f, 0.84f),
+      LayerSpec("soft_body", 1, photoScalePx * 0.016f, 0.90f),
+      LayerSpec("core_ribbon", 2, photoScalePx * 0.0065f, 1.0f),
+      LayerSpec("gold_filament", 3, max(1f, photoScalePx * 0.0035f), 0.90f),
+      LayerSpec("energy_head", 4, photoScalePx * 0.025f, 0.95f),
     )
     val meshes = layers.map { layer -> layer to ribbonVertices(snapshot.curveControlPoints, parameters, progress, layer.halfWidthPx, layout) }
     val arrived = snapshot.arrivalReached && progress >= 1f &&

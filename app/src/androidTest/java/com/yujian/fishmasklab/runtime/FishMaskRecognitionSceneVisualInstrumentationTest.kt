@@ -1,6 +1,7 @@
 package com.yujian.fishmasklab.runtime
 
 import android.content.ContentValues
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -9,6 +10,7 @@ import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,6 +29,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import kotlin.math.ceil
+import kotlin.math.floor
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.json.JSONArray
@@ -57,6 +61,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     val eventSequence: Long,
     val identity: ContourGateIdentity,
     val event: JSONObject,
+  )
+
+  private data class VisibleSpeciesText(
+    val timestampNs: Long,
+    val boundsOnScreen: Rect,
+    val statusRectOnScreen: Rect,
   )
 
   private class HardwareFrameCommitTracker {
@@ -154,6 +164,48 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       return frameCommitTracker.awaitAfter(stage, receiptTimestampNs, FRAME_COMMIT_TIMEOUT_MS)
     }
 
+    fun awaitSpeciesNameVisibleBeforeHandoff(stage: String, receipt: JSONObject): VisibleSpeciesText {
+      val speciesName = receipt.optString("displayNameZh").trim()
+      check(speciesName.isNotEmpty()) { "$stage has no Chinese species name to present" }
+      val expectedStatusRect = requireNotNull(currentStatusRectOnScreen(state())) {
+        "$stage has no status area for its current photo, task, host and layout revision"
+      }
+      val deadlineMs = SystemClock.elapsedRealtime() + SPECIES_TEXT_PRESENTATION_TIMEOUT_MS
+      while (SystemClock.elapsedRealtime() < deadlineMs) {
+        val currentState = state()
+        val nodes = instrumentation.uiAutomation.rootInActiveWindow
+          ?.findAccessibilityNodeInfosByText(speciesName)
+          .orEmpty()
+        var visibleText: VisibleSpeciesText? = null
+        try {
+          val match = nodes.firstNotNullOfOrNull { node ->
+            if (!node.isVisibleToUser || node.text?.toString()?.trim() != speciesName) return@firstNotNullOfOrNull null
+            val bounds = Rect()
+            node.getBoundsInScreen(bounds)
+            val centerIsInStatus = expectedStatusRect.contains(bounds.centerX(), bounds.centerY())
+            if (bounds.isEmpty || !centerIsInStatus) null else bounds to expectedStatusRect
+          }
+          if (match != null) {
+            check(currentState.resultHandoffReceipt == null) {
+              "$stage species name did not become visible in the status area before Result Handoff"
+            }
+            visibleText = VisibleSpeciesText(SystemClock.elapsedRealtimeNanos(), match.first, match.second)
+          }
+        } finally {
+          nodes.forEach(AccessibilityNodeInfo::recycle)
+        }
+        visibleText?.let { return it }
+        check(currentState.resultHandoffReceipt == null) {
+          "$stage Result Handoff occurred before the species name became visible"
+        }
+        SystemClock.sleep(SPECIES_TEXT_POLL_INTERVAL_MS)
+      }
+      throw AssertionError(
+        "$stage species name '$speciesName' was not accessibility-visible before Result Handoff " +
+          "within ${SPECIES_TEXT_PRESENTATION_TIMEOUT_MS}ms",
+      )
+    }
+
     fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject): Boolean {
       if (stage in checkpointStages || screenshotCapturedThisIteration) return false
       val status = requireNotNull(current.visualRuntimeStatus) { "$stage has no GL runtime status" }
@@ -174,10 +226,24 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       val contourReceiptTimestampNs = receipt.optJSONObject("contourProgressReceipt")?.optLong("timestampMonoNs", 0L) ?: 0L
       val speciesRevealTimestampNs = if (stage == "R01_SPECIES_REVEAL") receipt.optLong("timestampNs", 0L) else 0L
       val presentationReceiptTimestampNs = maxOf(contourReceiptTimestampNs, speciesRevealTimestampNs)
-      val composeFrameCommitTimestampNs = if (presentationReceiptTimestampNs > 0L) {
+      var composeFrameCommitTimestampNs = if (presentationReceiptTimestampNs > 0L) {
         awaitComposeFrameCommit(stage, presentationReceiptTimestampNs)
       } else {
         0L
+      }
+      val speciesTextObservation = if (stage == "R01_SPECIES_REVEAL") {
+        awaitSpeciesNameVisibleBeforeHandoff(stage, receipt)
+      } else {
+        null
+      }
+      speciesTextObservation?.let { visibleText ->
+        check(state().resultHandoffReceipt == null) {
+          "$stage Result Handoff occurred before its species screenshot request"
+        }
+        composeFrameCommitTimestampNs = maxOf(
+          composeFrameCommitTimestampNs,
+          frameCommitTracker.awaitAfter("$stage accessible species text", visibleText.timestampNs, FRAME_COMMIT_TIMEOUT_MS),
+        )
       }
       val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
       val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
@@ -195,6 +261,23 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           (screenshotCommandReadyTimestampNs - screenshotRequestTimestampNs) / 1_000_000L,
         )
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
+      speciesTextObservation?.let { visibleText ->
+        screenshotReceipt
+          .put("speciesNameAccessibilityObserved", true)
+          .put("speciesNameAccessibilityTimestampNs", visibleText.timestampNs)
+          .put("speciesNameAccessibilityBoundsPx", JSONArray().apply {
+            put(visibleText.boundsOnScreen.left)
+            put(visibleText.boundsOnScreen.top)
+            put(visibleText.boundsOnScreen.right)
+            put(visibleText.boundsOnScreen.bottom)
+          })
+          .put("speciesNameAccessibilityStatusRectPx", JSONArray().apply {
+            put(visibleText.statusRectOnScreen.left)
+            put(visibleText.statusRectOnScreen.top)
+            put(visibleText.statusRectOnScreen.right)
+            put(visibleText.statusRectOnScreen.bottom)
+          })
+      }
       if (composeFrameCommitTimestampNs > 0L) {
         screenshotReceipt
           .put("presentationReceiptTimestampNs", presentationReceiptTimestampNs)
@@ -974,6 +1057,43 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     return JSONObject()
   }
 
+  private fun currentStatusRectOnScreen(current: com.yujian.fishmasklab.app.FishMaskUiState): Rect? {
+    val status = current.visualRuntimeStatus ?: return null
+    val hostInstanceId = current.visualHostInstanceId ?: return null
+    if (status.layoutRevision <= 0L || status.hostInstanceId != hostInstanceId) return null
+
+    val matchingLayout = RuntimeBreadcrumbStore.snapshotJsonl()
+      .lineSequence()
+      .filter(String::isNotBlank)
+      .toList()
+      .asReversed()
+      .firstNotNullOfOrNull { line ->
+        val event = runCatching { JSONObject(line) }.getOrNull() ?: return@firstNotNullOfOrNull null
+        event.takeIf {
+          it.optString("event") == "RECOGNITION_SCENE_LAYOUT_READY" &&
+            it.optString("status") == "READY" &&
+            it.optString("hostInstanceId") == hostInstanceId &&
+            it.optLong("photoGenerationId", -1L) == current.photoGenerationId &&
+            it.optLong("taskId", -1L) == current.taskId &&
+            it.optLong("layoutRevision", -1L) == status.layoutRevision &&
+            it.optLong("replayToken", -1L) == current.replayToken.toLong()
+        }
+      } ?: return null
+
+    val values = matchingLayout.optJSONObject("metrics")?.optJSONArray("statusRectPx") ?: return null
+    check(values.length() == 4) { "Current RecognitionScene layout has malformed statusRectPx" }
+    val rect = (0 until 4).map { values.getDouble(it) }
+    check(rect.all(Double::isFinite) && rect[2] > rect[0] && rect[3] > rect[1]) {
+      "Current RecognitionScene statusRectPx is invalid"
+    }
+    return Rect(
+      floor(rect[0]).toInt(),
+      floor(rect[1]).toInt(),
+      ceil(rect[2]).toInt(),
+      ceil(rect[3]).toInt(),
+    )
+  }
+
   private fun validateFullFlowChain(flow: JSONObject) {
     assertEquals("FULL_FLOW_CHAIN_CAPTURED", flow.optString("status"))
     assertTrue(flow.optBoolean("currentRuntimeIdentityMatches"))
@@ -1102,6 +1222,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 50L
     private const val MAX_CONTOUR_CAPTURE_DELAY_MS = 1_500L
     private const val FRAME_COMMIT_TIMEOUT_MS = 2_500L
+    private const val SPECIES_TEXT_PRESENTATION_TIMEOUT_MS = 5_000L
+    private const val SPECIES_TEXT_POLL_INTERVAL_MS = 16L
     private const val SCREENSHOT_COPY_TIMEOUT_MS = 45_000L
     private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private const val HEARTBEAT_INTERVAL_MS = 15_000L

@@ -173,7 +173,7 @@ object FishEnergyBranchGeometry {
     val preferredTarget = preferredTargetPositionPx?.takeIf { it.isFinite() }
     val activePointsBySide = activePerimeterPoints.groupBy { it.side }
     fun activeSourceSide(target: Vec2): PerimeterSide =
-      if (target.x <= (layout.leftPx + layout.rightPx) * 0.5f) PerimeterSide.LEFT else PerimeterSide.RIGHT
+      if (target.x <= (layout.leftPx + layout.rightPx) * 0.5f) PerimeterSide.RIGHT else PerimeterSide.LEFT
     fun activeSourcePool(target: Vec2): List<ActivePerimeterPoint> =
       if (preferredTarget == null) activePerimeterPoints
       else activePointsBySide[activeSourceSide(target)].orEmpty().ifEmpty { activePerimeterPoints }
@@ -191,9 +191,9 @@ object FishEnergyBranchGeometry {
           kotlin.math.abs(dy) >= minimumPreferredVerticalOffsetPx
       }
       if (clearlyAngledSources.isNotEmpty()) {
-        // Choose the active frontier nearest the real Orb center, where the photo-contact energy
-        // enters the perimeter. Choosing the frontier nearest the fish anchor can select a
-        // same-height point and make the branch read as a cross-photo beam.
+        // Start from the active frontier opposite the real contour anchor. This retains the
+        // Orb-proximal lower perimeter source while creating the diagonal, body-directed path
+        // visible in the frozen reference instead of a nearly vertical beam on the fish's near side.
         val energyEntryPosition = preferredTarget ?: target
         return clearlyAngledSources.minWithOrNull(
           compareBy<ActivePerimeterPoint> { distanceSquared(energyEntryPosition, it.sample.positionPx) }
@@ -282,7 +282,14 @@ object FishEnergyBranchGeometry {
     ) return null
 
     val inset = max(1f, min(distance * 0.28f, min(layout.widthPx, layout.heightPx) * 0.18f))
-    val c1 = clampInside(source + sourceSample.outwardNormal * -inset, layout)
+    val chord = (target - source).normalized()
+    val chordNormal = Vec2(-chord.y, chord.x)
+    val inwardSweep = if (bestSide == PerimeterSide.RIGHT) -1f else 1f
+    val lateralBendPx = min(distance * 0.22f, layout.widthPx * 0.18f)
+    val c1 = clampInside(
+      source + sourceSample.outwardNormal * -inset + chordNormal * (lateralBendPx * inwardSweep),
+      layout,
+    )
     val tangent = curves[targetIndex].tangent(closest.t).normalized()
     val c2 = clampInside(target - tangent * max(1f, min(distance * 0.18f, 72f)), layout)
     val controls = listOf(source, c1, c2, target)
@@ -449,7 +456,7 @@ object FishEnergyBranchGeometry {
   private const val CURVE_SAMPLES_PER_SEGMENT = 32
   private const val MAX_BRANCH_ANCHOR_CANDIDATES = 320
   private const val MIN_PREFERRED_BRANCH_LENGTH_RATIO = 0.28f
-  private const val MIN_PREFERRED_BRANCH_LATERAL_RATIO = 0.08f
+  private const val MIN_PREFERRED_BRANCH_LATERAL_RATIO = 0.20f
   private const val MIN_PREFERRED_BRANCH_VERTICAL_RATIO = 0.24f
   private const val MIN_FALLBACK_BRANCH_LENGTH_RATIO = 0.12f
   private const val GOLDEN_SECTION_LEFT = 0.38196602f

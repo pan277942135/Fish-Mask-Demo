@@ -69,7 +69,7 @@ class FishEnergyBranchGeometryTest {
   }
 
   @Test
-  fun `scene Orb preference selects a deep true fish-body anchor and angled same-side branch`() {
+  fun `scene Orb preference selects a real body anchor with opposite-side diagonal curvature`() {
     val tallPhoto = PhotoFrameGeometry(0f, 0f, 400f, 300f, 18f)
     val tallPerimeter = PerimeterArcLengthTable(PerimeterPathGeometry(tallPhoto))
     val uprightFishContour = contour(
@@ -96,11 +96,22 @@ class FishEnergyBranchGeometryTest {
       "Anchor should reach the true body contour instead of the lower tip; target=${branch!!.targetPositionPx}",
       branch.targetPositionPx.y in 100f..220f,
     )
-    assertEquals(PerimeterSide.RIGHT, branch.sourcePerimeterSide)
+    val expectedOppositeSide = if (branch.targetPositionPx.x <= tallPhoto.centerX) {
+      PerimeterSide.RIGHT
+    } else {
+      PerimeterSide.LEFT
+    }
+    assertEquals(expectedOppositeSide, branch.sourcePerimeterSide)
     assertTrue((branch.targetPositionPx - branch.sourcePosition).length() >= tallPhoto.widthPx * 0.28f)
-    assertTrue(kotlin.math.abs(branch.targetPositionPx.x - branch.sourcePosition.x) >= tallPhoto.widthPx * 0.08f)
+    assertTrue(kotlin.math.abs(branch.targetPositionPx.x - branch.sourcePosition.x) >= tallPhoto.widthPx * 0.20f)
     assertTrue(kotlin.math.abs(branch.targetPositionPx.y - branch.sourcePosition.y) >= tallPhoto.widthPx * 0.24f)
     assertTrue("The source should follow the Orb-fed lower perimeter frontier", branch.sourcePosition.y > branch.targetPositionPx.y)
+    val curveMidpoint = FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 0.5f)!!
+    val chordMidpoint = (branch.sourcePosition + branch.targetPositionPx) * 0.5f
+    assertTrue(
+      "The real Bezier must bow visibly toward the fish body",
+      (curveMidpoint - chordMidpoint).length() >= tallPhoto.widthPx * 0.06f,
+    )
     assertTrue(branch.anchorErrorPx <= 0.5f)
     assertEquals(branch.targetContourPosition, FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 1f))
   }
