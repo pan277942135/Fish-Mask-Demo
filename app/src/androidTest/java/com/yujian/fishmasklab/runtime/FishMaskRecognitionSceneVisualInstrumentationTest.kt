@@ -17,9 +17,13 @@ import com.example.MainActivity
 import com.yujian.fishmasklab.app.FishMaskViewModel
 import com.yujian.fishmasklab.domain.PipelineState
 import com.yujian.fishmasklab.integration.orb.task.Tab2WaterWorldRuntimeStatus
+import com.yujian.fishmasklab.renderer.ContourGateIdentity
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.json.JSONArray
@@ -68,6 +72,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     var nextHeartbeatAtMs = SystemClock.elapsedRealtime()
     var resultHandoffCapturedAtMs = 0L
     var screenshotCapturedThisIteration = false
+    var lastProgressSequence = 0L
+    var lastKnownContourGate: ContourGateIdentity? = null
+    val contourProgressStages = mutableSetOf<Int>()
     var failure: Throwable? = null
 
     fun state() = checkNotNull(viewModel).uiState.value
@@ -118,12 +125,11 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         viewModel!!.onPhotoPicked(Uri.fromFile(fixture))
       }
       val deadlineMs = SystemClock.elapsedRealtime() + FLOW_TIMEOUT_MS
-      var lastProgressSequence = 0L
-      val contourProgressStages = mutableSetOf<Int>()
       while (SystemClock.elapsedRealtime() < deadlineMs) {
         screenshotCapturedThisIteration = false
         val current = state()
         val status = current.visualRuntimeStatus
+        current.activeContourGateIdentity?.let { lastKnownContourGate = it }
         if (current.pipelineState == PipelineState.ERROR) {
           throw AssertionError("Production recognition failed: ${current.errorReason} ${current.diagnosticDetail}")
         }
@@ -210,37 +216,68 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           }
 
           val nowMs = SystemClock.elapsedRealtime()
-          if (current.activeContourGateIdentity != null && contourProgressStages.size < 4 &&
-            nowMs >= nextContourBreadcrumbPollAtMs
-          ) {
+          val contourGate = current.activeContourGateIdentity ?: lastKnownContourGate
+          if (contourGate != null && contourProgressStages.size < 4 && nowMs >= nextContourBreadcrumbPollAtMs) {
             nextContourBreadcrumbPollAtMs = nowMs + CONTOUR_BREADCRUMB_POLL_INTERVAL_MS
-            val lines = RuntimeBreadcrumbStore.snapshotRecentJsonl().lineSequence().filter(String::isNotBlank)
-            lines.forEach { line ->
-              val event = runCatching { JSONObject(line) }.getOrNull() ?: return@forEach
-              if (event.optString("event") != "CONTOUR_DRAW_PROGRESS_RECEIPT") return@forEach
+            val events = RuntimeBreadcrumbStore.snapshotRecentJsonl().lineSequence()
+              .filter(String::isNotBlank)
+              .mapNotNull { line -> runCatching { JSONObject(line) }.getOrNull() }
+              .filter { it.optString("event") == "CONTOUR_DRAW_PROGRESS_RECEIPT" }
+              .sortedBy { it.optLong("eventSequence", 0L) }
+            for (event in events) {
               val sequence = event.optLong("eventSequence", 0L)
-              if (sequence <= lastProgressSequence) return@forEach
-              lastProgressSequence = maxOf(lastProgressSequence, sequence)
-              val metrics = event.optJSONObject("metrics") ?: return@forEach
+              if (sequence <= lastProgressSequence) continue
+              val metrics = event.optJSONObject("metrics")
+              if (metrics == null) {
+                lastProgressSequence = maxOf(lastProgressSequence, sequence)
+                continue
+              }
               val progress = metrics.optInt("milestonePercent", milestoneFromStatus(event.optString("status")))
-              if (progress !in setOf(25, 50, 75, 100)) return@forEach
-              val gate = current.activeContourGateIdentity
+              if (progress !in CONTOUR_PROGRESS_MILESTONES) {
+                lastProgressSequence = maxOf(lastProgressSequence, sequence)
+                continue
+              }
+              val gate = contourGate
               if (event.optString("sessionId") != gate.sessionId ||
                 event.optString("hostInstanceId") != gate.hostInstanceId ||
                 event.optLong("contextEpoch") != gate.contextEpoch ||
                 event.optLong("photoGenerationId") != gate.photoGenerationId ||
                 event.optLong("taskId") != gate.taskId ||
                 event.optLong("replayToken") != gate.replayToken ||
-                event.optLong("layoutRevision") != gate.layoutRevision
-              ) return@forEach
-              if (!contourProgressStages.add(progress)) return@forEach
-              capture(
-                "C${progress.toString().padStart(2, '0')}_DRAW_PROGRESS",
+                event.optLong("layoutRevision") != gate.layoutRevision ||
+                metrics.optString("drawIdentity") != gate.drawIdentity
+              ) {
+                lastProgressSequence = maxOf(lastProgressSequence, sequence)
+                continue
+              }
+              val stage = "C${progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
+              if (stage in checkpointStages) {
+                contourProgressStages += progress
+                lastProgressSequence = maxOf(lastProgressSequence, sequence)
+                continue
+              }
+              // Keep a valid receipt unconsumed when another checkpoint already used this
+              // iteration's single screenshot slot. The next poll retries this same event.
+              if (screenshotCapturedThisIteration) break
+              val captured = capture(
+                stage,
                 current,
                 JSONObject()
                   .put("identity", gateIdentityJson(gate))
                   .put("contourProgressReceipt", event),
               )
+              if (captured) {
+                contourProgressStages += progress
+                lastProgressSequence = maxOf(lastProgressSequence, sequence)
+                Log.i(TAG, "VISUAL_CONTOUR_PROGRESS_CAPTURED percent=$progress eventSequence=$sequence")
+              } else if (stage in checkpointStages) {
+                contourProgressStages += progress
+                lastProgressSequence = maxOf(lastProgressSequence, sequence)
+              } else {
+                break
+              }
+              // One screenshot per iteration keeps the next capture tied to a fresh UI/GL poll.
+              break
             }
           }
 
@@ -347,9 +384,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
         if ("R02_RESULT_HANDOFF" in checkpointStages) {
           val allPerimeterMotionFramesCaptured = (1..3).all { "KF03_A_FLOW_$it" in checkpointStages }
-          if (allPerimeterMotionFramesCaptured) break
+          val allContourProgressStagesCaptured = contourProgressStages.containsAll(CONTOUR_PROGRESS_MILESTONES)
+          if (allPerimeterMotionFramesCaptured && allContourProgressStagesCaptured) break
           val waitAfterHandoffMs = SystemClock.elapsedRealtime() - resultHandoffCapturedAtMs
-          if (resultHandoffCapturedAtMs > 0L && waitAfterHandoffMs >= POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS) {
+          if (resultHandoffCapturedAtMs > 0L && !allPerimeterMotionFramesCaptured &&
+            waitAfterHandoffMs >= POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS
+          ) {
             val draw = state().visualRuntimeStatus?.perimeterFlowDrawReceipt
             throw AssertionError(
               "Result Handoff was captured, but only " +
@@ -357,6 +397,16 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
                 "within ${POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS}ms; latest draw frame=${draw?.frameId}, " +
                 "flowTime=${draw?.flowTimeSec}, last sampled frame=$lastPerimeterFlowFrameId, " +
                 "last sampled flowTime=$lastPerimeterFlowTimeSec"
+            )
+          }
+          if (resultHandoffCapturedAtMs > 0L && !allContourProgressStagesCaptured &&
+            waitAfterHandoffMs >= POST_HANDOFF_CONTOUR_EVIDENCE_TIMEOUT_MS
+          ) {
+            val missing = CONTOUR_PROGRESS_MILESTONES - contourProgressStages
+            throw AssertionError(
+              "Result Handoff was captured, but receipt-triggered contour screenshots are still missing " +
+                "$missing after ${POST_HANDOFF_CONTOUR_EVIDENCE_TIMEOUT_MS}ms; " +
+                "last contour event sequence=$lastProgressSequence, active gate=${state().activeContourGateIdentity != null}"
             )
           }
         }
@@ -367,7 +417,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       assertEquals(PipelineState.RESULT, state().pipelineState)
       assertTrue("A real Chinese species result was not revealed", state().speciesRevealReceipt?.displayNameZh
         ?.any { it.code in 0x4E00..0x9FFF } == true)
-      assertTrue("Contour progress screenshot receipts are incomplete", contourProgressStages.containsAll(setOf(25, 50, 75, 100)))
+      assertTrue("Contour progress screenshot receipts are incomplete",
+        contourProgressStages.containsAll(CONTOUR_PROGRESS_MILESTONES))
       assertTrue("At least three real perimeter motion frames were not captured",
         (1..3).all { "KF03_A_FLOW_$it" in checkpointStages })
       val requiredStages = setOf(
@@ -429,6 +480,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("diagnosticZipPath", "files/api36_visual_full_resolution/full_flow_diagnostics.zip")
         .put("diagnosticZipBytes", diagnosticZip.length())
         .put("diagnosticZipSha256", sha256(diagnosticZip.readBytes()))
+        .put("contourProgressScreenshotPercents", JSONArray().apply {
+          contourProgressStages.sorted().forEach { put(it) }
+        })
+        .put("lastContourEventSequence", lastProgressSequence)
         .put("screenshotWidthPx", screenshotWidth)
         .put("screenshotHeightPx", screenshotHeight)
         .put("gpuVendor", finalStatus.gpuVendor)
@@ -479,6 +534,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               .put("receipt", item.receipt))
           }
         })
+        .put("contourProgressScreenshotPercents", JSONArray().apply {
+          contourProgressStages.sorted().forEach { put(it) }
+        })
+        .put("lastContourEventSequence", lastProgressSequence)
         .put("diagnosticZip", diagnosticZip.takeIf { it.isFile }?.name)
         .put("diagnosticZipSha256", diagnosticZip.takeIf { it.isFile }?.let { sha256(it.readBytes()) })
         .put("failureType", caught.javaClass.name)
@@ -550,7 +609,17 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       Log.i(TAG, "API36_VISUAL_PARTIAL $partial")
       throw caught
     } finally {
-      scenario.close()
+      val scenarioCloseStatus = closeScenarioBounded(scenario, instrumentation, target.packageName)
+      if (reportFile.isFile) {
+        runCatching {
+          val finalReport = JSONObject(reportFile.readText())
+            .put("activityScenarioCloseStatus", scenarioCloseStatus)
+          reportFile.writeText(finalReport.toString(2) + "\n")
+          if (visualZip.parentFile?.isDirectory == true) createVisualEvidenceZip(evidenceDirectory, visualZip)
+          publishFileToDownloads(target, reportFile, "fish-mask-api36-visual-report.json", "application/json")
+          publishFileToDownloads(target, visualZip, "fish-mask-api36-visual-evidence.zip", "application/zip")
+        }.onFailure { Log.e(TAG, "Unable to finalize evidence after ActivityScenario cleanup", it) }
+      }
       fixture.delete()
       if (failure != null) android.util.Log.e(TAG, "Visual evidence capture failed", failure)
     }
@@ -564,6 +633,61 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     .put("taskId", status.taskId)
     .put("replayToken", status.replayToken)
     .put("layoutRevision", status.layoutRevision)
+
+  private fun closeScenarioBounded(
+    scenario: ActivityScenario<MainActivity>,
+    instrumentation: android.app.Instrumentation,
+    targetPackage: String,
+  ): String {
+    val closeFinished = CountDownLatch(1)
+    val closeFailure = AtomicReference<Throwable?>()
+    Thread({
+      try {
+        scenario.close()
+      } catch (failure: Throwable) {
+        closeFailure.set(failure)
+      } finally {
+        closeFinished.countDown()
+      }
+    }, "api36-activity-scenario-close").apply {
+      isDaemon = true
+      start()
+    }
+
+    val closed = try {
+      closeFinished.await(SCENARIO_CLOSE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    } catch (_: InterruptedException) {
+      Thread.currentThread().interrupt()
+      false
+    }
+    if (closed) {
+      val failure = closeFailure.get()
+      return if (failure == null) {
+        "CLOSED"
+      } else {
+        Log.e(TAG, "ActivityScenario.close failed", failure)
+        "CLOSE_FAILED_${failure.javaClass.simpleName}"
+      }
+    }
+
+    Log.e(TAG, "ActivityScenario.close exceeded ${SCENARIO_CLOSE_TIMEOUT_MS}ms; issuing test-only target force-stop")
+    val forceStopIssued = runCatching {
+      val output = instrumentation.uiAutomation.executeShellCommand("am force-stop $targetPackage")
+      android.os.ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }.onFailure { Log.e(TAG, "Unable to force-stop target after ActivityScenario close timeout", it) }
+      .isSuccess
+    val closedAfterForceStop = try {
+      closeFinished.await(SCENARIO_CLOSE_FORCE_STOP_WAIT_MS, TimeUnit.MILLISECONDS)
+    } catch (_: InterruptedException) {
+      Thread.currentThread().interrupt()
+      false
+    }
+    return when {
+      closedAfterForceStop -> "FORCE_STOP_AFTER_CLOSE_TIMEOUT"
+      forceStopIssued -> "CLOSE_TIMEOUT_FORCE_STOP_ISSUED"
+      else -> "CLOSE_TIMEOUT"
+    }
+  }
 
   private fun identityJson(identity: com.yujian.fishmasklab.integration.orb.task.OrbReceiptIdentity) = JSONObject()
     .put("sessionId", identity.sessionId)
@@ -765,6 +889,24 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
   }
 
   private fun publishFileToDownloads(context: android.content.Context, source: File, displayName: String, mimeType: String): Uri? {
+    val existingUris = mutableListOf<Uri>()
+    context.contentResolver.query(
+      MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+      arrayOf(MediaStore.MediaColumns._ID),
+      "${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+      arrayOf(displayName),
+      null,
+    )?.use { cursor ->
+      val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+      while (cursor.moveToNext()) {
+        existingUris += android.content.ContentUris.withAppendedId(
+          MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+          cursor.getLong(idColumn),
+        )
+      }
+    }
+    existingUris.forEach { context.contentResolver.delete(it, null, null) }
+
     val values = ContentValues().apply {
       put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
       put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
@@ -812,6 +954,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val FLOW_TIMEOUT_MS = 15 * 60 * 1000L
     private const val FLOW_SAMPLE_INTERVAL_MS = 500L
     private const val POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS = 15_000L
+    private const val POST_HANDOFF_CONTOUR_EVIDENCE_TIMEOUT_MS = 45_000L
+    private const val SCENARIO_CLOSE_TIMEOUT_MS = 10_000L
+    private const val SCENARIO_CLOSE_FORCE_STOP_WAIT_MS = 5_000L
     private const val POLL_INTERVAL_MS = 80L
     private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 500L
     private const val HEARTBEAT_INTERVAL_MS = 15_000L
@@ -819,5 +964,6 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private val IDENTITY_FIELDS = listOf(
       "sessionId", "hostInstanceId", "contextEpoch", "photoGenerationId", "taskId", "replayToken", "layoutRevision",
     )
+    private val CONTOUR_PROGRESS_MILESTONES = setOf(25, 50, 75, 100)
   }
 }
