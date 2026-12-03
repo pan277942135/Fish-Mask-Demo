@@ -20,6 +20,7 @@ data class FishEnergyBranchSnapshot(
   val branchProgress: Float,
   val arrivalReached: Boolean,
   val frameTimestampNs: Long,
+  val frameId: Long = 0L,
   val hostInstanceId: String = "unknown",
   val contextEpoch: Long = 0L,
   val taskId: Long = 0L,
@@ -58,6 +59,7 @@ data class FishEnergyBranchDrawReceipt(
   val taskId: Long,
   val replayToken: Long,
   val drawTimestampNs: Long,
+  val frameId: Long = 0L,
   val vertexCount: Int,
   val drawCalls: Int,
   val branchProgress: Float,
@@ -66,6 +68,9 @@ data class FishEnergyBranchDrawReceipt(
   val anchorErrorPx: Float,
   val glError: Int,
   val arrivedAtRealAnchor: Boolean,
+  val layerDrawCalls: Map<String, Int> = emptyMap(),
+  val arrivalSparkDrawn: Boolean = false,
+  val tessellationSegments: Int = 0,
 )
 
 internal fun isValidFishEnergyBranchArrivalReceipt(
@@ -86,15 +91,19 @@ internal fun isValidFishEnergyBranchArrivalReceipt(
     it.hostInstanceId == hostInstanceId && it.sessionId == sessionId && it.contextEpoch == contextEpoch &&
     it.photoGenerationId == photoGenerationId && it.taskId == taskId &&
     it.layoutRevision == layoutRevision && it.replayToken == replayToken &&
-    it.contourIdentity == contourIdentity && it.drawTimestampNs > 0L &&
+    it.contourIdentity == contourIdentity && it.drawTimestampNs > 0L && it.frameId > 0L &&
     it.vertexCount > 0 && it.drawCalls > 0 && it.branchProgress >= 0.999f && it.branchProgress.isFinite() &&
     it.sourcePositionPx.isFinite() && it.targetPositionPx.isFinite() &&
     it.anchorErrorPx.isFinite() && it.anchorErrorPx <= MAX_BRANCH_ANCHOR_ERROR_PX &&
-    it.glError == NO_GL_ERROR && it.arrivedAtRealAnchor
+    it.glError == NO_GL_ERROR && it.arrivedAtRealAnchor && it.arrivalSparkDrawn &&
+    it.tessellationSegments > 0 && REQUIRED_FISH_BRANCH_LAYERS.all { layer -> (it.layerDrawCalls[layer] ?: 0) > 0 }
 } == true
 
 private const val MAX_BRANCH_ANCHOR_ERROR_PX = 0.5f
 private const val NO_GL_ERROR = 0
+private val REQUIRED_FISH_BRANCH_LAYERS = setOf(
+  "outer_halo", "soft_body", "core_ribbon", "gold_filament", "energy_head", "arrival_spark",
+)
 
 /** Derives a perimeter-to-mask branch exclusively from a quality-gated closed true contour. */
 object FishEnergyBranchGeometry {
@@ -106,6 +115,7 @@ object FishEnergyBranchGeometry {
     photoGenerationId: Long,
     contourIdentity: String,
     frameTimestampNs: Long,
+    frameId: Long = 0L,
     sessionId: String = "",
     progress: Float = 0f,
     activeLeftProgress: Float = 1f,
@@ -184,6 +194,7 @@ object FishEnergyBranchGeometry {
       branchProgress = p,
       arrivalReached = p >= 1f,
       frameTimestampNs = frameTimestampNs,
+      frameId = frameId,
       hostInstanceId = hostInstanceId,
       contextEpoch = contextEpoch,
       taskId = taskId,

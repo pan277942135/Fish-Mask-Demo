@@ -10,7 +10,7 @@
 
 **Baseline SHA:** `fb39ef1f0967f334594169504c6e313e3f4906ec`
 
-**Current SHA:** `54ccd70e820312dda4fb4a65db5e672045adf3a5`
+**Latest Main SHA at start of this implementation checkpoint:** `759ce61779d74fd72b103f04a1cfb3768bb94043`
 
 **Updated:** 2026-12-03 (Asia/Shanghai)
 
@@ -83,16 +83,24 @@ The renderer draws the frozen underwater background first, then waits for a live
 | --- | --- | --- | --- |
 | Source admission | PASS | Exact baseline SHA, clean initial tree, origin and push dry-run recorded above | Keep main-only; fetch before each push |
 | V0 audit/contract | PASS | Contract, AGENTS and progress ledger committed as `54ccd70e820312dda4fb4a65db5e672045adf3a5`; pushed to `origin/main`; initial manifest check passed | Begin V1 and create receipt-backed scene-base visibility |
-| V1–V5 product work | Not started | — | Implement sequentially; repair all failures |
-| V6 hosted API36 visual gate | Not started | — | Add raw-resolution capture and evidence tooling, then run hosted KVM workflow |
-| Final exact-head APK/CI | Not started | — | Build, verify signature/hash, upload artifacts and update Issue #2 |
+| V1 RecognitionScene and full-scene visibility | Implemented in working tree; hosted visual evidence pending | New `RecognitionSceneScreen`, geometry and overlay; `FishMaskHomeScreen` routes non-empty pipeline state to the new screen; one full-screen `Tab2WaterWorldCanvas`; base visibility uses a same-frame Background+Orb receipt; photo fallback follows its actual GL draw receipt | Push the implementation checkpoint and verify on native-resolution API36 |
+| V2 Orb energy, photo contact and refraction | Implemented in working tree; API36 draw proof pending | Same-frame actual photo draw copied from framebuffer 0 into an RGBA8 texture attached to a complete FBO; photo-contact receipt requires the current refraction snapshot and separately submitted contact-highlight draw | Verify receipt and visible contact/refraction in KF01 on hosted API36 |
+| V3 L1–L4 perimeter and continuous flow | Source gates implemented; API36 visual proof pending | Existing material renderer retained; flow sequence requires contiguous frames, changing flow time, all L1–L4 and actual contact/refraction draw; KF02 and three KF03 captures are enabled | Verify coverage, motion and material distinction from screenshots/MP4 |
+| V4 real fish branch | Source gates and layered renderer implemented; API36 visual proof pending | Branch waits for complete two-sided perimeter coverage plus a valid continuous sequence; actual Bezier frame IDs, adaptive multi-layer draw calls and arrival spark are captured | Verify arrival and multi-layer visuals on the current real contour |
+| V5 contour, stability, species reveal and handoff | Existing production gates retained and wired into the new overlay; hosted proof pending | Existing Mask/Contour, stability, classifier and handoff receipts remain the production owners; visual instrumentation observes their real receipts | Verify C25–C100, S01, R01 and R02 from one session |
+| V6 hosted API36 visual gate | Workflow and evidence tooling added; not yet run | Added KVM-required Pixel 6/API36 native-resolution job; visual mode rejects display overrides, captures screenshots/MP4/receipt evidence, runs frozen metrics and uploads evidence; Cloud emulator is not used | Push to Main; diagnose and repair the first exact-head hosted result |
+| Final exact-head APK/CI | Not complete | Local working-tree APK is signed and asset closure verified, but is not an exact-Main delivery | Complete hosted full flow, visual review, artifact upload and exact-head CI before closing Issue #2 |
 
 ## Test and delivery evidence
 
 - V0 resource integrity check: `python3 scripts/verify_p0_02_runtime_assets.py` — PASS (180 runtime entries; 4 model assets).
-- No software test, build, emulator run or instrumentation has been run in V0.
-- No APK or visual evidence has been produced yet.
-- Do not claim scene, runtime, visual-fidelity or engineering completion until V6 evidence passes.
+- `./gradlew --no-daemon testDebugUnitTest` — PASS: 94 tests, 0 failures/errors/skips (local working tree).
+- `./gradlew --no-daemon assembleDebug` — PASS; APK signature verified with `apksigner`; local APK SHA256 `d33074179c3f8630fe2f47b22cf1f69b40f84b008caf915c2593a341ee12061f`.
+- `python3 scripts/verify_p0_02_runtime_assets.py --apk app/build/outputs/apk/debug/app-debug.apk` — PASS: 180 locked runtime assets and 4 model assets; no model or production asset edits.
+- Python verifier syntax, API36 runner shell syntax, workflow YAML parse and `git diff --check` — PASS.
+- `:app:compileDebugAndroidTestKotlin` could not resolve Google Maven dependencies in this Cloud runner (`dl.google.com` network unreachable; `androidx.test.espresso:espresso-core:3.7.0` unavailable). No temporary repository override or replacement dependency was added. Hosted Actions remains the required AndroidTest/API36 check.
+- No API36 emulator or visual test was run in Cloud. No hosted runtime screenshot, MP4, diagnostic ZIP or user-device evidence exists yet.
+- The local APK is a working-tree checkpoint on the fetched `759ce61779d74fd72b103f04a1cfb3768bb94043` base, not an exact-HEAD final delivery. Do not claim scene, runtime, visual-fidelity or engineering completion until V6 evidence passes.
 
 ## Current risks and open findings
 
@@ -104,4 +112,4 @@ The renderer draws the frozen underwater background first, then waits for a live
 
 ## Next implementation action
 
-V0 is frozen. Start V1 by inspecting current UI callbacks, visual runtime status/receipt types, and hosted workflows; then split the home route from the new full-screen RecognitionScene without changing the recognition pipeline or model semantics.
+Commit and push the reviewed V1–V6 implementation checkpoint to `main` by ordinary fast-forward, update Issue #2 with its exact Main SHA and local evidence, then run the hosted exact-head API36 flow and native-resolution visual job. Inspect the actual contact sheet and repair any runtime or visual failure before claiming any hosted gate.

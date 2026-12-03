@@ -73,6 +73,10 @@ data class Tab2WaterWorldRuntimeStatus(
   val layoutRevision: Long = 0L,
   val moduleStatuses: Map<String, VisualModuleStatus> = emptyMap(),
   val photoDisplayReady: Boolean = false,
+  val backgroundDrawReceipt: BackgroundDrawReceipt? = null,
+  val sceneBaseDrawReceipt: RecognitionSceneBaseDrawReceipt? = null,
+  val photoDrawReceipt: PhotoDrawReceipt? = null,
+  val photoRefractionSnapshotReceipt: PhotoRefractionSnapshotReceipt? = null,
   val branchReady: Boolean = false,
   val failureCode: String? = null,
   val failureModule: String? = null,
@@ -184,8 +188,15 @@ class Tab2WaterWorldSceneRenderer(
   @Volatile private var orbVolumeUploadReceipt: OrbVolumeUploadReceipt? = null
   @Volatile private var orbVolumeDrawReceipt: OrbVolumeDrawReceipt? = null
   @Volatile private var orbCompositeDrawReceipt: OrbCompositeDrawReceipt? = null
+  @Volatile private var backgroundDrawReceipt: BackgroundDrawReceipt? = null
+  @Volatile private var sceneBaseDrawReceipt: RecognitionSceneBaseDrawReceipt? = null
+  @Volatile private var photoDrawReceipt: PhotoDrawReceipt? = null
+  private var lastRecordedSceneBaseIdentity: OrbReceiptIdentity? = null
+  private var lastRecordedPhotoDrawIdentity: OrbReceiptIdentity? = null
   @Volatile private var orbEnergyOutputReceipt: OrbEnergyOutputReceipt? = null
   @Volatile private var photoEnergyContactReceipt: PhotoEnergyContactReceipt? = null
+  @Volatile private var refractionSnapshotReceipt: PhotoRefractionSnapshotReceipt? = null
+  private var lastRecordedPhotoContactIdentity: OrbReceiptIdentity? = null
   @Volatile private var perimeterFlowDrawReceipt: PerimeterFlowDrawReceipt? = null
   @Volatile private var perimeterFlowSequenceReceipt: PerimeterFlowSequenceReceipt? = null
   private val perimeterFlowSequenceTracker = PerimeterFlowSequenceTracker()
@@ -243,8 +254,10 @@ class Tab2WaterWorldSceneRenderer(
 
   // Dedicated standalone RGBA8 refraction snapshot texture for Tab 2 perimeter waterlight
   private var refractionSnapshotTexId: Int = 0
+  private var refractionSnapshotFboId: Int = 0
   private var refractionTexWidth: Int = 0
   private var refractionTexHeight: Int = 0
+  private var refractionSnapshotContextEpoch: Long = 0L
 
   private var initializedStagingRoot: String? = null
   @Volatile private var perimeterAssetError: String? = null
@@ -309,6 +322,45 @@ class Tab2WaterWorldSceneRenderer(
           "orbViewport" to listOf(snapshot.orbViewport.leftPx, snapshot.orbViewport.topPxFromTopOrigin, snapshot.orbViewport.sidePx),
         ),
       )
+    }
+  }
+
+  fun invalidateLiveLayout(snapshot: TaskSceneLayoutSnapshot) {
+    if (disposed.get()) return
+    val previous = liveLayout.get()
+    if (previous == null || snapshot.layoutRevision >= previous.snapshot.layoutRevision) {
+      liveLayout.set(null)
+      sceneBaseDrawReceipt = null
+      photoDrawReceipt = null
+      RuntimeBreadcrumbStore.record(
+        event = "RECOGNITION_SCENE_LAYOUT_UNSATISFIABLE",
+        status = snapshot.layoutFailureReason ?: "VISUAL_LAYOUT_UNSATISFIABLE",
+        module = "LiveLayout",
+        hostInstanceId = hostInstanceId,
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        layoutRevision = snapshot.layoutRevision,
+        replayToken = replayToken,
+        durable = true,
+        metrics = mapOf(
+          "surfacePx" to listOf(snapshot.surfaceWidthPx, snapshot.surfaceHeightPx),
+          "photoFramePx" to listOf(
+            snapshot.photoFrame.leftPx,
+            snapshot.photoFrame.topPx,
+            snapshot.photoFrame.rightPx,
+            snapshot.photoFrame.bottomPx,
+          ),
+          "availableOrbViewportPx" to snapshot.orbViewport.sidePx,
+          "minimumOrbViewportPx" to OrbViewportLayoutAllocator.compute(
+            snapshot.photoFrame,
+            snapshot.surfaceWidthPx,
+            snapshot.surfaceHeightPx,
+            snapshot.safeInsets.bottomPx,
+          ).minimumRequiredSidePx,
+        ),
+      )
+      requestRenderCallback()
     }
   }
 
@@ -544,8 +596,13 @@ class Tab2WaterWorldSceneRenderer(
       GLES30.glDeleteTextures(1, intArrayOf(refractionSnapshotTexId), 0)
       refractionSnapshotTexId = 0
     }
+    if (refractionSnapshotFboId != 0) {
+      GLES30.glDeleteFramebuffers(1, intArrayOf(refractionSnapshotFboId), 0)
+      refractionSnapshotFboId = 0
+    }
     refractionTexWidth = 0
     refractionTexHeight = 0
+    refractionSnapshotContextEpoch = 0L
     clearOrbReceipts()
     pendingPhotoUploadReceipt = null
   }
@@ -566,8 +623,10 @@ class Tab2WaterWorldSceneRenderer(
     compositeProgram = null
     compositeVao = 0
     refractionSnapshotTexId = 0
+    refractionSnapshotFboId = 0
     refractionTexWidth = 0
     refractionTexHeight = 0
+    refractionSnapshotContextEpoch = 0L
     pendingPhotoUploadReceipt = null
     photoDisplayReady = false
     clearOrbReceipts()
@@ -899,9 +958,12 @@ class Tab2WaterWorldSceneRenderer(
         VisualModuleState.READY -> runModule("Refraction") { ensureRefractionSnapshotTexture(surfaceWidth, surfaceHeight) }
         VisualModuleState.NOT_STARTED, VisualModuleState.RELEASED -> initializeModule("Refraction", {
           if (refractionSnapshotTexId != 0) GLES30.glDeleteTextures(1, intArrayOf(refractionSnapshotTexId), 0)
+          if (refractionSnapshotFboId != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(refractionSnapshotFboId), 0)
           refractionSnapshotTexId = 0
+          refractionSnapshotFboId = 0
           refractionTexWidth = 0
           refractionTexHeight = 0
+          refractionSnapshotContextEpoch = 0L
         }) { ensureRefractionSnapshotTexture(surfaceWidth, surfaceHeight) }
         else -> Unit
       }
@@ -979,9 +1041,10 @@ class Tab2WaterWorldSceneRenderer(
 
     // 1. Layer 1: Exact frozen underwater PNG background (full-screen, aspect-preserving)
     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-    runModule("Background") {
-      backgroundRenderer.draw(sw, sh)
+    val backgroundDrawTimestampNs = runModule("Background") {
+      check(backgroundRenderer.draw(sw, sh)) { "BACKGROUND_DRAW_NOT_SUBMITTED" }
       checkGlError("Background")
+      System.nanoTime()
     }
 
     // 2. Resolve unified layout for upper photo frame & lower 1:1 Water World sphere viewport
@@ -995,6 +1058,18 @@ class Tab2WaterWorldSceneRenderer(
       setModuleState("LiveLayout", VisualModuleState.READY)
     }
     val orbIdentity = currentOrbReceiptIdentity(resolvedLayout)
+    backgroundDrawReceipt = backgroundDrawTimestampNs?.let { timestampNs ->
+      BackgroundDrawReceipt(
+        identity = orbIdentity,
+        frameId = motionSnapshot.frameId,
+        timestampNs = timestampNs,
+        surfaceWidthPx = sw,
+        surfaceHeightPx = sh,
+        drawCalls = 1,
+        glError = GLES30.GL_NO_ERROR,
+      )
+    }
+    sceneBaseDrawReceipt = null
     val table = getOrBuildPerimeterTable(resolvedLayout.photoFrame)
     val orbViewport = resolvedLayout.orbViewport
     lastOrbViewport = orbViewport
@@ -1035,7 +1110,56 @@ class Tab2WaterWorldSceneRenderer(
                 volumeDrawReceipt = orbVolumeDrawReceipt,
                 compositeReceipt = orbCompositeDrawReceipt,
               )
-              if (readiness.fullOrbReady) hasPresentedFirstReadyFrame = true
+              if (readiness.fullOrbReady) {
+                hasPresentedFirstReadyFrame = true
+                val bg = backgroundDrawReceipt
+                val base = orbBaseReadyReceipt
+                val volume = orbVolumeDrawReceipt
+                val composite = orbCompositeDrawReceipt
+                val sceneBase = if (
+                  bg != null && base != null && volume != null && composite != null &&
+                    bg.frameId == motionSnapshot.frameId && bg.identity == orbIdentity &&
+                    base.identity == orbIdentity && volume.identity == orbIdentity && composite.identity == orbIdentity
+                ) {
+                  RecognitionSceneBaseDrawReceipt(
+                    identity = orbIdentity,
+                    frameId = motionSnapshot.frameId,
+                    backgroundDrawReceipt = bg,
+                    orbBaseReadyReceipt = base,
+                    orbVolumeDrawReceipt = volume,
+                    orbCompositeDrawReceipt = composite,
+                    timestampNs = System.nanoTime(),
+                  ).takeIf { it.isValidFor(orbIdentity) }
+                } else null
+                sceneBaseDrawReceipt = sceneBase
+                if (sceneBase != null && lastRecordedSceneBaseIdentity != orbIdentity) {
+                  lastRecordedSceneBaseIdentity = orbIdentity
+                  RuntimeBreadcrumbStore.record(
+                    event = "RECOGNITION_SCENE_BASE_DRAW_RECEIPT",
+                    status = "SUCCESS",
+                    module = "RecognitionScene",
+                    hostInstanceId = orbIdentity.hostInstanceId,
+                    sessionId = orbIdentity.sessionId,
+                    contextEpoch = orbIdentity.contextEpoch,
+                    photoGenerationId = orbIdentity.photoGenerationId,
+                    taskId = orbIdentity.taskId,
+                    layoutRevision = orbIdentity.layoutRevision,
+                    replayToken = orbIdentity.replayToken,
+                    durable = true,
+                    metrics = mapOf(
+                      "frameId" to sceneBase.frameId,
+                      "surfaceWidthPx" to sceneBase.backgroundDrawReceipt.surfaceWidthPx,
+                      "surfaceHeightPx" to sceneBase.backgroundDrawReceipt.surfaceHeightPx,
+                      "backgroundDrawCalls" to sceneBase.backgroundDrawReceipt.drawCalls,
+                      "orbVolumeDrawCalls" to sceneBase.orbVolumeDrawReceipt.drawCalls,
+                      "orbCompositeDrawCalls" to sceneBase.orbCompositeDrawReceipt.drawCalls,
+                      "orbViewportSidePx" to sceneBase.orbCompositeDrawReceipt.viewportSidePx,
+                    ),
+                  )
+                }
+              } else {
+                sceneBaseDrawReceipt = null
+              }
             }
           }
         }
@@ -1116,53 +1240,6 @@ class Tab2WaterWorldSceneRenderer(
     val mainEnergyStream = TaskEnergyGeometry.buildDefaultStreams().first()
     val actualContactEndpoint = TaskEnergyGeometry.evaluateCenterlinePx(mainEnergyStream, resolvedLayout, 1f)
     val endpointErrorPx = (actualContactEndpoint - resolvedLayout.photoBottomCenterPx).length()
-    if (photoEnergyContactReceipt?.identity != orbIdentity && photoDisplayReady &&
-      photoRenderer.isPhotoTextureLoadedFor(currentPhotoGenerationId) && taskEnergySnapshot.contactReached &&
-      taskEnergyTimeline.controller.events.contains(TaskEnergyEvent.BOTTOM_CONTACT_REACHED) &&
-      energyStats != null && energyStats.drawCalls > 0 && energyStats.vertexCount > 0
-    ) {
-      val output = orbEnergyOutputReceipt?.takeIf { it.identity == orbIdentity }
-      if (output != null) {
-        val contact = PhotoEnergyContactReceipt(
-          identity = orbIdentity,
-          energyOutputTimestampNs = output.timestampNs,
-          frameId = motionSnapshot.frameId,
-          photoTargetPx = resolvedLayout.photoBottomCenterPx,
-          streamEndpointPx = actualContactEndpoint,
-          endpointErrorPx = endpointErrorPx,
-          releaseProgress = taskEnergySnapshot.releaseProgress,
-          contactEventObserved = true,
-          vertexCount = energyStats.vertexCount,
-          drawCalls = energyStats.drawCalls,
-          timestampNs = System.nanoTime(),
-          glError = GLES30.GL_NO_ERROR,
-        )
-        if (isValidPhotoEnergyContactReceipt(orbIdentity, output, contact)) {
-          photoEnergyContactReceipt = contact
-          RuntimeBreadcrumbStore.record(
-            event = "PHOTO_ENERGY_CONTACT_RECEIPT",
-            status = "SUCCESS",
-            module = "TaskEnergy",
-            hostInstanceId = orbIdentity.hostInstanceId,
-            sessionId = orbIdentity.sessionId,
-            contextEpoch = orbIdentity.contextEpoch,
-            photoGenerationId = orbIdentity.photoGenerationId,
-            taskId = orbIdentity.taskId,
-            layoutRevision = orbIdentity.layoutRevision,
-            replayToken = orbIdentity.replayToken,
-            durable = true,
-            metrics = mapOf(
-              "frameId" to contact.frameId,
-              "photoTargetPx" to listOf(contact.photoTargetPx.x, contact.photoTargetPx.y),
-              "streamEndpointPx" to listOf(contact.streamEndpointPx.x, contact.streamEndpointPx.y),
-              "endpointErrorPx" to contact.endpointErrorPx,
-              "releaseProgress" to contact.releaseProgress,
-              "drawCalls" to contact.drawCalls,
-            ),
-          )
-        }
-      }
-    }
 
     // 4. Layer 3: Upper Rounded Photo. The live frame already has ContentScale.Fit dimensions,
     // so identity UVs preserve the same original-photo transform used by Compose and the contour.
@@ -1178,6 +1255,49 @@ class Tab2WaterWorldSceneRenderer(
       ).also { if (it) checkGlError("PhotoTexture") }
     } ?: false
     photoDisplayReady = photoDrawn
+    photoDrawReceipt = if (photoDrawn) {
+      PhotoDrawReceipt(
+        identity = orbIdentity,
+        frameId = motionSnapshot.frameId,
+        textureId = photoRenderer.loadedPhotoTextureId,
+        photoFrame = resolvedLayout.photoFrame,
+        sourceWidthPx = photoRenderer.sourceWidthPx,
+        sourceHeightPx = photoRenderer.sourceHeightPx,
+        drawCalls = 1,
+        timestampNs = System.nanoTime(),
+        glError = GLES30.GL_NO_ERROR,
+      ).takeIf { it.isValidFor(orbIdentity) }
+    } else null
+    photoDrawReceipt?.takeIf { lastRecordedPhotoDrawIdentity != it.identity }?.let { receipt ->
+      lastRecordedPhotoDrawIdentity = receipt.identity
+      RuntimeBreadcrumbStore.record(
+        event = "PHOTO_ACTUAL_DRAW_RECEIPT",
+        status = "SUCCESS",
+        module = "PhotoTextureRenderer",
+        hostInstanceId = orbIdentity.hostInstanceId,
+        sessionId = orbIdentity.sessionId,
+        contextEpoch = orbIdentity.contextEpoch,
+        photoGenerationId = orbIdentity.photoGenerationId,
+        taskId = orbIdentity.taskId,
+        layoutRevision = orbIdentity.layoutRevision,
+        replayToken = orbIdentity.replayToken,
+        durable = true,
+        metrics = mapOf(
+          "frameId" to receipt.frameId,
+          "textureId" to receipt.textureId,
+          "sourceWidthPx" to receipt.sourceWidthPx,
+          "sourceHeightPx" to receipt.sourceHeightPx,
+          "photoFramePx" to listOf(
+            receipt.photoFrame.leftPx,
+            receipt.photoFrame.topPx,
+            receipt.photoFrame.rightPx,
+            receipt.photoFrame.bottomPx,
+          ),
+          "drawCalls" to receipt.drawCalls,
+          "glError" to receipt.glError,
+        ),
+      )
+    }
     if (photoDrawn) {
       photoGateStartedActiveNs = null
       setModuleState("PhotoDisplay", VisualModuleState.READY)
@@ -1187,19 +1307,20 @@ class Tab2WaterWorldSceneRenderer(
       }
     }
 
-    // 5. Capture Perimeter Refraction Snapshot (Zero feedback loop: copy default framebuffer 0 -> RGBA8 texture)
-    val activeRefractionTexId = if (debugOptions.enableRefraction) {
+    // 5. Blit the just-drawn photo from framebuffer 0 into a separate RGBA8 texture/FBO.
+    // Perimeter later samples this snapshot while drawing to framebuffer 0, so no feedback loop exists.
+    val activeRefractionSnapshot = if (debugOptions.enableRefraction) {
       runModule("Refraction") {
-        ensureRefractionSnapshotTexture(sw, sh)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, refractionSnapshotTexId)
-        GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, sw, sh)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-        checkGlError("Refraction")
-        refractionSnapshotTexId
-      } ?: 0
+        val photoReceipt = photoDrawReceipt?.takeIf { it.isValidFor(orbIdentity) }
+          ?: error("Refraction snapshot has no same-frame actual photo draw receipt")
+        captureRefractionSnapshot(orbIdentity, photoReceipt, motionSnapshot.frameId, sw, sh)
+          .also { refractionSnapshotReceipt = it }
+      }
     } else {
-      0
+      refractionSnapshotReceipt = null
+      null
     }
+    val activeRefractionTexId = activeRefractionSnapshot?.textureId ?: 0
 
     // 6. Layer 4: V2 L1-L4 GPU materials, driven by the same Task Energy snapshot.
     val perimeterDrawStats = runModule("Perimeter") {
@@ -1238,9 +1359,70 @@ class Tab2WaterWorldSceneRenderer(
       )
     } else null
 
-    val currentEnergyOutput = orbEnergyOutputReceipt?.takeIf { it.identity == orbIdentity }
+    val currentEnergyOutput = orbEnergyOutputReceipt?.takeIf { isValidOrbEnergyOutputReceipt(orbIdentity, it) }
+    val currentPhotoDraw = photoDrawReceipt?.takeIf { it.isValidFor(orbIdentity) }
+    val currentRefractionSnapshot = activeRefractionSnapshot?.takeIf {
+      isValidPhotoRefractionSnapshotReceipt(orbIdentity, currentPhotoDraw, it)
+    }
+    val contactStats = perimeterDrawStats
+    photoEnergyContactReceipt = if (
+      currentEnergyOutput != null && currentPhotoDraw != null && currentRefractionSnapshot != null &&
+      contactStats != null && taskEnergySnapshot.contactReached && taskEnergySnapshot.contactIntensity > 0.01f &&
+      contactStats.contactHighlightCount > 0 && contactStats.contactHighlightVertexCount > 0 &&
+      contactStats.contactHighlightDrawCalls > 0 && contactStats.refractionEnabled &&
+      contactStats.refractionTexId == currentRefractionSnapshot.textureId && endpointErrorPx.isFinite()
+    ) {
+      PhotoEnergyContactReceipt(
+        identity = orbIdentity,
+        energyOutputTimestampNs = currentEnergyOutput.timestampNs,
+        photoDrawFrameId = currentPhotoDraw.frameId,
+        perimeterDrawFrameId = motionSnapshot.frameId,
+        frameId = motionSnapshot.frameId,
+        photoTargetPx = currentEnergyOutput.photoTargetPx,
+        streamEndpointPx = actualContactEndpoint,
+        endpointErrorPx = endpointErrorPx,
+        releaseProgress = taskEnergySnapshot.releaseProgress,
+        contactEventObserved = true,
+        perimeterContactHighlightCount = contactStats.contactHighlightCount,
+        perimeterContactDrawCalls = contactStats.contactHighlightDrawCalls,
+        refractionSnapshot = currentRefractionSnapshot,
+        vertexCount = contactStats.contactHighlightVertexCount,
+        drawCalls = contactStats.contactHighlightDrawCalls,
+        timestampNs = System.nanoTime(),
+        glError = GLES30.GL_NO_ERROR,
+      ).takeIf { isValidPhotoEnergyContactReceipt(orbIdentity, currentEnergyOutput, currentPhotoDraw, it) }
+    } else null
     val currentContact = photoEnergyContactReceipt?.takeIf {
-      isValidPhotoEnergyContactReceipt(orbIdentity, currentEnergyOutput, it)
+      isValidPhotoEnergyContactReceipt(orbIdentity, currentEnergyOutput, currentPhotoDraw, it)
+    }
+    currentContact?.takeIf { lastRecordedPhotoContactIdentity != it.identity }?.let { receipt ->
+      lastRecordedPhotoContactIdentity = receipt.identity
+      RuntimeBreadcrumbStore.record(
+        event = "PHOTO_ENERGY_CONTACT_DRAW_RECEIPT",
+        status = "SUCCESS",
+        module = "PerimeterContact",
+        hostInstanceId = receipt.identity.hostInstanceId,
+        sessionId = receipt.identity.sessionId,
+        contextEpoch = receipt.identity.contextEpoch,
+        photoGenerationId = receipt.identity.photoGenerationId,
+        taskId = receipt.identity.taskId,
+        layoutRevision = receipt.identity.layoutRevision,
+        replayToken = receipt.identity.replayToken,
+        durable = true,
+        metrics = mapOf(
+          "frameId" to receipt.frameId,
+          "photoDrawFrameId" to receipt.photoDrawFrameId,
+          "perimeterDrawFrameId" to receipt.perimeterDrawFrameId,
+          "endpointErrorPx" to receipt.endpointErrorPx,
+          "contactHighlightCount" to receipt.perimeterContactHighlightCount,
+          "contactHighlightDrawCalls" to receipt.perimeterContactDrawCalls,
+          "contactHighlightVertexCount" to receipt.vertexCount,
+          "refractionTextureId" to receipt.refractionSnapshot.textureId,
+          "refractionFramebufferId" to receipt.refractionSnapshot.framebufferId,
+          "refractionFramebufferComplete" to receipt.refractionSnapshot.framebufferComplete,
+          "refractionGlError" to receipt.refractionSnapshot.glError,
+        ),
+      )
     }
     if (perimeterDrawStats != null && currentContact != null) {
       val stats = perimeterDrawStats
@@ -1328,7 +1510,15 @@ class Tab2WaterWorldSceneRenderer(
     }
 
     runModule("FishEnergyBranch") {
-      drawFishEnergyBranch(resolvedLayout, table, perimeterActivationReceipt, frameRuntimeTime, nowNs)
+      drawFishEnergyBranch(
+        resolvedLayout,
+        table,
+        perimeterActivationReceipt,
+        perimeterFlowSequenceReceipt,
+        frameRuntimeTime,
+        nowNs,
+        motionSnapshot.frameId,
+      )
     }
     checkActiveFrontierAndBranchDeadline()
 
@@ -1364,9 +1554,12 @@ class Tab2WaterWorldSceneRenderer(
           "Perimeter" -> perimeterRenderer.release()
           "Refraction" -> {
             if (refractionSnapshotTexId != 0) GLES30.glDeleteTextures(1, intArrayOf(refractionSnapshotTexId), 0)
+            if (refractionSnapshotFboId != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(refractionSnapshotFboId), 0)
             refractionSnapshotTexId = 0
+            refractionSnapshotFboId = 0
             refractionTexWidth = 0
             refractionTexHeight = 0
+            refractionSnapshotContextEpoch = 0L
           }
           "SphereComposite" -> releaseCompositeResources()
           "WaterWorld" -> waterWorldRenderer?.release()
@@ -1519,27 +1712,146 @@ class Tab2WaterWorldSceneRenderer(
   }
 
   private fun ensureRefractionSnapshotTexture(w: Int, h: Int) {
-    if (refractionSnapshotTexId != 0 && refractionTexWidth == w && refractionTexHeight == h) return
-    if (refractionSnapshotTexId != 0) {
-      GLES30.glDeleteTextures(1, intArrayOf(refractionSnapshotTexId), 0)
-      refractionSnapshotTexId = 0
+    val contextEpoch = glContextEpoch.get()
+    if (
+      refractionSnapshotTexId != 0 && refractionSnapshotFboId != 0 &&
+      refractionTexWidth == w && refractionTexHeight == h &&
+      refractionSnapshotContextEpoch == contextEpoch &&
+      GLES30.glIsTexture(refractionSnapshotTexId) && GLES30.glIsFramebuffer(refractionSnapshotFboId)
+    ) {
+      val previousDraw = IntArray(1)
+      GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, previousDraw, 0)
+      GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, refractionSnapshotFboId)
+      val existingStatus = GLES30.glCheckFramebufferStatus(GLES30.GL_DRAW_FRAMEBUFFER)
+      GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, previousDraw[0])
+      check(existingStatus == GLES30.GL_FRAMEBUFFER_COMPLETE) {
+        "Refraction snapshot FBO became incomplete: 0x${existingStatus.toString(16)}"
+      }
+      return
     }
+
+    if (refractionSnapshotContextEpoch == contextEpoch) {
+      if (refractionSnapshotTexId != 0) GLES30.glDeleteTextures(1, intArrayOf(refractionSnapshotTexId), 0)
+      if (refractionSnapshotFboId != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(refractionSnapshotFboId), 0)
+    }
+    refractionSnapshotTexId = 0
+    refractionSnapshotFboId = 0
+    refractionTexWidth = 0
+    refractionTexHeight = 0
+    refractionSnapshotContextEpoch = 0L
+
+    val previousTexture = IntArray(1)
+    val previousFramebuffer = IntArray(1)
+    GLES30.glGetIntegerv(GLES30.GL_TEXTURE_BINDING_2D, previousTexture, 0)
+    GLES30.glGetIntegerv(GLES30.GL_FRAMEBUFFER_BINDING, previousFramebuffer, 0)
     val texArr = IntArray(1)
-    GLES30.glGenTextures(1, texArr, 0)
-    refractionSnapshotTexId = texArr[0]
-    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, refractionSnapshotTexId)
-    GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-    GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-    GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-    GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-    GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
-    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-    val allocationError = GLES30.glGetError()
-    check(allocationError == GLES30.GL_NO_ERROR) {
-      "Refraction snapshot allocation failed with GL error 0x${allocationError.toString(16)}"
+    val fboArr = IntArray(1)
+    try {
+      GLES30.glGenTextures(1, texArr, 0)
+      check(texArr[0] != 0) { "Refraction snapshot texture allocation returned 0" }
+      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texArr[0])
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+      GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+      check(GLES30.glIsTexture(texArr[0])) { "Refraction snapshot texture was not created in the current context" }
+      GLES30.glGenFramebuffers(1, fboArr, 0)
+      check(fboArr[0] != 0) { "Refraction snapshot framebuffer allocation returned 0" }
+      GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fboArr[0])
+      GLES30.glFramebufferTexture2D(
+        GLES30.GL_FRAMEBUFFER,
+        GLES30.GL_COLOR_ATTACHMENT0,
+        GLES30.GL_TEXTURE_2D,
+        texArr[0],
+        0,
+      )
+      val status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
+      check(GLES30.glIsFramebuffer(fboArr[0])) { "Refraction snapshot framebuffer was not created in the current context" }
+      check(status == GLES30.GL_FRAMEBUFFER_COMPLETE) {
+        "Refraction snapshot framebuffer is incomplete: 0x${status.toString(16)}"
+      }
+      val allocationError = GLES30.glGetError()
+      check(allocationError == GLES30.GL_NO_ERROR) {
+        "Refraction snapshot allocation failed with GL error 0x${allocationError.toString(16)}"
+      }
+      refractionSnapshotTexId = texArr[0]
+      refractionSnapshotFboId = fboArr[0]
+      refractionTexWidth = w
+      refractionTexHeight = h
+      refractionSnapshotContextEpoch = contextEpoch
+    } catch (failure: Throwable) {
+      if (texArr[0] != 0 && GLES30.glIsTexture(texArr[0])) GLES30.glDeleteTextures(1, texArr, 0)
+      if (fboArr[0] != 0 && GLES30.glIsFramebuffer(fboArr[0])) GLES30.glDeleteFramebuffers(1, fboArr, 0)
+      throw failure
+    } finally {
+      GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, previousFramebuffer[0])
+      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, previousTexture[0])
     }
-    refractionTexWidth = w
-    refractionTexHeight = h
+  }
+
+  private fun captureRefractionSnapshot(
+    identity: OrbReceiptIdentity,
+    photoDrawReceipt: PhotoDrawReceipt,
+    frameId: Long,
+    widthPx: Int,
+    heightPx: Int,
+  ): PhotoRefractionSnapshotReceipt {
+    check(photoDrawReceipt.isValidFor(identity) && photoDrawReceipt.frameId == frameId) {
+      "Refraction snapshot must consume the current identity's actual photo draw"
+    }
+    ensureRefractionSnapshotTexture(widthPx, heightPx)
+    check(refractionSnapshotContextEpoch == identity.contextEpoch) {
+      "Refraction snapshot belongs to a stale GLES context epoch"
+    }
+
+    val previousRead = IntArray(1)
+    val previousDraw = IntArray(1)
+    GLES30.glGetIntegerv(GLES30.GL_READ_FRAMEBUFFER_BINDING, previousRead, 0)
+    GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, previousDraw, 0)
+    var blitError = GLES30.GL_NO_ERROR
+    var framebufferStatus = 0
+    try {
+      GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
+      GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, refractionSnapshotFboId)
+      framebufferStatus = GLES30.glCheckFramebufferStatus(GLES30.GL_DRAW_FRAMEBUFFER)
+      check(framebufferStatus == GLES30.GL_FRAMEBUFFER_COMPLETE) {
+        "Refraction snapshot destination is incomplete: 0x${framebufferStatus.toString(16)}"
+      }
+      GLES30.glBlitFramebuffer(
+        0, 0, widthPx, heightPx,
+        0, 0, widthPx, heightPx,
+        GLES30.GL_COLOR_BUFFER_BIT,
+        GLES30.GL_NEAREST,
+      )
+      blitError = GLES30.glGetError()
+      check(blitError == GLES30.GL_NO_ERROR) {
+        "Refraction snapshot blit failed with GL error 0x${blitError.toString(16)}"
+      }
+    } finally {
+      GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, previousRead[0])
+      GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, previousDraw[0])
+    }
+
+    val receipt = PhotoRefractionSnapshotReceipt(
+      identity = identity,
+      frameId = frameId,
+      sourcePhotoDrawFrameId = photoDrawReceipt.frameId,
+      sourceFramebufferId = 0,
+      textureId = refractionSnapshotTexId,
+      framebufferId = refractionSnapshotFboId,
+      widthPx = refractionTexWidth,
+      heightPx = refractionTexHeight,
+      timestampNs = System.nanoTime(),
+      framebufferComplete = framebufferStatus == GLES30.GL_FRAMEBUFFER_COMPLETE,
+      textureValid = GLES30.glIsTexture(refractionSnapshotTexId),
+      framebufferValid = GLES30.glIsFramebuffer(refractionSnapshotFboId),
+      glError = blitError,
+    )
+    check(isValidPhotoRefractionSnapshotReceipt(identity, photoDrawReceipt, receipt)) {
+      "Refraction snapshot receipt failed same-frame validation"
+    }
+    return receipt
   }
 
   private fun ensureWaterWorldInitialized(staged: WaterWorldAssetStaging.StagedScene, orbViewportSidePx: Int) {
@@ -1883,8 +2195,10 @@ class Tab2WaterWorldSceneRenderer(
     layout: TaskSceneLayoutSnapshot,
     perimeter: PerimeterArcLengthTable,
     activation: PerimeterActivationReceipt?,
+    continuousFlow: PerimeterFlowSequenceReceipt?,
     runtimeTimeSeconds: Double,
     frameTimestampNs: Long,
+    frameId: Long,
   ) {
     val currentLayoutRevision = layout.layoutRevision
     if (activation == null || activation.drawStatus != "DRAW_SUBMITTED" || activation.drawCalls <= 0 ||
@@ -1893,16 +2207,38 @@ class Tab2WaterWorldSceneRenderer(
       activation.contextEpoch != glContextEpoch.get() || activation.layoutRevision != currentLayoutRevision ||
       activation.taskId != readLatestTaskId() || activation.replayToken != replayToken
     ) {
+      resetFishEnergyBranchRun()
       setBranchGateState("WAITING_FOR_ACTIVE_PERIMETER")
       return
     }
+    if (activation.leftActiveProgress < 0.999f || activation.rightActiveProgress < 0.999f) {
+      resetFishEnergyBranchRun()
+      setBranchGateState("WAITING_FOR_PERIMETER_COVERAGE")
+      return
+    }
+    val expectedFlowIdentity = OrbReceiptIdentity(
+      hostInstanceId = hostInstanceId,
+      sessionId = activation.sessionId,
+      contextEpoch = activation.contextEpoch,
+      photoGenerationId = activation.photoGenerationId,
+      taskId = activation.taskId,
+      replayToken = activation.replayToken,
+      layoutRevision = activation.layoutRevision,
+    )
+    if (!isValidPerimeterFlowSequenceReceipt(expectedFlowIdentity, continuousFlow)) {
+      resetFishEnergyBranchRun()
+      setBranchGateState("WAITING_FOR_CONTINUOUS_PERIMETER_FLOW")
+      return
+    }
     val input = fishContourInput.get() ?: run {
+      resetFishEnergyBranchRun()
       setBranchGateState("WAITING_FOR_REAL_CONTOUR")
       return
     }
     if (input.photoGenerationId != currentPhotoGenerationId ||
       !photoRenderer.isPhotoTextureLoadedFor(input.photoGenerationId)
     ) {
+      resetFishEnergyBranchRun()
       setBranchGateState("WAITING_FOR_CURRENT_PHOTO_PRESENT")
       return
     }
@@ -1929,6 +2265,7 @@ class Tab2WaterWorldSceneRenderer(
         sessionId = activation.sessionId,
         contourIdentity = input.contourIdentity,
         frameTimestampNs = frameTimestampNs,
+        frameId = frameId,
         activeLeftProgress = activation.leftActiveProgress,
         activeRightProgress = activation.rightActiveProgress,
         hostInstanceId = hostInstanceId,
@@ -1953,6 +2290,7 @@ class Tab2WaterWorldSceneRenderer(
       branchProgress = progress,
       arrivalReached = progress >= 1f,
       frameTimestampNs = frameTimestampNs,
+      frameId = frameId,
     )
     fishEnergyBranchSnapshot = frame
     val receipt = fishBranchRenderer.draw(frame, layout)
@@ -1993,6 +2331,9 @@ class Tab2WaterWorldSceneRenderer(
             "anchorErrorPx" to currentArrivalReceipt.anchorErrorPx,
             "vertexCount" to currentArrivalReceipt.vertexCount,
             "drawCalls" to currentArrivalReceipt.drawCalls,
+            "layerDrawCalls" to currentArrivalReceipt.layerDrawCalls,
+            "arrivalSparkDrawn" to currentArrivalReceipt.arrivalSparkDrawn,
+            "tessellationSegments" to currentArrivalReceipt.tessellationSegments,
             "glError" to currentArrivalReceipt.glError,
           ),
         )
@@ -2001,6 +2342,15 @@ class Tab2WaterWorldSceneRenderer(
     } else if (receipt != null) {
       setBranchGateState(if (receipt.arrivedAtRealAnchor) "STALE_DRAW_RECEIPT" else "BRANCH_DRAWING")
     }
+  }
+
+  private fun resetFishEnergyBranchRun() {
+    fishEnergyBranchDrawReceipt = null
+    fishEnergyBranchSnapshot = null
+    branchBase = null
+    branchBaseKey = null
+    branchStartRuntimeTimeSeconds = null
+    lastBranchArrivalId = null
   }
 
   private fun setBranchGateState(next: String) {
@@ -2045,6 +2395,8 @@ class Tab2WaterWorldSceneRenderer(
   private fun clearEnergyFlowReceipts() {
     orbEnergyOutputReceipt = null
     photoEnergyContactReceipt = null
+    refractionSnapshotReceipt = null
+    lastRecordedPhotoContactIdentity = null
     perimeterFlowDrawReceipt = null
     perimeterFlowSequenceReceipt = null
     perimeterFlowSequenceTracker.reset()
@@ -2081,12 +2433,24 @@ class Tab2WaterWorldSceneRenderer(
     val currentUploadReceipt = orbVolumeUploadReceipt?.takeIf { it.identity == currentIdentity }
     val currentVolumeDrawReceipt = orbVolumeDrawReceipt?.takeIf { it.identity == currentIdentity }
     val currentCompositeReceipt = orbCompositeDrawReceipt?.takeIf { it.identity == currentIdentity }
+    val currentBackgroundDrawReceipt = backgroundDrawReceipt?.takeIf { it.identity == currentIdentity }
+    val currentSceneBaseDrawReceipt = sceneBaseDrawReceipt?.takeIf {
+      currentIdentity != null && it.isValidFor(currentIdentity)
+    }
+    val currentPhotoDrawReceipt = photoDrawReceipt?.takeIf {
+      currentIdentity != null && it.isValidFor(currentIdentity)
+    }
+    val currentRefractionSnapshotReceipt = refractionSnapshotReceipt?.takeIf {
+      currentIdentity != null && isValidPhotoRefractionSnapshotReceipt(currentIdentity, currentPhotoDrawReceipt, it)
+    }
     val orbReadiness = currentIdentity?.let(::orbReadinessFor) ?: OrbReadinessSnapshot(false, false, false, false)
     val currentEnergyOutput = currentIdentity?.let { identity ->
       orbEnergyOutputReceipt?.takeIf { it.identity == identity && isValidOrbEnergyOutputReceipt(identity, it) }
     }
     val currentPhotoContact = currentIdentity?.let { identity ->
-      photoEnergyContactReceipt?.takeIf { isValidPhotoEnergyContactReceipt(identity, currentEnergyOutput, it) }
+      photoEnergyContactReceipt?.takeIf {
+        isValidPhotoEnergyContactReceipt(identity, currentEnergyOutput, currentPhotoDrawReceipt, it)
+      }
     }
     val currentPerimeterFlow = currentIdentity?.let { identity ->
       perimeterFlowDrawReceipt?.takeIf { isValidPerimeterFlowDrawReceipt(identity, it) }
@@ -2163,7 +2527,11 @@ class Tab2WaterWorldSceneRenderer(
         layoutRevision = liveLayout.get()?.snapshot?.layoutRevision ?: 0L,
         layoutDegraded = liveLayout.get()?.snapshot?.layoutDegraded ?: false,
         moduleStatuses = moduleStatuses.toMap(),
-        photoDisplayReady = photoDisplayReady,
+        photoDisplayReady = photoDisplayReady && currentPhotoDrawReceipt != null,
+        backgroundDrawReceipt = currentBackgroundDrawReceipt,
+        sceneBaseDrawReceipt = currentSceneBaseDrawReceipt,
+        photoDrawReceipt = currentPhotoDrawReceipt,
+        photoRefractionSnapshotReceipt = currentRefractionSnapshotReceipt,
         branchReady = moduleStatuses["FishEnergyBranch"]?.state == VisualModuleState.READY,
         failureCode = failureCode,
         failureModule = failureModule,
@@ -2173,7 +2541,8 @@ class Tab2WaterWorldSceneRenderer(
         estimatedGpuResourceBreakdown = gpuEstimateBreakdown,
         gpuEstimateSemantics = "LOWER_BOUND_ESTIMATE_ONLY_NOT_DRIVER_MEMORY",
         knownTextureCount = knownTextures,
-        knownFramebufferCount = if (waterWorldRenderer?.finalTargetTextureId?.let { it != 0 } == true) 1 else 0,
+        knownFramebufferCount = (if (refractionSnapshotFboId != 0) 1 else 0) +
+          (if (waterWorldRenderer?.finalTargetTextureId?.let { it != 0 } == true) 1 else 0),
         systemLowMemory = latestSystemLowMemory,
         systemAvailableMemoryBytes = latestSystemAvailableMemoryBytes,
         perimeterActivationReceipt = perimeterActivationReceipt,

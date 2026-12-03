@@ -70,7 +70,7 @@ fun Tab2WaterWorldCanvas(
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
   var glViewRef = remember { arrayOfNulls<GLSurfaceView>(1) }
-  var glPhotoPresented by remember { mutableStateOf(false) }
+  var glScenePresented by remember { mutableStateOf(false) }
   val latestOnStatusChanged by rememberUpdatedState(onStatusChanged)
 
   val renderer = remember(context.applicationContext, hostInstanceId) {
@@ -80,9 +80,15 @@ fun Tab2WaterWorldCanvas(
       readLatestTaskId = currentTaskId,
       readLatestSessionId = currentSessionId,
       onStatusChanged = { status ->
-        if (status.hostInstanceId == hostInstanceId && status.photoGenerationId == currentPhotoGenerationId()) {
-          glPhotoPresented = status.photoDisplayReady
-        }
+        val receipt = status.sceneBaseDrawReceipt
+        val receiptIdentity = receipt?.identity
+        glScenePresented = receipt != null && receiptIdentity != null &&
+          receipt.isValidFor(receiptIdentity) &&
+          status.hostInstanceId == hostInstanceId &&
+          status.photoGenerationId == currentPhotoGenerationId() &&
+          status.taskId == receiptIdentity.taskId &&
+          status.replayToken == receiptIdentity.replayToken &&
+          status.layoutRevision == receiptIdentity.layoutRevision
         latestOnStatusChanged(status)
       },
       requestRenderCallback = { glViewRef[0]?.requestRender() },
@@ -99,13 +105,16 @@ fun Tab2WaterWorldCanvas(
   }
 
   LaunchedEffect(layoutSnapshot) {
-    if (layoutSnapshot != null && layoutSnapshot.isValid()) {
-      renderer.updateLiveLayout(layoutSnapshot)
+    glScenePresented = false
+    when {
+      layoutSnapshot == null -> Unit
+      layoutSnapshot.isValid() -> renderer.updateLiveLayout(layoutSnapshot)
+      else -> renderer.invalidateLiveLayout(layoutSnapshot)
     }
   }
 
   LaunchedEffect(photoGenerationId, photoMapper) {
-    glPhotoPresented = false
+    glScenePresented = false
     renderer.onPhotoGenerationChanged(photoGenerationId)
     if (photoGenerationId > 0L && photoMapper != null) {
       createPhotoUploadRequest(photoGenerationId, layoutSnapshot?.layoutRevision ?: 0L)
@@ -170,7 +179,7 @@ fun Tab2WaterWorldCanvas(
           preserveEGLContextOnPause = true
           setRenderer(renderer)
           renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-          alpha = if (glPhotoPresented) 1f else 0f
+          alpha = if (glScenePresented) 1f else 0f
           glViewRef[0] = this
         }
       } catch (failure: Exception) {
@@ -178,7 +187,7 @@ fun Tab2WaterWorldCanvas(
         View(ctx).apply { alpha = 0f }
       }
     },
-    update = { view -> view.alpha = if (glPhotoPresented) 1f else 0f },
+    update = { view -> view.alpha = if (glScenePresented) 1f else 0f },
     modifier = modifier
       .testTag("tab2_water_world_gl_canvas")
       .onGloballyPositioned { coords ->

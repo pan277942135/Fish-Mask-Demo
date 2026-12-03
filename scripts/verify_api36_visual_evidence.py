@@ -1,0 +1,408 @@
+#!/usr/bin/env python3
+"""Freeze and verify native-resolution screenshots, layout, motion, video and reference panels."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import pathlib
+import re
+import subprocess
+import sys
+import zipfile
+
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps, ImageStat
+
+
+REFERENCE = pathlib.Path(
+    "docs/ai-orb-integration/p0-01/references/水光触达鱼体：水下生态轨迹.png"
+)
+REFERENCE_SHA256 = "4c2c111c851782a740e10e9ae72340a6f1da7b12f83b9550ca6853fac2984a84"
+FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
+IDENTITY_FIELDS = (
+    "sessionId",
+    "hostInstanceId",
+    "contextEpoch",
+    "photoGenerationId",
+    "taskId",
+    "replayToken",
+    "layoutRevision",
+)
+
+
+def fail(message: str) -> None:
+    raise SystemExit(message)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        fail(message)
+
+
+def json_identity(value: dict, label: str) -> dict:
+    result = value.get("identity") or value.get("runtimeIdentity") or {}
+    require(all(field in result for field in IDENTITY_FIELDS), f"{label}: receipt identity incomplete")
+    return result
+
+
+def read_display(display_path: pathlib.Path) -> tuple[int, int, int, str]:
+    text = display_path.read_text(errors="replace")
+    before_size = re.search(r"wm_size_before:\s*\nPhysical size: (\d+)x(\d+)", text)
+    before_density = re.search(r"wm_density_before:\s*\nPhysical density: (\d+)", text)
+    after_size = re.search(r"wm_size_after:\s*\nPhysical size: (\d+)x(\d+)", text)
+    after_density = re.search(r"wm_density_after:\s*\nPhysical density: (\d+)", text)
+    require(before_size is not None and before_density is not None, "Physical size/density were not recorded")
+    require(after_size is not None and after_density is not None, "Final physical size/density were not recorded")
+    require((before_size.group(1), before_size.group(2)) == (after_size.group(1), after_size.group(2)),
+            "Physical display size changed during the visual run")
+    require(before_density.group(1) == after_density.group(1), "Physical density changed during the visual run")
+    require(not re.search(r"Override size: \d", text), "A display size override is present")
+    require(not re.search(r"Override density: \d", text), "A display density override is present")
+    physical_size = f"{before_size.group(1)}x{before_size.group(2)}"
+    gpu_mode = re.search(r"^gpu_mode=(.+)$", text, flags=re.MULTILINE)
+    require(gpu_mode is not None and gpu_mode.group(1).strip(), "GPU mode was not recorded")
+    return int(before_size.group(1)), int(before_size.group(2)), int(before_density.group(1)), gpu_mode.group(1).strip()
+
+
+def crop_reference_panels(output_dir: pathlib.Path) -> list[Image.Image]:
+    require(REFERENCE.is_file(), f"Frozen reference is missing: {REFERENCE}")
+    digest = hashlib.sha256(REFERENCE.read_bytes()).hexdigest()
+    require(digest == REFERENCE_SHA256, f"Frozen reference SHA256 mismatch: {digest}")
+    reference = Image.open(REFERENCE).convert("RGB")
+    require(reference.size == (1672, 941), f"Unexpected storyboard dimensions: {reference.size}")
+    panels = []
+    for index in range(4):
+        left = round(index * reference.width / 4)
+        right = round((index + 1) * reference.width / 4)
+        panel = reference.crop((left, 0, right, reference.height))
+        panel.save(output_dir / f"reference-panel-KF0{index + 1}.png")
+        panels.append(panel)
+    return panels
+
+
+def measure_diff(first: Image.Image, second: Image.Image, mask: Image.Image | None = None) -> dict:
+    a, b = first.convert("RGB"), second.convert("RGB")
+    require(a.size == b.size, "Motion samples have different dimensions")
+    diff = Image.eval(ImageOps.grayscale(ImageChops.difference(a, b)), lambda value: value)
+    if mask is not None:
+        selected = diff.crop(mask.getbbox() or (0, 0, 1, 1))
+    else:
+        selected = diff
+    values = list(selected.getdata())
+    changed = sum(value >= 12 for value in values)
+    return {
+        "samplePixels": len(values),
+        "changedPixelsDelta12": changed,
+        "changedFractionDelta12": changed / max(1, len(values)),
+        "meanAbsoluteLumaDelta": ImageStat.Stat(selected).mean[0],
+    }
+
+
+def background_match_metrics(actual: Image.Image, background_path: pathlib.Path) -> dict:
+    background = Image.open(background_path).convert("RGB")
+    # Match the production renderer's aspect-preserving cover UV transform.
+    expected = ImageOps.fit(background, actual.size, method=Image.Resampling.BILINEAR, centering=(0.5, 0.46))
+    width, height = actual.size
+    regions = {
+        "upper_water": (int(width * 0.06), int(height * 0.085), int(width * 0.94), int(height * 0.19)),
+        "left_margin": (0, int(height * 0.20), int(width * 0.065), int(height * 0.86)),
+        "right_margin": (int(width * 0.935), int(height * 0.20), width, int(height * 0.86)),
+        "lower_water": (int(width * 0.06), int(height * 0.94), int(width * 0.94), int(height * 0.975)),
+    }
+    measurements = {}
+    for name, box in regions.items():
+        actual_crop = actual.crop(box)
+        expected_crop = expected.crop(box)
+        diff = ImageChops.difference(actual_crop, expected_crop)
+        pixels = list(diff.getdata())
+        distances = [max(pixel) for pixel in pixels]
+        measurements[name] = {
+            "samplePixels": len(distances),
+            "meanMaxChannelError": sum(distances) / max(1, len(distances)),
+            "fractionWithin40": sum(error <= 40 for error in distances) / max(1, len(distances)),
+        }
+    means = [entry["meanMaxChannelError"] for entry in measurements.values()]
+    hit_rates = [entry["fractionWithin40"] for entry in measurements.values()]
+    return {
+        "asset": "app/src/main/assets/water_world_v2_1/tab2_underwater_bg.png",
+        "regions": measurements,
+        "meanMaxChannelError": sum(means) / len(means),
+        "fractionWithin40": sum(hit_rates) / len(hit_rates),
+    }
+
+
+def build_contact_sheet(reference_panels: list[Image.Image], screenshots: dict[str, Image.Image], output: pathlib.Path) -> None:
+    selected = [
+        ("KF01 reference", reference_panels[0], "KF01_ORB_CONTACT"),
+        ("KF02 reference", reference_panels[1], "KF02_PERIMETER_COMPLETE"),
+        ("KF03 reference", reference_panels[2], "KF03_A_FLOW_2"),
+        ("KF04 reference", reference_panels[3], "KF04_BRANCH_ARRIVAL"),
+    ]
+    cell_width, cell_height, title_height = 340, 760, 34
+    sheet = Image.new("RGB", (cell_width * 4, (cell_height + title_height) * 2), (7, 30, 37))
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default()
+    for row, use_reference in enumerate((True, False)):
+        for column, (reference_label, reference_image, screenshot_key) in enumerate(selected):
+            image = reference_image if use_reference else screenshots[screenshot_key]
+            fitted = ImageOps.contain(image.convert("RGB"), (cell_width, cell_height), method=Image.Resampling.LANCZOS)
+            x0 = column * cell_width + (cell_width - fitted.width) // 2
+            y0 = row * (cell_height + title_height) + title_height + (cell_height - fitted.height) // 2
+            sheet.paste(fitted, (x0, y0))
+            label = reference_label if use_reference else screenshot_key
+            draw.text((column * cell_width + 8, row * (cell_height + title_height) + 10), label, fill=(255, 240, 185), font=font)
+    sheet.save(output)
+
+
+def perimeter_samples(frame: Image.Image, photo: list[float]) -> tuple[list[tuple[int, int]], int]:
+    left, top, right, bottom = map(float, photo)
+    radius = min((right - left), (bottom - top)) * 0.05571
+    width, height = frame.size
+    points: list[tuple[int, int]] = []
+    # Sample one point every two physical pixels along each rounded-rectangle section.
+    def add_segment(start: tuple[float, float], end: tuple[float, float], nx: float, ny: float) -> None:
+        length = math.dist(start, end)
+        count = max(2, math.ceil(length / 2.0))
+        for i in range(count):
+            t = i / (count - 1)
+            x = start[0] + (end[0] - start[0]) * t
+            y = start[1] + (end[1] - start[1]) * t
+            # Probe a narrow external band and a small internal antialias band around the photo edge.
+            for distance in (4, 8, 12, 16, 20):
+                px = round(x + nx * distance)
+                py = round(y + ny * distance)
+                if 0 <= px < width and 0 <= py < height:
+                    points.append((px, py))
+
+    # Clockwise straight sections. Corners are sampled on rounded arcs below.
+    add_segment((left + radius, top), (right - radius, top), 0, -1)
+    add_segment((right, top + radius), (right, bottom - radius), 1, 0)
+    add_segment((right - radius, bottom), (left + radius, bottom), 0, 1)
+    add_segment((left, bottom - radius), (left, top + radius), -1, 0)
+    corner_specs = (
+        (right - radius, top + radius, -90, 0),
+        (right - radius, bottom - radius, 0, 90),
+        (left + radius, bottom - radius, 90, 180),
+        (left + radius, top + radius, 180, 270),
+    )
+    for cx, cy, start_degrees, end_degrees in corner_specs:
+        arc_len = math.pi * radius / 2
+        count = max(8, math.ceil(arc_len / 2.0))
+        for i in range(count):
+            theta = math.radians(start_degrees + (end_degrees - start_degrees) * i / (count - 1))
+            x, y = cx + radius * math.cos(theta), cy + radius * math.sin(theta)
+            for distance in (4, 8, 12, 16, 20):
+                px = round(x + math.cos(theta) * distance)
+                py = round(y + math.sin(theta) * distance)
+                if 0 <= px < width and 0 <= py < height:
+                    points.append((px, py))
+    return points, max(1, int(2 * ((right - left) + (bottom - top) - 8 * radius) + 4 * math.pi * radius))
+
+
+def perimeter_coverage(frame: Image.Image, photo: list[float]) -> dict:
+    rgb = frame.convert("RGB")
+    points, perimeter_length = perimeter_samples(rgb, photo)
+    pixels = rgb.load()
+    # Frozen image criterion for this evidence-tool version: bright cyan, emerald, or gold edge light.
+    lit = []
+    for x, y in points:
+        red, green, blue = pixels[x, y]
+        bright = max(red, green, blue) >= 175
+        chromatic = max(red, green, blue) - min(red, green, blue) >= 36
+        cyan_or_green = blue >= 135 and green >= 125 and (blue >= red + 18 or green >= red + 20)
+        gold = red >= 175 and green >= 125 and red >= blue + 25
+        lit.append(bright and chromatic and (cyan_or_green or gold))
+    total = len(lit)
+    coverage = sum(lit) / max(1, total)
+    doubled = lit + lit
+    longest_gap = current = 0
+    for value in doubled:
+        if value:
+            longest_gap = max(longest_gap, current)
+            current = 0
+        else:
+            current += 1
+            longest_gap = max(longest_gap, current)
+    longest_gap = min(longest_gap, total)
+    return {
+        "sampleCount": total,
+        "estimatedPerimeterLengthPx": perimeter_length,
+        "coverageFraction": coverage,
+        "longestUnlitArcFraction": longest_gap / max(1, total),
+        "threshold": {"minChannel": 175, "minChannelSpread": 36, "externalBandPx": [4, 20]},
+    }
+
+
+def main() -> None:
+    if len(sys.argv) != 8:
+        fail("Usage: verify_api36_visual_evidence.py <evidence.zip> <runtime-report.json> <display-info.txt> <video.mp4> <contact-sheet.png> <motion-report.json> <expected-sha>")
+    zip_path, report_path, display_path, video_path, contact_path, motion_path = map(pathlib.Path, sys.argv[1:7])
+    expected_sha = sys.argv[7]
+    require(zip_path.is_file(), f"Visual evidence ZIP missing: {zip_path}")
+    require(report_path.is_file(), f"Visual runtime report missing: {report_path}")
+    require(video_path.is_file() and video_path.stat().st_size > 1_000, "Complete screen-recorded MP4 is missing or too small")
+    width, height, density, gpu_mode = read_display(display_path)
+
+    with zipfile.ZipFile(zip_path) as archive:
+        require(archive.testzip() is None, "Visual evidence ZIP is corrupt")
+        report_name = "visual_runtime_report.json"
+        require(report_name in archive.namelist(), "Visual evidence ZIP is missing its runtime report")
+        report = json.loads(archive.read(report_name))
+        screenshots = {}
+        for row in report.get("screenshots", []):
+            name = row.get("file")
+            require(name in archive.namelist(), f"Receipt screenshot missing from ZIP: {name}")
+            screenshots[row["stage"]] = Image.open(archive.open(name)).convert("RGB")
+        diagnostic_name = "fish-mask-api36-full-flow.zip"
+        require(diagnostic_name in archive.namelist(), "Visual evidence ZIP is missing runtime diagnostics")
+        diagnostic_bytes = archive.read(diagnostic_name)
+        with zipfile.ZipFile(__import__("io").BytesIO(diagnostic_bytes)) as diagnostics:
+            names = set(diagnostics.namelist())
+            require("full_flow_receipts.json" in names and "runtime_breadcrumbs.jsonl" in names,
+                    "Runtime ZIP does not contain the full receipt chain and breadcrumbs")
+            breadcrumbs = [json.loads(line) for line in diagnostics.read("runtime_breadcrumbs.jsonl").decode().splitlines() if line.strip()]
+
+    require(report.get("status") == "PASS", f"Visual runtime report failed: {report.get('status')}")
+    require(report.get("androidApi") == 36, "Visual capture did not run on API 36")
+    require(report.get("fixtureSha256") == FIXTURE_SHA256, "Visual fixture SHA256 mismatch")
+    require(str(report.get("gitBuildSha", "")).startswith(expected_sha[:12]), "Visual APK is not built from the exact Actions SHA")
+    require((report.get("screenshotWidthPx"), report.get("screenshotHeightPx")) == (width, height),
+            "Device screenshot dimensions do not match the native physical display")
+    require(report.get("gpuVendor") and report.get("gpuRenderer") and report.get("glesVersion"),
+            "GLES vendor/renderer/version were not reported by the production GL context")
+    require(gpu_mode in ("swiftshader_indirect", "host"), f"Unexpected emulator GPU mode: {gpu_mode}")
+    require(set(screenshots) >= {
+        "KF01_ORB_CONTACT", "KF02_PERIMETER_COMPLETE", "KF03_A_FLOW_1", "KF03_A_FLOW_2", "KF03_A_FLOW_3",
+        "KF03_B_BRANCH_ACTIVE", "KF04_BRANCH_ARRIVAL", "C25_DRAW_PROGRESS", "C50_DRAW_PROGRESS",
+        "C75_DRAW_PROGRESS", "C100_DRAW_PROGRESS", "S01_STABILITY_1000MS", "R01_SPECIES_REVEAL",
+        "R02_RESULT_HANDOFF",
+    }, "One or more required receipt-triggered screenshots are missing")
+    require(all(image.size == (width, height) for image in screenshots.values()), "A captured screen is not native-resolution")
+
+    panels = crop_reference_panels(pathlib.Path("app/build/api36-instrumentation"))
+    build_contact_sheet(panels, screenshots, contact_path)
+
+    final_identity = report.get("receiptChain", {}).get("identity") or {}
+    for field in IDENTITY_FIELDS:
+        require(field in final_identity, f"Final receipt chain misses identity {field}")
+    for row in report.get("screenshots", []):
+        assert_identity = json_identity(row.get("receipt") or {}, row.get("stage", "screenshot"))
+        for field in IDENTITY_FIELDS:
+            require(str(assert_identity[field]) == str(final_identity[field]),
+                    f"Screenshot {row.get('stage')} uses a different {field}")
+        capture = row.get("receipt") or {}
+        scene_base = capture.get("sceneBaseDrawReceipt") or {}
+        require(capture.get("frameId", 0) > 0, f"Screenshot {row.get('stage')} has no actual frame ID")
+        require(scene_base.get("frameId", 0) > 0 and scene_base.get("drawCalls", 0) > 0 and scene_base.get("glError") == 0,
+                f"Screenshot {row.get('stage')} lacks an actual scene-base draw receipt")
+
+    layout = report.get("sceneLayout") or {}
+    surface = layout.get("surfacePx") or [0, 0]
+    photo = layout.get("photoFramePx") or [0, 0, 0, 0]
+    orb_viewport = layout.get("orbViewportPx") or [0, 0, 0]
+    orb_center = layout.get("orbCenterPx") or [0, 0]
+    shell_diameter = float(layout.get("orbShellDiameterPx") or 0)
+    status_rect = layout.get("statusRectPx") or [0, 0, 0, 0]
+    require(surface == [width, height], f"Compose/GL full-scene bounds differ from physical resolution: {surface}")
+    photo_width_ratio = (photo[2] - photo[0]) / width
+    photo_top_ratio = photo[1] / height
+    photo_bottom_ratio = photo[3] / height
+    orb_center_x_ratio = orb_center[0] / width
+    orb_center_y_ratio = orb_center[1] / height
+    orb_diameter_ratio = shell_diameter / width
+    status_center_y_ratio = ((status_rect[1] + status_rect[3]) * 0.5) / height
+    require(0.84 <= photo_width_ratio <= 0.86, f"Photo width ratio is outside 84–86%: {photo_width_ratio:.4f}")
+    require(0.21 <= photo_top_ratio <= 0.23, f"Photo top ratio is outside 21–23%: {photo_top_ratio:.4f}")
+    require(0.69 <= photo_bottom_ratio <= 0.72, f"Photo bottom ratio is outside 69–72%: {photo_bottom_ratio:.4f}")
+    require(0.50 <= orb_center_x_ratio <= 0.54, f"Orb X center ratio is outside 50–54%: {orb_center_x_ratio:.4f}")
+    require(0.83 <= orb_center_y_ratio <= 0.88, f"Orb Y center ratio is outside 83–88%: {orb_center_y_ratio:.4f}")
+    require(abs(orb_diameter_ratio - 0.255) <= 0.255 * 0.05, f"Orb shell size differs from target by over 5%: {orb_diameter_ratio:.4f}")
+    require(abs(status_center_y_ratio - 0.736) <= 0.025, f"Processing status is misplaced: {status_center_y_ratio:.4f}")
+    require(photo[3] < orb_viewport[1], "Photo and Orb viewports overlap")
+
+    flow = report.get("receiptChain", {}).get("orbEnergyAndPerimeter", {})
+    perimeter = flow.get("perimeterFlowSequenceReceipt") or {}
+    require(perimeter.get("frameCount", 0) >= 24 and perimeter.get("durationNs", 0) >= 250_000_000,
+            "Perimeter has no continuous full-cover flow receipt")
+    flow_samples = [screenshots[f"KF03_A_FLOW_{i}"] for i in range(1, 4)]
+    flow_receipts = [
+        next(row["receipt"]["perimeterDraw"] for row in report["screenshots"] if row["stage"] == f"KF03_A_FLOW_{i}")
+        for i in range(1, 4)
+    ]
+    require(flow_receipts[0]["flowTimeSec"] < flow_receipts[1]["flowTimeSec"] < flow_receipts[2]["flowTimeSec"],
+            "Perimeter flow time did not advance between actual screenshots")
+    require(flow_receipts[0]["frameId"] < flow_receipts[1]["frameId"] < flow_receipts[2]["frameId"],
+            "Perimeter draw frame IDs did not advance")
+    motion = {
+        "flowTimeSec": [item["flowTimeSec"] for item in flow_receipts],
+        "frameId": [item["frameId"] for item in flow_receipts],
+        "samplePairs": [
+            measure_diff(flow_samples[index], flow_samples[index + 1]) for index in range(2)
+        ],
+    }
+    perimeter_photo = [float(value) for value in photo]
+    coverage = perimeter_coverage(screenshots["KF02_PERIMETER_COMPLETE"], perimeter_photo)
+    require(coverage["coverageFraction"] >= 0.90,
+            f"Visible perimeter coverage is below 90% using the frozen sampling threshold: {coverage['coverageFraction']:.3f}")
+    require(coverage["longestUnlitArcFraction"] <= 0.015,
+            f"Largest visibly unlit perimeter gap exceeds 1.5%: {coverage['longestUnlitArcFraction']:.3f}")
+
+    background_path = pathlib.Path("app/src/main/assets/water_world_v2_1/tab2_underwater_bg.png")
+    background_metrics = background_match_metrics(screenshots["KF01_ORB_CONTACT"], background_path)
+    require(background_metrics["fractionWithin40"] >= 0.60,
+            f"Full-screen background did not match the frozen underwater asset in the unobstructed bands: {background_metrics['fractionWithin40']:.3f}")
+
+    orb_region = (int(width * 0.25), int(height * 0.68), int(width * 0.79), int(height * 0.97))
+    orb_motion = []
+    # The region crop is reported separately: it includes the actual moving Orb Residents and bubbles.
+    for index in range(2):
+        orb_motion.append(measure_diff(flow_samples[index].crop(orb_region), flow_samples[index + 1].crop(orb_region)))
+    require(all(item["changedFractionDelta12"] > 0.001 for item in orb_motion),
+            "Orb Resident region shows no measurable motion across native-resolution screenshots")
+    motion["orbRegion"] = list(orb_region)
+    motion["orbSamplePairs"] = orb_motion
+    motion["branchProgress"] = [
+        next(row["receipt"]["branchDraw"]["branchProgress"] for row in report["screenshots"] if row["stage"] == stage)
+        for stage in ("KF03_B_BRANCH_ACTIVE", "KF04_BRANCH_ARRIVAL")
+    ]
+    require(motion["branchProgress"][0] < motion["branchProgress"][1], "Branch draw progress did not advance from active to arrival")
+
+    visual_metrics = {
+        "status": "PASS",
+        "gitBuildSha": report["gitBuildSha"],
+        "nativeDisplay": {"widthPx": width, "heightPx": height, "density": density, "gpuMode": gpu_mode},
+        "sceneLayout": {
+            "photoWidthRatio": photo_width_ratio,
+            "photoTopRatio": photo_top_ratio,
+            "photoBottomRatio": photo_bottom_ratio,
+            "orbCenterXRatio": orb_center_x_ratio,
+            "orbCenterYRatio": orb_center_y_ratio,
+            "orbShellDiameterRatio": orb_diameter_ratio,
+            "statusCenterYRatio": status_center_y_ratio,
+        },
+        "backgroundMatch": background_metrics,
+        "perimeterCoverage": coverage,
+        "motion": motion,
+        "reference": {"path": str(REFERENCE), "sha256": REFERENCE_SHA256, "panels": 4},
+        "contactSheet": str(contact_path),
+    }
+    motion_path.write_text(json.dumps(visual_metrics, ensure_ascii=False, indent=2) + "\n")
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-show_entries", "format=duration", "-of", "json", str(video_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    video_info = json.loads(probe.stdout)
+    stream = (video_info.get("streams") or [{}])[0]
+    duration = float((video_info.get("format") or {}).get("duration", 0))
+    require((stream.get("width"), stream.get("height")) == (width, height), "MP4 is not native-resolution")
+    require(duration > 1.0, f"Screen-recorded MP4 is too short: {duration}s")
+    visual_metrics["video"] = {"widthPx": stream["width"], "heightPx": stream["height"], "durationSec": duration}
+    motion_path.write_text(json.dumps(visual_metrics, ensure_ascii=False, indent=2) + "\n")
+    print(json.dumps({"status": "PASS", "layout": visual_metrics["sceneLayout"], "perimeterCoverage": coverage, "videoDurationSec": duration}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

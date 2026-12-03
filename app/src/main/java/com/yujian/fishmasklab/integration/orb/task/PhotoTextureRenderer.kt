@@ -34,6 +34,7 @@ class PhotoTextureRenderer {
   private val photoQuadPadPx: Float = 16f
 
   val isPhotoTextureLoaded: Boolean get() = photoLoaded
+  val loadedPhotoTextureId: Int get() = photoTextureId
   fun isPhotoTextureLoadedFor(photoGenerationId: Long): Boolean =
     photoLoaded && uploadedPhotoGenerationId == photoGenerationId
   val sourceWidthPx: Int get() = photoSourceWidthPx

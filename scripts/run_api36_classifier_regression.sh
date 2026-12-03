@@ -10,9 +10,9 @@ run_mode="${API36_RUN_MODE:-all}"
 adb_timeout_seconds="${API36_ADB_TIMEOUT_SECONDS:-15}"
 instrumentation_timeout_seconds="${API36_INSTRUMENTATION_TIMEOUT_SECONDS:-1200}"
 case "$run_mode" in
-  all|classifier|full_flow) ;;
+  all|classifier|full_flow|visual_full_resolution) ;;
   *)
-    echo "Unsupported API36_RUN_MODE: $run_mode (expected all, classifier, or full_flow)" >&2
+    echo "Unsupported API36_RUN_MODE: $run_mode (expected all, classifier, full_flow, or visual_full_resolution)" >&2
     exit 2
     ;;
 esac
@@ -89,10 +89,42 @@ if [ "$run_mode" = full_flow ]; then
     echo "The full-flow emulator display override did not take effect" >&2
     exit 1
   fi
+elif [ "$run_mode" = visual_full_resolution ]; then
+  display_info_file="$report_dir/emulator-display-info.txt"
+  initial_display_size="$(adb_bounded shell wm size 2>&1 | tr -d '\r')"
+  initial_display_density="$(adb_bounded shell wm density 2>&1 | tr -d '\r')"
+  if printf '%s\n' "$initial_display_size" | grep -Eq '^Override size: [0-9]'; then
+    printf 'Native-resolution visual run found a display size override:\n%s\n' "$initial_display_size" >&2
+    exit 1
+  fi
+  if printf '%s\n' "$initial_display_density" | grep -Eq '^Override density: [0-9]'; then
+    printf 'Native-resolution visual run found a display density override:\n%s\n' "$initial_display_density" >&2
+    exit 1
+  fi
+  physical_size="$(printf '%s\n' "$initial_display_size" | sed -nE 's/^Physical size: ([0-9]+x[0-9]+)$/\1/p')"
+  physical_density="$(printf '%s\n' "$initial_display_density" | sed -nE 's/^Physical density: ([0-9]+)$/\1/p')"
+  if [[ ! "$physical_size" =~ ^[0-9]+x[0-9]+$ ]] || [[ ! "$physical_density" =~ ^[0-9]+$ ]]; then
+    printf 'Unable to read the native Pixel 6 physical display configuration:\n%s\n%s\n' \
+      "$initial_display_size" "$initial_display_density" >&2
+    exit 1
+  fi
+  {
+    printf 'profile=Pixel 6 API36 native AVD resolution and density\n'
+    printf 'wm_size_before:\n%s\n' "$initial_display_size"
+    printf 'wm_density_before:\n%s\n' "$initial_display_density"
+    printf 'physical_size=%s\nphysical_density=%s\n' "$physical_size" "$physical_density"
+    printf 'gpu_mode=%s\n' "${API36_GPU_MODE:-swiftshader_indirect}"
+    printf 'gles_property='; adb_bounded shell getprop ro.opengles.version 2>/dev/null | tr -d '\r'
+    printf 'display_dump:\n'; adb_bounded shell dumpsys display 2>&1 | tr -d '\r'
+    printf 'window_dump:\n'; adb_bounded shell dumpsys window displays 2>&1 | tr -d '\r'
+    printf 'focused_window:\n'; adb_bounded shell dumpsys window windows 2>&1 | grep -E 'mCurrentFocus|mFocusedApp|mFrame=|mBounds=' | head -n 80 || true
+    printf 'surfaceflinger_display:\n'; adb_bounded shell dumpsys SurfaceFlinger --display-id 2>&1 | tr -d '\r'
+  } > "$display_info_file"
 fi
 adb_bounded logcat -c >/dev/null 2>&1 || true
 
 live_logcat_pid=""
+visual_recording_pid=""
 stop_live_logcat_capture() {
   if [ -n "$live_logcat_pid" ] && kill -0 "$live_logcat_pid" >/dev/null 2>&1; then
     kill -TERM "$live_logcat_pid" >/dev/null 2>&1 || true
@@ -103,6 +135,68 @@ stop_live_logcat_capture() {
 trap stop_live_logcat_capture EXIT
 adb logcat -b all -v threadtime > "$live_logcat_file" 2>&1 &
 live_logcat_pid=$!
+
+start_visual_screenrecord() {
+  local stopfile="$report_dir/.stop-visual-screenrecord"
+  local host_log="$report_dir/visual-screenrecord-host.log"
+  rm -f "$stopfile"
+  adb_bounded shell 'mkdir -p /sdcard/Download/FishMaskApi36' >/dev/null
+  (
+    segment=1
+    while [ ! -e "$stopfile" ]; do
+      printf -v segment_name 'fish-mask-visual-%03d.mp4' "$segment"
+      printf 'Starting native-screen capture segment %s\n' "$segment_name"
+      adb shell screenrecord --bit-rate 8000000 --time-limit 170 \
+        "/sdcard/Download/FishMaskApi36/$segment_name"
+      result=$?
+      if [ "$result" -ne 0 ]; then
+        printf 'screenrecord exited with %s\n' "$result"
+        break
+      fi
+      segment=$((segment + 1))
+    done
+  ) > "$host_log" 2>&1 &
+  visual_recording_pid=$!
+}
+
+stop_visual_screenrecord() {
+  local stopfile="$report_dir/.stop-visual-screenrecord"
+  touch "$stopfile"
+  adb_bounded shell 'for pid in $(pidof screenrecord 2>/dev/null); do kill -INT "$pid" 2>/dev/null; done' >/dev/null 2>&1 || true
+  if [ -n "$visual_recording_pid" ]; then
+    for _ in $(seq 1 20); do
+      if ! kill -0 "$visual_recording_pid" >/dev/null 2>&1; then break; fi
+      sleep 1
+    done
+    if kill -0 "$visual_recording_pid" >/dev/null 2>&1; then
+      kill -TERM "$visual_recording_pid" >/dev/null 2>&1 || true
+    fi
+    wait "$visual_recording_pid" 2>/dev/null || true
+    visual_recording_pid=""
+  fi
+  local video_dir="$report_dir/visual-video-segments"
+  mkdir -p "$video_dir"
+  local listing
+  listing="$(adb_bounded shell 'ls -1 /sdcard/Download/FishMaskApi36/fish-mask-visual-*.mp4 2>/dev/null' | tr -d '\r' || true)"
+  local remote local_path
+  while IFS= read -r remote; do
+    [ -n "$remote" ] || continue
+    local_path="$video_dir/${remote##*/}"
+    adb_bounded pull "$remote" "$local_path" >/dev/null 2>&1 || true
+  done <<< "$listing"
+  printf '%s\n' "$listing" > "$report_dir/visual-screenrecord-device-files.txt"
+  find "$video_dir" -maxdepth 1 -type f -name '*.mp4' -size +0c | sort > "$report_dir/visual-video-concat-inputs.txt"
+  if [ -s "$report_dir/visual-video-concat-inputs.txt" ]; then
+    local concat_list="$report_dir/visual-video-concat.txt"
+    : > "$concat_list"
+    while IFS= read -r local_path; do printf "file '%s'\n" "$local_path" >> "$concat_list"; done \
+      < "$report_dir/visual-video-concat-inputs.txt"
+    if command -v ffmpeg >/dev/null 2>&1; then
+      ffmpeg -hide_banner -loglevel warning -f concat -safe 0 -i "$concat_list" -c copy \
+        "$report_dir/visual-full-flow.mp4" > "$report_dir/visual-video-merge.log" 2>&1 || true
+    fi
+  fi
+}
 
 validate_captured_file() {
   local path="$1"
@@ -267,7 +361,7 @@ run_instrumentation_method() {
   local method_status=0
   local gradle_heap="2g"
   local gradle_max_workers=2
-  if [ "$run_mode" = full_flow ]; then
+  if [ "$run_mode" = full_flow ] || [ "$run_mode" = visual_full_resolution ]; then
     gradle_heap="1g"
     gradle_max_workers=1
   fi
@@ -292,24 +386,49 @@ run_instrumentation_method() {
   fi
 }
 
-if [ "$run_mode" != full_flow ]; then
+if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
   run_instrumentation_method allFourFrozenPhotosRunRealYoloxAndOfficialTfliteClassifier
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-four-photo-results.json "$device_report" json ||
     capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
   run_instrumentation_method classifierInferenceStartsFromDetectionReadyBeforeSlimSamPreprocessing
 fi
-if [ "$run_mode" != classifier ]; then
+if [ "$run_mode" = visual_full_resolution ]; then
+  instrumentation_class="com.yujian.fishmasklab.runtime.FishMaskRecognitionSceneVisualInstrumentationTest"
+  start_visual_screenrecord
+  run_instrumentation_method productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames
+  stop_visual_screenrecord
+elif [ "$run_mode" != classifier ]; then
   run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
 fi
 stop_live_logcat_capture
 touch "$memory_monitor_stopfile"
 wait "$memory_monitor_pid" 2>/dev/null || true
 
-if [ "$run_mode" != full_flow ]; then
+if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-four-photo-results.json "$device_report" json ||
     capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
 fi
-if [ "$run_mode" != classifier ]; then
+if [ "$run_mode" = visual_full_resolution ]; then
+  capture_app_file files/api36_visual_full_resolution/full_flow_diagnostics.zip \
+    "$report_dir/full_flow_diagnostics.zip" zip
+  capture_app_file files/api36_visual_full_resolution/visual_runtime_report.json \
+    "$report_dir/full_flow_runtime_report.json" json
+  capture_app_file files/api36_visual_full_resolution.zip \
+    "$report_dir/visual_evidence.zip" zip
+  final_display_size="$(adb_bounded shell wm size 2>&1 | tr -d '\r')"
+  final_display_density="$(adb_bounded shell wm density 2>&1 | tr -d '\r')"
+  if [[ "$final_display_size" != "$initial_display_size" ]] || [[ "$final_display_density" != "$initial_display_density" ]]; then
+    printf 'Native-resolution visual run changed the display configuration:\nBEFORE:\n%s\n%s\nAFTER:\n%s\n%s\n' \
+      "$initial_display_size" "$initial_display_density" "$final_display_size" "$final_display_density" \
+      >> "$display_info_file"
+    echo "Visual instrumentation changed the AVD display configuration" >&2
+    test_status=1
+  fi
+  {
+    printf 'wm_size_after:\n%s\n' "$final_display_size"
+    printf 'wm_density_after:\n%s\n' "$final_display_density"
+  } >> "$display_info_file"
+elif [ "$run_mode" != classifier ]; then
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-report.json "$report_dir/full_flow_runtime_report.json" json ||
@@ -336,7 +455,7 @@ wait "$host_memory_monitor_pid" 2>/dev/null || true
 collect_runner_host_diagnostics
 
 collector_status=0
-if [ "$run_mode" != full_flow ]; then
+if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
 python3 - "$report_file" "$device_report" "$logcat_file" "$test_status" <<'PY'
 import json
 import pathlib
@@ -443,10 +562,25 @@ else
     > "$report_dir/diagnostic-zip-verification.txt"
   zip_status=1
 fi
+visual_status=0
+if [ "$run_mode" = visual_full_resolution ]; then
+  python3 scripts/verify_api36_visual_evidence.py \
+    "$report_dir/visual_evidence.zip" \
+    "$report_dir/full_flow_runtime_report.json" \
+    "$report_dir/emulator-display-info.txt" \
+    "$report_dir/visual-full-flow.mp4" \
+    "$report_dir/visual-comparison-contact-sheet.png" \
+    "$report_dir/visual-motion-metrics.json" \
+    "${GITHUB_SHA:-}"
+  visual_status=$?
+fi
 if [ "$test_status" -ne 0 ]; then
   exit "$test_status"
 fi
 if [ "$zip_status" -ne 0 ]; then
   exit "$zip_status"
+fi
+if [ "$visual_status" -ne 0 ]; then
+  exit "$visual_status"
 fi
 exit "$collector_status"

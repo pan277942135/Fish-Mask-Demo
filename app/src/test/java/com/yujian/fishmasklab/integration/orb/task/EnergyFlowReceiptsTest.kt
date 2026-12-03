@@ -12,14 +12,31 @@ class EnergyFlowReceiptsTest {
   fun photoContactRequiresTheCurrentActualEnergyOutputAndRealEndpoint() {
     val identity = identity()
     val output = energyOutput(identity)
-    val contact = photoContact(identity, output)
+    val photo = photoDraw(identity)
+    val contact = photoContact(identity, output, photo)
 
     assertTrue(isValidOrbEnergyOutputReceipt(identity, output))
-    assertTrue(isValidPhotoEnergyContactReceipt(identity, output, contact))
-    assertFalse(isValidPhotoEnergyContactReceipt(identity.copy(photoGenerationId = 22L), output, contact))
-    assertFalse(isValidPhotoEnergyContactReceipt(identity, output.copy(timestampNs = 0L), contact))
-    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, contact.copy(endpointErrorPx = 1.1f)))
-    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, contact.copy(contactEventObserved = false)))
+    assertTrue(isValidPhotoEnergyContactReceipt(identity, output, photo, contact))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity.copy(photoGenerationId = 22L), output, photo, contact))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity, output.copy(timestampNs = 0L), photo, contact))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, photo, contact.copy(endpointErrorPx = 1.1f)))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, photo, contact.copy(contactEventObserved = false)))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, photo, contact.copy(perimeterContactHighlightCount = 0)))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, photo, contact.copy(perimeterContactDrawCalls = 0)))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, photo, contact.copy(perimeterDrawFrameId = 42L)))
+    assertFalse(isValidPhotoEnergyContactReceipt(
+      identity,
+      output,
+      photo,
+      contact.copy(refractionSnapshot = contact.refractionSnapshot.copy(framebufferComplete = false)),
+    ))
+    assertFalse(isValidPhotoEnergyContactReceipt(identity, output, photo.copy(frameId = 42L), contact))
+    assertFalse(isValidPhotoEnergyContactReceipt(
+      identity,
+      output,
+      photo,
+      contact.copy(refractionSnapshot = contact.refractionSnapshot.copy(framebufferId = 0)),
+    ))
   }
 
   @Test
@@ -51,6 +68,26 @@ class EnergyFlowReceiptsTest {
     assertEquals(null, tracker.record(perimeterFrame(identity, frameId = 12L, timestampNs = 12L, flowTime = 12f)))
   }
 
+  @Test
+  fun fishBranchSequenceGateRequiresTheCurrentIdentityAndCompleteContinuousEvidence() {
+    val identity = identity()
+    val receipt = PerimeterFlowSequenceReceipt(
+      identity = identity,
+      firstFrameId = 100L,
+      lastFrameId = 123L,
+      frameCount = 24,
+      durationNs = 250_000_000L,
+      flowTimeStartSec = 2f,
+      flowTimeEndSec = 2.3f,
+      activeLayerIds = setOf("L1", "L2", "L3", "L4"),
+      lastFrameTimestampNs = 400_000_000L,
+    )
+    assertTrue(isValidPerimeterFlowSequenceReceipt(identity, receipt))
+    assertFalse(isValidPerimeterFlowSequenceReceipt(identity.copy(replayToken = 4L), receipt))
+    assertFalse(isValidPerimeterFlowSequenceReceipt(identity, receipt.copy(frameCount = 23)))
+    assertFalse(isValidPerimeterFlowSequenceReceipt(identity, receipt.copy(activeLayerIds = setOf("L1", "L2", "L3"))))
+  }
+
   private fun identity() = OrbReceiptIdentity("gl-host", "sess_1_2_8", 7L, 21L, 8L, 3L, 15L)
 
   private fun energyOutput(identity: OrbReceiptIdentity) = OrbEnergyOutputReceipt(
@@ -68,18 +105,49 @@ class EnergyFlowReceiptsTest {
     glError = 0,
   )
 
-  private fun photoContact(identity: OrbReceiptIdentity, output: OrbEnergyOutputReceipt) = PhotoEnergyContactReceipt(
+  private fun photoDraw(identity: OrbReceiptIdentity) = PhotoDrawReceipt(
+    identity = identity,
+    frameId = 41L,
+    textureId = 18,
+    photoFrame = PhotoFrameGeometry(10f, 20f, 410f, 620f, 24f),
+    sourceWidthPx = 400,
+    sourceHeightPx = 600,
+    drawCalls = 1,
+    timestampNs = 104L,
+    glError = 0,
+  )
+
+  private fun photoContact(identity: OrbReceiptIdentity, output: OrbEnergyOutputReceipt, photo: PhotoDrawReceipt) = PhotoEnergyContactReceipt(
     identity = identity,
     energyOutputTimestampNs = output.timestampNs,
+    photoDrawFrameId = photo.frameId,
+    perimeterDrawFrameId = photo.frameId,
     frameId = 41L,
     photoTargetPx = output.photoTargetPx,
     streamEndpointPx = output.photoTargetPx,
     endpointErrorPx = 0f,
     releaseProgress = 1f,
     contactEventObserved = true,
-    vertexCount = 448,
-    drawCalls = 4,
-    timestampNs = 102L,
+    perimeterContactHighlightCount = 2,
+    perimeterContactDrawCalls = 1,
+    refractionSnapshot = PhotoRefractionSnapshotReceipt(
+      identity = identity,
+      frameId = photo.frameId,
+      sourcePhotoDrawFrameId = photo.frameId,
+      sourceFramebufferId = 0,
+      textureId = 25,
+      framebufferId = 26,
+      widthPx = 1080,
+      heightPx = 2400,
+      timestampNs = 105L,
+      framebufferComplete = true,
+      textureValid = true,
+      framebufferValid = true,
+      glError = 0,
+    ),
+    vertexCount = 452,
+    drawCalls = 5,
+    timestampNs = 106L,
     glError = 0,
   )
 

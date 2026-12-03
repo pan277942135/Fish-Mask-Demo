@@ -1,0 +1,649 @@
+package com.yujian.fishmasklab.runtime
+
+import android.graphics.Bitmap
+import android.content.ContentValues
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.SystemClock
+import android.provider.MediaStore
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.BuildConfig
+import com.example.MainActivity
+import com.yujian.fishmasklab.app.FishMaskViewModel
+import com.yujian.fishmasklab.domain.PipelineState
+import com.yujian.fishmasklab.integration.orb.task.Tab2WaterWorldRuntimeStatus
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Captures the actual MainActivity render path at receipt-gated stages on native Pixel resolution. */
+@RunWith(AndroidJUnit4::class)
+class FishMaskRecognitionSceneVisualInstrumentationTest {
+  private data class VisualCheckpoint(
+    val stage: String,
+    val screenshot: File,
+    val screenshotTimestampNs: Long,
+    val receipt: JSONObject,
+  )
+
+  @Test
+  fun productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames() {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val target = instrumentation.targetContext
+    val fixtureBytes = instrumentation.context.assets.open(FIXTURE_NAME).use { it.readBytes() }
+    assertEquals(FIXTURE_SHA256, sha256(fixtureBytes))
+
+    val evidenceDirectory = File(target.filesDir, EVIDENCE_DIRECTORY).apply { mkdirs() }
+    evidenceDirectory.listFiles()?.forEach { it.delete() }
+    val fixture = File(target.cacheDir, "fishmask_visual_$FIXTURE_NAME").apply { writeBytes(fixtureBytes) }
+    val diagnosticZip = File(evidenceDirectory, "fish-mask-api36-full-flow.zip")
+    val reportFile = File(evidenceDirectory, "visual_runtime_report.json")
+    val visualZip = File(target.filesDir, "api36_visual_full_resolution.zip")
+    diagnosticZip.delete()
+    reportFile.delete()
+    visualZip.delete()
+
+    val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
+    var viewModel: FishMaskViewModel? = null
+    val checkpoints = mutableListOf<VisualCheckpoint>()
+    val checkpointStages = mutableSetOf<String>()
+    var flowIdentity: JSONObject? = null
+    var lastPerimeterFlowTimeSec = Float.NEGATIVE_INFINITY
+    var nextPerimeterFrameSampleAtMs = 0L
+    var nextHeartbeatAtMs = SystemClock.elapsedRealtime()
+    var failure: Throwable? = null
+
+    fun state() = checkNotNull(viewModel).uiState.value
+
+    fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject) {
+      if (!checkpointStages.add(stage)) return
+      val status = requireNotNull(current.visualRuntimeStatus) { "$stage has no GL runtime status" }
+      val receiptIdentity = receipt.optJSONObject("identity") ?: runtimeIdentity(status)
+      val existingIdentity = flowIdentity
+      if (existingIdentity == null) {
+        flowIdentity = JSONObject(receiptIdentity.toString())
+      } else {
+        assertSameIdentity(existingIdentity, receiptIdentity, stage)
+      }
+
+      instrumentation.waitForIdleSync()
+      val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
+        "UiAutomation.takeScreenshot returned null at $stage"
+      }
+      val screenshotFile = File(evidenceDirectory, "$stage.png")
+      FileOutputStream(screenshotFile).use { output ->
+        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Unable to encode $stage screenshot" }
+      }
+      val screenshotTimestampNs = SystemClock.elapsedRealtimeNanos()
+      bitmap.recycle()
+      val screenshotStatus = requireNotNull(state().visualRuntimeStatus) { "$stage screenshot has no GL runtime status" }
+      val sceneBase = requireNotNull(screenshotStatus.sceneBaseDrawReceipt) { "$stage screenshot has no actual scene-base draw receipt" }
+      assertTrue("$stage screenshot scene-base draw receipt is invalid", sceneBase.isValidFor(sceneBase.identity))
+      assertSameIdentity(receiptIdentity, identityJson(sceneBase.identity), "$stage screenshot scene-base")
+      val stageFrameId = stageReceiptFrameId(receipt)
+      val screenshotFrameId = if (stageFrameId > 0L) stageFrameId else sceneBase.frameId
+      val screenshotReceipt = JSONObject(receipt.toString())
+        .put("frameId", screenshotFrameId)
+        .put("screenshotFrameId", sceneBase.frameId)
+        .put("screenshotTimestampNs", screenshotTimestampNs)
+        .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
+      checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotTimestampNs, screenshotReceipt)
+    }
+
+    try {
+      scenario.onActivity { activity ->
+        viewModel = ViewModelProvider(activity)[FishMaskViewModel::class.java]
+        viewModel!!.onPhotoPicked(Uri.fromFile(fixture))
+      }
+      val deadlineMs = SystemClock.elapsedRealtime() + FLOW_TIMEOUT_MS
+      var lastProgressSequence = 0L
+      val contourProgressStages = mutableSetOf<Int>()
+      while (SystemClock.elapsedRealtime() < deadlineMs) {
+        val current = state()
+        val status = current.visualRuntimeStatus
+        if (current.pipelineState == PipelineState.ERROR) {
+          throw AssertionError("Production recognition failed: ${current.errorReason} ${current.diagnosticDetail}")
+        }
+
+        if (status != null) {
+          val sceneBase = status.sceneBaseDrawReceipt
+          val photoDraw = status.photoDrawReceipt
+          val orbEnergy = status.orbEnergyOutputReceipt
+          val contact = status.photoEnergyContactReceipt
+          if (sceneBase != null && photoDraw != null && orbEnergy != null && contact?.contactEventObserved == true) {
+            val frameIdentity = identityJson(sceneBase.identity)
+            assertSameIdentity(frameIdentity, identityJson(photoDraw.identity), "KF01 photo draw")
+            assertSameIdentity(frameIdentity, identityJson(orbEnergy.identity), "KF01 Orb energy")
+            assertSameIdentity(frameIdentity, identityJson(contact.identity), "KF01 photo contact")
+            capture(
+              "KF01_ORB_CONTACT",
+              current,
+              JSONObject()
+                .put("identity", frameIdentity)
+                .put("sceneBaseFrameId", sceneBase.frameId)
+                .put("photoDraw", photoDrawJson(photoDraw))
+                .put("orbEnergyOutputFrameId", orbEnergy.energyFrameId)
+                .put("photoEnergyContact", photoContactJson(contact)),
+            )
+          }
+
+          val perimeterSequence = status.perimeterFlowSequenceReceipt
+          if (perimeterSequence != null && status.perimeterFlowDrawReceipt != null) {
+            capture(
+              "KF02_PERIMETER_COMPLETE",
+              current,
+              JSONObject()
+                .put("identity", identityJson(perimeterSequence.identity))
+                .put("perimeterFlowSequence", perimeterSequenceJson(perimeterSequence))
+                .put("perimeterDraw", perimeterDrawJson(requireNotNull(status.perimeterFlowDrawReceipt))),
+            )
+            val draw = status.perimeterFlowDrawReceipt
+            if (SystemClock.elapsedRealtime() >= nextPerimeterFrameSampleAtMs &&
+              draw.flowTimeSec > lastPerimeterFlowTimeSec
+            ) {
+              val sample = (1..3).firstOrNull { "KF03_A_FLOW_$it" !in checkpointStages }
+              if (sample != null) {
+                capture(
+                  "KF03_A_FLOW_$sample",
+                  current,
+                  JSONObject()
+                    .put("identity", identityJson(draw.identity))
+                    .put("perimeterDraw", perimeterDrawJson(draw)),
+                )
+                lastPerimeterFlowTimeSec = draw.flowTimeSec
+                nextPerimeterFrameSampleAtMs = SystemClock.elapsedRealtime() + FLOW_SAMPLE_INTERVAL_MS
+              }
+            }
+          }
+
+          status.fishEnergyBranchDrawReceipt?.let { branchDraw ->
+            capture(
+              "KF03_B_BRANCH_ACTIVE",
+              current,
+              JSONObject().put("identity", branchIdentityJson(branchDraw)).put("branchDraw", branchDrawJson(branchDraw)),
+            )
+          }
+          if (current.contourIdentity != null && current.fishBranchArrivalIdentity == current.contourIdentity) {
+            val branchDraw = status.fishEnergyBranchDrawReceipt
+            if (branchDraw?.arrivedAtRealAnchor == true) {
+              capture(
+                "KF04_BRANCH_ARRIVAL",
+                current,
+                JSONObject().put("identity", branchIdentityJson(branchDraw)).put("branchDraw", branchDrawJson(branchDraw)),
+              )
+            }
+          }
+
+          if (current.activeContourGateIdentity != null && contourProgressStages.size < 4) {
+            val lines = RuntimeBreadcrumbStore.snapshotJsonl().lineSequence().filter(String::isNotBlank)
+            lines.forEach { line ->
+              val event = runCatching { JSONObject(line) }.getOrNull() ?: return@forEach
+              if (event.optString("event") != "CONTOUR_DRAW_PROGRESS_RECEIPT") return@forEach
+              val sequence = event.optLong("eventSequence", 0L)
+              if (sequence <= lastProgressSequence) return@forEach
+              lastProgressSequence = maxOf(lastProgressSequence, sequence)
+              val metrics = event.optJSONObject("metrics") ?: return@forEach
+              val progress = metrics.optInt("milestonePercent", milestoneFromStatus(event.optString("status")))
+              if (progress !in setOf(25, 50, 75, 100)) return@forEach
+              val gate = current.activeContourGateIdentity
+              if (event.optString("sessionId") != gate.sessionId ||
+                event.optString("hostInstanceId") != gate.hostInstanceId ||
+                event.optLong("contextEpoch") != gate.contextEpoch ||
+                event.optLong("photoGenerationId") != gate.photoGenerationId ||
+                event.optLong("taskId") != gate.taskId ||
+                event.optLong("replayToken") != gate.replayToken ||
+                event.optLong("layoutRevision") != gate.layoutRevision
+              ) return@forEach
+              if (!contourProgressStages.add(progress)) return@forEach
+              capture(
+                "C${progress.toString().padStart(2, '0')}_DRAW_PROGRESS",
+                current,
+                JSONObject()
+                  .put("identity", gateIdentityJson(gate))
+                  .put("contourProgressReceipt", event),
+              )
+            }
+          }
+
+          current.contourStabilityReceipt?.let { receipt ->
+            capture(
+              "S01_STABILITY_1000MS",
+              current,
+              JSONObject()
+                .put("identity", gateIdentityJson(receipt.identity))
+                .put("stableStartNs", receipt.stableStartNs)
+                .put("stableEndNs", receipt.stableEndNs)
+                .put("durationNs", receipt.durationNs)
+                .put("frameCount", receipt.frameCount),
+            )
+          }
+          current.speciesRevealReceipt?.let { receipt ->
+            capture(
+              "R01_SPECIES_REVEAL",
+              current,
+              JSONObject()
+                .put("identity", gateIdentityJson(receipt.identity))
+                .put("classifierStatus", receipt.classifierStatus.name)
+                .put("speciesKey", receipt.speciesKey)
+                .put("displayNameZh", receipt.displayNameZh)
+                .put("timestampNs", receipt.timestampNs),
+            )
+          }
+          current.resultHandoffReceipt?.let { receipt ->
+            capture(
+              "R02_RESULT_HANDOFF",
+              current,
+              JSONObject()
+                .put("identity", gateIdentityJson(receipt.identity))
+                .put("frameTimestampNs", receipt.frameTimestampNs),
+            )
+          }
+        }
+
+        if (SystemClock.elapsedRealtime() >= nextHeartbeatAtMs) {
+          android.util.Log.i(
+            TAG,
+            "VISUAL_FLOW_PROGRESS stage=${current.pipelineState.name} receiptStages=${checkpointStages.sorted()} " +
+              "photoGeneration=${current.photoGenerationId} task=${current.taskId} " +
+              "host=${status?.hostInstanceId} context=${status?.glContextEpoch} layout=${status?.layoutRevision}",
+          )
+          nextHeartbeatAtMs = SystemClock.elapsedRealtime() + HEARTBEAT_INTERVAL_MS
+        }
+
+        if ("R02_RESULT_HANDOFF" in checkpointStages) break
+        SystemClock.sleep(POLL_INTERVAL_MS)
+      }
+
+      assertTrue("The production flow did not reach RESULT HANDOFF", "R02_RESULT_HANDOFF" in checkpointStages)
+      assertEquals(PipelineState.RESULT, state().pipelineState)
+      assertTrue("A real Chinese species result was not revealed", state().speciesRevealReceipt?.displayNameZh
+        ?.any { it.code in 0x4E00..0x9FFF } == true)
+      assertTrue("Contour progress screenshot receipts are incomplete", contourProgressStages.containsAll(setOf(25, 50, 75, 100)))
+      assertTrue("At least three real perimeter motion frames were not captured",
+        (1..3).all { "KF03_A_FLOW_$it" in checkpointStages })
+      val requiredStages = setOf(
+        "KF01_ORB_CONTACT", "KF02_PERIMETER_COMPLETE", "KF03_A_FLOW_1", "KF03_A_FLOW_2", "KF03_A_FLOW_3",
+        "KF03_B_BRANCH_ACTIVE", "KF04_BRANCH_ARRIVAL", "C25_DRAW_PROGRESS", "C50_DRAW_PROGRESS",
+        "C75_DRAW_PROGRESS", "C100_DRAW_PROGRESS", "S01_STABILITY_1000MS", "R01_SPECIES_REVEAL",
+        "R02_RESULT_HANDOFF",
+      )
+      assertTrue("Receipt-triggered evidence stages are missing: ${requiredStages - checkpointStages}",
+        checkpointStages.containsAll(requiredStages))
+
+      val vm = checkNotNull(viewModel)
+      vm.exportDiagnosticLogs(Uri.fromFile(diagnosticZip))
+      val exportDeadlineMs = SystemClock.elapsedRealtime() + DIAGNOSTIC_EXPORT_TIMEOUT_MS
+      while (SystemClock.elapsedRealtime() < exportDeadlineMs && state().diagnosticExportMessage == null) {
+        SystemClock.sleep(100L)
+      }
+      val exportMessage = state().diagnosticExportMessage.orEmpty()
+      assertTrue("Diagnostic ZIP export failed: $exportMessage", diagnosticZip.isFile && diagnosticZip.length() > 0L)
+
+      val fullFlow = JSONObject()
+      java.util.zip.ZipFile(diagnosticZip).use { zip ->
+        val entry = checkNotNull(zip.getEntry("full_flow_receipts.json"))
+        fullFlow.put("chain", JSONObject(zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }))
+        val breadcrumbs = zip.getEntry("runtime_breadcrumbs.jsonl")
+        if (breadcrumbs != null) {
+          fullFlow.put("runtimeBreadcrumbs", zip.getInputStream(breadcrumbs).use { it.readBytes().toString(Charsets.UTF_8) })
+        }
+      }
+      validateFullFlowChain(fullFlow.getJSONObject("chain"))
+      val finalState = state()
+      val finalStatus = requireNotNull(finalState.visualRuntimeStatus)
+      assertSameIdentity(checkNotNull(flowIdentity), runtimeIdentity(finalStatus), "Final GL runtime")
+      val screenshotSize = checkpoints.firstOrNull()?.let { screenshotDimensions(it.screenshot) } ?: (0 to 0)
+      val screenshotWidth = screenshotSize.first
+      val screenshotHeight = screenshotSize.second
+      val downloadedDiagnostic = publishFileToDownloads(target, diagnosticZip, "fish-mask-api36-full-flow.zip", "application/zip")
+      val flowChain = fullFlow.getJSONObject("chain")
+      val report = JSONObject()
+        .put("status", "PASS")
+        .put("executionMode", "MAIN_ACTIVITY_PRODUCTION_PIPELINE")
+        .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
+        .put("applicationId", target.packageName)
+        .put("androidApi", Build.VERSION.SDK_INT)
+        .put("deviceModel", Build.MODEL)
+        .put("deviceFingerprint", Build.FINGERPRINT)
+        .put("fixtureId", FIXTURE_ID)
+        .put("fixtureSha256", FIXTURE_SHA256)
+        .put("receiptStatus", flowChain.optString("status"))
+        .put("terminalStateReached", true)
+        .put("pipelineState", finalState.pipelineState.name)
+        .put("resultHandoffPresented", finalState.resultHandoffReceipt != null)
+        .put("classifierStatus", finalState.speciesRevealReceipt?.classifierStatus?.name ?: "NOT_CAPTURED")
+        .put("speciesKey", finalState.speciesRevealReceipt?.speciesKey ?: JSONObject.NULL)
+        .put("displayNameZh", finalState.speciesRevealReceipt?.displayNameZh ?: JSONObject.NULL)
+        .put("diagnosticZipExported", diagnosticZip.isFile && diagnosticZip.length() > 0L)
+        .put("diagnosticZipPublishedToDownloads", downloadedDiagnostic != null)
+        .put("diagnosticZipDownloadsPath", "Download/FishMaskApi36/fish-mask-api36-full-flow.zip")
+        .put("diagnosticZipPath", "files/api36_visual_full_resolution/full_flow_diagnostics.zip")
+        .put("diagnosticZipBytes", diagnosticZip.length())
+        .put("diagnosticZipSha256", sha256(diagnosticZip.readBytes()))
+        .put("screenshotWidthPx", screenshotWidth)
+        .put("screenshotHeightPx", screenshotHeight)
+        .put("gpuVendor", finalStatus.gpuVendor)
+        .put("gpuRenderer", finalStatus.gpuRenderer)
+        .put("glesVersion", finalStatus.glesVersion)
+        .put("runtimeIdentity", runtimeIdentity(finalStatus))
+        .put("sceneLayout", latestSceneLayoutMetrics())
+        .put("receiptChain", flowChain)
+        .put("screenshots", JSONArray().apply {
+          checkpoints.forEach { item ->
+            put(JSONObject()
+              .put("stage", item.stage)
+              .put("file", item.screenshot.name)
+              .put("timestampMonoNs", item.screenshotTimestampNs)
+              .put("receipt", item.receipt))
+          }
+        })
+      reportFile.writeText(report.toString(2) + "\n")
+      publishFileToDownloads(target, reportFile, "fish-mask-api36-visual-report.json", "application/json")
+      createVisualEvidenceZip(evidenceDirectory, visualZip)
+      Log.i(TAG, "API36_VISUAL_FULL_RESOLUTION ${report}")
+    } catch (caught: Throwable) {
+      failure = caught
+      runCatching {
+        viewModel?.exportDiagnosticLogs(Uri.fromFile(diagnosticZip))
+        val exportDeadlineMs = SystemClock.elapsedRealtime() + DIAGNOSTIC_EXPORT_TIMEOUT_MS
+        while (SystemClock.elapsedRealtime() < exportDeadlineMs &&
+          viewModel?.uiState?.value?.diagnosticExportMessage == null
+        ) {
+          SystemClock.sleep(100L)
+        }
+      }
+      val partial = JSONObject()
+        .put("status", "FAIL")
+        .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
+        .put("androidApi", Build.VERSION.SDK_INT)
+        .put("deviceModel", Build.MODEL)
+        .put("fixtureId", FIXTURE_ID)
+        .put("fixtureSha256", FIXTURE_SHA256)
+        .put("capturedStages", JSONArray().apply { checkpointStages.forEach { put(it) } })
+        .put("diagnosticZip", diagnosticZip.takeIf { it.isFile }?.name)
+        .put("diagnosticZipSha256", diagnosticZip.takeIf { it.isFile }?.let { sha256(it.readBytes()) })
+        .put("failureType", caught.javaClass.name)
+        .put("failureMessage", caught.message ?: "")
+      reportFile.writeText(partial.toString(2) + "\n")
+      runCatching { createVisualEvidenceZip(evidenceDirectory, visualZip) }
+      throw caught
+    } finally {
+      scenario.close()
+      fixture.delete()
+      if (failure != null) android.util.Log.e(TAG, "Visual evidence capture failed", failure)
+    }
+  }
+
+  private fun runtimeIdentity(status: Tab2WaterWorldRuntimeStatus) = JSONObject()
+    .put("sessionId", status.sessionId)
+    .put("hostInstanceId", status.hostInstanceId)
+    .put("contextEpoch", status.glContextEpoch)
+    .put("photoGenerationId", status.photoGenerationId)
+    .put("taskId", status.taskId)
+    .put("replayToken", status.replayToken)
+    .put("layoutRevision", status.layoutRevision)
+
+  private fun identityJson(identity: com.yujian.fishmasklab.integration.orb.task.OrbReceiptIdentity) = JSONObject()
+    .put("sessionId", identity.sessionId)
+    .put("hostInstanceId", identity.hostInstanceId)
+    .put("contextEpoch", identity.contextEpoch)
+    .put("photoGenerationId", identity.photoGenerationId)
+    .put("taskId", identity.taskId)
+    .put("replayToken", identity.replayToken)
+    .put("layoutRevision", identity.layoutRevision)
+
+  private fun gateIdentityJson(identity: com.yujian.fishmasklab.renderer.ContourGateIdentity) = JSONObject()
+    .put("sessionId", identity.sessionId)
+    .put("hostInstanceId", identity.hostInstanceId)
+    .put("contextEpoch", identity.contextEpoch)
+    .put("photoGenerationId", identity.photoGenerationId)
+    .put("taskId", identity.taskId)
+    .put("replayToken", identity.replayToken)
+    .put("layoutRevision", identity.layoutRevision)
+    .put("contourIdentity", identity.contourIdentity)
+    .put("drawIdentity", identity.drawIdentity)
+
+  private fun branchIdentityJson(receipt: com.yujian.fishmasklab.integration.orb.task.FishEnergyBranchDrawReceipt) = JSONObject()
+    .put("sessionId", receipt.sessionId)
+    .put("hostInstanceId", receipt.hostInstanceId)
+    .put("contextEpoch", receipt.contextEpoch)
+    .put("photoGenerationId", receipt.photoGenerationId)
+    .put("taskId", receipt.taskId)
+    .put("replayToken", receipt.replayToken)
+    .put("layoutRevision", receipt.layoutRevision)
+
+  private fun photoDrawJson(receipt: com.yujian.fishmasklab.integration.orb.task.PhotoDrawReceipt) = JSONObject()
+    .put("identity", identityJson(receipt.identity))
+    .put("frameId", receipt.frameId)
+    .put("textureId", receipt.textureId)
+    .put("sourceWidthPx", receipt.sourceWidthPx)
+    .put("sourceHeightPx", receipt.sourceHeightPx)
+    .put("drawCalls", receipt.drawCalls)
+    .put("glError", receipt.glError)
+
+  private fun photoContactJson(receipt: com.yujian.fishmasklab.integration.orb.task.PhotoEnergyContactReceipt) = JSONObject()
+    .put("identity", identityJson(receipt.identity))
+    .put("frameId", receipt.frameId)
+    .put("photoDrawFrameId", receipt.photoDrawFrameId)
+    .put("perimeterDrawFrameId", receipt.perimeterDrawFrameId)
+    .put("endpointErrorPx", receipt.endpointErrorPx)
+    .put("contactEventObserved", receipt.contactEventObserved)
+    .put("perimeterContactHighlightCount", receipt.perimeterContactHighlightCount)
+    .put("perimeterContactDrawCalls", receipt.perimeterContactDrawCalls)
+    .put("drawCalls", receipt.drawCalls)
+    .put("timestampNs", receipt.timestampNs)
+    .put("glError", receipt.glError)
+    .put("refractionSnapshot", JSONObject()
+      .put("identity", identityJson(receipt.refractionSnapshot.identity))
+      .put("frameId", receipt.refractionSnapshot.frameId)
+      .put("sourcePhotoDrawFrameId", receipt.refractionSnapshot.sourcePhotoDrawFrameId)
+      .put("sourceFramebufferId", receipt.refractionSnapshot.sourceFramebufferId)
+      .put("textureId", receipt.refractionSnapshot.textureId)
+      .put("framebufferId", receipt.refractionSnapshot.framebufferId)
+      .put("widthPx", receipt.refractionSnapshot.widthPx)
+      .put("heightPx", receipt.refractionSnapshot.heightPx)
+      .put("timestampNs", receipt.refractionSnapshot.timestampNs)
+      .put("framebufferComplete", receipt.refractionSnapshot.framebufferComplete)
+      .put("textureValid", receipt.refractionSnapshot.textureValid)
+      .put("framebufferValid", receipt.refractionSnapshot.framebufferValid)
+      .put("glError", receipt.refractionSnapshot.glError))
+
+  private fun perimeterSequenceJson(receipt: com.yujian.fishmasklab.integration.orb.task.PerimeterFlowSequenceReceipt) = JSONObject()
+    .put("identity", identityJson(receipt.identity))
+    .put("firstFrameId", receipt.firstFrameId)
+    .put("lastFrameId", receipt.lastFrameId)
+    .put("frameCount", receipt.frameCount)
+    .put("durationNs", receipt.durationNs)
+    .put("flowTimeStartSec", receipt.flowTimeStartSec)
+    .put("flowTimeEndSec", receipt.flowTimeEndSec)
+    .put("activeLayerIds", JSONArray(receipt.activeLayerIds.toList()))
+
+  private fun perimeterDrawJson(receipt: com.yujian.fishmasklab.integration.orb.task.PerimeterFlowDrawReceipt) = JSONObject()
+    .put("identity", identityJson(receipt.identity))
+    .put("frameId", receipt.frameId)
+    .put("flowTimeSec", receipt.flowTimeSec)
+    .put("leftProgress", receipt.leftProgress)
+    .put("rightProgress", receipt.rightProgress)
+    .put("layerDrawCalls", JSONObject().apply { receipt.layerDrawCalls.forEach { (layer, count) -> put(layer, count) } })
+    .put("l4DrawCalls", receipt.l4DrawCalls)
+    .put("usedV2Material", receipt.usedV2Material)
+    .put("refractionTextureId", receipt.refractionTextureId)
+    .put("glError", receipt.glError)
+
+  private fun branchDrawJson(receipt: com.yujian.fishmasklab.integration.orb.task.FishEnergyBranchDrawReceipt) = JSONObject()
+    .put("identity", branchIdentityJson(receipt))
+    .put("branchId", receipt.branchId)
+    .put("contourIdentity", receipt.contourIdentity)
+    .put("frameId", receipt.frameId)
+    .put("drawTimestampNs", receipt.drawTimestampNs)
+    .put("branchProgress", receipt.branchProgress)
+    .put("anchorErrorPx", receipt.anchorErrorPx)
+    .put("drawCalls", receipt.drawCalls)
+    .put("layerDrawCalls", JSONObject().apply { receipt.layerDrawCalls.forEach { (layer, count) -> put(layer, count) } })
+    .put("arrivalSparkDrawn", receipt.arrivalSparkDrawn)
+    .put("tessellationSegments", receipt.tessellationSegments)
+    .put("arrivedAtRealAnchor", receipt.arrivedAtRealAnchor)
+    .put("glError", receipt.glError)
+
+  private fun sceneBaseDrawJson(receipt: com.yujian.fishmasklab.integration.orb.task.RecognitionSceneBaseDrawReceipt) = JSONObject()
+    .put("identity", identityJson(receipt.identity))
+    .put("frameId", receipt.frameId)
+    .put("timestampNs", receipt.timestampNs)
+    .put("drawCalls", receipt.backgroundDrawReceipt.drawCalls + receipt.orbVolumeDrawReceipt.drawCalls + receipt.orbCompositeDrawReceipt.drawCalls)
+    .put("glError", maxOf(
+      receipt.backgroundDrawReceipt.glError,
+      receipt.orbVolumeDrawReceipt.glError,
+      receipt.orbCompositeDrawReceipt.glError,
+    ))
+    .put("backgroundFrameId", receipt.backgroundDrawReceipt.frameId)
+    .put("orbVolumeFrameId", receipt.orbVolumeDrawReceipt.frameId)
+    .put("orbCompositeFrameId", receipt.orbCompositeDrawReceipt.frameId)
+
+  private fun stageReceiptFrameId(receipt: JSONObject): Long {
+    val candidates = listOf(
+      receipt.optLong("sceneBaseFrameId"),
+      receipt.optJSONObject("photoDraw")?.optLong("frameId") ?: 0L,
+      receipt.optJSONObject("photoEnergyContact")?.optLong("frameId") ?: 0L,
+      receipt.optJSONObject("perimeterDraw")?.optLong("frameId") ?: 0L,
+      receipt.optJSONObject("branchDraw")?.optLong("frameId") ?: 0L,
+      receipt.optJSONObject("contourProgressReceipt")?.optJSONObject("metrics")?.optLong("frameId") ?: 0L,
+    )
+    return candidates.firstOrNull { it > 0L } ?: 0L
+  }
+
+  private fun milestoneFromStatus(status: String): Int =
+    Regex("DRAWN_(25|50|75|100)_PERCENT").find(status)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: -1
+
+  private fun latestSceneLayoutMetrics(): JSONObject {
+    RuntimeBreadcrumbStore.snapshotJsonl().lineSequence().filter(String::isNotBlank).forEachReversed { line ->
+      val event = runCatching { JSONObject(line) }.getOrNull() ?: return@forEachReversed
+      if (event.optString("event") == "RECOGNITION_SCENE_LAYOUT_READY") {
+        return event.optJSONObject("metrics") ?: JSONObject()
+      }
+    }
+    return JSONObject()
+  }
+
+  private fun validateFullFlowChain(flow: JSONObject) {
+    assertEquals("FULL_FLOW_CHAIN_CAPTURED", flow.optString("status"))
+    assertTrue(flow.optBoolean("currentRuntimeIdentityMatches"))
+    val identity = flow.getJSONObject("identity")
+    for (field in IDENTITY_FIELDS) assertTrue("Missing identity $field", identity.has(field))
+    assertTrue(identity.getString("sessionId").isNotBlank())
+    assertTrue(identity.getString("hostInstanceId").isNotBlank())
+    assertTrue(identity.getLong("contextEpoch") > 0L)
+    val energy = flow.getJSONObject("orbEnergyAndPerimeter")
+    val energyIdentity = energy.getJSONObject("identity")
+    assertSameIdentity(identity, energyIdentity, "Orb/perimeter")
+    assertTrue(energy.getJSONObject("orbReadiness").optBoolean("fullOrbReady"))
+    assertTrue(energy.getJSONObject("orbEnergyOutputReceipt").optInt("drawCalls") > 0)
+    val photoContact = energy.getJSONObject("photoEnergyContactReceipt")
+    assertTrue(photoContact.optBoolean("contactEventObserved"))
+    assertEquals(photoContact.optLong("frameId"), photoContact.optLong("photoDrawFrameId"))
+    assertEquals(photoContact.optLong("frameId"), photoContact.optLong("perimeterDrawFrameId"))
+    assertTrue(photoContact.optInt("perimeterContactHighlightCount") > 0)
+    assertTrue(photoContact.optInt("perimeterContactDrawCalls") > 0)
+    val refraction = photoContact.getJSONObject("refractionSnapshot")
+    assertSameIdentity(identity, refraction.getJSONObject("identity"), "Photo refraction")
+    assertEquals(photoContact.optLong("frameId"), refraction.optLong("frameId"))
+    assertEquals(photoContact.optLong("frameId"), refraction.optLong("sourcePhotoDrawFrameId"))
+    assertEquals(0, refraction.optInt("sourceFramebufferId"))
+    assertTrue(refraction.optInt("textureId") > 0)
+    assertTrue(refraction.optInt("framebufferId") > 0)
+    assertTrue(refraction.optInt("widthPx") > 0 && refraction.optInt("heightPx") > 0)
+    assertTrue(refraction.optBoolean("framebufferComplete"))
+    assertTrue(refraction.optBoolean("textureValid"))
+    assertTrue(refraction.optBoolean("framebufferValid"))
+    assertEquals(0, refraction.optInt("glError"))
+    assertTrue(energy.getJSONObject("perimeterFlowSequenceReceipt").optInt("frameCount") >= 24)
+    assertEquals("REAL_BRANCH_ARRIVED", flow.getJSONObject("fishBranch").optString("status"))
+    assertTrue(flow.getJSONObject("contourDraw").optBoolean("accepted"))
+    assertTrue(flow.getJSONObject("contourStability").optLong("durationNs") >= 1_000_000_000L)
+    assertTrue(flow.getJSONObject("speciesReveal").optBoolean("accepted"))
+    assertTrue(flow.getJSONObject("resultHandoff").optBoolean("accepted"))
+  }
+
+  private fun assertSameIdentity(expected: JSONObject, actual: JSONObject, label: String) {
+    IDENTITY_FIELDS.forEach { field ->
+      assertTrue("$label is missing $field", actual.has(field))
+      assertEquals("$label $field mismatch", expected.get(field).toString(), actual.get(field).toString())
+    }
+  }
+
+  private fun createVisualEvidenceZip(directory: File, zip: File) {
+    ZipOutputStream(FileOutputStream(zip)).use { output ->
+      directory.listFiles()?.filter { it.isFile && it != zip }?.sortedBy(File::getName)?.forEach { file ->
+        output.putNextEntry(ZipEntry(file.name))
+        file.inputStream().use { it.copyTo(output) }
+        output.closeEntry()
+      }
+    }
+  }
+
+  private fun publishFileToDownloads(context: android.content.Context, source: File, displayName: String, mimeType: String): Uri? {
+    val values = ContentValues().apply {
+      put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+      put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+      put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/FishMaskApi36")
+      put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+    return try {
+      val stream = context.contentResolver.openOutputStream(uri, "w") ?: error("Downloads output is unavailable")
+      stream.use { output -> source.inputStream().use { it.copyTo(output) } }
+      val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+      check(context.contentResolver.update(uri, published, null, null) == 1)
+      uri
+    } catch (_: Throwable) {
+      context.contentResolver.delete(uri, null, null)
+      null
+    }
+  }
+
+  private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+    .digest(bytes)
+    .joinToString("") { "%02x".format(it) }
+
+  private fun screenshotDimensions(file: File): Pair<Int, Int> {
+    val bitmap = requireNotNull(android.graphics.BitmapFactory.decodeFile(file.absolutePath)) {
+      "Unable to read native-resolution screenshot ${file.name}"
+    }
+    return try {
+      bitmap.width to bitmap.height
+    } finally {
+      bitmap.recycle()
+    }
+  }
+
+  private inline fun Sequence<String>.forEachReversed(action: (String) -> Unit) {
+    toList().asReversed().forEach(action)
+  }
+
+  companion object {
+    const val EVIDENCE_DIRECTORY = "api36_visual_full_resolution"
+    private const val TAG = "FishMaskVisualAPI36"
+    private const val FIXTURE_ID = "preset_snakehead"
+    private const val FIXTURE_NAME = "preset_snakehead.jpg"
+    private const val FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
+    private const val FLOW_TIMEOUT_MS = 15 * 60 * 1000L
+    private const val FLOW_SAMPLE_INTERVAL_MS = 500L
+    private const val POLL_INTERVAL_MS = 80L
+    private const val HEARTBEAT_INTERVAL_MS = 15_000L
+    private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
+    private val IDENTITY_FIELDS = listOf(
+      "sessionId", "hostInstanceId", "contextEpoch", "photoGenerationId", "taskId", "replayToken", "layoutRevision",
+    )
+  }
+}

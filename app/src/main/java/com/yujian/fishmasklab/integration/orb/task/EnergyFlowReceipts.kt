@@ -29,32 +29,72 @@ internal fun isValidOrbEnergyOutputReceipt(
 data class PhotoEnergyContactReceipt(
   val identity: OrbReceiptIdentity,
   val energyOutputTimestampNs: Long,
+  val photoDrawFrameId: Long,
+  val perimeterDrawFrameId: Long,
   val frameId: Long,
   val photoTargetPx: Vec2,
   val streamEndpointPx: Vec2,
   val endpointErrorPx: Float,
   val releaseProgress: Float,
   val contactEventObserved: Boolean,
+  val perimeterContactHighlightCount: Int,
+  val perimeterContactDrawCalls: Int,
+  val refractionSnapshot: PhotoRefractionSnapshotReceipt,
   val vertexCount: Int,
   val drawCalls: Int,
   val timestampNs: Long,
   val glError: Int,
 )
 
+data class PhotoRefractionSnapshotReceipt(
+  val identity: OrbReceiptIdentity,
+  val frameId: Long,
+  val sourcePhotoDrawFrameId: Long,
+  val sourceFramebufferId: Int,
+  val textureId: Int,
+  val framebufferId: Int,
+  val widthPx: Int,
+  val heightPx: Int,
+  val timestampNs: Long,
+  val framebufferComplete: Boolean,
+  val textureValid: Boolean,
+  val framebufferValid: Boolean,
+  val glError: Int,
+)
+
+internal fun isValidPhotoRefractionSnapshotReceipt(
+  currentIdentity: OrbReceiptIdentity,
+  photoDrawReceipt: PhotoDrawReceipt?,
+  receipt: PhotoRefractionSnapshotReceipt?,
+): Boolean = receipt?.let { snapshot ->
+  photoDrawReceipt != null && photoDrawReceipt.isValidFor(currentIdentity) &&
+    snapshot.identity == currentIdentity && snapshot.frameId > 0L && snapshot.frameId == photoDrawReceipt.frameId &&
+    snapshot.sourcePhotoDrawFrameId == photoDrawReceipt.frameId && snapshot.sourceFramebufferId == 0 &&
+    snapshot.textureId > 0 && snapshot.framebufferId > 0 && snapshot.widthPx > 0 && snapshot.heightPx > 0 &&
+    snapshot.timestampNs > photoDrawReceipt.timestampNs && snapshot.framebufferComplete &&
+    snapshot.textureValid && snapshot.framebufferValid && snapshot.glError == NO_GL_ERROR
+} == true
+
 internal fun isValidPhotoEnergyContactReceipt(
   currentIdentity: OrbReceiptIdentity,
   energyOutputReceipt: OrbEnergyOutputReceipt?,
+  photoDrawReceipt: PhotoDrawReceipt?,
   receipt: PhotoEnergyContactReceipt?,
 ): Boolean = receipt?.let { contact ->
   isValidOrbEnergyOutputReceipt(currentIdentity, energyOutputReceipt) &&
-    energyOutputReceipt != null && contact.identity == currentIdentity &&
+    energyOutputReceipt != null && photoDrawReceipt != null && contact.identity == currentIdentity &&
+    isValidPhotoRefractionSnapshotReceipt(currentIdentity, photoDrawReceipt, contact.refractionSnapshot) &&
     contact.energyOutputTimestampNs == energyOutputReceipt.timestampNs && contact.frameId >= energyOutputReceipt.energyFrameId &&
+    contact.frameId == photoDrawReceipt.frameId && contact.photoDrawFrameId == photoDrawReceipt.frameId &&
+    contact.perimeterDrawFrameId == contact.frameId && contact.refractionSnapshot.frameId == contact.frameId &&
     contact.photoTargetPx.x == energyOutputReceipt.photoTargetPx.x &&
     contact.photoTargetPx.y == energyOutputReceipt.photoTargetPx.y && contact.timestampNs > energyOutputReceipt.timestampNs &&
     contact.frameId > 0L &&
     contact.photoTargetPx.isFinite() && contact.streamEndpointPx.isFinite() && contact.endpointErrorPx.isFinite() &&
     contact.endpointErrorPx <= MAX_PHOTO_CONTACT_ERROR_PX && contact.releaseProgress >= CONTACT_RELEASE_PROGRESS &&
-    contact.contactEventObserved && contact.vertexCount > 0 && contact.drawCalls > 0 && contact.timestampNs > 0L && contact.glError == NO_GL_ERROR
+    contact.contactEventObserved && contact.perimeterContactHighlightCount > 0 && contact.perimeterContactDrawCalls > 0 &&
+    contact.vertexCount > 0 && contact.drawCalls >= contact.perimeterContactDrawCalls &&
+    contact.timestampNs > contact.refractionSnapshot.timestampNs && contact.glError == NO_GL_ERROR
 } == true
 
 data class PerimeterFlowDrawReceipt(
@@ -97,6 +137,19 @@ data class PerimeterFlowSequenceReceipt(
   val activeLayerIds: Set<String>,
   val lastFrameTimestampNs: Long,
 )
+
+internal fun isValidPerimeterFlowSequenceReceipt(
+  currentIdentity: OrbReceiptIdentity,
+  receipt: PerimeterFlowSequenceReceipt?,
+): Boolean = receipt?.let {
+  it.identity == currentIdentity &&
+    it.firstFrameId > 0L && it.lastFrameId >= it.firstFrameId &&
+    it.lastFrameId - it.firstFrameId + 1L >= PerimeterFlowSequenceTracker.MIN_CONTINUOUS_PERIMETER_FRAMES &&
+    it.frameCount >= PerimeterFlowSequenceTracker.MIN_CONTINUOUS_PERIMETER_FRAMES &&
+    it.durationNs >= PerimeterFlowSequenceTracker.MIN_CONTINUOUS_PERIMETER_DURATION_NS &&
+    it.flowTimeStartSec.isFinite() && it.flowTimeEndSec.isFinite() && it.flowTimeEndSec > it.flowTimeStartSec &&
+    it.lastFrameTimestampNs > 0L && it.activeLayerIds.containsAll(REQUIRED_PERIMETER_LAYERS + "L4")
+} == true
 
 /** Counts only contiguous, successful animated frames that submitted all four perimeter layers. */
 internal class PerimeterFlowSequenceTracker(

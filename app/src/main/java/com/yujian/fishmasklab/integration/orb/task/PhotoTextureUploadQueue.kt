@@ -24,6 +24,23 @@ data class PhotoTextureUploadReceipt(
   val contextLost: Boolean = false,
 )
 
+/** Evidence that the EXIF-normalized photo texture was submitted for a real scene-frame draw. */
+data class PhotoDrawReceipt(
+  val identity: OrbReceiptIdentity,
+  val frameId: Long,
+  val textureId: Int,
+  val photoFrame: PhotoFrameGeometry,
+  val sourceWidthPx: Int,
+  val sourceHeightPx: Int,
+  val drawCalls: Int,
+  val timestampNs: Long,
+  val glError: Int,
+) {
+  fun isValidFor(expectedIdentity: OrbReceiptIdentity): Boolean =
+    identity == expectedIdentity && frameId > 0L && textureId != 0 && photoFrame.isValid() &&
+      sourceWidthPx > 0 && sourceHeightPx > 0 && drawCalls > 0 && timestampNs > 0L && glError == 0
+}
+
 /** Single pending slot: newest generation wins; every discarded request releases its Bitmap lease. */
 class PhotoTextureUploadQueue {
   private val lock = Any()

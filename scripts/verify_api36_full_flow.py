@@ -81,6 +81,10 @@ def main() -> None:
         breadcrumbs = archive.read("runtime_breadcrumbs.jsonl").decode("utf-8")
         gl_events = archive.read("gl_runtime_events.jsonl").decode("utf-8")
 
+    breadcrumb_records = [
+        json.loads(line) for line in breadcrumbs.splitlines() if line.strip()
+    ]
+
     require(flow.get("status") == "FULL_FLOW_CHAIN_CAPTURED", f"Runtime receipt chain is incomplete: {flow.get('status')}")
     require(flow.get("currentRuntimeIdentityMatches") is True, "GL runtime and contour gate identities diverged")
     identity = flow.get("identity") or {}
@@ -99,6 +103,23 @@ def main() -> None:
     require(orb_output.get("vertexCount", 0) > 0 and orb_output.get("drawCalls", 0) > 0 and orb_output.get("glError") == 0, "Orb energy draw receipt is invalid")
     contact = energy.get("photoEnergyContactReceipt") or {}
     require(contact.get("contactEventObserved") is True and contact.get("drawCalls", 0) > 0 and contact.get("glError") == 0, "Photo contact receipt is invalid")
+    require(contact.get("frameId", 0) > 0, "Photo contact receipt has no frame ID")
+    require(contact.get("photoDrawFrameId") == contact.get("frameId"), "Photo contact did not share its actual photo draw frame")
+    require(contact.get("perimeterDrawFrameId") == contact.get("frameId"), "Photo contact did not share its actual perimeter draw frame")
+    require(contact.get("perimeterContactHighlightCount", 0) > 0 and contact.get("perimeterContactDrawCalls", 0) > 0,
+            "Photo contact has no submitted contact highlight draw")
+    refraction = contact.get("refractionSnapshot") or {}
+    assert_identity(identity, refraction.get("identity") or {}, "Photo refraction snapshot")
+    require(refraction.get("frameId") == contact.get("frameId"), "Photo refraction snapshot is not from the contact frame")
+    require(refraction.get("sourcePhotoDrawFrameId") == contact.get("photoDrawFrameId"), "Photo refraction snapshot did not use this frame's photo draw")
+    require(refraction.get("sourceFramebufferId") == 0, "Photo refraction snapshot used an unexpected source framebuffer")
+    require(refraction.get("textureId", 0) > 0 and refraction.get("framebufferId", 0) > 0,
+            "Photo refraction snapshot has invalid GL resource IDs")
+    require(refraction.get("widthPx", 0) > 0 and refraction.get("heightPx", 0) > 0,
+            "Photo refraction snapshot has invalid dimensions")
+    require(refraction.get("framebufferComplete") is True and refraction.get("textureValid") is True and
+            refraction.get("framebufferValid") is True and refraction.get("glError") == 0,
+            "Photo refraction snapshot did not complete in the current GL context")
     perimeter = energy.get("perimeterFlowSequenceReceipt") or {}
     require(perimeter.get("frameCount", 0) >= 24 and perimeter.get("durationNs", 0) >= 250_000_000, "L1–L4 perimeter sequence is incomplete")
     require(set(perimeter.get("activeLayerIds", ())) >= {"L1", "L2", "L3", "L4"}, "Perimeter receipt is missing a real layer")
@@ -110,6 +131,20 @@ def main() -> None:
     branch_draw = branch.get("drawReceipt") or {}
     assert_identity(identity, branch_draw, "Fish energy draw")
     require(branch_draw.get("contourIdentity") == identity.get("contourIdentity"), "Fish branch draw receipt has a stale contour identity")
+    require(branch_draw.get("frameId", 0) > 0, "Fish branch draw receipt has no real GL frame ID")
+    branch_sequence = branch.get("perimeterFlowSequenceReceipt") or {}
+    assert_identity(identity, branch_sequence.get("identity") or {}, "Branch perimeter sequence")
+    assert_identity(identity, branch_sequence.get("identity") or {}, "Branch perimeter sequence")
+    require(branch_sequence.get("frameCount", 0) >= 24 and branch_sequence.get("durationNs", 0) >= 250_000_000,
+            "Fish branch started without a completed continuous perimeter receipt")
+    require(set(branch_sequence.get("activeLayerIds", ())) >= {"L1", "L2", "L3", "L4"},
+            "Fish branch was not gated by complete L1-L4 perimeter activation")
+    branch_layers = branch_draw.get("layerDrawCalls") or {}
+    required_branch_layers = {"outer_halo", "soft_body", "core_ribbon", "gold_filament", "energy_head", "arrival_spark"}
+    require(set(branch_layers) >= required_branch_layers and all(branch_layers[layer] > 0 for layer in required_branch_layers),
+            "Fish branch multi-layer GL draw receipt is incomplete")
+    require(branch_draw.get("arrivalSparkDrawn") is True and branch_draw.get("tessellationSegments", 0) > 0,
+            "Fish branch arrival spark or adaptive tessellation receipt is missing")
     require(branch_draw.get("arrivedAtRealAnchor") is True and branch_draw.get("drawCalls", 0) > 0 and branch_draw.get("glError") == 0, "Fish energy did not draw and arrive at the real contour anchor")
     require(branch_draw.get("anchorErrorPx", float("inf")) <= 1.0, "Fish energy endpoint missed the real contour anchor")
 
@@ -133,6 +168,29 @@ def main() -> None:
     require(handoff.get("accepted") is True, "Result handoff receipt is invalid")
     require("FISH_SPECIES_REVEAL" in breadcrumbs and "RESULT_HANDOFF_PRESENTED" in breadcrumbs, "Durable reveal/handoff breadcrumbs are missing")
     require("OrbCoreVolume" in gl_events and "FishEnergyBranch" in gl_events, "Runtime GL event evidence is missing")
+    scene_base = next((
+        event for event in breadcrumb_records
+        if event.get("event") == "RECOGNITION_SCENE_BASE_DRAW_RECEIPT"
+        and event.get("status") == "SUCCESS"
+        and all(str(event.get(field)) == str(identity[field]) for field in IDENTITY_FIELDS)
+    ), None)
+    require(scene_base is not None, "Full-scene Background + real Orb draw receipt is missing for this session")
+    scene_metrics = scene_base.get("metrics") or {}
+    require(scene_metrics.get("backgroundDrawCalls", 0) > 0, "Full-scene background did not submit a draw")
+    require(scene_metrics.get("orbVolumeDrawCalls", 0) > 0, "Full-scene Orb volume did not draw")
+    require(scene_metrics.get("orbCompositeDrawCalls", 0) > 0, "Full-scene Orb composite did not draw")
+    actual_photo = next((
+        event for event in breadcrumb_records
+        if event.get("event") == "PHOTO_ACTUAL_DRAW_RECEIPT"
+        and event.get("status") == "SUCCESS"
+        and all(str(event.get(field)) == str(identity[field]) for field in IDENTITY_FIELDS)
+    ), None)
+    require(actual_photo is not None, "Actual production photo draw receipt is missing for this session")
+    photo_metrics = actual_photo.get("metrics") or {}
+    require(photo_metrics.get("textureId", 0) != 0 and photo_metrics.get("drawCalls", 0) > 0,
+            "Photo draw receipt does not point to a real uploaded texture and draw")
+    require(photo_metrics.get("sourceWidthPx", 0) > 0 and photo_metrics.get("sourceHeightPx", 0) > 0,
+            "Photo draw receipt is missing source dimensions")
     print(f"PASS: API36 production flow, single-session R1–R4 receipts, and diagnostic ZIP {actual_zip_sha}")
 
 

@@ -50,6 +50,32 @@ class FishEnergyBranchReceiptTest {
       branchModuleReady = true,
     ))
     assertFalse(isValidFishEnergyBranchArrivalReceipt(
+      receipt = receipt.copy(frameId = 0L),
+      hostInstanceId = "gl-host",
+      sessionId = "sess_1_2_8",
+      contextEpoch = 7L,
+      photoGenerationId = 21L,
+      taskId = 8L,
+      layoutRevision = 15L,
+      replayToken = 3L,
+      contourIdentity = "21:mask",
+      contourTraceClosed = true,
+      branchModuleReady = true,
+    ))
+    assertFalse(isValidFishEnergyBranchArrivalReceipt(
+      receipt = receipt.copy(layerDrawCalls = receipt.layerDrawCalls - "gold_filament"),
+      hostInstanceId = "gl-host",
+      sessionId = "sess_1_2_8",
+      contextEpoch = 7L,
+      photoGenerationId = 21L,
+      taskId = 8L,
+      layoutRevision = 15L,
+      replayToken = 3L,
+      contourIdentity = "21:mask",
+      contourTraceClosed = true,
+      branchModuleReady = true,
+    ))
+    assertFalse(isValidFishEnergyBranchArrivalReceipt(
       receipt = receipt.copy(sessionId = "stale-session"),
       hostInstanceId = "gl-host",
       sessionId = "sess_1_2_8",
@@ -101,13 +127,24 @@ class FishEnergyBranchReceiptTest {
     taskId = 8L,
     replayToken = 3L,
     drawTimestampNs = 300L,
+    frameId = 42L,
     vertexCount = 98,
-    drawCalls = 1,
+    drawCalls = 6,
     branchProgress = 1f,
     sourcePositionPx = Vec2(300f, 400f),
     targetPositionPx = Vec2(290f, 370f),
     anchorErrorPx = 0.1f,
     glError = 0,
     arrivedAtRealAnchor = true,
+    layerDrawCalls = mapOf(
+      "outer_halo" to 1,
+      "soft_body" to 1,
+      "core_ribbon" to 1,
+      "gold_filament" to 1,
+      "energy_head" to 1,
+      "arrival_spark" to 1,
+    ),
+    arrivalSparkDrawn = true,
+    tessellationSegments = 48,
   )
 }

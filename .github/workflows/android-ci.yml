@@ -369,3 +369,127 @@ jobs:
       - name: Clean temporary Debug signing key
         if: always()
         run: rm -f debug.keystore
+
+  api36-full-resolution-visual-regression:
+    name: API36 KVM native-resolution RecognitionScene visual regression
+    needs: exact-head-basic-ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Checkout exact Main commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Assert exact Main HEAD
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "API36 native visual exact HEAD: $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify locked runtime and model assets
+        run: python3 scripts/verify_p0_02_runtime_assets.py
+
+      - name: Prepare temporary Debug signing key
+        run: |
+          chmod +x gradlew
+          rm -f debug.keystore
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          git check-ignore -q debug.keystore
+
+      - name: Grant hosted runner access to KVM
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "KVM device is unavailable on this hosted runner; TCG fallback is prohibited" >&2
+            exit 1
+          fi
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Install screenshot analysis and MP4 tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y python3-pil ffmpeg
+          python3 -c 'from PIL import Image; print("Pillow", Image.__version__)'
+          ffmpeg -version | head -n 1
+
+      - name: Run real production flow and capture native-resolution visual evidence
+        id: api36-visual
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API36_GPU_MODE: swiftshader_indirect
+          API36_INSTRUMENTATION_TIMEOUT_SECONDS: "1800"
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 8192M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -show-kernel
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-boot-timeout: 1200
+          script: API36_RUN_MODE=visual_full_resolution bash scripts/run_api36_classifier_regression.sh
+
+      - name: Verify native APK signature, model closure, exact SHA, and package checksum
+        if: always()
+        run: |
+          set -euo pipefail
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_PATH"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          APKSIGNER_BIN="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER_BIN"
+          mkdir -p app/build/ci-verify
+          "$APKSIGNER_BIN" verify --verbose --print-certs "$APK_PATH" | tee app/build/ci-verify/apksigner-visual-verify.txt
+          python3 scripts/verify_p0_02_runtime_assets.py --apk "$APK_PATH"
+          sha256sum "$APK_PATH" | tee app/build/ci-verify/apk-visual-sha256.txt
+          python3 - "$GITHUB_SHA" "$APK_PATH" <<'PY'
+          import json, pathlib, sys, zipfile
+          expected_sha, apk_path = sys.argv[1:]
+          report = pathlib.Path("app/build/api36-instrumentation/full_flow_runtime_report.json")
+          data = json.loads(report.read_text())
+          if not str(data.get("gitBuildSha", "")).startswith(expected_sha[:12]):
+              raise SystemExit("Visual instrumentation APK does not match GITHUB_SHA")
+          with zipfile.ZipFile(apk_path) as apk:
+              if "assets/models/fish_classifier_v0_2.tflite" not in apk.namelist():
+                  raise SystemExit("Debug APK is missing the real TFLite model")
+          print("PASS exact APK Main SHA", expected_sha)
+          PY
+
+      - name: Upload API36 native-resolution visual, runtime, video, and APK evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fish-mask-api36-visual-native-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            app/build/api36-instrumentation/
+            app/build/outputs/androidTest-results/connected/**/*.xml
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/ci-verify/apksigner-visual-verify.txt
+            app/build/ci-verify/apk-visual-sha256.txt
+
+      - name: Clean temporary Debug signing key
+        if: always()
+        run: rm -f debug.keystore

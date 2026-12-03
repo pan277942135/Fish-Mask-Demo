@@ -85,9 +85,9 @@ class Tab2UnderwaterBackgroundRenderer {
    * Draws the exact frozen underwater background full-screen into the currently bound framebuffer
    * (typically the default screen framebuffer `0`), preserving aspect ratio with zero stretching.
    */
-  fun draw(surfaceWidthPx: Int, surfaceHeightPx: Int) {
-    val prog = program ?: return
-    if (textureId == 0 || vao == 0 || textureWidthPx <= 0 || textureHeightPx <= 0) return
+  fun draw(surfaceWidthPx: Int, surfaceHeightPx: Int): Boolean {
+    val prog = program ?: return false
+    if (textureId == 0 || vao == 0 || textureWidthPx <= 0 || textureHeightPx <= 0) return false
 
     val uvRect = computeCoverUvRect(
       imageWidth = textureWidthPx,
@@ -112,6 +112,7 @@ class Tab2UnderwaterBackgroundRenderer {
     GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
     GLES30.glBindVertexArray(0)
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+    return true
   }
 
   fun release() {

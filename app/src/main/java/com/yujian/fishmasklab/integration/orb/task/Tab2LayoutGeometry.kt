@@ -2,13 +2,12 @@ package com.yujian.fishmasklab.integration.orb.task
 
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * Pure geometry helper computing Tab 2's lower Water World ecosystem square viewport so:
- * - Upper region holds the rounded photo + status caption with generous breathing room
- * - Lower region centers the 1:1 circular Water World ecosystem sphere without distortion,
- *   without clipping at the bottom edge, and without overlapping the photo frame.
+ * Pure geometry helper allocating the single RecognitionScene Orb viewport from the authoritative
+ * live photo frame, target center and safe bounds.
  */
 data class Tab2OrbViewportRect(
   val leftPx: Int,
@@ -42,21 +41,24 @@ data class Tab2OrbViewportRect(
     }
   }
 }
-
 data class OrbViewportLayoutAllocation(
   val viewport: Tab2OrbViewportRect,
   val transform: OrbViewportTransform,
   val layoutDegraded: Boolean,
+  val visuallySatisfiable: Boolean,
+  val minimumRequiredSidePx: Int,
 )
 
 /** Allocates one Orb square and derives every consumer's center and shell size from that square. */
 object OrbViewportLayoutAllocator {
   // Frozen optical_config.json sphere diameter: 2 * 422.2986621604988 / 1254.
   const val WATERWORLD_SPHERE_DIAMETER_RATIO = 0.6735226f
-  private const val DESIRED_SHELL_DIAMETER_OF_WIDTH = 0.255f
+  const val DESIRED_SHELL_DIAMETER_OF_WIDTH = 0.255f
   private const val PHOTO_ORB_GAP_OF_HEIGHT = 0.012f
   private const val BOTTOM_MARGIN_OF_HEIGHT = 0.012f
-  private const val MIN_SAFE_VIEWPORT_SIDE_PX = 24
+  const val MINIMUM_ORB_SIZE_TOLERANCE_RATIO = 0.95f
+  const val TARGET_ORB_CENTER_X_RATIO = 0.52f
+  const val TARGET_ORB_CENTER_Y_RATIO = 0.856f
 
   fun compute(
     photoFrame: PhotoFrameGeometry,
@@ -75,22 +77,21 @@ object OrbViewportLayoutAllocator {
     val maxFeasibleSide = min(maxSideByWidth, maxSideByHeight)
     val desiredSide = (sw * DESIRED_SHELL_DIAMETER_OF_WIDTH / WATERWORLD_SPHERE_DIAMETER_RATIO)
       .roundToInt()
-      .coerceAtLeast(MIN_SAFE_VIEWPORT_SIDE_PX)
+      .coerceAtLeast(1)
+    val minimumRequiredSide = ceil(desiredSide * MINIMUM_ORB_SIZE_TOLERANCE_RATIO).toInt()
 
-    val fitsPhotoAndSafeArea = maxFeasibleSide >= MIN_SAFE_VIEWPORT_SIDE_PX
-    val side = if (fitsPhotoAndSafeArea) {
-      min(desiredSide, maxFeasibleSide)
-    } else {
-      // Deterministic degraded layout when the viewport cannot fit between photo and safe edge.
-      min(MIN_SAFE_VIEWPORT_SIDE_PX, min(sw, sh)).coerceAtLeast(1)
-    }
-    val degraded = !fitsPhotoAndSafeArea || side < desiredSide
-    val left = ((sw - side) / 2f).roundToInt().coerceIn(0, (sw - side).coerceAtLeast(0))
+    // Keep the reference shell size whenever it fits. A smaller viewport is retained only as
+    // explicit failure geometry and is never accepted by TaskSceneLayoutSnapshot.isValid().
+    val side = min(desiredSide, maxFeasibleSide.coerceAtLeast(0))
+    val visuallySatisfiable = side >= minimumRequiredSide
+    val degraded = side < desiredSide
+    val targetCenterX = sw * TARGET_ORB_CENTER_X_RATIO
+    val left = (targetCenterX - side * 0.5f).roundToInt().coerceIn(0, (sw - side).coerceAtLeast(0))
 
     val minCenterY = topBound + side * 0.5f
     val maxCenterY = bottomBound - side * 0.5f
     val centerY = if (maxCenterY >= minCenterY) {
-      val preferredCenterY = photoFrame.bottomPx + (sh - inset - photoFrame.bottomPx) * 0.64f
+      val preferredCenterY = sh * TARGET_ORB_CENTER_Y_RATIO
       preferredCenterY.coerceIn(minCenterY, maxCenterY)
     } else {
       sh - inset - side * 0.5f
@@ -112,7 +113,13 @@ object OrbViewportLayoutAllocator {
       surfaceWidthPx = sw,
       surfaceHeightPx = sh,
     )
-    return OrbViewportLayoutAllocation(viewport, transform, degraded)
+    return OrbViewportLayoutAllocation(
+      viewport = viewport,
+      transform = transform,
+      layoutDegraded = degraded,
+      visuallySatisfiable = visuallySatisfiable,
+      minimumRequiredSidePx = minimumRequiredSide,
+    )
   }
 
   fun transformFor(viewport: Tab2OrbViewportRect): OrbViewportTransform = OrbViewportTransform(
@@ -172,245 +179,5 @@ data class Tab2RectPx(
 
   fun toGlBottomPx(surfaceHeightPx: Int): Int {
     return (surfaceHeightPx - bottomPx).roundToInt().coerceIn(0, max(0, surfaceHeightPx - 1))
-  }
-}
-
-/**
- * Unified Tab 2 V2.2 Page Layout Snapshot shared identically by Compose UI and GLES 3.0 Renderer.
- */
-data class Tab2PageLayoutSnapshot(
-  val surfaceWidthPx: Int,
-  val surfaceHeightPx: Int,
-  val density: Float,
-  val safeInsets: Tab2SafeInsetsPx,
-  val headerRect: Tab2RectPx,
-  val photoFrame: PhotoFrameGeometry,
-  val orbViewport: Tab2OrbViewportRect,
-  val statusRect: Tab2RectPx,
-) {
-  val photoRectPx: Tab2RectPx
-    get() = Tab2RectPx(photoFrame.leftPx, photoFrame.topPx, photoFrame.rightPx, photoFrame.bottomPx)
-
-  val orbRectPx: Tab2RectPx
-    get() = Tab2RectPx(
-      leftPx = orbViewport.leftPx.toFloat(),
-      topPx = orbViewport.topPxFromTopOrigin.toFloat(),
-      rightPx = (orbViewport.leftPx + orbViewport.sidePx).toFloat(),
-      bottomPx = orbViewport.bottomPxFromTopOrigin.toFloat(),
-    )
-
-  val safeBoundsPx: Tab2RectPx
-    get() = Tab2RectPx(
-      leftPx = safeInsets.leftPx,
-      topPx = safeInsets.topPx,
-      rightPx = surfaceWidthPx.toFloat() - safeInsets.rightPx,
-      bottomPx = surfaceHeightPx.toFloat() - safeInsets.bottomPx,
-    )
-
-  fun isValid(): Boolean =
-    surfaceWidthPx >= 64 &&
-      surfaceHeightPx >= 120 &&
-      density > 0f &&
-      headerRect.isValid() &&
-      photoFrame.isValid() &&
-      orbViewport.sidePx >= 48 &&
-      statusRect.isValid()
-
-  fun toTaskSceneLayoutSnapshot(): TaskSceneLayoutSnapshot {
-    val orbTransform = OrbViewportLayoutAllocator.transformFor(orbViewport)
-    return TaskSceneLayoutSnapshot(
-      surfaceWidthPx = surfaceWidthPx,
-      surfaceHeightPx = surfaceHeightPx,
-      photoFrame = photoFrame,
-      orbTransform = orbTransform,
-      isFromLiveComposeLayout = true,
-      orbViewport = orbViewport,
-      layoutDegraded = orbViewport.layoutDegraded,
-      layoutRevision = TaskSceneLayoutSnapshot.nextLayoutRevision(),
-    )
-  }
-}
-
-/**
- * Pure, deterministic calculator for Tab 2 V2.2 vertical hierarchy.
- */
-object Tab2LayoutGeometry {
-
-  const val HEADER_HEIGHT_DP = 50f
-  const val HEADER_TO_PHOTO_GAP_DP = 8f
-  const val PHOTO_TO_ORB_GAP_DP = 20f
-  const val ORB_TO_STATUS_GAP_DP = 10f
-  const val STATUS_HEIGHT_DP = 30f
-  const val BOTTOM_MARGIN_DP = 24f
-
-  const val MIN_HEADER_TO_PHOTO_GAP_DP = 4f
-  const val MIN_PHOTO_TO_ORB_GAP_DP = 12f
-  const val MIN_ORB_TO_STATUS_GAP_DP = 6f
-  const val MIN_BOTTOM_MARGIN_DP = 12f
-
-  const val PHOTO_MAX_WIDTH_RATIO = 0.88f
-  const val PHOTO_TARGET_HEIGHT_RATIO = 0.54f
-  const val ORB_TARGET_HEIGHT_RATIO = 0.21f
-  const val ORB_MIN_HEIGHT_RATIO = 0.16f
-
-  fun topLeftToGlBottomPx(topPx: Float, heightPx: Float, surfaceHeightPx: Int): Int {
-    val bottomFromTop = topPx + heightPx
-    val maxGlBottom = max(0, surfaceHeightPx - heightPx.roundToInt())
-    return (surfaceHeightPx - bottomFromTop).roundToInt().coerceIn(0, maxGlBottom)
-  }
-
-  fun compute(
-    surfaceWidthPx: Int,
-    surfaceHeightPx: Int,
-    density: Float,
-    safeInsets: Tab2SafeInsetsPx = Tab2SafeInsetsPx(),
-  ): Tab2PageLayoutSnapshot {
-    val sw = max(64, surfaceWidthPx)
-    val sh = max(120, surfaceHeightPx)
-    val d = if (density.isFinite() && density > 0f) density else 1f
-    val insets = safeInsets.sanitized()
-
-    val safeLeft = insets.leftPx.coerceAtMost(sw * 0.25f)
-    val safeRight = insets.rightPx.coerceAtMost(sw * 0.25f)
-    val safeTop = insets.topPx.coerceAtMost(sh * 0.25f)
-    val safeBottom = insets.bottomPx.coerceAtMost(sh * 0.25f)
-
-    val availW = (sw - safeLeft - safeRight).coerceAtLeast(64f)
-    val availH = (sh - safeTop - safeBottom).coerceAtLeast(120f)
-    val centerX = safeLeft + availW * 0.5f
-
-    val aspect = PhotoFrameGeometry.CANONICAL_ASPECT_W_OVER_H
-
-    val headerH = (HEADER_HEIGHT_DP * d).coerceAtMost(availH * 0.14f)
-    val statusH = (STATUS_HEIGHT_DP * d).coerceAtMost(availH * 0.09f)
-
-    var gapHeaderPhoto = HEADER_TO_PHOTO_GAP_DP * d
-    var gapPhotoOrb = PHOTO_TO_ORB_GAP_DP * d
-    var gapOrbStatus = ORB_TO_STATUS_GAP_DP * d
-    var bottomMargin = BOTTOM_MARGIN_DP * d
-
-    val maxPhotoW = availW * PHOTO_MAX_WIDTH_RATIO
-    val targetPhotoH = availH * PHOTO_TARGET_HEIGHT_RATIO
-    var photoW = min(maxPhotoW, targetPhotoH * aspect)
-    var photoH = photoW / aspect
-
-    var orbSide = min(availH * ORB_TARGET_HEIGHT_RATIO, availW * 0.72f)
-      .coerceAtLeast(min(availW * 0.45f, 48f * d))
-
-    fun totalUsed(): Float =
-      headerH + gapHeaderPhoto + photoH + gapPhotoOrb + orbSide + gapOrbStatus + statusH + bottomMargin
-
-    if (totalUsed() > availH) {
-      val minGap0 = MIN_HEADER_TO_PHOTO_GAP_DP * d
-      val minGap1 = MIN_PHOTO_TO_ORB_GAP_DP * d
-      val minGap2 = MIN_ORB_TO_STATUS_GAP_DP * d
-      val minBottom = MIN_BOTTOM_MARGIN_DP * d
-
-      val reducibleGaps = (gapHeaderPhoto - minGap0) + (gapPhotoOrb - minGap1) +
-        (gapOrbStatus - minGap2) + (bottomMargin - minBottom)
-      val deficit1 = totalUsed() - availH
-      if (reducibleGaps > 0.01f) {
-        val ratio = (1f - (deficit1 / reducibleGaps).coerceIn(0f, 1f))
-        gapHeaderPhoto = minGap0 + (gapHeaderPhoto - minGap0) * ratio
-        gapPhotoOrb = minGap1 + (gapPhotoOrb - minGap1) * ratio
-        gapOrbStatus = minGap2 + (gapOrbStatus - minGap2) * ratio
-        bottomMargin = minBottom + (bottomMargin - minBottom) * ratio
-      }
-    }
-
-    if (totalUsed() > availH) {
-      val minPhotoH = availH * 0.34f
-      val deficit2 = totalUsed() - availH
-      val nextPhotoH = (photoH - deficit2).coerceAtLeast(minPhotoH)
-      photoH = nextPhotoH
-      photoW = min(maxPhotoW, photoH * aspect)
-      photoH = photoW / aspect
-    }
-
-    if (totalUsed() > availH) {
-      val minOrb = max(48f, availH * ORB_MIN_HEIGHT_RATIO)
-      val deficit3 = totalUsed() - availH
-      orbSide = (orbSide - deficit3).coerceAtLeast(minOrb)
-    }
-
-    if (totalUsed() > availH) {
-      val fixed = headerH + statusH
-      val bodyBudget = (availH - fixed).coerceAtLeast(48f)
-      val currentBody = (totalUsed() - fixed).coerceAtLeast(1f)
-      val scale = (bodyBudget / currentBody).coerceIn(0.2f, 1f)
-      gapHeaderPhoto *= scale
-      gapPhotoOrb *= scale
-      gapOrbStatus *= scale
-      bottomMargin *= scale
-      photoH *= scale
-      photoW = min(maxPhotoW, photoH * aspect)
-      photoH = photoW / aspect
-      orbSide = max(48f, orbSide * scale)
-    }
-
-    val slack = (availH - totalUsed()).coerceAtLeast(0f)
-    val extraTopSlack = min(slack * 0.25f, 12f * d)
-    val extraMidSlack = min(slack * 0.20f, 4f * d)
-
-    val headerTop = safeTop
-    val headerBottom = headerTop + headerH
-    val headerRect = Tab2RectPx(
-      leftPx = safeLeft,
-      topPx = headerTop,
-      rightPx = safeLeft + availW,
-      bottomPx = headerBottom,
-    )
-
-    val photoTop = headerBottom + gapHeaderPhoto + extraTopSlack
-    val photoBottom = photoTop + photoH
-    val photoLeft = centerX - photoW * 0.5f
-    val photoRight = centerX + photoW * 0.5f
-    val cornerRadiusPx = (photoW * PhotoFrameGeometry.CANONICAL_CORNER_RADIUS_OF_W)
-      .coerceIn(10f, min(photoW, photoH) * 0.45f)
-    val photoFrame = PhotoFrameGeometry(
-      leftPx = photoLeft,
-      topPx = photoTop,
-      rightPx = photoRight,
-      bottomPx = photoBottom,
-      cornerRadiusPx = cornerRadiusPx,
-    )
-
-    val orbSideInt = orbSide.roundToInt().coerceIn(48, min(sw, sh))
-    val maxOrbTop = (sh - safeBottom - bottomMargin - statusH - gapOrbStatus - orbSideInt)
-      .coerceAtLeast(photoBottom + 1f)
-    val orbTop = (photoBottom + gapPhotoOrb + extraMidSlack).coerceAtMost(maxOrbTop)
-    val orbLeftInt = (centerX - orbSideInt * 0.5f).roundToInt()
-      .coerceIn(safeLeft.roundToInt(), max(safeLeft.roundToInt(), (sw - safeRight - orbSideInt).roundToInt()))
-    val orbBottomGl = topLeftToGlBottomPx(orbTop, orbSideInt.toFloat(), sh)
-
-    val orbViewport = Tab2OrbViewportRect(
-      leftPx = orbLeftInt,
-      bottomPx = orbBottomGl,
-      sidePx = orbSideInt,
-      surfaceWidthPx = sw,
-      surfaceHeightPx = sh,
-    )
-
-    val orbBottomTopOrigin = orbViewport.bottomPxFromTopOrigin.toFloat()
-    val statusTop = (orbBottomTopOrigin + gapOrbStatus)
-      .coerceAtMost(sh - safeBottom - statusH)
-    val statusBottom = (statusTop + statusH).coerceAtMost(sh - safeBottom)
-    val statusRect = Tab2RectPx(
-      leftPx = safeLeft,
-      topPx = statusTop,
-      rightPx = safeLeft + availW,
-      bottomPx = statusBottom,
-    )
-
-    return Tab2PageLayoutSnapshot(
-      surfaceWidthPx = sw,
-      surfaceHeightPx = sh,
-      density = d,
-      safeInsets = Tab2SafeInsetsPx(safeTop, safeBottom, safeLeft, safeRight),
-      headerRect = headerRect,
-      photoFrame = photoFrame,
-      orbViewport = orbViewport,
-      statusRect = statusRect,
-    )
   }
 }

@@ -57,6 +57,40 @@ data class OrbCompositeDrawReceipt(
   val glError: Int,
 )
 
+data class BackgroundDrawReceipt(
+  val identity: OrbReceiptIdentity,
+  val frameId: Long,
+  val timestampNs: Long,
+  val surfaceWidthPx: Int,
+  val surfaceHeightPx: Int,
+  val drawCalls: Int,
+  val glError: Int,
+)
+
+/** Complete-scene visibility evidence: background and the real Orb composite drew in one frame. */
+data class RecognitionSceneBaseDrawReceipt(
+  val identity: OrbReceiptIdentity,
+  val frameId: Long,
+  val backgroundDrawReceipt: BackgroundDrawReceipt,
+  val orbBaseReadyReceipt: OrbBaseReadyReceipt,
+  val orbVolumeDrawReceipt: OrbVolumeDrawReceipt,
+  val orbCompositeDrawReceipt: OrbCompositeDrawReceipt,
+  val timestampNs: Long,
+) {
+  fun isValidFor(expectedIdentity: OrbReceiptIdentity): Boolean =
+    identity == expectedIdentity && frameId > 0L && timestampNs > 0L &&
+      backgroundDrawReceipt.identity == expectedIdentity &&
+      backgroundDrawReceipt.frameId == frameId && backgroundDrawReceipt.drawCalls > 0 &&
+      backgroundDrawReceipt.glError == NO_GL_ERROR &&
+      orbBaseReadyReceipt.identity == expectedIdentity && orbBaseReadyReceipt.frameId == frameId &&
+      orbBaseReadyReceipt.fboComplete && orbBaseReadyReceipt.finalTextureId != 0 &&
+      orbVolumeDrawReceipt.identity == expectedIdentity && orbVolumeDrawReceipt.frameId == frameId &&
+      orbVolumeDrawReceipt.drawCalls > 0 && orbVolumeDrawReceipt.glError == NO_GL_ERROR &&
+      orbCompositeDrawReceipt.identity == expectedIdentity && orbCompositeDrawReceipt.frameId == frameId &&
+      orbCompositeDrawReceipt.drawCalls > 0 && orbCompositeDrawReceipt.glError == NO_GL_ERROR &&
+      timestampNs >= orbCompositeDrawReceipt.timestampNs
+}
+
 data class OrbReadinessSnapshot(
   val baseReady: Boolean,
   val volumeUploaded: Boolean,

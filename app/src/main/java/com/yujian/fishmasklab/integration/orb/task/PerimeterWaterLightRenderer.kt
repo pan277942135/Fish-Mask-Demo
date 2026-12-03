@@ -101,6 +101,8 @@ data class PerimeterDrawStats(
   val layerDrawCalls: Map<String, Int> = emptyMap(),
   val perimeterDropletCount: Int = 0,
   val contactHighlightCount: Int = 0,
+  val contactHighlightVertexCount: Int = 0,
+  val contactHighlightDrawCalls: Int = 0,
   val taskChannelDropletCount: Int = 0,
   val joinHighlightCount: Int = 0,
 )
@@ -109,6 +111,7 @@ data class PerimeterParticleCounts(
   val totalPointCount: Int,
   val perimeterDropletCount: Int,
   val contactHighlightCount: Int,
+  val contactHighlightStartIndex: Int,
   val taskChannelDropletCount: Int,
   val joinHighlightCount: Int,
 )
@@ -189,6 +192,7 @@ class PerimeterWaterLightParticles(
     var count = 0
     var perimeterDropletCount = 0
     var contactHighlightCount = 0
+    var contactHighlightStartIndex = -1
     var taskChannelDropletCount = 0
     var joinHighlightCount = 0
     maxEmittedPointSizePx = 0f
@@ -251,6 +255,7 @@ class PerimeterWaterLightParticles(
 
     // 3. P0-7: Compact KF02 Bottom-Center localized warm gold contact focus + subtle cyan ripple
     if (snapshot.contactIntensity > 0.01f) {
+      contactHighlightStartIndex = count
       val cPos = layout.photoBottomCenterPx
       if (emit(cPos + Vec2(0f, 2.5f), photoW * CONTACT_CYAN_RIPPLE_RATIO, snapshot.contactIntensity * 0.48f, 2f)) {
         contactHighlightCount++
@@ -275,6 +280,7 @@ class PerimeterWaterLightParticles(
       totalPointCount = count,
       perimeterDropletCount = perimeterDropletCount,
       contactHighlightCount = contactHighlightCount,
+      contactHighlightStartIndex = contactHighlightStartIndex,
       taskChannelDropletCount = taskChannelDropletCount,
       joinHighlightCount = joinHighlightCount,
     )
@@ -615,6 +621,8 @@ class PerimeterWaterLightRenderer(
     var taskChannelDropletCount = 0
     var joinHighlightCount = 0
     var sparkleCalls = 0
+    var contactHighlightVertexCount = 0
+    var contactHighlightDrawCalls = 0
     var usedQuadFallback = false
     val sProg = sparkleProgram
     if (debugOptions.showL4 && sProg != null && pointVao != 0 && pointVbo != 0) {
@@ -667,9 +675,13 @@ class PerimeterWaterLightRenderer(
           GLES30.glVertexAttribPointer(4, 1, GLES30.GL_FLOAT, false, strideBytes, 20)
           GLES30.glEnableVertexAttribArray(5)
           GLES30.glVertexAttribPointer(5, 2, GLES30.GL_FLOAT, false, strideBytes, 24)
-          GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, quadVerts)
+          particleDrawRanges(particleCounts).forEach { (startPoint, pointCount, isContact) ->
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLES, startPoint * 6, pointCount * 6)
+            sparkleCalls++
+            if (isContact) contactHighlightDrawCalls++
+          }
           GLES30.glBindVertexArray(0)
-          sparkleCalls = 1
+          contactHighlightVertexCount = contactHighlightCount * 6
         } else {
           val strideBytes = PerimeterWaterLightParticles.POINT_STRIDE_FLOATS * 4
           GLES30.glBindVertexArray(pointVao)
@@ -692,9 +704,13 @@ class PerimeterWaterLightRenderer(
           GLES30.glVertexAttribPointer(4, 1, GLES30.GL_FLOAT, false, strideBytes, 20)
           GLES30.glDisableVertexAttribArray(5)
           GLES30.glVertexAttrib2f(5, 0.5f, 0.5f)
-          GLES30.glDrawArrays(GLES30.GL_POINTS, 0, sparkleCount)
+          particleDrawRanges(particleCounts).forEach { (startPoint, pointCount, isContact) ->
+            GLES30.glDrawArrays(GLES30.GL_POINTS, startPoint, pointCount)
+            sparkleCalls++
+            if (isContact) contactHighlightDrawCalls++
+          }
           GLES30.glBindVertexArray(0)
-          sparkleCalls = 1
+          contactHighlightVertexCount = contactHighlightCount
         }
         if (gpuMaterials != null) {
           GLES30.glActiveTexture(GLES30.GL_TEXTURE4)
@@ -722,9 +738,26 @@ class PerimeterWaterLightRenderer(
       layerDrawCalls = layerDrawCalls.toMap(),
       perimeterDropletCount = perimeterDropletCount,
       contactHighlightCount = contactHighlightCount,
+      contactHighlightVertexCount = contactHighlightVertexCount,
+      contactHighlightDrawCalls = contactHighlightDrawCalls,
       taskChannelDropletCount = taskChannelDropletCount,
       joinHighlightCount = joinHighlightCount,
     )
+  }
+
+  private fun particleDrawRanges(
+    counts: PerimeterParticleCounts,
+  ): List<Triple<Int, Int, Boolean>> {
+    val total = counts.totalPointCount
+    val contactCount = counts.contactHighlightCount
+    val contactStart = counts.contactHighlightStartIndex
+    if (contactCount <= 0 || contactStart < 0) return listOf(Triple(0, total, false))
+    val contactEnd = (contactStart + contactCount).coerceAtMost(total)
+    return buildList(3) {
+      if (contactStart > 0) add(Triple(0, contactStart, false))
+      if (contactEnd > contactStart) add(Triple(contactStart, contactEnd - contactStart, true))
+      if (contactEnd < total) add(Triple(contactEnd, total - contactEnd, false))
+    }
   }
 
   private fun rebuildStripsIfNeeded(layout: TaskSceneLayoutSnapshot, table: PerimeterArcLengthTable) {

@@ -22,7 +22,9 @@ import com.yujian.fishmasklab.domain.BoundaryTerminationReason
 import com.yujian.fishmasklab.domain.ContourData
 import com.yujian.fishmasklab.domain.FrozenContourConfig
 import com.yujian.fishmasklab.domain.ImageCoordinateMapper
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -110,6 +112,7 @@ fun FishContourGlowCanvas(
   modifier: Modifier = Modifier,
 ) {
   val density = LocalDensity.current.density
+  val actualCanvasFrameSequence = remember(contourIdentity, gateIdentity) { AtomicLong(0L) }
 
   val resources = remember(contourData, displayRect, config, density) {
     val path = Path().apply {
@@ -289,9 +292,11 @@ fun FishContourGlowCanvas(
     contourData.terminationReason == BoundaryTerminationReason.RETURNED_TO_START &&
     contourData.rawPointCount > 0 &&
     contourData.totalLength > 0f
+  val reportedProgressReceiptSteps = remember(contourIdentity, gateIdentity) { mutableSetOf<Int>() }
 
   Canvas(modifier = modifier) {
     if (growthProgress <= 0f || displayRect.width <= 1f || displayRect.height <= 1f) return@Canvas
+    val actualCanvasFrameId = actualCanvasFrameSequence.incrementAndGet()
 
     resources.segmentPath.reset()
     resources.pathMeasure.getSegment(0f, resources.pathLength * growthProgress, resources.segmentPath, true)
@@ -376,6 +381,38 @@ fun FishContourGlowCanvas(
       ) {
         // frameTimestampNs comes from the Choreographer-backed withFrameNanos clock.
         drawReceipt.recordDrawFrame(contourIdentity, frameTimestampNs, displayRect, gateIdentity)
+      }
+
+      if (trustedClosedContour) {
+        listOf(25, 50, 75, 100).forEach { milestonePercent ->
+          if (growthProgress >= milestonePercent / 100f && reportedProgressReceiptSteps.add(milestonePercent)) {
+            RuntimeBreadcrumbStore.record(
+              event = "CONTOUR_DRAW_PROGRESS_RECEIPT",
+              status = "DRAWN_${milestonePercent}_PERCENT",
+              module = "FishContourGlowCanvas",
+              photoGenerationId = gateIdentity.photoGenerationId,
+              taskId = gateIdentity.taskId,
+              sessionId = gateIdentity.sessionId,
+              hostInstanceId = gateIdentity.hostInstanceId,
+              contextEpoch = gateIdentity.contextEpoch,
+              layoutRevision = gateIdentity.layoutRevision,
+              replayToken = gateIdentity.replayToken,
+              durable = false,
+              metrics = mapOf(
+                "contourIdentity" to gateIdentity.contourIdentity,
+                "drawIdentity" to gateIdentity.drawIdentity,
+                "frameTimestampNs" to frameTimestampNs,
+                "frameId" to actualCanvasFrameId,
+                "elapsedMs" to t,
+                "drawnProgress" to growthProgress,
+                "drawnContourLengthPx" to resources.pathLength * growthProgress,
+                "totalContourLengthPx" to resources.pathLength,
+                "drawCalls" to 1,
+                "photoRectPx" to listOf(displayRect.left, displayRect.top, displayRect.right, displayRect.bottom),
+              ),
+            )
+          }
+        }
       }
     }
   }
