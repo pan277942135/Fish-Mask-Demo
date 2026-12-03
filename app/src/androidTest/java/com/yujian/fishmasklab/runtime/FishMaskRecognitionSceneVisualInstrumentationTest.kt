@@ -62,15 +62,18 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     val checkpointStages = mutableSetOf<String>()
     var flowIdentity: JSONObject? = null
     var lastPerimeterFlowTimeSec = Float.NEGATIVE_INFINITY
+    var lastPerimeterFlowFrameId = 0L
     var nextPerimeterFrameSampleAtMs = 0L
     var nextContourBreadcrumbPollAtMs = 0L
     var nextHeartbeatAtMs = SystemClock.elapsedRealtime()
+    var resultHandoffCapturedAtMs = 0L
+    var screenshotCapturedThisIteration = false
     var failure: Throwable? = null
 
     fun state() = checkNotNull(viewModel).uiState.value
 
-    fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject) {
-      if (stage in checkpointStages) return
+    fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject): Boolean {
+      if (stage in checkpointStages || screenshotCapturedThisIteration) return false
       val status = requireNotNull(current.visualRuntimeStatus) { "$stage has no GL runtime status" }
       val receiptIdentity = receipt.optJSONObject("identity") ?: runtimeIdentity(status)
       val existingIdentity = flowIdentity
@@ -103,7 +106,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
       checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotTimestampNs, screenshotReceipt)
       checkpointStages += stage
+      screenshotCapturedThisIteration = true
       Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotTimestampNs")
+      if (stage == "R02_RESULT_HANDOFF") resultHandoffCapturedAtMs = SystemClock.elapsedRealtime()
+      return true
     }
 
     try {
@@ -115,6 +121,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       var lastProgressSequence = 0L
       val contourProgressStages = mutableSetOf<Int>()
       while (SystemClock.elapsedRealtime() < deadlineMs) {
+        screenshotCapturedThisIteration = false
         val current = state()
         val status = current.visualRuntimeStatus
         if (current.pipelineState == PipelineState.ERROR) {
@@ -153,20 +160,32 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
                 .put("perimeterFlowSequence", perimeterSequenceJson(perimeterSequence))
                 .put("perimeterDraw", perimeterDrawJson(requireNotNull(status.perimeterFlowDrawReceipt))),
             )
-            val draw = status.perimeterFlowDrawReceipt
-            if (SystemClock.elapsedRealtime() >= nextPerimeterFrameSampleAtMs &&
-              draw.flowTimeSec > lastPerimeterFlowTimeSec
+          }
+
+          val perimeterDraw = status.perimeterFlowDrawReceipt
+          if (perimeterDraw != null && "KF02_PERIMETER_COMPLETE" in checkpointStages) {
+            val sampleNowMs = SystemClock.elapsedRealtime()
+            if (lastPerimeterFlowFrameId == 0L) {
+              // Start the motion series after the full-cover receipt; KF03 frames must represent
+              // later actual GL draws rather than reusing KF02's completion draw.
+              lastPerimeterFlowFrameId = perimeterDraw.frameId
+              lastPerimeterFlowTimeSec = perimeterDraw.flowTimeSec
+              nextPerimeterFrameSampleAtMs = sampleNowMs + FLOW_SAMPLE_INTERVAL_MS
+            } else if (sampleNowMs >= nextPerimeterFrameSampleAtMs &&
+              perimeterDraw.frameId > lastPerimeterFlowFrameId &&
+              perimeterDraw.flowTimeSec > lastPerimeterFlowTimeSec
             ) {
               val sample = (1..3).firstOrNull { "KF03_A_FLOW_$it" !in checkpointStages }
-              if (sample != null) {
-                capture(
+              if (sample != null && capture(
                   "KF03_A_FLOW_$sample",
                   current,
                   JSONObject()
-                    .put("identity", identityJson(draw.identity))
-                    .put("perimeterDraw", perimeterDrawJson(draw)),
+                    .put("identity", identityJson(perimeterDraw.identity))
+                    .put("perimeterDraw", perimeterDrawJson(perimeterDraw)),
                 )
-                lastPerimeterFlowTimeSec = draw.flowTimeSec
+              ) {
+                lastPerimeterFlowFrameId = perimeterDraw.frameId
+                lastPerimeterFlowTimeSec = perimeterDraw.flowTimeSec
                 nextPerimeterFrameSampleAtMs = SystemClock.elapsedRealtime() + FLOW_SAMPLE_INTERVAL_MS
               }
             }
@@ -283,6 +302,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
             .put("contourStable", current.contourStable)
             .put("speciesReveal", current.speciesRevealReceipt?.displayNameZh ?: JSONObject.NULL)
             .put("resultHandoff", current.resultHandoffReceipt != null)
+            .put("perimeterMotionFramesCaptured", (1..3).count { "KF03_A_FLOW_$it" in checkpointStages })
+            .put("lastPerimeterMotionFrameId", lastPerimeterFlowFrameId.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("lastPerimeterMotionFlowTimeSec", lastPerimeterFlowTimeSec.takeIf { it.isFinite() } ?: JSONObject.NULL)
           if (heartbeatStatus != null) {
             runtimeSnapshot
               .put("runtimeIdentity", runtimeIdentity(heartbeatStatus))
@@ -323,7 +345,21 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           nextHeartbeatAtMs = SystemClock.elapsedRealtime() + HEARTBEAT_INTERVAL_MS
         }
 
-        if ("R02_RESULT_HANDOFF" in checkpointStages) break
+        if ("R02_RESULT_HANDOFF" in checkpointStages) {
+          val allPerimeterMotionFramesCaptured = (1..3).all { "KF03_A_FLOW_$it" in checkpointStages }
+          if (allPerimeterMotionFramesCaptured) break
+          val waitAfterHandoffMs = SystemClock.elapsedRealtime() - resultHandoffCapturedAtMs
+          if (resultHandoffCapturedAtMs > 0L && waitAfterHandoffMs >= POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS) {
+            val draw = state().visualRuntimeStatus?.perimeterFlowDrawReceipt
+            throw AssertionError(
+              "Result Handoff was captured, but only " +
+                "${(1..3).count { "KF03_A_FLOW_$it" in checkpointStages }} of 3 distinct perimeter motion frames were captured " +
+                "within ${POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS}ms; latest draw frame=${draw?.frameId}, " +
+                "flowTime=${draw?.flowTimeSec}, last sampled frame=$lastPerimeterFlowFrameId, " +
+                "last sampled flowTime=$lastPerimeterFlowTimeSec"
+            )
+          }
+        }
         SystemClock.sleep(POLL_INTERVAL_MS)
       }
 
@@ -775,6 +811,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
     private const val FLOW_TIMEOUT_MS = 15 * 60 * 1000L
     private const val FLOW_SAMPLE_INTERVAL_MS = 500L
+    private const val POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS = 15_000L
     private const val POLL_INTERVAL_MS = 80L
     private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 500L
     private const val HEARTBEAT_INTERVAL_MS = 15_000L
