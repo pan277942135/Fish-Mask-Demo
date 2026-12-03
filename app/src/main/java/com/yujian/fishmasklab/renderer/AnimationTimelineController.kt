@@ -12,7 +12,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 
-private const val MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS = 250_000_000L
+// Native-resolution software GLES on the hosted API36 Pixel profile can deliver frames at about
+// 2 FPS. Keep a bounded pause guard, while allowing those fresh draw receipts to establish the
+// same real-time stability window. A longer gap still resets the window as a foreground/lifecycle
+// interruption.
+private const val MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS = 750_000_000L
+private const val MIN_CONTOUR_STABILITY_FRAME_COUNT = 8
 
 @Stable
 class AnimationTimelineState(
@@ -69,6 +74,7 @@ data class ContourStabilityReceipt(
 class ContourStabilityTracker(
   private val requiredStableNs: Long = 1_000_000_000L,
   private val maximumDrawGapNs: Long = MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS,
+  private val minimumFrameCount: Int = MIN_CONTOUR_STABILITY_FRAME_COUNT,
 ) {
   private var activeContourIdentity: String? = null
   private var stableStartNs: Long? = null
@@ -115,7 +121,11 @@ class ContourStabilityTracker(
       reset()
       return ContourStabilityProgress()
     }
-    val completedAt = if (!completed && receipt.frameTimestampNs - startNs >= requiredStableNs) {
+    val completedAt = if (
+      !completed &&
+        receipt.frameTimestampNs - startNs >= requiredStableNs &&
+        stableFrameCount >= minimumFrameCount
+    ) {
       completed = true
       receipt.frameTimestampNs
     } else {

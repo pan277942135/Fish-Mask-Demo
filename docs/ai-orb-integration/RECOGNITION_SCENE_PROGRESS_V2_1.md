@@ -10,9 +10,9 @@
 
 **Baseline SHA:** `fb39ef1f0967f334594169504c6e313e3f4906ec`
 
-**Latest Main before the current runtime repair:** `5ca360cafdfbb1561d87114bec0fb40e028768b0` (`fix: import Android log in visual instrumentation`)
+**Latest fetched Main:** `3749bf068c608b98111eb895e4474f6bcbceded1` (`fix: gate perimeter flow on complete coverage`)
 
-**Latest Main with production full-flow runtime PASS:** `bc298f8f13750f4755552cf72f672a66b78bfd59` (`fix: defer photo refraction and preserve slow-frame stability`). The current uncommitted changes add visual-test failure receipts/artifact preservation, host-side native screenshot-to-MP4 capture, and a visual-runner memory adjustment. They do not change production rendering or inference behavior.
+**Latest Main with production full-flow runtime PASS:** `3749bf068c608b98111eb895e4474f6bcbceded1`. The reduced-viewport flow passed in Actions run `47060743996`; that exact SHA's native-resolution visual run reached the contour but did not pass its stability gate. The current local repair changes only stability-frame gating and its regression tests.
 
 **Updated:** 2026-12-03 (Asia/Shanghai)
 
@@ -90,7 +90,7 @@ FishMaskHomeScreen
 | V3 L1–L4 perimeter and continuous flow | API36 full-flow proof passed | One identity carried all L1–L4 across 81 frames for 16.76 s; continuous flow times advanced from 1.1 s to 9.1 s | Review coverage, motion and distinct layer appearance in screenshots/MP4 |
 | V4 real fish branch | API36 full-flow proof passed | Real Bezier branch reached the contour anchor with zero anchor error and six submitted draw layers including arrival spark | Review branch path and arrival appearance in KF03/KF04 |
 | V5 contour, stability, species reveal and handoff | API36 full-flow proof passed | Real contour remained stable for 1.099999956 s over 9 draw receipts; TFLite revealed 黑鱼; Result Handoff accepted on the same session | Review C25–C100, S01, R01 and R02 screenshots |
-| V6 hosted API36 visual gate | Runtime receipt chain passed; native-resolution visual gate failed at emulator/device level | Exact-head run `47043491155` passed Basic CI, four-photo classifier regression and production full flow on `bc298f8`. The visual job reached only KF01 before QEMU disappeared; no accepted native-resolution capture/report or MP4 was produced. The QEMU process reached about 10.9 GB RSS while host available memory fell to about 2.4 GB; cgroup OOM counters stayed at zero and no app fatal stack was captured. | Publish richer failure receipts and host-side screencap video capture; lower only the visual AVD guest RAM to 6 GB while preserving Pixel 6 profile and native display; rerun and diagnose actual evidence |
+| V6 hosted API36 visual gate | Runtime receipt chain passed; native-resolution visual gate still fails | Exact-head run `47060743996` passed Basic CI, four-photo classifier regression, and reduced-viewport production full flow on `3749bf0`. The 1080×2400 visual run reached real branch arrival and full real Contour drawing, then timed out before stability/reveal/handoff. It captured eight milestone screenshots and a partial MP4. Manual/metric review found perimeter coverage only 16.6% with a 12.9% longest gap, far below the frozen 90% / 1.5% thresholds. | Repair the slow-frame contour stability gate, then improve actual perimeter visibility and rerun exact-head API36 visual acceptance |
 | Final exact-head APK/CI | Not complete | Exact-head `bc298f8` Debug APK is signed and verified; V6 still needs native-resolution evidence, pixel review and final exact-head CI after evidence collector fixes | Finish V6 review and rerun exact-head CI before closing Issue #2 |
 
 ## Test and delivery evidence
@@ -108,7 +108,7 @@ FishMaskHomeScreen
 - Earlier Cloud-local AndroidTest compilation at Main `62cfddc` was blocked by unreachable `dl.google.com`; no Maven override or dependency substitution was made. Hosted AndroidTest compilation passed at `5ca360c`.
 - The native-resolution visual job for `47040301615` failed before the runtime repairs: after its 15-minute window it had no checkpoint receipts and failed at Result Handoff. Device MP4 segments were present, but concatenation failed on duplicated relative paths; failure-state app-private files were unavailable after instrumentation uninstalled the app. Artifact id `15689887352`.
 - Python verifier syntax, API36 runner shell syntax, workflow YAML parse and `git diff --check` — PASS at the implementation checkpoint.
-- The managed Cloud workspace itself did not run an emulator. Hosted KVM/API36 instrumentation ran on GitHub Actions: runtime failed at `5ca360c`; exact-head production full flow passed at `bc298f8`; its native-resolution visual job remains in progress.
+- The managed Cloud workspace itself did not run an emulator. Hosted KVM/API36 instrumentation ran on GitHub Actions: reduced-viewport production full flow passed at `bc298f8` and again at `3749bf0`; the native-resolution visual job on `3749bf0` completed and failed at contour stability before V6 acceptance.
 - HUAWEI CMS-AL20 / Android 16 user-device QA remains `USER_DEVICE_QA_PENDING`.
 - Exact-head Actions run `47043491155` on Main `bc298f8f13750f4755552cf72f672a66b78bfd59` — Basic CI/job — PASS: hosted full suite and APK validation passed. Debug APK artifact id `15689207032`; APK SHA256 `e140fbd1d16ea8f961e8a173d2e976928272ca048bcd87dffa9afbc304621296`, size 216,734,281 bytes; signature and 180 runtime + 4 model assets independently verified.
 - Run `47043491155` API36 classifier job — PASS: all four frozen photos were detected by real YOLOX and classified by the official TFLite model. Model SHA256 remains `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`; `preset_fish` returned UNKNOWN at 0.187 and the remaining fixtures returned 黄骨鱼、黑鱼、草鱼. Artifact id `15689952074`.
@@ -121,15 +121,21 @@ FishMaskHomeScreen
 - Pending local evidence changes now export detailed receipt state, diagnostic ZIP, partial JSON and evidence ZIP to Downloads before normal test failure cleanup; fix MP4 concat path handling; generate the video from real native-resolution `adb exec-out screencap` frames on the host to avoid the unavailable Android screenrecord encoder; and reduce only the visual Pixel 6 AVD guest RAM from 8 GB to 6 GB to leave more hosted-runner headroom. The AVD's physical screen resolution/density remain unchanged and the workflow still requires KVM.
 - No accepted full-stage screenshot set, continuous native-resolution MP4, reference contact sheet, visual metrics or manual pixel review has been recorded yet.
 - HUAWEI CMS-AL20 / Android 16 user-device QA remains `USER_DEVICE_QA_PENDING` and does not block hosted engineering work.
+- Exact-head Actions run `47060743996` tested Main `3749bf068c608b98111eb895e4474f6bcbceded1`. Basic CI passed 95/95 JVM/Robolectric tests. Its signed Debug APK artifact `fish-mask-p0-02-r1-debug-3749bf068c608b98111eb895e4474f6bcbceded1` is 216,734,281 bytes with SHA256 `94822bdd726a9ca894f44afdafaf65acaf855291da128620f80f01c50d92bc63`; signature, 180 runtime entries, and all 4 model assets passed verification.
+- Run `47060743996` API36 classifier regression passed both methods and all four real photos with locked TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`. The reduced-viewport production MainActivity full flow also passed the shared R1–R4 receipt chain and exported a verified 31-file diagnostics ZIP (SHA256 `3e126f2146bcf94afa7465d026b10d5954108af82e2051594d82f497be2f6d21`).
+- The same run's native-resolution API36 visual job (artifact `15697820996`) preserved 1080×2400 and collected KF01–KF04 plus C25. It proved complete bilateral perimeter activation, a valid same-session branch arrival at anchor error 0 px, and full real contour drawing; then failed with `CONTOUR_STABILITY_TIMEOUT` before a stability receipt, species reveal or result handoff. The exported diagnostic ZIP SHA256 is `c94751752e45adc3e3e91177b1e3ffb154b29b74bcec2675a60e9e1eff8b1a1a`.
+- Failure evidence shows the 2.6 s contour timeline took 105.775 s of wall time on the native-resolution software-GLES runner, consistent with the 250 ms frame-gap cap repeatedly excluding slow frames. Source review also found the tracker could emit its one-shot completion at 1,000 ms before reaching 8 draw receipts; `FishMaskViewModel` rejects a callback below 8 frames, after which the tracker could not report completion again. The repair now allows up to 750 ms per fresh frame, and emits completion only when both 1,000 ms and 8 actual draws are met. Identity, geometry and longer-gap resets remain enforced.
+- Local targeted `ContourStabilityTrackerTest` passed after the repair. The full local JVM/Robolectric suite passed 96 tests with 0 failures/errors/skips (31 XML reports). This source repair is currently local and still requires exact-Main hosted AndroidTest/visual verification.
+- On the same native-resolution screenshots, the frozen edge-light verifier measured 16.6% perimeter coverage and a 12.94% largest unlit arc; the perimeter remains a separate blocking visual defect even after the stability repair. Three KF03 samples show a changing eligible edge subset, but this does not satisfy coverage.
 
 ## Current risks and open findings
 
-1. Same-session R1–R4 receipts passed the API36 production full-flow gate; the matching native-resolution screenshot/MP4 visual job lost its emulator after KF01 and remains unaccepted.
-2. Review the full-resolution receipt-gated captures against the frozen reference and the requested composition, motion, material and layout metrics.
-3. The evidence-collector and visual-runner changes are local and still need an exact-head hosted compile/run. Cloud-local AndroidTest compilation cannot reach Google Maven.
-4. Final exact-head APK and CI must be regenerated after the evidence-collector changes.
+1. Exact-head native-resolution evidence now reaches Contour but fails stability, reveal and handoff; the slow-frame gate repair has only local unit-suite evidence.
+2. Perimeter material visibility fails the frozen image-based thresholds and needs renderer/root-cause work; a Draw receipt alone is insufficient.
+3. New source changes and all existing visual evidence collection need an exact-head Hosted API36 replay. Cloud-local AndroidTest compilation cannot reach Google Maven.
+4. Final exact-head APK and CI must be regenerated after all production and evidence-collector changes.
 5. User-device QA remains separate from Codex's hosted engineering gate.
 
 ## Next implementation action
 
-Fast-forward-push the visual failure-evidence, host-side native screenshot video capture and visual AVD memory adjustment to Main, then use exact-head Actions to validate them. If the emulator remains alive, inspect the complete receipt-gated screenshots/MP4 and compare them with the frozen reference; diagnose any full-resolution runtime gate that remains stuck, repair it, and keep Issue #2 open until V6 passes.
+Complete exact-head Hosted API36 verification of the stability repair. Then diagnose and improve the actual L1–L4 photo-edge visibility using the preserved native-resolution screenshots and frozen reference, rerun the complete visual chain, inspect KF01–R02/contact sheet/MP4, and keep Issue #2 open until every V6 criterion passes.
