@@ -68,12 +68,13 @@ data class PerimeterWaterLightMaterial(
     const val FROZEN_CAP_L3_ALPHA = 0.50f
 
     const val TAB2_V22_CAP_L1_ALPHA = FROZEN_CAP_L1_ALPHA
-    const val TAB2_V22_CAP_L2_ALPHA = FROZEN_CAP_L2_ALPHA
+    const val TAB2_V22_CAP_L2_ALPHA = 0.16f
     const val TAB2_V22_CAP_L3_ALPHA = FROZEN_CAP_L3_ALPHA
 
     /**
      * Independent Tab 2 V2.2 slender material profile calibrated for direct sRGB framebuffer
-     * display, with the frozen translucent alpha ceilings and sparse irregular L4 droplets.
+     * display, staying within the frozen translucent alpha ceilings and retaining sparse,
+     * irregular L4 droplets.
      */
     val Tab2V22 = PerimeterWaterLightMaterial(
       l1IceAlphaScale = 0.96f,

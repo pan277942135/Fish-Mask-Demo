@@ -212,3 +212,14 @@ Inspect every job and artifact from exact-head Actions run `47106972265`. Verify
 ## Next implementation action
 
 Recheck exact Main and GitHub authorization, commit the verified teardown/material repair plus this ledger update, and push by ordinary fast-forward. Inspect the new exact-head hosted API36 visual run's cleanup status, full-resolution KF02/KF03/C/R screenshots, unchanged analyzer results, contact sheet, MP4, diagnostics ZIP and signed APK. Continue correcting any visual or runtime failure until V6 passes; keep Issue #2 and the Persistent Goal open and report `USER_DEVICE_QA_PENDING` separately.
+
+## Current execution update — 2026-12-03, ice/gold/emerald visual rebalance
+
+- Exact-head Main `7e4d50cc83345884020962516c37e09bc328f664` completed hosted Basic CI, API36 classifier, production full flow, and native-resolution visual jobs successfully. Its native screenshot analyzer passed the frozen coverage, gap, layout and motion gates, but manual full-resolution KF02 review still showed emerald dominating the perimeter; the ice-blue inner band and champagne-gold outer band were not distinct enough against the cyan background. This remains a V6 visual blocker despite the numeric analyzer pass.
+- Follow-up material tuning adjusts only shader display colors and the L2 alpha cap: L1 moves toward a cooler ice cyan, L2 is less saturated and capped at 0.16 (within the frozen 0.24 ceiling), and L3 moves toward champagne gold. Existing widths, paths, geometry, draw ordering, assets, flow, thresholds, business state and renderer ownership are unchanged.
+- Local `./gradlew --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin` passed after the tuning. The JVM/Robolectric report remains 99 tests with 0 failures/errors/skips, and AndroidTest Kotlin compilation succeeded. `git diff --check` passed. No local emulator or instrumentation was run.
+- Main and `origin/main` still match `7e4d50cc83345884020962516c37e09bc328f664`; only `PerimeterWaterLightRenderer.kt` and `TaskWaterLightShaders.kt` are modified locally. Hosted exact-head visual evidence for this material profile is pending; manual review of the next KF02/KF03/contact-sheet output decides whether the palette is accepted or needs another evidence-driven adjustment.
+
+## Next implementation action
+
+Recheck authorization and exact Main, commit this verified shader tuning plus the ledger update, and push by ordinary fast-forward. Run the exact-head hosted workflow, independently validate the frozen analyzer and diagnostics, and manually inspect the new native-resolution contact sheet and full-resolution frames. Keep V6, Issue #2 and the Persistent Goal open until all visual/runtime acceptance criteria pass; report `USER_DEVICE_QA_PENDING` separately.
