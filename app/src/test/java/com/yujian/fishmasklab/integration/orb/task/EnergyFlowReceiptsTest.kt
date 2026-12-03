@@ -88,6 +88,54 @@ class EnergyFlowReceiptsTest {
     assertFalse(isValidPerimeterFlowSequenceReceipt(identity, receipt.copy(activeLayerIds = setOf("L1", "L2", "L3"))))
   }
 
+  @Test
+  fun acceptedPerimeterSequenceRemainsLatchedAcrossLaterFrameGapsForTheSameIdentity() {
+    val identity = identity()
+    val latch = PerimeterFlowSequenceReceiptLatch()
+    val accepted = PerimeterFlowSequenceReceipt(
+      identity = identity,
+      firstFrameId = 100L,
+      lastFrameId = 123L,
+      frameCount = 24,
+      durationNs = 11_900_000_000L,
+      flowTimeStartSec = 5.1f,
+      flowTimeEndSec = 7.4f,
+      activeLayerIds = setOf("L1", "L2", "L3", "L4"),
+      lastFrameTimestampNs = 12_000_000_000L,
+    )
+
+    assertEquals(accepted, latch.observe(identity, accepted))
+    assertEquals(accepted, latch.observe(identity, null))
+    assertEquals(accepted, latch.currentFor(identity))
+
+    val nextIdentity = identity.copy(replayToken = identity.replayToken + 1L)
+    assertEquals(null, latch.observe(nextIdentity, null))
+    assertEquals(null, latch.currentFor(nextIdentity))
+    assertEquals(null, latch.currentFor(identity))
+  }
+
+  @Test
+  fun invalidPerimeterSequenceCannotReplaceAnAcceptedReceipt() {
+    val identity = identity()
+    val latch = PerimeterFlowSequenceReceiptLatch()
+    val accepted = PerimeterFlowSequenceReceipt(
+      identity = identity,
+      firstFrameId = 100L,
+      lastFrameId = 123L,
+      frameCount = 24,
+      durationNs = 300_000_000L,
+      flowTimeStartSec = 5.1f,
+      flowTimeEndSec = 5.4f,
+      activeLayerIds = setOf("L1", "L2", "L3", "L4"),
+      lastFrameTimestampNs = 400_000_000L,
+    )
+
+    latch.observe(identity, accepted)
+
+    assertEquals(accepted, latch.observe(identity, accepted.copy(frameCount = 1)))
+    assertEquals(null, latch.currentFor(identity.copy(layoutRevision = identity.layoutRevision + 1L)))
+  }
+
   private fun identity() = OrbReceiptIdentity("gl-host", "sess_1_2_8", 7L, 21L, 8L, 3L, 15L)
 
   private fun energyOutput(identity: OrbReceiptIdentity) = OrbEnergyOutputReceipt(

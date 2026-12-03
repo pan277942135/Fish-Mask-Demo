@@ -206,6 +206,31 @@ internal class PerimeterFlowSequenceTracker(
   }
 }
 
+/** Keeps the latest accepted full-cover interval as a durable branch trigger for its receipt identity. */
+internal class PerimeterFlowSequenceReceiptLatch {
+  private var acceptedReceipt: PerimeterFlowSequenceReceipt? = null
+
+  fun observe(
+    currentIdentity: OrbReceiptIdentity,
+    candidate: PerimeterFlowSequenceReceipt?,
+  ): PerimeterFlowSequenceReceipt? {
+    acceptedReceipt = acceptedReceipt?.takeIf {
+      isValidPerimeterFlowSequenceReceipt(currentIdentity, it)
+    }
+    if (candidate != null && isValidPerimeterFlowSequenceReceipt(currentIdentity, candidate)) {
+      acceptedReceipt = candidate
+    }
+    return acceptedReceipt
+  }
+
+  fun currentFor(currentIdentity: OrbReceiptIdentity): PerimeterFlowSequenceReceipt? =
+    acceptedReceipt?.takeIf { isValidPerimeterFlowSequenceReceipt(currentIdentity, it) }
+
+  fun reset() {
+    acceptedReceipt = null
+  }
+}
+
 private const val NO_GL_ERROR = 0
 private const val CONTACT_RELEASE_PROGRESS = 0.999f
 private const val MAX_PHOTO_CONTACT_ERROR_PX = 1.0f

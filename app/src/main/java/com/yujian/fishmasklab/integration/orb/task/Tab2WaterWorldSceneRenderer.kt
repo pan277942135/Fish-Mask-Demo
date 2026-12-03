@@ -198,8 +198,8 @@ class Tab2WaterWorldSceneRenderer(
   @Volatile private var refractionSnapshotReceipt: PhotoRefractionSnapshotReceipt? = null
   private var lastRecordedPhotoContactIdentity: OrbReceiptIdentity? = null
   @Volatile private var perimeterFlowDrawReceipt: PerimeterFlowDrawReceipt? = null
-  @Volatile private var perimeterFlowSequenceReceipt: PerimeterFlowSequenceReceipt? = null
   private val perimeterFlowSequenceTracker = PerimeterFlowSequenceTracker()
+  private val perimeterFlowSequenceReceiptLatch = PerimeterFlowSequenceReceiptLatch()
   private var taskEnergyIdentity: OrbReceiptIdentity? = null
   private var taskEnergyStartedAfterOrbReady = false
   private var perimeterFlowDrawMilestoneRecorded = false
@@ -1457,7 +1457,9 @@ class Tab2WaterWorldSceneRenderer(
         perimeterFlowSequenceTracker.reset()
         null
       }
-      perimeterFlowSequenceReceipt = continuousReceipt
+      // The current-frame tracker may reset after a slow GLES frame. Once a valid full-cover
+      // interval has been observed for this identity, retain that evidence as the branch trigger.
+      perimeterFlowSequenceReceiptLatch.observe(orbIdentity, continuousReceipt)
       if (perimeterFlowDrawReceipt == null) {
         perimeterFlowDrawMilestoneRecorded = false
         perimeterFlowMilestoneRecorded = false
@@ -1519,7 +1521,7 @@ class Tab2WaterWorldSceneRenderer(
       }
     } else {
       perimeterFlowDrawReceipt = null
-      perimeterFlowSequenceReceipt = null
+      perimeterFlowSequenceReceiptLatch.observe(orbIdentity, null)
       perimeterFlowSequenceTracker.reset()
       perimeterFlowDrawMilestoneRecorded = false
       perimeterFlowMilestoneRecorded = false
@@ -1530,7 +1532,7 @@ class Tab2WaterWorldSceneRenderer(
         resolvedLayout,
         table,
         perimeterActivationReceipt,
-        perimeterFlowSequenceReceipt,
+        perimeterFlowSequenceReceiptLatch.currentFor(orbIdentity),
         frameRuntimeTime,
         nowNs,
         motionSnapshot.frameId,
@@ -2448,7 +2450,7 @@ class Tab2WaterWorldSceneRenderer(
     refractionSnapshotReceipt = null
     lastRecordedPhotoContactIdentity = null
     perimeterFlowDrawReceipt = null
-    perimeterFlowSequenceReceipt = null
+    perimeterFlowSequenceReceiptLatch.reset()
     perimeterFlowSequenceTracker.reset()
     perimeterFlowDrawMilestoneRecorded = false
     perimeterFlowMilestoneRecorded = false
@@ -2505,11 +2507,7 @@ class Tab2WaterWorldSceneRenderer(
     val currentPerimeterFlow = currentIdentity?.let { identity ->
       perimeterFlowDrawReceipt?.takeIf { isValidPerimeterFlowDrawReceipt(identity, it) }
     }
-    val currentPerimeterSequence = currentIdentity?.let { identity ->
-      perimeterFlowSequenceReceipt?.takeIf {
-        it.identity == identity && currentPerimeterFlow != null && it.frameCount >= PerimeterFlowSequenceTracker.MIN_CONTINUOUS_PERIMETER_FRAMES
-      }
-    }
+    val currentPerimeterSequence = currentIdentity?.let(perimeterFlowSequenceReceiptLatch::currentFor)
     val drawStats = perimeterRenderer.lastDrawStats
     val taskDrawStats = taskEnergyRenderer.lastDrawStats
     val photoMipEstimate = if (photoRenderer.sourceWidthPx > 0 && photoRenderer.sourceHeightPx > 0) {
