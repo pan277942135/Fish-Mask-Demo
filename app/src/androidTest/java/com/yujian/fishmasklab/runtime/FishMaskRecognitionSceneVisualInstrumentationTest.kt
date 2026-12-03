@@ -1,10 +1,10 @@
 package com.yujian.fishmasklab.runtime
 
-import android.graphics.Bitmap
 import android.content.ContentValues
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
@@ -101,15 +101,19 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       }
 
       Log.i(TAG, "VISUAL_CAPTURE_STARTED stage=$stage identity=$receiptIdentity")
-      val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
-        "UiAutomation.takeScreenshot returned null at $stage"
+      val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
+      val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+      val screenshotFile = File(evidenceDirectory, "$stage.png")
+      ParcelFileDescriptor.AutoCloseInputStream(screenshotDescriptor).use { input ->
+        FileOutputStream(screenshotFile).use { output -> input.copyTo(output) }
       }
       val screenshotTimestampNs = SystemClock.elapsedRealtimeNanos()
-      val screenshotFile = File(evidenceDirectory, "$stage.png")
-      FileOutputStream(screenshotFile).use { output ->
-        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Unable to encode $stage screenshot" }
+      check(screenshotFile.length() > PNG_SIGNATURE.size) { "Native screencap returned an empty image at $stage" }
+      val screenshotSignature = ByteArray(PNG_SIGNATURE.size)
+      screenshotFile.inputStream().use { input ->
+        check(input.read(screenshotSignature) == PNG_SIGNATURE.size) { "Truncated native screencap at $stage" }
       }
-      bitmap.recycle()
+      check(screenshotSignature.contentEquals(PNG_SIGNATURE)) { "Native screencap is not PNG at $stage" }
       val screenshotStatus = requireNotNull(state().visualRuntimeStatus) { "$stage screenshot has no GL runtime status" }
       val sceneBase = requireNotNull(screenshotStatus.sceneBaseDrawReceipt) { "$stage screenshot has no actual scene-base draw receipt" }
       assertTrue("$stage screenshot scene-base draw receipt is invalid", sceneBase.isValidFor(sceneBase.identity))
@@ -119,14 +123,100 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       val screenshotReceipt = JSONObject(receipt.toString())
         .put("frameId", screenshotFrameId)
         .put("screenshotFrameId", sceneBase.frameId)
+        .put("screenshotRequestTimestampNs", screenshotRequestTimestampNs)
         .put("screenshotTimestampNs", screenshotTimestampNs)
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
+      receipt.optJSONObject("contourProgressReceipt")?.let { contourReceipt ->
+        val eventTimestampNs = contourReceipt.optLong("timestampMonoNs", 0L)
+        if (eventTimestampNs > 0L) {
+          val delayMs = ((screenshotRequestTimestampNs - eventTimestampNs).coerceAtLeast(0L) / 1_000_000L)
+          screenshotReceipt.put("contourReceiptToScreenshotRequestDelayMs", delayMs)
+          assertTrue(
+            "$stage screenshot request lagged its actual contour draw receipt by ${delayMs}ms",
+            delayMs <= MAX_CONTOUR_CAPTURE_DELAY_MS,
+          )
+        }
+      }
       checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotTimestampNs, screenshotReceipt)
       checkpointStages += stage
       screenshotCapturedThisIteration = true
       Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotTimestampNs")
       if (stage == "R02_RESULT_HANDOFF") resultHandoffCapturedAtMs = SystemClock.elapsedRealtime()
       return true
+    }
+
+    fun collectContourProgress(current: com.yujian.fishmasklab.app.FishMaskUiState) {
+      val nowMs = SystemClock.elapsedRealtime()
+      val contourGate = current.activeContourGateIdentity ?: lastKnownContourGate
+      if (contourGate != pendingContourGate) {
+        pendingContourMilestones.clear()
+        pendingContourGate = contourGate
+      }
+      if (contourGate != null && contourProgressStages.size < 4 && nowMs >= nextContourBreadcrumbPollAtMs) {
+        nextContourBreadcrumbPollAtMs = nowMs + CONTOUR_BREADCRUMB_POLL_INTERVAL_MS
+        val events = RuntimeBreadcrumbStore.snapshotRecentJsonl().lineSequence()
+          .filter(String::isNotBlank)
+          .mapNotNull { line -> runCatching { JSONObject(line) }.getOrNull() }
+          .filter { it.optString("event") == "CONTOUR_DRAW_PROGRESS_RECEIPT" }
+          .sortedBy { it.optLong("eventSequence", 0L) }
+        for (event in events) {
+          val sequence = event.optLong("eventSequence", 0L)
+          if (sequence <= lastScannedProgressSequence) continue
+          lastScannedProgressSequence = maxOf(lastScannedProgressSequence, sequence)
+          val metrics = event.optJSONObject("metrics") ?: continue
+          val progress = metrics.optInt("milestonePercent", milestoneFromStatus(event.optString("status")))
+          if (progress !in CONTOUR_PROGRESS_MILESTONES) continue
+          val gate = contourGate
+          if (event.optString("sessionId") != gate.sessionId ||
+            event.optString("hostInstanceId") != gate.hostInstanceId ||
+            event.optLong("contextEpoch") != gate.contextEpoch ||
+            event.optLong("photoGenerationId") != gate.photoGenerationId ||
+            event.optLong("taskId") != gate.taskId ||
+            event.optLong("replayToken") != gate.replayToken ||
+            event.optLong("layoutRevision") != gate.layoutRevision ||
+            metrics.optString("drawIdentity") != gate.drawIdentity
+          ) continue
+          val stage = "C${progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
+          if (stage in checkpointStages) {
+            contourProgressStages += progress
+            lastProgressSequence = maxOf(lastProgressSequence, sequence)
+            continue
+          }
+          if (progress !in pendingContourMilestones) {
+            pendingContourMilestones[progress] = PendingContourMilestone(progress, sequence, gate, event)
+          }
+        }
+      }
+
+      // Give real contour milestones first use of the screenshot slot. A queued receipt must not
+      // wait behind KF03 or result screenshots while the live contour continues to advance.
+      if (current.visualRuntimeStatus != null && !screenshotCapturedThisIteration && pendingContourMilestones.isNotEmpty()) {
+        val pending = pendingContourMilestones.values.minByOrNull { it.eventSequence }
+        if (pending != null) {
+          val stage = "C${pending.progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
+          if (stage in checkpointStages) {
+            contourProgressStages += pending.progress
+            lastProgressSequence = maxOf(lastProgressSequence, pending.eventSequence)
+            pendingContourMilestones.remove(pending.progress)
+          } else if (capture(
+              stage,
+              current,
+              JSONObject()
+                .put("identity", gateIdentityJson(pending.identity))
+                .put("contourProgressReceipt", pending.event),
+            )
+          ) {
+            contourProgressStages += pending.progress
+            lastProgressSequence = maxOf(lastProgressSequence, pending.eventSequence)
+            pendingContourMilestones.remove(pending.progress)
+            Log.i(
+              TAG,
+              "VISUAL_CONTOUR_PROGRESS_CAPTURED percent=${pending.progress} " +
+                "eventSequence=${pending.eventSequence}",
+            )
+          }
+        }
+      }
     }
 
     try {
@@ -143,6 +233,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         if (current.pipelineState == PipelineState.ERROR) {
           throw AssertionError("Production recognition failed: ${current.errorReason} ${current.diagnosticDetail}")
         }
+
+        collectContourProgress(current)
 
         if (status != null) {
           val sceneBase = status.sceneBaseDrawReceipt
@@ -222,80 +314,6 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
                 current,
                 JSONObject().put("identity", branchIdentityJson(branchDraw)).put("branchDraw", branchDrawJson(branchDraw)),
               )
-            }
-          }
-
-          val nowMs = SystemClock.elapsedRealtime()
-          val contourGate = current.activeContourGateIdentity ?: lastKnownContourGate
-          if (contourGate != pendingContourGate) {
-            pendingContourMilestones.clear()
-            pendingContourGate = contourGate
-          }
-          if (contourGate != null && contourProgressStages.size < 4 && nowMs >= nextContourBreadcrumbPollAtMs) {
-            nextContourBreadcrumbPollAtMs = nowMs + CONTOUR_BREADCRUMB_POLL_INTERVAL_MS
-            val events = RuntimeBreadcrumbStore.snapshotRecentJsonl().lineSequence()
-              .filter(String::isNotBlank)
-              .mapNotNull { line -> runCatching { JSONObject(line) }.getOrNull() }
-              .filter { it.optString("event") == "CONTOUR_DRAW_PROGRESS_RECEIPT" }
-              .sortedBy { it.optLong("eventSequence", 0L) }
-            for (event in events) {
-              val sequence = event.optLong("eventSequence", 0L)
-              if (sequence <= lastScannedProgressSequence) continue
-              lastScannedProgressSequence = maxOf(lastScannedProgressSequence, sequence)
-              val metrics = event.optJSONObject("metrics")
-              if (metrics == null) continue
-              val progress = metrics.optInt("milestonePercent", milestoneFromStatus(event.optString("status")))
-              if (progress !in CONTOUR_PROGRESS_MILESTONES) continue
-              val gate = contourGate
-              if (event.optString("sessionId") != gate.sessionId ||
-                event.optString("hostInstanceId") != gate.hostInstanceId ||
-                event.optLong("contextEpoch") != gate.contextEpoch ||
-                event.optLong("photoGenerationId") != gate.photoGenerationId ||
-                event.optLong("taskId") != gate.taskId ||
-                event.optLong("replayToken") != gate.replayToken ||
-                event.optLong("layoutRevision") != gate.layoutRevision ||
-                metrics.optString("drawIdentity") != gate.drawIdentity
-              ) continue
-              val stage = "C${progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
-              if (stage in checkpointStages) {
-                contourProgressStages += progress
-                lastProgressSequence = maxOf(lastProgressSequence, sequence)
-                continue
-              }
-              if (progress !in pendingContourMilestones) {
-                pendingContourMilestones[progress] = PendingContourMilestone(progress, sequence, gate, event)
-              }
-            }
-          }
-
-          // Capture only after scanning the entire breadcrumb snapshot. Screenshot I/O can take
-          // several seconds, longer than the bounded in-memory event tail; queued milestones must
-          // survive that delay even if their source event is evicted before the next poll.
-          if (!screenshotCapturedThisIteration && pendingContourMilestones.isNotEmpty()) {
-            val pending = pendingContourMilestones.values.minByOrNull { it.eventSequence }
-            if (pending != null) {
-              val stage = "C${pending.progress.toString().padStart(2, '0')}_DRAW_PROGRESS"
-              if (stage in checkpointStages) {
-                contourProgressStages += pending.progress
-                lastProgressSequence = maxOf(lastProgressSequence, pending.eventSequence)
-                pendingContourMilestones.remove(pending.progress)
-              } else if (capture(
-                  stage,
-                  current,
-                  JSONObject()
-                    .put("identity", gateIdentityJson(pending.identity))
-                    .put("contourProgressReceipt", pending.event),
-                )
-              ) {
-                contourProgressStages += pending.progress
-                lastProgressSequence = maxOf(lastProgressSequence, pending.eventSequence)
-                pendingContourMilestones.remove(pending.progress)
-                Log.i(
-                  TAG,
-                  "VISUAL_CONTOUR_PROGRESS_CAPTURED percent=${pending.progress} " +
-                    "eventSequence=${pending.eventSequence}",
-                )
-              }
             }
           }
 
@@ -961,7 +979,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val POST_HANDOFF_CONTOUR_EVIDENCE_TIMEOUT_MS = 45_000L
     private const val SCENARIO_CLOSE_TIMEOUT_MS = 10_000L
     private const val POLL_INTERVAL_MS = 80L
-    private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 500L
+    private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 50L
+    private const val MAX_CONTOUR_CAPTURE_DELAY_MS = 1_500L
+    private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private const val HEARTBEAT_INTERVAL_MS = 15_000L
     private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
     private val IDENTITY_FIELDS = listOf(

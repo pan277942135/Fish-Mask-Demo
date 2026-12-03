@@ -79,7 +79,7 @@ data class PerimeterWaterLightMaterial(
     val Tab2V22 = PerimeterWaterLightMaterial(
       l1IceAlphaScale = 1.0f,
       l2EmeraldAlphaScale = 0.86f,
-      l3GoldAlphaScale = 0.92f,
+      l3GoldAlphaScale = 1.10f,
       // Keep authored texture detail visible while retaining the frozen translucent ceilings.
       v2L1VisibilityBoost = 2.0f,
       v2L2VisibilityBoost = 3.0f,
