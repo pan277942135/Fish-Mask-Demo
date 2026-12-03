@@ -587,8 +587,10 @@ void main() {
             float branchAlpha = max(strandA, strandB) * branchGate * 0.22;
             alpha = max(source.a, branchAlpha) * uLayerVisibilityBoost;
             alphaCap = 0.50;
-            col = mix(vec3(2.75, 1.45, 0.28), source.rgb * vec3(2.75, 1.55, 0.35), step(0.012, source.a));
-            col += vec3(2.40, 1.35, 0.18) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
+            // Warm the red-to-green ratio so the translucent filament stays visibly champagne-gold
+            // over the bright cyan scene while the frozen post-scale alpha cap remains 0.50.
+            col = mix(vec3(4.80, 0.42, 0.08), source.rgb * vec3(4.80, 0.46, 0.09), step(0.012, source.a));
+            col += vec3(3.60, 0.55, 0.06) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
         }
     } else if (uLayerKind == 0) {
         // L1: High-contrast translucent sapphire-ice liquid film (strict frozen cap <= 0.38!)

@@ -43,6 +43,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     val receipt: JSONObject,
   )
 
+  private data class ScreenshotCopyTask(
+    val stage: String,
+    val finished: CountDownLatch,
+    val failure: AtomicReference<Throwable?>,
+  )
+
   private data class PendingContourMilestone(
     val progress: Int,
     val eventSequence: Long,
@@ -70,6 +76,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
     var viewModel: FishMaskViewModel? = null
     val checkpoints = mutableListOf<VisualCheckpoint>()
+    val screenshotCopyTasks = mutableListOf<ScreenshotCopyTask>()
     val checkpointStages = mutableSetOf<String>()
     var flowIdentity: JSONObject? = null
     var lastPerimeterFlowTimeSec = Float.NEGATIVE_INFINITY
@@ -89,6 +96,15 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
     fun state() = checkNotNull(viewModel).uiState.value
 
+    fun awaitScreenshotCopies() {
+      screenshotCopyTasks.forEach { task ->
+        check(task.finished.await(SCREENSHOT_COPY_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+          "Native screencap output did not finish for ${task.stage} within ${SCREENSHOT_COPY_TIMEOUT_MS}ms"
+        }
+        task.failure.get()?.let { throw AssertionError("Native screencap copy failed at ${task.stage}", it) }
+      }
+    }
+
     fun capture(stage: String, current: com.yujian.fishmasklab.app.FishMaskUiState, receipt: JSONObject): Boolean {
       if (stage in checkpointStages || screenshotCapturedThisIteration) return false
       val status = requireNotNull(current.visualRuntimeStatus) { "$stage has no GL runtime status" }
@@ -100,47 +116,77 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         assertSameIdentity(existingIdentity, receiptIdentity, stage)
       }
 
+      val sceneBase = requireNotNull(status.sceneBaseDrawReceipt) { "$stage has no actual scene-base draw receipt" }
+      assertTrue("$stage screenshot scene-base draw receipt is invalid", sceneBase.isValidFor(sceneBase.identity))
+      assertSameIdentity(receiptIdentity, identityJson(sceneBase.identity), "$stage screenshot scene-base")
+
       Log.i(TAG, "VISUAL_CAPTURE_STARTED stage=$stage identity=$receiptIdentity")
       val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
       val screenshotDescriptor = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+      val screenshotCommandReadyTimestampNs = SystemClock.elapsedRealtimeNanos()
       val screenshotFile = File(evidenceDirectory, "$stage.png")
-      ParcelFileDescriptor.AutoCloseInputStream(screenshotDescriptor).use { input ->
-        FileOutputStream(screenshotFile).use { output -> input.copyTo(output) }
-      }
-      val screenshotTimestampNs = SystemClock.elapsedRealtimeNanos()
-      check(screenshotFile.length() > PNG_SIGNATURE.size) { "Native screencap returned an empty image at $stage" }
-      val screenshotSignature = ByteArray(PNG_SIGNATURE.size)
-      screenshotFile.inputStream().use { input ->
-        check(input.read(screenshotSignature) == PNG_SIGNATURE.size) { "Truncated native screencap at $stage" }
-      }
-      check(screenshotSignature.contentEquals(PNG_SIGNATURE)) { "Native screencap is not PNG at $stage" }
-      val screenshotStatus = requireNotNull(state().visualRuntimeStatus) { "$stage screenshot has no GL runtime status" }
-      val sceneBase = requireNotNull(screenshotStatus.sceneBaseDrawReceipt) { "$stage screenshot has no actual scene-base draw receipt" }
-      assertTrue("$stage screenshot scene-base draw receipt is invalid", sceneBase.isValidFor(sceneBase.identity))
-      assertSameIdentity(receiptIdentity, identityJson(sceneBase.identity), "$stage screenshot scene-base")
       val stageFrameId = stageReceiptFrameId(receipt)
       val screenshotFrameId = if (stageFrameId > 0L) stageFrameId else sceneBase.frameId
       val screenshotReceipt = JSONObject(receipt.toString())
         .put("frameId", screenshotFrameId)
         .put("screenshotFrameId", sceneBase.frameId)
         .put("screenshotRequestTimestampNs", screenshotRequestTimestampNs)
-        .put("screenshotTimestampNs", screenshotTimestampNs)
+        .put("screenshotCommandReadyTimestampNs", screenshotCommandReadyTimestampNs)
+        .put(
+          "screenshotCommandDispatchLatencyMs",
+          (screenshotCommandReadyTimestampNs - screenshotRequestTimestampNs) / 1_000_000L,
+        )
         .put("sceneBaseDrawReceipt", sceneBaseDrawJson(sceneBase))
+      var contourCaptureDelayFailure: String? = null
       receipt.optJSONObject("contourProgressReceipt")?.let { contourReceipt ->
         val eventTimestampNs = contourReceipt.optLong("timestampMonoNs", 0L)
         if (eventTimestampNs > 0L) {
           val delayMs = ((screenshotRequestTimestampNs - eventTimestampNs).coerceAtLeast(0L) / 1_000_000L)
           screenshotReceipt.put("contourReceiptToScreenshotRequestDelayMs", delayMs)
-          assertTrue(
-            "$stage screenshot request lagged its actual contour draw receipt by ${delayMs}ms",
-            delayMs <= MAX_CONTOUR_CAPTURE_DELAY_MS,
-          )
+          if (delayMs > MAX_CONTOUR_CAPTURE_DELAY_MS) {
+            contourCaptureDelayFailure =
+              "$stage screenshot request lagged its actual contour draw receipt by ${delayMs}ms"
+          }
         }
       }
-      checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotTimestampNs, screenshotReceipt)
+      val copyFinished = CountDownLatch(1)
+      val copyFailure = AtomicReference<Throwable?>()
+      screenshotCopyTasks += ScreenshotCopyTask(stage, copyFinished, copyFailure)
+      Thread({
+        try {
+          ParcelFileDescriptor.AutoCloseInputStream(screenshotDescriptor).use { input ->
+            FileOutputStream(screenshotFile).use { output -> input.copyTo(output) }
+          }
+          val screenshotTimestampNs = SystemClock.elapsedRealtimeNanos()
+          check(screenshotFile.length() > PNG_SIGNATURE.size) { "Native screencap returned an empty image at $stage" }
+          val screenshotSignature = ByteArray(PNG_SIGNATURE.size)
+          screenshotFile.inputStream().use { input ->
+            check(input.read(screenshotSignature) == PNG_SIGNATURE.size) { "Truncated native screencap at $stage" }
+          }
+          check(screenshotSignature.contentEquals(PNG_SIGNATURE)) { "Native screencap is not PNG at $stage" }
+          screenshotReceipt.put("screenshotTimestampNs", screenshotTimestampNs)
+          screenshotReceipt.put("screenshotCopyCompletedTimestampNs", screenshotTimestampNs)
+          Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotTimestampNs")
+        } catch (copyError: Throwable) {
+          copyFailure.set(copyError)
+          Log.e(TAG, "Native screencap copy failed at $stage", copyError)
+        } finally {
+          copyFinished.countDown()
+        }
+      }, "api36-screencap-$stage").apply {
+        isDaemon = true
+        start()
+      }
+      checkpoints += VisualCheckpoint(stage, screenshotFile, screenshotRequestTimestampNs, screenshotReceipt)
       checkpointStages += stage
       screenshotCapturedThisIteration = true
-      Log.i(TAG, "VISUAL_CAPTURE_COMPLETED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotTimestampNs")
+      Log.i(
+        TAG,
+        "VISUAL_CAPTURE_COMMAND_READY stage=$stage dispatchLatencyMs=" +
+          "${(screenshotCommandReadyTimestampNs - screenshotRequestTimestampNs) / 1_000_000L}",
+      )
+      Log.i(TAG, "VISUAL_CAPTURE_REQUESTED stage=$stage screenshotFrameId=${sceneBase.frameId} timestampNs=$screenshotRequestTimestampNs")
+      contourCaptureDelayFailure?.let { throw AssertionError(it) }
       if (stage == "R02_RESULT_HANDOFF") resultHandoffCapturedAtMs = SystemClock.elapsedRealtime()
       return true
     }
@@ -450,6 +496,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         SystemClock.sleep(POLL_INTERVAL_MS)
       }
 
+      awaitScreenshotCopies()
       assertTrue("The production flow did not reach RESULT HANDOFF", "R02_RESULT_HANDOFF" in checkpointStages)
       assertEquals(PipelineState.RESULT, state().pipelineState)
       assertTrue("A real Chinese species result was not revealed", state().speciesRevealReceipt?.displayNameZh
@@ -546,6 +593,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       Log.i(TAG, "API36_VISUAL_FULL_RESOLUTION ${report}")
     } catch (caught: Throwable) {
       failure = caught
+      runCatching { awaitScreenshotCopies() }
       runCatching {
         viewModel?.exportDiagnosticLogs(Uri.fromFile(diagnosticZip))
         val exportDeadlineMs = SystemClock.elapsedRealtime() + DIAGNOSTIC_EXPORT_TIMEOUT_MS
@@ -981,6 +1029,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val POLL_INTERVAL_MS = 80L
     private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 50L
     private const val MAX_CONTOUR_CAPTURE_DELAY_MS = 1_500L
+    private const val SCREENSHOT_COPY_TIMEOUT_MS = 45_000L
     private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private const val HEARTBEAT_INTERVAL_MS = 15_000L
     private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
