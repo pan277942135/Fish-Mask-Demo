@@ -163,9 +163,8 @@ object FishEnergyBranchGeometry {
 
     // Candidate anchors always come from the closed production Bezier. When the scene Orb anchor
     // is available, prefer its nearest point on that contour so arrival follows the actual scene
-    // geometry toward the lower body instead of selecting a same-height mid-body point that makes
-    // a horizontal beam. This uses no fixed fish coordinate or synthetic target. The bounded
-    // candidate set keeps this one-time GL setup cheap.
+    // geometry toward the body instead of selecting a same-height tip. This uses no fixed fish
+    // coordinate or synthetic target. The bounded candidate set keeps this one-time GL setup cheap.
     val candidateStride = max(1, sampledCurve.size / MAX_BRANCH_ANCHOR_CANDIDATES)
     val contourCandidates = buildList {
       for (index in sampledCurve.indices step candidateStride) add(sampledCurve[index])
@@ -192,7 +191,14 @@ object FishEnergyBranchGeometry {
           kotlin.math.abs(dy) >= minimumPreferredVerticalOffsetPx
       }
       if (clearlyAngledSources.isNotEmpty()) {
-        return clearlyAngledSources.minByOrNull { distanceSquared(target, it.sample.positionPx) }
+        // Choose the active frontier nearest the real Orb center, where the photo-contact energy
+        // enters the perimeter. Choosing the frontier nearest the fish anchor can select a
+        // same-height point and make the branch read as a cross-photo beam.
+        val energyEntryPosition = preferredTarget ?: target
+        return clearlyAngledSources.minWithOrNull(
+          compareBy<ActivePerimeterPoint> { distanceSquared(energyEntryPosition, it.sample.positionPx) }
+            .thenBy { distanceSquared(target, it.sample.positionPx) },
+        )
       }
       if (requireAngledConnection) return null
 
@@ -444,7 +450,7 @@ object FishEnergyBranchGeometry {
   private const val MAX_BRANCH_ANCHOR_CANDIDATES = 320
   private const val MIN_PREFERRED_BRANCH_LENGTH_RATIO = 0.28f
   private const val MIN_PREFERRED_BRANCH_LATERAL_RATIO = 0.08f
-  private const val MIN_PREFERRED_BRANCH_VERTICAL_RATIO = 0.16f
+  private const val MIN_PREFERRED_BRANCH_VERTICAL_RATIO = 0.24f
   private const val MIN_FALLBACK_BRANCH_LENGTH_RATIO = 0.12f
   private const val GOLDEN_SECTION_LEFT = 0.38196602f
   private const val GOLDEN_SECTION_RIGHT = 0.618034f

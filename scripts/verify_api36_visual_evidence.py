@@ -515,7 +515,7 @@ def main() -> None:
             "Fish branch target is not the production Bezier contour")
     require(branch_length_ratio >= 0.28,
             f"Fish branch connection is too short relative to the photo: {branch_length_ratio:.3f}")
-    require(branch_lateral_ratio >= 0.08 and branch_vertical_ratio >= 0.16,
+    require(branch_lateral_ratio >= 0.08 and branch_vertical_ratio >= 0.24,
             f"Fish branch does not form a visible diagonal body-directed path: dx={branch_lateral_ratio:.3f}, dy={branch_vertical_ratio:.3f}")
     require(branch_draw.get("arrivedAtRealAnchor") is True and branch_draw.get("anchorErrorPx", 1.0) <= 0.5,
             "Fish branch draw receipt did not arrive within the 0.5 px real-anchor contract")
