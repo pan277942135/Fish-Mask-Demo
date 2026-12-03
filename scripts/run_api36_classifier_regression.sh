@@ -35,6 +35,10 @@ rm -f "$report_dir/host-memory-samples.txt" "$report_dir/.stop-host-memory-monit
 rm -f "$report_dir/host-runtime-diagnostics.txt"
 rm -f "$report_dir/instrumentation-method-results.txt"
 rm -f "$live_logcat_file"
+rm -f "$report_dir/visual-full-flow.mp4" "$report_dir/visual-video-encode.log"
+rm -f "$report_dir/visual-screenshot-capture-host.log" "$report_dir/visual-screenshot-capture-summary.txt"
+rm -f "$report_dir/visual-screenshot-frame-map.tsv"
+rm -rf "$report_dir/visual-screenshot-frames"
 rm -rf "$report_dir/instrumentation-results"
 # Preserve the API36 full-flow viewport that supports the production photo/Orb layout.
 if [ "$run_mode" = full_flow ]; then
@@ -124,7 +128,7 @@ fi
 adb_bounded logcat -c >/dev/null 2>&1 || true
 
 live_logcat_pid=""
-visual_recording_pid=""
+visual_capture_pid=""
 stop_live_logcat_capture() {
   if [ -n "$live_logcat_pid" ] && kill -0 "$live_logcat_pid" >/dev/null 2>&1; then
     kill -TERM "$live_logcat_pid" >/dev/null 2>&1 || true
@@ -136,66 +140,72 @@ trap stop_live_logcat_capture EXIT
 adb logcat -b all -v threadtime > "$live_logcat_file" 2>&1 &
 live_logcat_pid=$!
 
-start_visual_screenrecord() {
-  local stopfile="$report_dir/.stop-visual-screenrecord"
-  local host_log="$report_dir/visual-screenrecord-host.log"
+start_visual_screenshot_capture() {
+  local stopfile="$report_dir/.stop-visual-screenshot-capture"
+  local host_log="$report_dir/visual-screenshot-capture-host.log"
+  local frames_dir="$report_dir/visual-screenshot-frames"
   rm -f "$stopfile"
-  adb_bounded shell 'mkdir -p /sdcard/Download/FishMaskApi36' >/dev/null
+  rm -rf "$frames_dir"
+  mkdir -p "$frames_dir"
+  : > "$host_log"
+  : > "$report_dir/visual-screenshot-frame-map.tsv"
   (
-    segment=1
+    frame_number=1
     while [ ! -e "$stopfile" ]; do
-      printf -v segment_name 'fish-mask-visual-%03d.mp4' "$segment"
-      printf 'Starting native-screen capture segment %s\n' "$segment_name"
-      adb shell screenrecord --bit-rate 8000000 --time-limit 170 \
-        "/sdcard/Download/FishMaskApi36/$segment_name"
-      result=$?
-      if [ "$result" -ne 0 ]; then
-        printf 'screenrecord exited with %s\n' "$result"
+      printf -v frame_name 'frame-%06d.png' "$frame_number"
+      frame_path="$frames_dir/$frame_name"
+      temporary_frame="$frame_path.partial"
+      if ! adb_bounded exec-out screencap -p > "$temporary_frame" 2>>"$host_log"; then
+        printf 'screencap stopped at frame %s: adb command failed\n' "$frame_number" >> "$host_log"
+        rm -f "$temporary_frame"
         break
       fi
-      segment=$((segment + 1))
-    done
-  ) > "$host_log" 2>&1 &
-  visual_recording_pid=$!
-}
-
-stop_visual_screenrecord() {
-  local stopfile="$report_dir/.stop-visual-screenrecord"
-  touch "$stopfile"
-  adb_bounded shell 'for pid in $(pidof screenrecord 2>/dev/null); do kill -INT "$pid" 2>/dev/null; done' >/dev/null 2>&1 || true
-  if [ -n "$visual_recording_pid" ]; then
-    for _ in $(seq 1 20); do
-      if ! kill -0 "$visual_recording_pid" >/dev/null 2>&1; then break; fi
+      signature="$(head -c 8 "$temporary_frame" | od -An -tx1 | tr -d ' \n')"
+      if [ "$signature" != "89504e470d0a1a0a" ]; then
+        printf 'screencap stopped at frame %s: invalid PNG signature %s\n' \
+          "$frame_number" "$signature" >> "$host_log"
+        rm -f "$temporary_frame"
+        break
+      fi
+      mv "$temporary_frame" "$frame_path"
+      video_time_sec=$(( (frame_number - 1) * 2 ))
+      capture_utc="$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)"
+      printf '%s\t%s\t%s\n' "$video_time_sec" "$capture_utc" "$frame_name" \
+        >> "$report_dir/visual-screenshot-frame-map.tsv"
+      frame_number=$((frame_number + 1))
       sleep 1
     done
-    if kill -0 "$visual_recording_pid" >/dev/null 2>&1; then
-      kill -TERM "$visual_recording_pid" >/dev/null 2>&1 || true
+  ) >> "$host_log" 2>&1 &
+  visual_capture_pid=$!
+}
+
+stop_visual_screenshot_capture() {
+  local stopfile="$report_dir/.stop-visual-screenshot-capture"
+  touch "$stopfile"
+  if [ -n "$visual_capture_pid" ]; then
+    for _ in $(seq 1 20); do
+      if ! kill -0 "$visual_capture_pid" >/dev/null 2>&1; then break; fi
+      sleep 1
+    done
+    if kill -0 "$visual_capture_pid" >/dev/null 2>&1; then
+      kill -TERM "$visual_capture_pid" >/dev/null 2>&1 || true
     fi
-    wait "$visual_recording_pid" 2>/dev/null || true
-    visual_recording_pid=""
+    wait "$visual_capture_pid" 2>/dev/null || true
+    visual_capture_pid=""
   fi
-  local video_dir="$report_dir/visual-video-segments"
-  mkdir -p "$video_dir"
-  local listing
-  listing="$(adb_bounded shell 'ls -1 /sdcard/Download/FishMaskApi36/fish-mask-visual-*.mp4 2>/dev/null' | tr -d '\r' || true)"
-  local remote local_path
-  while IFS= read -r remote; do
-    [ -n "$remote" ] || continue
-    local_path="$video_dir/${remote##*/}"
-    adb_bounded pull "$remote" "$local_path" >/dev/null 2>&1 || true
-  done <<< "$listing"
-  printf '%s\n' "$listing" > "$report_dir/visual-screenrecord-device-files.txt"
-  find "$video_dir" -maxdepth 1 -type f -name '*.mp4' -size +0c | sort > "$report_dir/visual-video-concat-inputs.txt"
-  if [ -s "$report_dir/visual-video-concat-inputs.txt" ]; then
-    local concat_list="$report_dir/visual-video-concat.txt"
-    : > "$concat_list"
-    while IFS= read -r local_path; do printf "file '%s'\n" "$local_path" >> "$concat_list"; done \
-      < "$report_dir/visual-video-concat-inputs.txt"
-    if command -v ffmpeg >/dev/null 2>&1; then
-      ffmpeg -hide_banner -loglevel warning -f concat -safe 0 -i "$concat_list" -c copy \
-        "$report_dir/visual-full-flow.mp4" > "$report_dir/visual-video-merge.log" 2>&1 || true
-    fi
+  local absolute_report_dir
+  absolute_report_dir="$(cd "$report_dir" && pwd)"
+  local frames_dir="$absolute_report_dir/visual-screenshot-frames"
+  local frame_count
+  frame_count="$(find "$frames_dir" -maxdepth 1 -type f -name 'frame-*.png' -size +0c | wc -l)"
+  printf 'captured_frames=%s\n' "$frame_count" > "$report_dir/visual-screenshot-capture-summary.txt"
+  if [ "$frame_count" -gt 0 ] && command -v ffmpeg >/dev/null 2>&1; then
+    ffmpeg -hide_banner -loglevel warning -framerate 0.5 -start_number 1 \
+      -i "$frames_dir/frame-%06d.png" -c:v libx264 -preset veryfast -crf 24 \
+      -pix_fmt yuv420p -movflags +faststart "$absolute_report_dir/visual-full-flow.mp4" \
+      > "$absolute_report_dir/visual-video-encode.log" 2>&1 || true
   fi
+  rm -rf "$frames_dir"
 }
 
 validate_captured_file() {
@@ -394,9 +404,9 @@ if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
 fi
 if [ "$run_mode" = visual_full_resolution ]; then
   instrumentation_class="com.yujian.fishmasklab.runtime.FishMaskRecognitionSceneVisualInstrumentationTest"
-  start_visual_screenrecord
+  start_visual_screenshot_capture
   run_instrumentation_method productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames
-  stop_visual_screenrecord
+  stop_visual_screenshot_capture
 elif [ "$run_mode" != classifier ]; then
   run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
 fi
@@ -409,15 +419,25 @@ if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
     capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
 fi
 if [ "$run_mode" = visual_full_resolution ]; then
-  capture_app_file files/api36_visual_full_resolution/full_flow_diagnostics.zip \
-    "$report_dir/full_flow_diagnostics.zip" zip
-  capture_app_file files/api36_visual_full_resolution/visual_runtime_report.json \
-    "$report_dir/full_flow_runtime_report.json" json
-  capture_app_file files/api36_visual_full_resolution.zip \
-    "$report_dir/visual_evidence.zip" zip
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip \
+    "$report_dir/full_flow_diagnostics.zip" zip ||
+    capture_app_file files/api36_visual_full_resolution/full_flow_diagnostics.zip \
+      "$report_dir/full_flow_diagnostics.zip" zip
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-visual-report.json \
+    "$report_dir/full_flow_runtime_report.json" json ||
+    capture_app_file files/api36_visual_full_resolution/visual_runtime_report.json \
+      "$report_dir/full_flow_runtime_report.json" json
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-visual-evidence.zip \
+    "$report_dir/visual_evidence.zip" zip ||
+    capture_app_file files/api36_visual_full_resolution.zip \
+      "$report_dir/visual_evidence.zip" zip
   final_display_size="$(adb_bounded shell wm size 2>&1 | tr -d '\r')"
   final_display_density="$(adb_bounded shell wm density 2>&1 | tr -d '\r')"
-  if [[ "$final_display_size" != "$initial_display_size" ]] || [[ "$final_display_density" != "$initial_display_density" ]]; then
+  if printf '%s\n%s\n' "$final_display_size" "$final_display_density" | grep -Eqi 'device.*(not found|offline)|no devices/emulators found|connection refused'; then
+    printf 'display_verification_status=UNAVAILABLE_DEVICE_DISCONNECTED\nfinal_wm_size_query:\n%s\nfinal_wm_density_query:\n%s\n' \
+      "$final_display_size" "$final_display_density" >> "$display_info_file"
+    test_status=1
+  elif [[ "$final_display_size" != "$initial_display_size" ]] || [[ "$final_display_density" != "$initial_display_density" ]]; then
     printf 'Native-resolution visual run changed the display configuration:\nBEFORE:\n%s\n%s\nAFTER:\n%s\n%s\n' \
       "$initial_display_size" "$initial_display_density" "$final_display_size" "$final_display_density" \
       >> "$display_info_file"

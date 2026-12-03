@@ -12,6 +12,8 @@
 
 **Latest Main before the current runtime repair:** `5ca360cafdfbb1561d87114bec0fb40e028768b0` (`fix: import Android log in visual instrumentation`)
 
+**Latest Main with production full-flow runtime PASS:** `bc298f8f13750f4755552cf72f672a66b78bfd59` (`fix: defer photo refraction and preserve slow-frame stability`). The current uncommitted changes add visual-test failure receipts/artifact preservation, host-side native screenshot-to-MP4 capture, and a visual-runner memory adjustment. They do not change production rendering or inference behavior.
+
 **Updated:** 2026-12-03 (Asia/Shanghai)
 
 ## Goal state
@@ -28,24 +30,24 @@ Active. The closed Issue #1 remains the historical full-flow record. Issue #2 is
 
 ## V0 — current page, rendering and asset audit
 
-### Production call graph
+### Production call graph after V1 implementation
 
 ```text
 FishMaskHomeScreen
 ├── camera route / home empty state
-├── old recognition route: BrandHeader + weighted workspace + BottomActionArea
-│   └── PhotoStageSection (16 dp horizontal / 8 dp vertical inset)
-│       ├── Compose photo fallback
-│       ├── Tab2WaterWorldCanvas (only current production call site)
-│       │   └── one Tab2WaterWorldSceneRenderer
-│       ├── FishContourGlowCanvas
-│       ├── ProcessingStatusPill / ErrorStatusCard
-│       └── TaskSceneLayoutSnapshot.fromComposeWindowBounds
+├── non-empty recognition route
+    └── RecognitionSceneScreen (full-screen; one RecognitionSceneLayout)
+        ├── Tab2WaterWorldCanvas (only production recognition GL host)
+        │   └── one Tab2WaterWorldSceneRenderer
+        ├── Compose photo fallback until the valid GL photo draw receipt
+        ├── FishContourGlowCanvas gated by the current real contour identity
+        ├── RecognitionSceneOverlay
+        └── TaskSceneLayoutSnapshot.fromComposeWindowBounds
 ├── diagnostic export / snackbar / source ModalBottomSheet
 └── BackHandler and ViewModel callbacks
 ```
 
-The renderer draws the frozen underwater background first, then waits for a live Compose layout snapshot. It next renders WaterWorld and the Orb, Orb-to-photo energy and contact state, the real photo, a framebuffer refraction snapshot, L1–L4 GPU materials and subsequent branch/contour flow. `Tab2WaterWorldCanvas` currently sets `GLSurfaceView.alpha` from `status.photoDisplayReady`; this hides the already-drawn background and Orb until the photo is ready. The new scene must separate scene-base readiness from photo texture/upload/draw readiness, using actual receipts.
+`RecognitionSceneScreen` owns one full-screen layout and one GLES3 host. The host draws the underwater background and Orb first, then Orb energy, the real photo, an actual same-frame framebuffer refraction snapshot, L1–L4 GPU materials, the real contour branch and contour overlay. `Tab2WaterWorldCanvas` shows the GLES surface only after a valid same-frame scene-base receipt; the Compose photo fallback remains until the GL photo draw receipt is valid. API36 full-flow evidence now verifies this runtime chain. Native-resolution screenshots and manual visual review remain pending.
 
 ### Deprecation and reuse map
 
@@ -83,13 +85,13 @@ The renderer draws the frozen underwater background first, then waits for a live
 | --- | --- | --- | --- |
 | Source admission | PASS | Exact baseline SHA, clean initial tree, origin and push dry-run recorded above | Keep main-only; fetch before each push |
 | V0 audit/contract | PASS | Contract, AGENTS and progress ledger committed as `54ccd70e820312dda4fb4a65db5e672045adf3a5`; pushed to `origin/main`; initial manifest check passed | Begin V1 and create receipt-backed scene-base visibility |
-| V1 RecognitionScene and full-scene visibility | Implemented in Main checkpoint `62cfddc`; hosted runtime proof pending | New `RecognitionSceneScreen`, geometry and overlay; non-empty pipeline state routes to the new screen; one full-screen `Tab2WaterWorldCanvas`; base visibility uses a same-frame Background+Orb receipt; photo fallback follows its actual GL draw receipt | Verify on native-resolution API36 |
-| V2 Orb energy, photo contact and refraction | Source implemented; API36 draw proof pending | Same-frame actual photo draw copied from framebuffer 0 into an RGBA8 texture attached to a complete FBO; photo-contact receipt requires the current refraction snapshot and separately submitted contact-highlight draw | Verify receipt and visible contact/refraction in KF01 on hosted API36 |
-| V3 L1–L4 perimeter and continuous flow | Source gates implemented; API36 visual proof pending | Existing material renderer retained; flow sequence requires contiguous frames, changing flow time, all L1–L4 and actual contact/refraction draw; KF02 and three KF03 captures are enabled | Verify coverage, motion and material distinction from screenshots/MP4 |
-| V4 real fish branch | Source gates and layered renderer implemented; API36 visual proof pending | Branch waits for complete two-sided perimeter coverage plus a valid continuous sequence; actual Bezier frame IDs, adaptive multi-layer draw calls and arrival spark are captured | Verify arrival and multi-layer visuals on the current real contour |
-| V5 contour, stability, species reveal and handoff | Existing production gates retained and wired into the new overlay; hosted proof pending | Existing Mask/Contour, stability, classifier and handoff receipts remain the production owners; visual instrumentation observes their real receipts | Verify C25–C100, S01, R01 and R02 from one session |
-| V6 hosted API36 visual gate | First compile repair reached hosted runtime; product fixes in progress | Run `47040301615` for Main `5ca360c`: Basic CI and the four-photo classifier job passed; production full flow failed with a real diagnostic ZIP and partial receipts; native-resolution visual job is still running. Root cause found: Refraction permanently fails on a startup frame before the photo draw receipt exists. Contour stability also rejects frame gaps above 150ms despite the runtime reporting 6.49 FPS. Local fixes defer Refraction until a real same-frame receipt and allow up to 250ms while preserving the 1s/eight-draw gate. | Run the focused stability regression, push both runtime fixes, inspect the original-resolution artifact, and rerun all three API36 jobs |
-| Final exact-head APK/CI | Not complete | Basic CI APK is valid for `5ca360c`, but this SHA's production flow is not complete and visual review is pending | Complete hosted full flow, inspect visual evidence, and rerun exact-head CI before closing Issue #2 |
+| V1 RecognitionScene and full-scene visibility | Implemented; API36 full-flow proof passed | Main `bc298f8` reaches valid same-frame background + Orb base draw receipts on the production route | Review its native-resolution visibility in the visual artifact |
+| V2 Orb energy, photo contact and refraction | API36 full-flow proof passed | Same-frame photo-contact receipt at frame 93; source framebuffer 0 copied into a complete, valid RGBA8 FBO snapshot; endpoint error 0.20 px | Inspect contact and refraction visually in receipt-gated KF01 |
+| V3 L1–L4 perimeter and continuous flow | API36 full-flow proof passed | One identity carried all L1–L4 across 81 frames for 16.76 s; continuous flow times advanced from 1.1 s to 9.1 s | Review coverage, motion and distinct layer appearance in screenshots/MP4 |
+| V4 real fish branch | API36 full-flow proof passed | Real Bezier branch reached the contour anchor with zero anchor error and six submitted draw layers including arrival spark | Review branch path and arrival appearance in KF03/KF04 |
+| V5 contour, stability, species reveal and handoff | API36 full-flow proof passed | Real contour remained stable for 1.099999956 s over 9 draw receipts; TFLite revealed 黑鱼; Result Handoff accepted on the same session | Review C25–C100, S01, R01 and R02 screenshots |
+| V6 hosted API36 visual gate | Runtime receipt chain passed; native-resolution visual gate failed at emulator/device level | Exact-head run `47043491155` passed Basic CI, four-photo classifier regression and production full flow on `bc298f8`. The visual job reached only KF01 before QEMU disappeared; no accepted native-resolution capture/report or MP4 was produced. The QEMU process reached about 10.9 GB RSS while host available memory fell to about 2.4 GB; cgroup OOM counters stayed at zero and no app fatal stack was captured. | Publish richer failure receipts and host-side screencap video capture; lower only the visual AVD guest RAM to 6 GB while preserving Pixel 6 profile and native display; rerun and diagnose actual evidence |
+| Final exact-head APK/CI | Not complete | Exact-head `bc298f8` Debug APK is signed and verified; V6 still needs native-resolution evidence, pixel review and final exact-head CI after evidence collector fixes | Finish V6 review and rerun exact-head CI before closing Issue #2 |
 
 ## Test and delivery evidence
 
@@ -100,24 +102,34 @@ The renderer draws the frozen underwater background first, then waits for a live
 - Exact-head Actions run `47040301615`, Basic CI — PASS for `5ca360c`: hosted Kotlin compile passed; 31 JUnit reports show 94 tests, 0 failures/errors/skips; hosted APK SHA256 `1e91057a73982444a8f9d2cd53166ef3cef35c323eb9ec4fb43fd7539d6a4c2f`; APK v2 signature and 180 runtime assets plus 4 models independently verified. Artifact: [Debug APK](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47040301615/artifacts/15686464169).
 - The same run's API36 classifier regression — PASS: both instrumentation methods passed (1 test each); four frozen photos were detected/classified with real YOLOX and TFLite using model SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`. `preset_fish` honestly returned UNKNOWN at 0.187; the others returned 黄骨鱼、黑鱼、草鱼. Artifact: [classifier evidence](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47040301615/artifacts/15687969055).
 - The same run's production full-flow job — FAIL: the app loaded models, recognized the real `preset_snakehead` photo and drew a closed Mask contour, but refraction/contact/perimeter sequence and branch arrival were absent; it ended at contour stability timeout before reveal/handoff. The runtime generated a 31-file diagnostics ZIP; SHA256 `d149dcd179f1903402294c8852b8c3e9e614be19e47bc0c1f2fd9c1c8bcb42db`; ZIP internal SHA256SUMS verification passed. Artifact: [runtime diagnostics](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47040301615/artifacts/15687614734).
-- Runtime evidence: `Refraction` was marked `FAILED` on the startup frame with “no same-frame actual photo draw receipt”; this prevented later contact, continuous L1–L4 flow and branch receipts. GL reported 6.49 FPS while `ContourStabilityTracker` reset on gaps above 150ms. Working-tree repair defers snapshot capture until a real photo receipt exists and raises the continuity tolerance to 250ms without changing the required 1,000ms/eight-frame measured stability.
+- Runtime evidence: `Refraction` was marked `FAILED` on the startup frame with “no same-frame actual photo draw receipt”; this prevented later contact, continuous L1–L4 flow and branch receipts. GL reported 6.49 FPS while `ContourStabilityTracker` reset on gaps above 150ms. Main `bc298f8` defers snapshot capture until a real photo receipt exists and permits gaps up to 250ms without changing the required 1,000ms/eight-frame measured stability; the API36 full-flow replay now passes.
 - `./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest --tests com.yujian.fishmasklab.renderer.ContourStabilityTrackerTest` after the working-tree repair — PASS (`BUILD SUCCESSFUL`). The new 160ms/approximately 6 FPS case completes only after 1.12s and eight actual draw receipts.
 - Full local `./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest` after the working-tree repair — PASS: 31 reports, 95 tests, 0 failures/errors/skips.
 - Earlier Cloud-local AndroidTest compilation at Main `62cfddc` was blocked by unreachable `dl.google.com`; no Maven override or dependency substitution was made. Hosted AndroidTest compilation passed at `5ca360c`.
-- The native-resolution visual job for `47040301615` is still in progress. Its artifact and any screenshots/MP4 have not yet been inspected. No accepted R1–R4 receipt chain or result handoff exists yet.
+- The native-resolution visual job for `47040301615` failed before the runtime repairs: after its 15-minute window it had no checkpoint receipts and failed at Result Handoff. Device MP4 segments were present, but concatenation failed on duplicated relative paths; failure-state app-private files were unavailable after instrumentation uninstalled the app. Artifact id `15689887352`.
 - Python verifier syntax, API36 runner shell syntax, workflow YAML parse and `git diff --check` — PASS at the implementation checkpoint.
-- The managed Cloud workspace did not run an emulator. Hosted KVM/API36 classifier and production full-flow instrumentation ran at `5ca360c`; the visual instrumentation is still in progress.
+- The managed Cloud workspace itself did not run an emulator. Hosted KVM/API36 instrumentation ran on GitHub Actions: runtime failed at `5ca360c`; exact-head production full flow passed at `bc298f8`; its native-resolution visual job remains in progress.
 - HUAWEI CMS-AL20 / Android 16 user-device QA remains `USER_DEVICE_QA_PENDING`.
-- The available hosted APK is an intermediate artifact for `5ca360c`, not a final delivery after the current runtime fixes. Do not claim scene, runtime, visual-fidelity or engineering completion until V6 evidence passes.
+- Exact-head Actions run `47043491155` on Main `bc298f8f13750f4755552cf72f672a66b78bfd59` — Basic CI/job — PASS: hosted full suite and APK validation passed. Debug APK artifact id `15689207032`; APK SHA256 `e140fbd1d16ea8f961e8a173d2e976928272ca048bcd87dffa9afbc304621296`, size 216,734,281 bytes; signature and 180 runtime + 4 model assets independently verified.
+- Run `47043491155` API36 classifier job — PASS: all four frozen photos were detected by real YOLOX and classified by the official TFLite model. Model SHA256 remains `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`; `preset_fish` returned UNKNOWN at 0.187 and the remaining fixtures returned 黄骨鱼、黑鱼、草鱼. Artifact id `15689952074`.
+- Run `47043491155` API36 production full-flow job — PASS: `FULL_FLOW_CHAIN_CAPTURED` on one identity (`sess_1_1_2`, context 1, photo 1, task 2, replay 1, layout 2). Actual photo contact and refraction share frame 93; FBO is complete/valid; L1–L4 recorded 81 frames over 16.76 s; the real branch reached its Bezier contour anchor; contour stability measured 1.099999956 s over 9 actual draw frames; TFLite revealed 黑鱼 (`snakehead`, 0.86867946); Result Handoff accepted. Diagnostic ZIP contains 31 files; SHA256 `6e5aa5277abca26100c96a98b972cb901da9ef944b4859356d78d0505209e96a`; artifact id `15689387595`.
+- The `bc298f8` full-flow pass validates the startup Refraction retry and 250 ms maximum inter-draw gap while preserving the required 1-second, real-draw stability receipt. This fixes both runtime defects first observed in run `47040301615`.
+- Local `./gradlew --no-daemon --no-configuration-cache :app:compileDebugAndroidTestKotlin` for the pending evidence-collector changes could not resolve Google Maven because this Cloud environment could not reach `dl.google.com`; it failed before AndroidTest source compilation. No mirror or dependency override was introduced. The exact-head hosted Basic CI/API36 compile remains the acceptance check for those changes.
+- A local concat smoke check with two captured MP4 segments produced a playable 306.9-second merged MP4 using absolute concat-list paths; shell syntax and `git diff --check` pass. The corrected runner script and richer failure-state receipt export are still uncommitted and need an exact-head hosted replay.
+- The `47043491155` native-resolution visual job failed after instrumentation reached `KF01_ORB_CONTACT`; subsequent heartbeats stayed at `PLAYING` with no later receipt stage before device loss. AndroidTest XML ended with `device 'emulator-5554' not found` / `device offline`, and the runner could not pull test outputs. Host memory samples show QEMU PID 3973 growing from 5.8 GB RSS at 05:41:16Z to about 10.9 GB at 05:46–05:47Z while available host memory reached about 2.38 GB; the QEMU PID was absent by 05:47:38Z. The host cgroup recorded `oom_kill 0`; no Java/native app fatal stack was present. This is consistent with a host/QEMU memory-pressure or emulator-process exit, but the captured logs do not establish the exact exit cause. The emulator `screenrecord` encoder also failed with `Failed to query component interface for required system resources: 6`, so there is no MP4 from that run.
+- Manual review of the earlier 1080×2400 video from run `47040301615` (artifact `15689887352`, before the refraction/stability repairs) found the full underwater background, a photo frame of about 85% scene width, and a correctly placed/appropriately sized Orb. The sampled video remained visually at the photo/Orb stage without visible perimeter or fish branch, so it is not evidence of V6 completion and must be superseded by a post-repair receipt-gated run.
+- Pending local evidence changes now export detailed receipt state, diagnostic ZIP, partial JSON and evidence ZIP to Downloads before normal test failure cleanup; fix MP4 concat path handling; generate the video from real native-resolution `adb exec-out screencap` frames on the host to avoid the unavailable Android screenrecord encoder; and reduce only the visual Pixel 6 AVD guest RAM from 8 GB to 6 GB to leave more hosted-runner headroom. The AVD's physical screen resolution/density remain unchanged and the workflow still requires KVM.
+- No accepted full-stage screenshot set, continuous native-resolution MP4, reference contact sheet, visual metrics or manual pixel review has been recorded yet.
+- HUAWEI CMS-AL20 / Android 16 user-device QA remains `USER_DEVICE_QA_PENDING` and does not block hosted engineering work.
 
 ## Current risks and open findings
 
-1. The Refraction and slow-frame stability fixes are present only in the local working tree pending push and hosted replay.
-2. The `47040301615` native-resolution visual job is still running; its full-resolution visual evidence has not been reviewed.
-3. Same-session R1–R4 receipts, screenshots/MP4, reference comparison and frozen-metric review are not yet accepted.
-4. Final exact-head APK and CI must be regenerated after the runtime fixes.
+1. Same-session R1–R4 receipts passed the API36 production full-flow gate; the matching native-resolution screenshot/MP4 visual job lost its emulator after KF01 and remains unaccepted.
+2. Review the full-resolution receipt-gated captures against the frozen reference and the requested composition, motion, material and layout metrics.
+3. The evidence-collector and visual-runner changes are local and still need an exact-head hosted compile/run. Cloud-local AndroidTest compilation cannot reach Google Maven.
+4. Final exact-head APK and CI must be regenerated after the evidence-collector changes.
 5. User-device QA remains separate from Codex's hosted engineering gate.
 
 ## Next implementation action
 
-Fast-forward-push the Refraction/stability repairs to Main, then rerun exact-head API36. Inspect the in-flight `47040301615` visual artifact and the repair run's real screenshots/MP4 and diagnostic ZIP, fix further runtime or visual failures, and keep Issue #2 open until V6 passes.
+Fast-forward-push the visual failure-evidence, host-side native screenshot video capture and visual AVD memory adjustment to Main, then use exact-head Actions to validate them. If the emulator remains alive, inspect the complete receipt-gated screenshots/MP4 and compare them with the frozen reference; diagnose any full-resolution runtime gate that remains stuck, repair it, and keep Issue #2 open until V6 passes.

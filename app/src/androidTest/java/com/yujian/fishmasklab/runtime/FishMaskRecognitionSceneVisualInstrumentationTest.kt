@@ -254,11 +254,58 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         }
 
         if (SystemClock.elapsedRealtime() >= nextHeartbeatAtMs) {
+          val heartbeatStatus = current.visualRuntimeStatus
+          val moduleStates = JSONObject().apply {
+            heartbeatStatus?.moduleStatuses?.toSortedMap()?.forEach { (name, moduleStatus) ->
+              put(name, JSONObject()
+                .put("state", moduleStatus.state.name)
+                .put("failureCode", moduleStatus.failureCode ?: JSONObject.NULL)
+                .put("failureMessage", moduleStatus.failureMessage ?: JSONObject.NULL))
+            }
+          }
+          val runtimeSnapshot = JSONObject()
+            .put("pipelineState", current.pipelineState.name)
+            .put("pipelineError", current.errorReason ?: JSONObject.NULL)
+            .put("diagnosticDetail", current.diagnosticDetail ?: JSONObject.NULL)
+            .put("photoGenerationId", current.photoGenerationId)
+            .put("taskId", current.taskId)
+            .put("contourIdentity", current.contourIdentity ?: JSONObject.NULL)
+            .put("fishBranchArrivalIdentity", current.fishBranchArrivalIdentity ?: JSONObject.NULL)
+            .put("activeContourGateIdentity", current.activeContourGateIdentity?.let(::gateIdentityJson) ?: JSONObject.NULL)
+            .put("contourDrawComplete", current.contourDrawComplete)
+            .put("contourStable", current.contourStable)
+            .put("speciesReveal", current.speciesRevealReceipt?.displayNameZh ?: JSONObject.NULL)
+            .put("resultHandoff", current.resultHandoffReceipt != null)
+          if (heartbeatStatus != null) {
+            runtimeSnapshot
+              .put("runtimeIdentity", runtimeIdentity(heartbeatStatus))
+              .put("runtimeReady", heartbeatStatus.isReady)
+              .put("runtimePlaying", heartbeatStatus.isPlaying)
+              .put("runtimeError", heartbeatStatus.errorMessage ?: JSONObject.NULL)
+              .put("failureModule", heartbeatStatus.failureModule ?: JSONObject.NULL)
+              .put("failureCode", heartbeatStatus.failureCode ?: JSONObject.NULL)
+              .put("orbReadiness", JSONObject()
+                .put("baseReady", heartbeatStatus.orbReadiness.baseReady)
+                .put("volumeUploaded", heartbeatStatus.orbReadiness.volumeUploaded)
+                .put("volumeDrawn", heartbeatStatus.orbReadiness.volumeDrawn)
+                .put("compositeReady", heartbeatStatus.orbReadiness.compositeReady)
+                .put("fullOrbReady", heartbeatStatus.orbReadiness.fullOrbReady))
+              .put("sceneBaseFrameId", heartbeatStatus.sceneBaseDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("photoDrawFrameId", heartbeatStatus.photoDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("refractionFrameId", heartbeatStatus.photoRefractionSnapshotReceipt?.frameId ?: JSONObject.NULL)
+              .put("orbEnergyFrameId", heartbeatStatus.orbEnergyOutputReceipt?.energyFrameId ?: JSONObject.NULL)
+              .put("photoContactFrameId", heartbeatStatus.photoEnergyContactReceipt?.frameId ?: JSONObject.NULL)
+              .put("perimeterFrameId", heartbeatStatus.perimeterFlowDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("perimeterSequence", heartbeatStatus.perimeterFlowSequenceReceipt?.let {
+                JSONObject().put("frameCount", it.frameCount).put("durationNs", it.durationNs)
+              } ?: JSONObject.NULL)
+              .put("branchDrawFrameId", heartbeatStatus.fishEnergyBranchDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("branchGateState", heartbeatStatus.branchGateState)
+              .put("moduleStates", moduleStates)
+          }
           android.util.Log.i(
             TAG,
-            "VISUAL_FLOW_PROGRESS stage=${current.pipelineState.name} receiptStages=${checkpointStages.sorted()} " +
-              "photoGeneration=${current.photoGenerationId} task=${current.taskId} " +
-              "host=${status?.hostInstanceId} context=${status?.glContextEpoch} layout=${status?.layoutRevision}",
+            "VISUAL_FLOW_PROGRESS capturedStages=${checkpointStages.sorted()} snapshot=$runtimeSnapshot",
           )
           nextHeartbeatAtMs = SystemClock.elapsedRealtime() + HEARTBEAT_INTERVAL_MS
         }
@@ -353,6 +400,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       reportFile.writeText(report.toString(2) + "\n")
       publishFileToDownloads(target, reportFile, "fish-mask-api36-visual-report.json", "application/json")
       createVisualEvidenceZip(evidenceDirectory, visualZip)
+      publishFileToDownloads(target, visualZip, "fish-mask-api36-visual-evidence.zip", "application/zip")
       Log.i(TAG, "API36_VISUAL_FULL_RESOLUTION ${report}")
     } catch (caught: Throwable) {
       failure = caught
@@ -377,8 +425,65 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         .put("diagnosticZipSha256", diagnosticZip.takeIf { it.isFile }?.let { sha256(it.readBytes()) })
         .put("failureType", caught.javaClass.name)
         .put("failureMessage", caught.message ?: "")
+      runCatching {
+        val failedState = state()
+        partial
+          .put("pipelineState", failedState.pipelineState.name)
+          .put("pipelineError", failedState.errorReason ?: JSONObject.NULL)
+          .put("diagnosticDetail", failedState.diagnosticDetail ?: JSONObject.NULL)
+          .put("photoGenerationId", failedState.photoGenerationId)
+          .put("taskId", failedState.taskId)
+          .put("contourIdentity", failedState.contourIdentity ?: JSONObject.NULL)
+          .put("fishBranchArrivalIdentity", failedState.fishBranchArrivalIdentity ?: JSONObject.NULL)
+          .put("contourDrawComplete", failedState.contourDrawComplete)
+          .put("contourStable", failedState.contourStable)
+          .put("speciesReveal", failedState.speciesRevealReceipt?.displayNameZh ?: JSONObject.NULL)
+          .put("resultHandoff", failedState.resultHandoffReceipt != null)
+          .put("runtimeStatus", failedState.visualRuntimeStatus?.let { failedStatus ->
+            JSONObject()
+              .put("identity", runtimeIdentity(failedStatus))
+              .put("isReady", failedStatus.isReady)
+              .put("isPlaying", failedStatus.isPlaying)
+              .put("errorMessage", failedStatus.errorMessage ?: JSONObject.NULL)
+              .put("failureModule", failedStatus.failureModule ?: JSONObject.NULL)
+              .put("failureCode", failedStatus.failureCode ?: JSONObject.NULL)
+              .put("orbReadiness", JSONObject()
+                .put("baseReady", failedStatus.orbReadiness.baseReady)
+                .put("volumeUploaded", failedStatus.orbReadiness.volumeUploaded)
+                .put("volumeDrawn", failedStatus.orbReadiness.volumeDrawn)
+                .put("compositeReady", failedStatus.orbReadiness.compositeReady)
+                .put("fullOrbReady", failedStatus.orbReadiness.fullOrbReady))
+              .put("sceneBaseFrameId", failedStatus.sceneBaseDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("photoDrawFrameId", failedStatus.photoDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("refractionFrameId", failedStatus.photoRefractionSnapshotReceipt?.frameId ?: JSONObject.NULL)
+              .put("orbEnergyFrameId", failedStatus.orbEnergyOutputReceipt?.energyFrameId ?: JSONObject.NULL)
+              .put("photoContactFrameId", failedStatus.photoEnergyContactReceipt?.frameId ?: JSONObject.NULL)
+              .put("perimeterFrameId", failedStatus.perimeterFlowDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("perimeterSequence", failedStatus.perimeterFlowSequenceReceipt?.let {
+                JSONObject().put("frameCount", it.frameCount).put("durationNs", it.durationNs)
+              } ?: JSONObject.NULL)
+              .put("branchDrawFrameId", failedStatus.fishEnergyBranchDrawReceipt?.frameId ?: JSONObject.NULL)
+              .put("branchGateState", failedStatus.branchGateState)
+              .put("moduleStates", JSONObject().apply {
+                failedStatus.moduleStatuses.toSortedMap().forEach { (name, moduleStatus) ->
+                  put(name, JSONObject()
+                    .put("state", moduleStatus.state.name)
+                    .put("failureCode", moduleStatus.failureCode ?: JSONObject.NULL)
+                    .put("failureMessage", moduleStatus.failureMessage ?: JSONObject.NULL))
+                }
+              })
+          } ?: JSONObject.NULL)
+          .put("runtimeIdentity", failedState.visualRuntimeStatus?.let(::runtimeIdentity) ?: JSONObject.NULL)
+          .put("sceneLayout", latestSceneLayoutMetrics())
+        evidenceDirectory.resolve("runtime_breadcrumbs.jsonl")
+          .writeText(RuntimeBreadcrumbStore.snapshotJsonl())
+      }
       reportFile.writeText(partial.toString(2) + "\n")
       runCatching { createVisualEvidenceZip(evidenceDirectory, visualZip) }
+      runCatching { publishFileToDownloads(target, diagnosticZip, "fish-mask-api36-full-flow.zip", "application/zip") }
+      runCatching { publishFileToDownloads(target, reportFile, "fish-mask-api36-visual-report.json", "application/json") }
+      runCatching { publishFileToDownloads(target, visualZip, "fish-mask-api36-visual-evidence.zip", "application/zip") }
+      Log.i(TAG, "API36_VISUAL_PARTIAL $partial")
       throw caught
     } finally {
       scenario.close()
