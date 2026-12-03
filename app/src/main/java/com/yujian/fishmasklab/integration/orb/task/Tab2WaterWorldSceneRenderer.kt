@@ -2298,6 +2298,7 @@ class Tab2WaterWorldSceneRenderer(
       activation.sessionId,
       input.contourIdentity,
       layout.photoFrame,
+      layout.orbTransform.orbCenterPx,
       input.mapper.origWidth,
       input.mapper.origHeight,
       activation.contextEpoch,
@@ -2324,6 +2325,7 @@ class Tab2WaterWorldSceneRenderer(
         taskId = activation.taskId,
         layoutRevision = activation.layoutRevision,
         replayToken = activation.replayToken,
+        preferredTargetPositionPx = layout.orbTransform.orbCenterPx,
       )
       branchStartRuntimeTimeSeconds = runtimeTimeSeconds
       lastBranchArrivalId = null

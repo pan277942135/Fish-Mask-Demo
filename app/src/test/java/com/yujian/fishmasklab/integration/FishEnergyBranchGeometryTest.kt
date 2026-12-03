@@ -10,6 +10,7 @@ import com.yujian.fishmasklab.integration.orb.task.PerimeterArcLengthTable
 import com.yujian.fishmasklab.integration.orb.task.PerimeterPathGeometry
 import com.yujian.fishmasklab.integration.orb.task.PerimeterSide
 import com.yujian.fishmasklab.integration.orb.task.PhotoFrameGeometry
+import com.yujian.fishmasklab.integration.orb.task.Vec2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -64,6 +65,41 @@ class FishEnergyBranchGeometryTest {
     assertTrue(branch.anchorErrorPx <= 0.5f)
     assertEquals(4, branch.curveControlPoints.size)
     assertTrue(branch.curveControlPoints.all { it.x in photo.leftPx..photo.rightPx && it.y in photo.topPx..photo.bottomPx })
+    assertEquals(branch.targetContourPosition, FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 1f))
+  }
+
+  @Test
+  fun `scene Orb preference selects a lower true contour and angled same-side active branch`() {
+    val tallPhoto = PhotoFrameGeometry(0f, 0f, 400f, 300f, 18f)
+    val tallPerimeter = PerimeterArcLengthTable(PerimeterPathGeometry(tallPhoto))
+    val uprightFishContour = contour(
+      listOf(
+        ContourPoint(500f, 40f), ContourPoint(600f, 80f),
+        ContourPoint(560f, 380f), ContourPoint(530f, 460f),
+        ContourPoint(440f, 380f), ContourPoint(400f, 80f),
+      ),
+    )
+
+    val branch = FishEnergyBranchGeometry.create(
+      layout = tallPhoto,
+      perimeter = tallPerimeter,
+      contour = uprightFishContour,
+      mapper = mapper,
+      photoGenerationId = 9L,
+      contourIdentity = "9:orb-directed-mask",
+      frameTimestampNs = 20L,
+      preferredTargetPositionPx = Vec2(200f, 280f),
+    )
+
+    assertNotNull(branch)
+    assertTrue(
+      "Orb-facing anchor should be on the fish's lower contour; target=${branch!!.targetPositionPx}",
+      branch.targetPositionPx.y > 220f,
+    )
+    assertEquals(PerimeterSide.RIGHT, branch.sourcePerimeterSide)
+    assertTrue((branch.targetPositionPx - branch.sourcePosition).length() >= tallPhoto.widthPx * 0.12f)
+    assertTrue(kotlin.math.abs(branch.targetPositionPx.y - branch.sourcePosition.y) >= tallPhoto.widthPx * 0.06f)
+    assertTrue(branch.anchorErrorPx <= 0.5f)
     assertEquals(branch.targetContourPosition, FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 1f))
   }
 
