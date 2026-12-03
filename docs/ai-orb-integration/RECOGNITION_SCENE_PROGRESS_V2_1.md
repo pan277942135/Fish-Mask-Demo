@@ -157,3 +157,16 @@ Finish exact-head Actions run `47066732120`, inspect its KF01–KF03 frames and 
 ## Next implementation action
 
 Inspect the `cdc3d3d` native job result, then run `322c936` through hosted API36 native visual evidence. Use the next capture logs and artifact contents to revise the screenshot-collection hypothesis or L1 color tuning if either gate still fails. Keep Issue #2 and the Persistent Goal open until every V6 criterion passes.
+
+## Current execution update — 2026-12-03, native-resolution perimeter obstruction
+
+- Latest verified Main before this repair: `182776b6fb6f7d7d7449bf61024ee7b7cae0e29e`; repository and `origin/main` matched, worktree was clean before the change.
+- Exact-head run `47080436232` passed Basic CI/APK and the then-current hosted JVM suite, the four-photo API36 real-model regression (2/2 instrumentation methods), and reduced-viewport production full-flow with a valid same-session R1–R4 receipt chain and 31-entry diagnostics ZIP. Its 1080×2400 native visual instrumentation captured all 14 receipt-gated screenshots through R02 and exported the diagnostic ZIP, but the frozen image gate failed.
+- Independent analysis of the downloaded native artifact measured 88.53% perimeter coverage and a 7.85% longest unlit arc. Perimeter motion passed at 41.73% and 54.27% changed sampled pixels across the two KF03 pairs. The dominant failure was a Compose `ProcessingStatusPill` overlay: its measured box began at y=1727 px while the photo ended at y=1728 px, obscuring a 165-sample contiguous section of the bottom perimeter. The bottom edge was only 56.31% covered; most failed probes were darkened by the overlaid status capsule, rather than missing GL geometry.
+- Minimal repair in progress: derive the status center from the actual fitted photo bottom and a 24 px physical-pixel clearance while retaining the reference center as the lower bound. The Orb size/center, photo geometry, GL layout, material, analyzer thresholds and production flow are unchanged. Added a native-resolution layout regression asserting the clearance and accepted status-center band.
+- Local verification for this working-tree repair: `./gradlew --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin` — PASS; 99/99 JVM/Robolectric tests, 0 failures/errors/skips, AndroidTest Kotlin compilation passed; `git diff --check` passed.
+- Exact-head native visual validation of the status placement remains pending. No updated APK or final V6 visual pass is claimed. Issue #2 remains OPEN; `USER_DEVICE_QA_PENDING` is separate.
+
+## Next implementation action
+
+Commit the status-overlay clearance repair and layout regression on Main by ordinary fast-forward, trigger the exact-head hosted API36 native visual workflow, then inspect all frozen perimeter/layout/motion gates and full-flow artifacts. Continue repairing any failed product gate; keep Issue #2 and the Persistent Goal open until V6 passes.

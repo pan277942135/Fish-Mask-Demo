@@ -7,6 +7,7 @@ import com.yujian.fishmasklab.integration.orb.task.PhotoUvRect
 import com.yujian.fishmasklab.integration.orb.task.RecognitionSceneLayoutState
 import com.yujian.fishmasklab.integration.orb.task.Tab2RectPx
 import com.yujian.fishmasklab.integration.orb.task.Tab2SafeInsetsPx
+import kotlin.math.max
 import kotlin.math.min
 
 /** Full-resolution physical-pixel layout used by the recognition scene and the sole GL snapshot. */
@@ -47,6 +48,7 @@ object RecognitionSceneLayout {
   const val PHOTO_SLOT_HEIGHT_RATIO = 0.510f
   const val STATUS_CENTER_Y_RATIO = 0.736f
   const val STATUS_WIDTH_RATIO = 0.76f
+  const val STATUS_PHOTO_EDGE_CLEARANCE_PX = 24f
   const val RESULT_ACTION_WIDTH_RATIO = 0.88f
   const val RESULT_ACTION_HEIGHT_DP = 64f
 
@@ -96,7 +98,10 @@ object RecognitionSceneLayout {
       bottomSafeInsetPx = safe.bottomPx,
     )
     val statusHeight = 30f * d
-    val statusCenterY = heightPx * STATUS_CENTER_Y_RATIO
+    val statusCenterY = max(
+      heightPx * STATUS_CENTER_Y_RATIO,
+      frame.bottomPx + STATUS_PHOTO_EDGE_CLEARANCE_PX + statusHeight * 0.5f,
+    )
     val statusWidth = widthPx * STATUS_WIDTH_RATIO
     val statusCenterX = widthPx * PHOTO_CENTER_X_RATIO
     val status = Tab2RectPx(

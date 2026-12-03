@@ -80,6 +80,28 @@ class RecognitionSceneLayoutTest {
   }
 
   @Test
+  fun statusPillClearsPhotoPerimeterProbeBandOnNativeResolutionScene() {
+    val layout = requireNotNull(
+      RecognitionSceneLayout.calculate(
+        widthPx = 1080,
+        heightPx = 2400,
+        density = 2.625f,
+        safeInsets = Tab2SafeInsetsPx(topPx = 128f, bottomPx = 63f),
+        photoSourceWidthPx = 1440,
+        photoSourceHeightPx = 1920,
+      ),
+    )
+
+    assertTrue(
+      layout.statusRect.topPx >=
+        layout.photoFrame.bottomPx + RecognitionSceneLayout.STATUS_PHOTO_EDGE_CLEARANCE_PX - 0.01f,
+    )
+    assertTrue(
+      layout.statusRect.centerY / layout.heightPx in 0.736f..0.761f,
+    )
+  }
+
+  @Test
   fun impossibleOrbBoundsAreReportedInsteadOfShrinkingToAnAcceptedTinyViewport() {
     val layout = requireNotNull(
       RecognitionSceneLayout.calculate(
