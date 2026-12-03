@@ -12,6 +12,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 
+private const val MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS = 250_000_000L
+
 @Stable
 class AnimationTimelineState(
   val totalWindowMs: Long = 2600L,
@@ -66,7 +68,7 @@ data class ContourStabilityReceipt(
 /** Consumes Choreographer frame timestamps and a real Canvas receipt; it never estimates elapsed time. */
 class ContourStabilityTracker(
   private val requiredStableNs: Long = 1_000_000_000L,
-  private val maximumDrawGapNs: Long = 150_000_000L,
+  private val maximumDrawGapNs: Long = MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS,
 ) {
   private var activeContourIdentity: String? = null
   private var stableStartNs: Long? = null
@@ -165,7 +167,9 @@ fun rememberAnimationTimelineState(
   LaunchedEffect(isActive, replayToken, contourIdentity, drawIdentity, photoGenerationId, taskId, layoutRevision, gateIdentity, drawReceipt) {
     if (!isActive) return@LaunchedEffect
     state.resetForReplay()
-    val stabilityTracker = ContourStabilityTracker()
+    val stabilityTracker = ContourStabilityTracker(
+      maximumDrawGapNs = MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS,
+    )
     var receiptReported = false
     var stableReported = false
     var lastFrameNanos = -1L
@@ -196,7 +200,7 @@ fun rememberAnimationTimelineState(
 
         // Keep animation time in active foreground frames. A long Choreographer gap caused by
         // lifecycle pause/background time must not skip the remaining contour or Reveal gate.
-        val activeDeltaNs = if (dtNanos <= 150_000_000L) dtNanos else 0L
+        val activeDeltaNs = if (dtNanos <= MAX_CONTIGUOUS_ANIMATION_FRAME_GAP_NS) dtNanos else 0L
         state.elapsedMs += activeDeltaNs / 1_000_000f
         val currentMs = state.elapsedMs
 

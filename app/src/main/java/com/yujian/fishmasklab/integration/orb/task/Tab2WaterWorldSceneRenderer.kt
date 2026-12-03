@@ -1310,11 +1310,17 @@ class Tab2WaterWorldSceneRenderer(
     // 5. Blit the just-drawn photo from framebuffer 0 into a separate RGBA8 texture/FBO.
     // Perimeter later samples this snapshot while drawing to framebuffer 0, so no feedback loop exists.
     val activeRefractionSnapshot = if (debugOptions.enableRefraction) {
-      runModule("Refraction") {
-        val photoReceipt = photoDrawReceipt?.takeIf { it.isValidFor(orbIdentity) }
-          ?: error("Refraction snapshot has no same-frame actual photo draw receipt")
-        captureRefractionSnapshot(orbIdentity, photoReceipt, motionSnapshot.frameId, sw, sh)
-          .also { refractionSnapshotReceipt = it }
+      val photoReceipt = photoDrawReceipt?.takeIf { it.isValidFor(orbIdentity) }
+      if (photoReceipt == null) {
+        // Startup frames can precede the first actual photo draw. Keep Refraction ready and
+        // retry on the next frame instead of treating this normal not-ready state as GL failure.
+        refractionSnapshotReceipt = null
+        null
+      } else {
+        runModule("Refraction") {
+          captureRefractionSnapshot(orbIdentity, photoReceipt, motionSnapshot.frameId, sw, sh)
+            .also { refractionSnapshotReceipt = it }
+        }
       }
     } else {
       refractionSnapshotReceipt = null

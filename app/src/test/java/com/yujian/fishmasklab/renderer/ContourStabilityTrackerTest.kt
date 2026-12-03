@@ -35,11 +35,29 @@ class ContourStabilityTrackerTest {
   }
 
   @Test
+  fun `native resolution slow frames still require one second and eight actual draws`() {
+    val tracker = ContourStabilityTracker()
+    val start = 30_000_000_000L
+    var completion: ContourStabilityProgress? = null
+
+    repeat(8) { frame ->
+      val frameNs = start + frame * 160_000_000L
+      val progress = tracker.update("draw-slow", receipt("draw-slow", frameNs), frameNs)
+      if (frame < 7) assertNull(progress.completedAtNs)
+      completion = progress
+    }
+
+    assertEquals(start, completion?.stableStartNs)
+    assertEquals(start + 1_120_000_000L, completion?.completedAtNs)
+    assertEquals(8, completion?.frameCount)
+  }
+
+  @Test
   fun `missing stale replaced or geometrically changed draw resets the stability window`() {
     val tracker = ContourStabilityTracker()
     val start = 20_000_000_000L
     tracker.update("draw-a", receipt("draw-a", start), start)
-    val staleFrame = start + 200_000_000L
+    val staleFrame = start + 300_000_000L
     assertNull(tracker.update("draw-a", receipt("draw-a", start), staleFrame).stableStartNs)
 
     val replacementStart = start + 300_000_000L
