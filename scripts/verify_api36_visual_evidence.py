@@ -444,8 +444,10 @@ def main() -> None:
     require(species_reveal_gold_pixels >= 100,
             f"R01 screenshot does not visibly reveal the gold Chinese species name: {species_reveal_gold_pixels} pixels")
     r02_row = next(row for row in report["screenshots"] if row["stage"] == "R02_RESULT_HANDOFF")
-    require(r01_receipt.get("screenshotRequestTimestampNs", 0) <
-            (r02_row.get("receipt") or {}).get("frameTimestampNs", 0),
+    result_handoff_timestamp_ns = (r02_row.get("receipt") or {}).get("frameTimestampNs", 0)
+    require(result_handoff_timestamp_ns - r01_receipt.get("timestampNs", 0) >= 1_000_000_000,
+            "Chinese species reveal was not held for one second before Result Handoff")
+    require(r01_receipt.get("screenshotRequestTimestampNs", 0) < result_handoff_timestamp_ns,
             "R01 species reveal screenshot was captured after Result Handoff")
 
     flow = report.get("receiptChain", {}).get("orbEnergyAndPerimeter", {})
@@ -559,7 +561,7 @@ def main() -> None:
     ]
     chord_midpoint = [(float(source[axis]) + float(target[axis])) * 0.5 for axis in range(2)]
     curve_bend_ratio = math.dist(curve_midpoint, chord_midpoint) / max(1.0, photo_width_px)
-    require(curve_bend_ratio >= 0.06,
+    require(curve_bend_ratio >= 0.08,
             f"Fish branch Bezier still reads as a straight beam: midpoint bend={curve_bend_ratio:.3f} photo widths")
     motion["branchGeometry"] = {
         "sourcePositionPx": source,

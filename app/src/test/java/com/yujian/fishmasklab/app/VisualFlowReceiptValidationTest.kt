@@ -69,6 +69,16 @@ class VisualFlowReceiptValidationTest {
     assertFalse(isValidResultHandoffReceipt(receipt, null))
   }
 
+  @Test
+  fun resultHandoffWaitsOneSecondAfterSpeciesReveal() {
+    val revealTimestampNs = 3_000_000_000L
+
+    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, 3_999_999_999L))
+    assertTrue(isSpeciesRevealDwellSatisfied(revealTimestampNs, 4_000_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(0L, 4_000_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, revealTimestampNs - 1L))
+  }
+
   private fun identity() = ContourGateIdentity(
     photoGenerationId = 17L,
     taskId = 9L,

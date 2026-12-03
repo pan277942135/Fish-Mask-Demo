@@ -61,9 +61,9 @@ class FishEnergyBranchRenderer {
 
     val layers = listOf(
       LayerSpec("outer_halo", 0, photoScalePx * 0.045f, 0.84f),
-      LayerSpec("soft_body", 1, photoScalePx * 0.016f, 0.90f),
+      LayerSpec("soft_body", 1, photoScalePx * 0.020f, 0.92f),
       LayerSpec("core_ribbon", 2, photoScalePx * 0.0065f, 1.0f),
-      LayerSpec("gold_filament", 3, max(1f, photoScalePx * 0.0035f), 0.90f),
+      LayerSpec("gold_filament", 3, max(2f, photoScalePx * 0.0065f), 1.0f),
       LayerSpec("energy_head", 4, photoScalePx * 0.025f, 0.95f),
     )
     val meshes = layers.map { layer -> layer to ribbonVertices(snapshot.curveControlPoints, parameters, progress, layer.halfWidthPx, layout) }

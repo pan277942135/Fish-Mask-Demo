@@ -285,7 +285,7 @@ object FishEnergyBranchGeometry {
     val chord = (target - source).normalized()
     val chordNormal = Vec2(-chord.y, chord.x)
     val inwardSweep = if (bestSide == PerimeterSide.RIGHT) -1f else 1f
-    val lateralBendPx = min(distance * 0.22f, layout.widthPx * 0.18f)
+    val lateralBendPx = min(distance * 0.50f, layout.widthPx * 0.30f)
     val c1 = clampInside(
       source + sourceSample.outwardNormal * -inset + chordNormal * (lateralBendPx * inwardSweep),
       layout,

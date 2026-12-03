@@ -137,6 +137,14 @@ data class ResultHandoffReceipt(
   val frameTimestampNs: Long,
 )
 
+internal const val SPECIES_REVEAL_MINIMUM_DWELL_NS = 1_000_000_000L
+
+internal fun isSpeciesRevealDwellSatisfied(
+  speciesRevealTimestampNs: Long,
+  resultHandoffTimestampNs: Long,
+): Boolean = speciesRevealTimestampNs > 0L && resultHandoffTimestampNs >= speciesRevealTimestampNs &&
+  resultHandoffTimestampNs - speciesRevealTimestampNs >= SPECIES_REVEAL_MINIMUM_DWELL_NS
+
 internal fun isValidContourStabilityReceipt(
   receipt: ContourStabilityReceipt?,
   identity: ContourGateIdentity?,
@@ -1719,6 +1727,8 @@ class FishMaskViewModel internal constructor(
         !isValidSpeciesRevealReceipt(current.speciesRevealReceipt, identity) ||
         !isValidResultHandoffReceipt(receipt, identity)
       ) return
+      val speciesRevealTimestampNs = current.speciesRevealReceipt?.timestampNs ?: return
+      if (!isSpeciesRevealDwellSatisfied(speciesRevealTimestampNs, frameTimestampNs)) return
       if (isValidResultHandoffReceipt(current.resultHandoffReceipt, identity)) return
       if (_uiState.compareAndSet(current, current.copy(resultHandoffReceipt = receipt))) {
         revealedSpecies = current.speciesRevealReceipt

@@ -108,9 +108,10 @@ class FishEnergyBranchGeometryTest {
     assertTrue("The source should follow the Orb-fed lower perimeter frontier", branch.sourcePosition.y > branch.targetPositionPx.y)
     val curveMidpoint = FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 0.5f)!!
     val chordMidpoint = (branch.sourcePosition + branch.targetPositionPx) * 0.5f
+    val bendRatio = (curveMidpoint - chordMidpoint).length() / tallPhoto.widthPx
     assertTrue(
-      "The real Bezier must bow visibly toward the fish body",
-      (curveMidpoint - chordMidpoint).length() >= tallPhoto.widthPx * 0.06f,
+      "The real Bezier must bow visibly toward the fish body: bendRatio=$bendRatio controls=${branch.curveControlPoints}",
+      bendRatio >= 0.08f,
     )
     assertTrue(branch.anchorErrorPx <= 0.5f)
     assertEquals(branch.targetContourPosition, FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 1f))

@@ -198,7 +198,13 @@ private fun RecognitionSceneResultActions(
     val identity = handoffIdentity ?: return@LaunchedEffect
     if (!handoffPending) return@LaunchedEffect
     if (resultDrawTimestampNs > 0L) {
-      onResultHandoffPresented(identity, resultDrawTimestampNs)
+      val revealTimestampNs = uiState.speciesRevealReceipt?.timestampNs ?: resultDrawTimestampNs
+      val revealDwellStartsAtNs = maxOf(revealTimestampNs, resultDrawTimestampNs)
+      val earliestHandoffTimestampNs = revealDwellStartsAtNs + SPECIES_REVEAL_MINIMUM_DWELL_NS
+      while (SystemClock.elapsedRealtimeNanos() < earliestHandoffTimestampNs) {
+        withFrameNanos { }
+      }
+      onResultHandoffPresented(identity, SystemClock.elapsedRealtimeNanos())
       return@LaunchedEffect
     }
     var firstFrameNs = -1L

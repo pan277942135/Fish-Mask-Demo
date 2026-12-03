@@ -166,6 +166,8 @@ def main() -> None:
     handoff = flow.get("resultHandoff") or {}
     assert_identity(identity, handoff, "Result handoff")
     require(handoff.get("accepted") is True, "Result handoff receipt is invalid")
+    require(handoff.get("frameTimestampNs", 0) - species.get("timestampNs", 0) >= 1_000_000_000,
+            "Chinese species reveal was not held for one second before Result Handoff")
     require("FISH_SPECIES_REVEAL" in breadcrumbs and "RESULT_HANDOFF_PRESENTED" in breadcrumbs, "Durable reveal/handoff breadcrumbs are missing")
     require("OrbCoreVolume" in gl_events and "FishEnergyBranch" in gl_events, "Runtime GL event evidence is missing")
     scene_base = next((
