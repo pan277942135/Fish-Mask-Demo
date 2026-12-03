@@ -581,8 +581,12 @@ void main() {
             // strands whose changing separation creates local branch, merge and fade behavior.
             float branchA = vLoopU * 25.1327 - layerTime * 1.55 + flowVector.x * 2.0;
             float branchB = vLoopU * 37.6991 + layerTime * 1.08 - flowVector.y * 2.0;
-            float strandA = exp(-pow((u - (0.34 + 0.18 * sin(branchA))) / 0.040, 2.0));
-            float strandB = exp(-pow((u - (0.66 + 0.15 * sin(branchB))) / 0.038, 2.0));
+            // The L3 mesh is only ~4 physical pixels wide at native resolution. Keep the
+            // filament inside that same geometry, but give each shader-space strand enough
+            // cross-section to survive pixel-center sampling instead of disappearing between
+            // fragments on the 1080x2400 device target.
+            float strandA = exp(-pow((u - (0.34 + 0.18 * sin(branchA))) / 0.13, 2.0));
+            float strandB = exp(-pow((u - (0.66 + 0.15 * sin(branchB))) / 0.12, 2.0));
             float branchGate = smoothstep(-0.25, 0.55, sin(vLoopU * 25.1327 - layerTime * 1.3));
             float branchAlpha = max(strandA, strandB) * mix(0.50, 1.0, branchGate) * 0.30;
             alpha = max(source.a, branchAlpha) * uLayerVisibilityBoost;

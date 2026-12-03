@@ -107,6 +107,12 @@ private val REQUIRED_FISH_BRANCH_LAYERS = setOf(
 
 /** Derives a perimeter-to-mask branch exclusively from a quality-gated closed true contour. */
 object FishEnergyBranchGeometry {
+  private data class ActivePerimeterPoint(
+    val side: PerimeterSide,
+    val fraction: Float,
+    val sample: PathSample,
+  )
+
   fun create(
     layout: PhotoFrameGeometry,
     perimeter: PerimeterArcLengthTable,
@@ -141,30 +147,53 @@ object FishEnergyBranchGeometry {
     val rightLimit = activeRightProgress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
     if (leftLimit <= 0f && rightLimit <= 0f) return null
 
-    // The perimeter contact is selected against deterministic samples of the displayed Bezier
-    // path. The activation limits restrict the search to the perimeter already drawn this frame.
-    var bestSide = PerimeterSide.LEFT
-    var bestFraction = 0f
-    var bestScore = Float.POSITIVE_INFINITY
+    // Only points inside the current activation receipts can supply energy to a branch.
     val samplesPerSide = 220
+    val activePerimeterPoints = ArrayList<ActivePerimeterPoint>(samplesPerSide * 2)
     for (side in PerimeterSide.entries) {
       val activeLimit = if (side == PerimeterSide.LEFT) leftLimit else rightLimit
       if (activeLimit <= 0f) continue
       val lastSampleIndex = kotlin.math.ceil(activeLimit * samplesPerSide).toInt()
       for (sampleIndex in 0..lastSampleIndex) {
         val fraction = (sampleIndex / samplesPerSide.toFloat()).coerceAtMost(activeLimit)
-        val sample = perimeter.sample(side, fraction)
-        val score = distanceToPolyline(sample.positionPx, sampledCurve)
-        if (score < bestScore) {
-          bestScore = score
-          bestSide = side
-          bestFraction = fraction
-        }
+        activePerimeterPoints += ActivePerimeterPoint(side, fraction, perimeter.sample(side, fraction))
       }
     }
-    val sourceSample = perimeter.sample(bestSide, bestFraction)
+
+    // Select a genuine contour anchor that is deepest inside the actually active perimeter.
+    // Choosing the nearest contour point made the branch collapse into a tiny top-edge-to-fish-head
+    // stub on portrait fish images. The clearance search keeps the anchor on the real Bezier while
+    // adapting to the detected silhouette and rendered photo frame; it does not use a fixed fish
+    // coordinate or a synthetic target. A bounded candidate set keeps this one-time GL setup cheap.
+    val candidateStride = max(1, sampledCurve.size / MAX_BRANCH_ANCHOR_CANDIDATES)
+    val contourCandidates = buildList {
+      for (index in sampledCurve.indices step candidateStride) add(sampledCurve[index])
+      if (lastOrNull() != sampledCurve.last()) add(sampledCurve.last())
+    }
+    var deepestContourSample: CurveSample? = null
+    var maximumClearanceSquared = -1f
+    for (candidate in contourCandidates) {
+      var nearestActiveDistanceSquared = Float.POSITIVE_INFINITY
+      for (activePoint in activePerimeterPoints) {
+        nearestActiveDistanceSquared = min(
+          nearestActiveDistanceSquared,
+          distanceSquared(candidate.point, activePoint.sample.positionPx),
+        )
+      }
+      if (nearestActiveDistanceSquared > maximumClearanceSquared) {
+        maximumClearanceSquared = nearestActiveDistanceSquared
+        deepestContourSample = candidate
+      }
+    }
+    val deepestPoint = deepestContourSample?.point ?: return null
+    val closest = closestPointOnCurves(deepestPoint, curves, sampledCurve) ?: return null
+    val activeSource = activePerimeterPoints.minByOrNull {
+      distanceSquared(it.sample.positionPx, closest.position)
+    } ?: return null
+    val sourceSample = activeSource.sample
     val source = sourceSample.positionPx
-    val closest = closestPointOnCurves(source, curves, sampledCurve) ?: return null
+    val bestSide = activeSource.side
+    val bestFraction = activeSource.fraction
     val targetIndex = closest.segmentIndex
     val target = closest.position
     val distance = (target - source).length()
@@ -326,20 +355,6 @@ object FishEnergyBranchGeometry {
     return ClosestCurvePoint(nearest.segmentIndex, t, target)
   }
 
-  private fun distanceToPolyline(point: Vec2, points: List<CurveSample>): Float {
-    var best = Float.POSITIVE_INFINITY
-    for (i in 0 until points.lastIndex) {
-      val a = points[i].point
-      val b = points[i + 1].point
-      val ab = b - a
-      val length2 = ab.dot(ab)
-      val t = if (length2 <= 1e-6f) 0f else ((point - a).dot(ab) / length2).coerceIn(0f, 1f)
-      val nearest = a + ab * t
-      best = min(best, (point - nearest).length())
-    }
-    return best
-  }
-
   private fun distanceSquared(a: Vec2, b: Vec2): Float {
     val dx = a.x - b.x
     val dy = a.y - b.y
@@ -352,6 +367,7 @@ object FishEnergyBranchGeometry {
   )
 
   private const val CURVE_SAMPLES_PER_SEGMENT = 32
+  private const val MAX_BRANCH_ANCHOR_CANDIDATES = 320
   private const val GOLDEN_SECTION_LEFT = 0.38196602f
   private const val GOLDEN_SECTION_RIGHT = 0.618034f
 }

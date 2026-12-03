@@ -22,7 +22,7 @@ class FishEnergyBranchGeometryTest {
   private val mapper = ImageCoordinateMapper.create(1000, 500)
 
   @Test
-  fun `branch starts in active perimeter and ends on rendered Bezier`() {
+  fun `branch uses a deep true contour anchor instead of collapsing at a nearby contour tip`() {
     val contour = contour(
       listOf(
         ContourPoint(930f, 180f), ContourPoint(970f, 180f),
@@ -41,7 +41,7 @@ class FishEnergyBranchGeometryTest {
     )
 
     assertNotNull(branch)
-    assertEquals(PerimeterSide.RIGHT, branch!!.sourcePerimeterSide)
+    assertTrue((branch!!.targetPositionPx - branch.sourcePosition).length() >= 27f)
     val targetSegment = contour.bezierSegments[branch.targetSegmentIndex]
     val exactOriginalX = cubicX(
       segmentStart(contour, branch.targetSegmentIndex).x,
