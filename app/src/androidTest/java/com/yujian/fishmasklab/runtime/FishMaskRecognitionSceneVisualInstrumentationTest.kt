@@ -63,6 +63,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     var flowIdentity: JSONObject? = null
     var lastPerimeterFlowTimeSec = Float.NEGATIVE_INFINITY
     var nextPerimeterFrameSampleAtMs = 0L
+    var nextContourBreadcrumbPollAtMs = 0L
     var nextHeartbeatAtMs = SystemClock.elapsedRealtime()
     var failure: Throwable? = null
 
@@ -187,8 +188,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
             }
           }
 
-          if (current.activeContourGateIdentity != null && contourProgressStages.size < 4) {
-            val lines = RuntimeBreadcrumbStore.snapshotJsonl().lineSequence().filter(String::isNotBlank)
+          val nowMs = SystemClock.elapsedRealtime()
+          if (current.activeContourGateIdentity != null && contourProgressStages.size < 4 &&
+            nowMs >= nextContourBreadcrumbPollAtMs
+          ) {
+            nextContourBreadcrumbPollAtMs = nowMs + CONTOUR_BREADCRUMB_POLL_INTERVAL_MS
+            val lines = RuntimeBreadcrumbStore.snapshotRecentJsonl().lineSequence().filter(String::isNotBlank)
             lines.forEach { line ->
               val event = runCatching { JSONObject(line) }.getOrNull() ?: return@forEach
               if (event.optString("event") != "CONTOUR_DRAW_PROGRESS_RECEIPT") return@forEach
@@ -746,6 +751,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val FLOW_TIMEOUT_MS = 15 * 60 * 1000L
     private const val FLOW_SAMPLE_INTERVAL_MS = 500L
     private const val POLL_INTERVAL_MS = 80L
+    private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 500L
     private const val HEARTBEAT_INTERVAL_MS = 15_000L
     private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
     private val IDENTITY_FIELDS = listOf(

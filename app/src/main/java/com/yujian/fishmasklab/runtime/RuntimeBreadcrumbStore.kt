@@ -145,6 +145,16 @@ object RuntimeBreadcrumbStore {
     ).joinToString(separator = "", postfix = "\n") { "${it.line}\n" }
   }
 
+  /**
+   * Returns a bounded in-memory tail for live observers. Copy under the writer lock, but leave
+   * JSONL formatting to the caller so instrumentation does not hold the GL writer lock while
+   * rereading, parsing, and sorting the durable event history.
+   */
+  fun snapshotRecentJsonl(): String {
+    val recent = synchronized(lock) { memoryRecords.toList() }
+    return recent.joinToString(separator = "", postfix = if (recent.isEmpty()) "" else "\n") { "$it\n" }
+  }
+
   /** Returns the build SHA recorded by this pid before a historical system exit timestamp. */
   fun buildShaForHistoricalExit(pid: Int, exitTimestampMs: Long): String? = synchronized(lock) {
     val root = directory ?: return@synchronized null

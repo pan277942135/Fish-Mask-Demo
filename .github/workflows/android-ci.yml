@@ -424,19 +424,69 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           ls -l /dev/kvm
 
-      - name: Install screenshot analysis and MP4 tools
+      - name: Install Mesa host GL, screenshot analysis, and MP4 tools
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y python3-pil ffmpeg
+          sudo apt-get install --no-install-recommends -y \
+            python3-pil ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 \
+            mesa-utils mesa-vulkan-drivers vulkan-tools xvfb x11-utils
           python3 -c 'from PIL import Image; print("Pillow", Image.__version__)'
           ffmpeg -version | head -n 1
+
+      - name: Start native-size Xvfb and verify Mesa llvmpipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/api36-instrumentation
+          preflight="app/build/api36-instrumentation/host-gles-preflight.txt"
+          xvfb_log="app/build/api36-instrumentation/xvfb.log"
+          nohup Xvfb :99 -screen 0 1080x2400x24 +extension GLX +render -noreset >"$xvfb_log" 2>&1 &
+          echo "$!" > app/build/api36-instrumentation/xvfb.pid
+          for attempt in $(seq 1 50); do
+            if DISPLAY=:99 xdpyinfo >/dev/null 2>&1; then break; fi
+            sleep 0.2
+          done
+          DISPLAY=:99 xdpyinfo >/dev/null
+          ICD_PATH="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -n "$ICD_PATH"
+          export DISPLAY=:99
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export MESA_LOADER_DRIVER_OVERRIDE=swrast
+          export GALLIUM_DRIVER=llvmpipe
+          export VK_ICD_FILENAMES="$ICD_PATH"
+          {
+            printf 'DISPLAY=%s\n' "$DISPLAY"
+            printf 'GPU_MODE=host\nGPU_BACKEND=llvmpipe (Mesa software renderer; no physical GPU claim)\n'
+            printf 'MESA_LOADER_DRIVER_OVERRIDE=%s\n' "$MESA_LOADER_DRIVER_OVERRIDE"
+            printf 'GALLIUM_DRIVER=%s\n' "$GALLIUM_DRIVER"
+            printf 'VK_ICD_FILENAMES=%s\n' "$VK_ICD_FILENAMES"
+            xdpyinfo | grep -E 'dimensions:|depth of root window'
+            ls -la /dev/dri 2>&1 || true
+            ldconfig -p | grep -E 'lib(EGL|GL|vulkan)' || true
+            find /usr/lib/x86_64-linux-gnu/dri -maxdepth 1 -type f -name '*dri.so' -printf '%f\n' | sort
+            glxinfo -B
+            vulkaninfo --summary
+          } 2>&1 | tee "$preflight"
+          grep -Eiq 'OpenGL renderer string: .*llvmpipe' "$preflight"
+          grep -Eiq 'deviceName[[:space:]]*=[[:space:]]*.*([Ll]avapipe|llvmpipe)' "$preflight"
+          {
+            printf 'DISPLAY=%s\n' "$DISPLAY"
+            printf 'LIBGL_ALWAYS_SOFTWARE=%s\n' "$LIBGL_ALWAYS_SOFTWARE"
+            printf 'MESA_LOADER_DRIVER_OVERRIDE=%s\n' "$MESA_LOADER_DRIVER_OVERRIDE"
+            printf 'GALLIUM_DRIVER=%s\n' "$GALLIUM_DRIVER"
+            printf 'VK_ICD_FILENAMES=%s\n' "$VK_ICD_FILENAMES"
+          } >> "$GITHUB_ENV"
 
       - name: Run real production flow and capture native-resolution visual evidence
         id: api36-visual
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          API36_GPU_MODE: swiftshader_indirect
+          API36_GPU_MODE: host
+          API36_SCREENSHOT_TIMEOUT_SECONDS: "30"
           API36_INSTRUMENTATION_TIMEOUT_SECONDS: "1800"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_LOADER_DRIVER_OVERRIDE: swrast
+          GALLIUM_DRIVER: llvmpipe
         with:
           api-level: 36
           target: google_apis
@@ -444,7 +494,7 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 6144M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -show-kernel
+          emulator-options: -no-window -gpu host -no-snapshot -noaudio -no-boot-anim -show-kernel -verbose
           disable-linux-hw-accel: false
           disable-animations: true
           emulator-boot-timeout: 1200

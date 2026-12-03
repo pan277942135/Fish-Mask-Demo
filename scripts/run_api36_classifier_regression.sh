@@ -9,6 +9,7 @@ live_logcat_file="$report_dir/device-live-logcat.txt"
 run_mode="${API36_RUN_MODE:-all}"
 adb_timeout_seconds="${API36_ADB_TIMEOUT_SECONDS:-15}"
 instrumentation_timeout_seconds="${API36_INSTRUMENTATION_TIMEOUT_SECONDS:-1200}"
+visual_capture_timeout_seconds="${API36_SCREENSHOT_TIMEOUT_SECONDS:-30}"
 case "$run_mode" in
   all|classifier|full_flow|visual_full_resolution) ;;
   *)
@@ -150,13 +151,29 @@ start_visual_screenshot_capture() {
   : > "$host_log"
   : > "$report_dir/visual-screenshot-frame-map.tsv"
   (
+    focus_dump=""
+    while [ ! -e "$stopfile" ]; do
+      focus_dump="$(adb_bounded shell dumpsys window windows 2>/dev/null | tr -d '\r' | grep -E 'mCurrentFocus|mFocusedApp' | head -n 8 || true)"
+      if printf '%s\n' "$focus_dump" | grep -Eq 'com\.yujian\.fishmasklab/.*MainActivity'; then
+        break
+      fi
+      sleep 1
+    done
+    if [ -e "$stopfile" ]; then exit 0; fi
+    printf 'capture_started_utc=%s\nforeground_window:\n%s\n' \
+      "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" "$focus_dump" >> "$host_log"
     frame_number=1
     while [ ! -e "$stopfile" ]; do
       printf -v frame_name 'frame-%06d.png' "$frame_number"
       frame_path="$frames_dir/$frame_name"
       temporary_frame="$frame_path.partial"
-      if ! adb_bounded exec-out screencap -p > "$temporary_frame" 2>>"$host_log"; then
-        printf 'screencap stopped at frame %s: adb command failed\n' "$frame_number" >> "$host_log"
+      screencap_status=0
+      timeout --signal=TERM --kill-after=2s "${visual_capture_timeout_seconds}s" \
+        adb exec-out screencap -p > "$temporary_frame" 2>>"$host_log" || screencap_status=$?
+      if [ "$screencap_status" -ne 0 ]; then
+        printf 'screencap stopped at frame %s: adb command failed with status %s\n' \
+          "$frame_number" "$screencap_status" >> "$host_log"
+        adb devices -l >> "$host_log" 2>&1 || true
         rm -f "$temporary_frame"
         break
       fi
@@ -183,7 +200,8 @@ stop_visual_screenshot_capture() {
   local stopfile="$report_dir/.stop-visual-screenshot-capture"
   touch "$stopfile"
   if [ -n "$visual_capture_pid" ]; then
-    for _ in $(seq 1 20); do
+    local capture_shutdown_wait_seconds=$((visual_capture_timeout_seconds + 5))
+    for _ in $(seq 1 "$capture_shutdown_wait_seconds"); do
       if ! kill -0 "$visual_capture_pid" >/dev/null 2>&1; then break; fi
       sleep 1
     done
