@@ -551,16 +551,27 @@ void main() {
             * uCoverageComplete;
 
         if (uLayerKind == 0) {
-            col = source.rgb * (0.88 + 0.18 * normalLight)
+            // Keep a continuous ice-blue liquid body under the authored high-frequency texture.
+            // The source alpha is intentionally sparse; using it as the sole alpha source made
+            // most of the perimeter invisible against the bright underwater background.
+            vec3 sourceLit = source.rgb * (0.88 + 0.18 * normalLight)
                 + vec3(0.42, 0.78, 1.0) * (specular * 0.34 + loopPulse * 0.14)
                 + vec3(0.48, 0.74, 0.90) * frontBoost * 0.10;
-            alpha = source.a * uLayerVisibilityBoost;
+            vec3 iceBody = vec3(0.52, 0.90, 1.28)
+                + vec3(0.04, 0.08, 0.12) * shimmer;
+            float textureWeight = 0.78 * smoothstep(0.015, 0.24, source.a);
+            col = mix(iceBody, sourceLit, textureWeight);
+            alpha = max(source.a, 0.13 + 0.06 * shimmer) * uLayerVisibilityBoost;
             alphaCap = 0.30;
         } else if (uLayerKind == 1) {
             float plume = 0.72 + 0.28 * (0.5 + 0.5 * sin(vLoopU * 37.6991 - layerTime * 1.1 + flowVector.x * 3.0));
-            col = source.rgb * (0.82 + 0.22 * normalLight)
+            vec3 sourceLit = source.rgb * (0.82 + 0.22 * normalLight)
                 + vec3(0.16, 0.46, 0.28) * (specular * 0.20 + loopPulse * 0.08);
-            alpha = source.a * plume * uLayerVisibilityBoost;
+            vec3 emeraldVeil = vec3(0.08, 0.64, 0.34)
+                + vec3(0.04, 0.18, 0.10) * plume;
+            float textureWeight = 0.72 * smoothstep(0.012, 0.16, source.a);
+            col = mix(emeraldVeil, sourceLit, textureWeight);
+            alpha = max(source.a * plume, 0.035 + 0.02 * plume) * uLayerVisibilityBoost;
             alphaCap = 0.16;
         } else {
             // L3 keeps the sparse V2 gold marks and adds two narrow, asynchronous, gated

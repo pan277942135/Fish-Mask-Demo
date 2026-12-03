@@ -10,9 +10,9 @@
 
 **Baseline SHA:** `fb39ef1f0967f334594169504c6e313e3f4906ec`
 
-**Latest fetched Main:** `3749bf068c608b98111eb895e4474f6bcbceded1` (`fix: gate perimeter flow on complete coverage`)
+**Latest fetched Main:** `63e67c871ec530c0df39a3986a7ddc4fa7b67b67` (`fix: keep native resolution contour stability measurable`)
 
-**Latest Main with production full-flow runtime PASS:** `3749bf068c608b98111eb895e4474f6bcbceded1`. The reduced-viewport flow passed in Actions run `47060743996`; that exact SHA's native-resolution visual run reached the contour but did not pass its stability gate. The current local repair changes only stability-frame gating and its regression tests.
+**Latest Main with production full-flow runtime PASS:** `3749bf068c608b98111eb895e4474f6bcbceded1`. The reduced-viewport flow passed in Actions run `47060743996`; that exact SHA's native-resolution visual run reached the contour but did not pass its stability gate. Main `63e67c8` contains the stability-gate repair; the current local change addresses the remaining perimeter visibility defect.
 
 **Updated:** 2026-12-03 (Asia/Shanghai)
 
@@ -90,7 +90,7 @@ FishMaskHomeScreen
 | V3 L1–L4 perimeter and continuous flow | API36 full-flow proof passed | One identity carried all L1–L4 across 81 frames for 16.76 s; continuous flow times advanced from 1.1 s to 9.1 s | Review coverage, motion and distinct layer appearance in screenshots/MP4 |
 | V4 real fish branch | API36 full-flow proof passed | Real Bezier branch reached the contour anchor with zero anchor error and six submitted draw layers including arrival spark | Review branch path and arrival appearance in KF03/KF04 |
 | V5 contour, stability, species reveal and handoff | API36 full-flow proof passed | Real contour remained stable for 1.099999956 s over 9 draw receipts; TFLite revealed 黑鱼; Result Handoff accepted on the same session | Review C25–C100, S01, R01 and R02 screenshots |
-| V6 hosted API36 visual gate | Runtime receipt chain passed; native-resolution visual gate still fails | Exact-head run `47060743996` passed Basic CI, four-photo classifier regression, and reduced-viewport production full flow on `3749bf0`. The 1080×2400 visual run reached real branch arrival and full real Contour drawing, then timed out before stability/reveal/handoff. It captured eight milestone screenshots and a partial MP4. Manual/metric review found perimeter coverage only 16.6% with a 12.9% longest gap, far below the frozen 90% / 1.5% thresholds. | Repair the slow-frame contour stability gate, then improve actual perimeter visibility and rerun exact-head API36 visual acceptance |
+| V6 hosted API36 visual gate | Previous run failed; stability repair exact-head run in progress | Run `47065352260` tests Main `63e67c8`; Basic CI passed and all three API36 jobs are active. The prior 1080×2400 run `47060743996` reached branch arrival and full real Contour draw, then timed out before stability/reveal/handoff; measured perimeter coverage was 16.6% with 12.9% longest gap versus frozen 90% / 1.5% targets. | Review run `47065352260`; then exact-head verify the local L1/L2 visibility repair and keep the frozen image thresholds unchanged |
 | Final exact-head APK/CI | Not complete | Exact-head `bc298f8` Debug APK is signed and verified; V6 still needs native-resolution evidence, pixel review and final exact-head CI after evidence collector fixes | Finish V6 review and rerun exact-head CI before closing Issue #2 |
 
 ## Test and delivery evidence
@@ -125,17 +125,18 @@ FishMaskHomeScreen
 - Run `47060743996` API36 classifier regression passed both methods and all four real photos with locked TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`. The reduced-viewport production MainActivity full flow also passed the shared R1–R4 receipt chain and exported a verified 31-file diagnostics ZIP (SHA256 `3e126f2146bcf94afa7465d026b10d5954108af82e2051594d82f497be2f6d21`).
 - The same run's native-resolution API36 visual job (artifact `15697820996`) preserved 1080×2400 and collected KF01–KF04 plus C25. It proved complete bilateral perimeter activation, a valid same-session branch arrival at anchor error 0 px, and full real contour drawing; then failed with `CONTOUR_STABILITY_TIMEOUT` before a stability receipt, species reveal or result handoff. The exported diagnostic ZIP SHA256 is `c94751752e45adc3e3e91177b1e3ffb154b29b74bcec2675a60e9e1eff8b1a1a`.
 - Failure evidence shows the 2.6 s contour timeline took 105.775 s of wall time on the native-resolution software-GLES runner, consistent with the 250 ms frame-gap cap repeatedly excluding slow frames. Source review also found the tracker could emit its one-shot completion at 1,000 ms before reaching 8 draw receipts; `FishMaskViewModel` rejects a callback below 8 frames, after which the tracker could not report completion again. The repair now allows up to 750 ms per fresh frame, and emits completion only when both 1,000 ms and 8 actual draws are met. Identity, geometry and longer-gap resets remain enforced.
-- Local targeted `ContourStabilityTrackerTest` passed after the repair. The full local JVM/Robolectric suite passed 96 tests with 0 failures/errors/skips (31 XML reports). This source repair is currently local and still requires exact-Main hosted AndroidTest/visual verification.
+- Local targeted `ContourStabilityTrackerTest` passed after the repair. The full local JVM/Robolectric suite passed 96 tests with 0 failures/errors/skips (31 XML reports). The stability repair is pushed in Main `63e67c8` and still requires the exact-Main hosted AndroidTest/visual result now in progress.
 - On the same native-resolution screenshots, the frozen edge-light verifier measured 16.6% perimeter coverage and a 12.94% largest unlit arc; the perimeter remains a separate blocking visual defect even after the stability repair. Three KF03 samples show a changing eligible edge subset, but this does not satisfy coverage.
+- Exact Main `63e67c871ec530c0df39a3986a7ddc4fa7b67b67` has a fresh full Actions run `47065352260` in progress. The Exact-HEAD Basic CI passed; the four-photo classifier, reduced-viewport production full flow and 1080×2400 visual gate are running against that same SHA. The hosted visual outcome is not yet known.
+- Perimeter root-cause inspection confirms L1 and L2 used their sparse source texture alpha as their only body opacity (mean source alpha 0.0499 and 0.0127 respectively). Draw receipts and complete geometry therefore coexisted with large visually empty sections. A local shader repair adds a restrained continuous ice body and emerald veil beneath the authored texture, retaining flow, texture detail, the existing 0.30/0.16 caps, and unchanged assets. Local Kotlin compilation and `git diff --check` passed; image acceptance remains pending an exact-head native-resolution screenshot run.
 
 ## Current risks and open findings
 
-1. Exact-head native-resolution evidence now reaches Contour but fails stability, reveal and handoff; the slow-frame gate repair has only local unit-suite evidence.
-2. Perimeter material visibility fails the frozen image-based thresholds and needs renderer/root-cause work; a Draw receipt alone is insufficient.
-3. New source changes and all existing visual evidence collection need an exact-head Hosted API36 replay. Cloud-local AndroidTest compilation cannot reach Google Maven.
-4. Final exact-head APK and CI must be regenerated after all production and evidence-collector changes.
-5. User-device QA remains separate from Codex's hosted engineering gate.
+1. Exact-head run `47065352260` must show whether the contour gate repair produces stability, reveal and handoff at 1080×2400; its native visual job is in progress.
+2. The local L1/L2 opacity-floor shader repair has compile evidence only; it needs the unchanged frozen visual thresholds and native-resolution screenshot review on exact Main.
+3. Final exact-head APK, all API36 regressions, diagnostics, and visual evidence must be regenerated after the shader repair.
+4. User-device QA remains separate from Codex's hosted engineering gate.
 
 ## Next implementation action
 
-Complete exact-head Hosted API36 verification of the stability repair. Then diagnose and improve the actual L1–L4 photo-edge visibility using the preserved native-resolution screenshots and frozen reference, rerun the complete visual chain, inspect KF01–R02/contact sheet/MP4, and keep Issue #2 open until every V6 criterion passes.
+Finish exact-head Actions run `47065352260`, push and verify the L1/L2 visibility repair, then inspect the new KF01–R02/contact sheet/MP4 and frozen coverage/motion metrics. Keep Issue #2 open until every V6 criterion passes.
