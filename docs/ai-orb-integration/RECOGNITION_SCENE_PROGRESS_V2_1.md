@@ -143,3 +143,17 @@ FishMaskHomeScreen
 ## Next implementation action
 
 Finish exact-head Actions run `47066732120`, inspect its KF01–KF03 frames and frozen visual metrics, then push the identity-scoped branch-gate repair by ordinary fast-forward and rerun exact-head native API36. Keep Issue #2 open until every V6 criterion passes.
+
+## Current execution update — 2026-12-03
+
+- Main is `322c93658b00d11cfc1c152facad57791acbac57` (`fix: improve native visual capture and waterlight contrast`); the working tree is clean and the commit was pushed by ordinary fast-forward.
+- Exact-head run `47071748212` for parent `cdc3d3d` has passed Basic CI/APK, the four-photo API36 classifier regression and reduced-viewport production full-flow. Its native-resolution visual job is still running; no native V6 pass is claimed.
+- Exact-head run `47080173395` was triggered for `322c936`; it was pending at this update.
+- The previous exact-head f5 native API36 attempt failed its 1800-second evidence-collection bound. The production app reached Chinese reveal and Result Handoff in logcat/video, but the instrumentation stopped after full perimeter coverage and no app-private visual report or diagnostic ZIP was collected. The app had no Java/native crash and the host OOM kill counter remained zero.
+- Frozen V2.1 image analysis on that 1080×2400 run measured 17.84% perimeter coverage and a 23.74% longest unlit arc (required >=90% and <=1.5%). Motion was present, but sampled perimeter deltas remained below the frozen 20-level contrast threshold. Thresholds and the 1080×2400/420 dpi viewport remain unchanged.
+- Main `322c936` removes the instrumentation's unbounded UI-idle wait before screenshots, logs capture start/completion and marks checkpoints only after successful evidence creation. It also deepens the L1 ice-blue pigment while retaining the authored texture assets, flow, alpha scales/caps, ribbon width and geometry. The exact Android Test and production Kotlin compile passed; the full local JVM/Robolectric suite passed 98/98 tests in 31 XML reports with no failures, errors or skips.
+- Remaining V6 gates: complete native 1080×2400 screenshots through R02, pass the frozen image/motion/layout analyzer, automatically export and verify the same-session diagnostics ZIP, and publish an exact-latest-Main signed APK/SHA plus successful CI evidence. Issue #2 remains OPEN; `USER_DEVICE_QA_PENDING` is separate.
+
+## Next implementation action
+
+Inspect the `cdc3d3d` native job result, then run `322c936` through hosted API36 native visual evidence. Use the next capture logs and artifact contents to revise the screenshot-collection hypothesis or L1 color tuning if either gate still fails. Keep Issue #2 and the Persistent Goal open until every V6 criterion passes.
