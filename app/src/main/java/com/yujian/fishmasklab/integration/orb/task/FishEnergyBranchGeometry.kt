@@ -179,7 +179,8 @@ object FishEnergyBranchGeometry {
       if (preferredTarget == null) activePerimeterPoints
       else activePointsBySide[activeSourceSide(target)].orEmpty().ifEmpty { activePerimeterPoints }
     val minimumPreferredBranchPx = max(24f, layout.widthPx * MIN_PREFERRED_BRANCH_LENGTH_RATIO)
-    val minimumPreferredAxisOffsetPx = max(16f, layout.widthPx * MIN_PREFERRED_BRANCH_AXIS_RATIO)
+    val minimumPreferredLateralOffsetPx = max(16f, layout.widthPx * MIN_PREFERRED_BRANCH_LATERAL_RATIO)
+    val minimumPreferredVerticalOffsetPx = max(16f, layout.widthPx * MIN_PREFERRED_BRANCH_VERTICAL_RATIO)
     val minimumFallbackBranchPx = max(24f, layout.widthPx * MIN_FALLBACK_BRANCH_LENGTH_RATIO)
     fun preferredSource(target: Vec2, requireAngledConnection: Boolean = false): ActivePerimeterPoint? {
       val sources = activeSourcePool(target)
@@ -187,8 +188,8 @@ object FishEnergyBranchGeometry {
         val dx = target.x - source.sample.positionPx.x
         val dy = target.y - source.sample.positionPx.y
         dx * dx + dy * dy >= minimumPreferredBranchPx * minimumPreferredBranchPx &&
-          kotlin.math.abs(dx) >= minimumPreferredAxisOffsetPx &&
-          kotlin.math.abs(dy) >= minimumPreferredAxisOffsetPx
+          kotlin.math.abs(dx) >= minimumPreferredLateralOffsetPx &&
+          kotlin.math.abs(dy) >= minimumPreferredVerticalOffsetPx
       }
       if (clearlyAngledSources.isNotEmpty()) {
         return clearlyAngledSources.minByOrNull { distanceSquared(target, it.sample.positionPx) }
@@ -442,7 +443,8 @@ object FishEnergyBranchGeometry {
   private const val CURVE_SAMPLES_PER_SEGMENT = 32
   private const val MAX_BRANCH_ANCHOR_CANDIDATES = 320
   private const val MIN_PREFERRED_BRANCH_LENGTH_RATIO = 0.28f
-  private const val MIN_PREFERRED_BRANCH_AXIS_RATIO = 0.08f
+  private const val MIN_PREFERRED_BRANCH_LATERAL_RATIO = 0.08f
+  private const val MIN_PREFERRED_BRANCH_VERTICAL_RATIO = 0.16f
   private const val MIN_FALLBACK_BRANCH_LENGTH_RATIO = 0.12f
   private const val GOLDEN_SECTION_LEFT = 0.38196602f
   private const val GOLDEN_SECTION_RIGHT = 0.618034f

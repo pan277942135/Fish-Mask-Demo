@@ -99,7 +99,7 @@ class FishEnergyBranchGeometryTest {
     assertEquals(PerimeterSide.RIGHT, branch.sourcePerimeterSide)
     assertTrue((branch.targetPositionPx - branch.sourcePosition).length() >= tallPhoto.widthPx * 0.28f)
     assertTrue(kotlin.math.abs(branch.targetPositionPx.x - branch.sourcePosition.x) >= tallPhoto.widthPx * 0.08f)
-    assertTrue(kotlin.math.abs(branch.targetPositionPx.y - branch.sourcePosition.y) >= tallPhoto.widthPx * 0.08f)
+    assertTrue(kotlin.math.abs(branch.targetPositionPx.y - branch.sourcePosition.y) >= tallPhoto.widthPx * 0.16f)
     assertTrue(branch.anchorErrorPx <= 0.5f)
     assertEquals(branch.targetContourPosition, FishEnergyBranchGeometry.cubic(branch.curveControlPoints, 1f))
   }

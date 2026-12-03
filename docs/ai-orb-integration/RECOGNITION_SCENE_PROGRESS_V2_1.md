@@ -351,3 +351,15 @@ Commit this evidence update on `main` and push by ordinary fast-forward. Run and
 ## Next implementation action
 
 Commit the branch-body geometry, R01 committed-frame capture, frozen visual gates and this ledger update on `main`, push by ordinary fast-forward, and inspect every exact-head Basic/APK, classifier, production full-flow and native visual job. Manually review the new KF03/KF04/R01/R02 screenshots and video; keep V6 open if the real body-directed branch or visible R01 fish name fails.
+
+## Current execution update — 2026-12-03, branch-angle gate tightened from native receipt evidence
+
+- Exact-head Actions run `47177694980` is testing Main `d3d9e18ad52942571ed54cbab4c3c3dee0e24b8f`. Basic CI/APK, API36 four-photo classifier and API36 production full-flow jobs passed. The production flow reached RESULT with `黑鱼` on one session and exported its verified 31-entry diagnostics ZIP (85,112 bytes; SHA256 `a1dc100303da1b03d86f550c5b0da02be43d556dc2970d31cf6ca017d71df41a`). The native-resolution visual job is still installing Mesa, Pillow and ffmpeg; no final screenshot evidence or failure result is available yet.
+- The real reduced-viewport branch receipt from this exact Main measured source `[340.20, 410.15]`, target `[187.24, 385.15]`, and about 8.2% photo-width vertical displacement. It technically cleared the previous 8% floor but remained visually close to horizontal, so the previous diagonal gate was too permissive.
+- The local repair splits the preferred branch source offsets into lateral and vertical constraints and raises only the vertical minimum to 16% of photo width. The existing real-Bezier target, active-perimeter source, 28% branch-length floor and 12% edge-mask fallback remain intact. The corresponding geometry regression and frozen visual analyzer now enforce the same 16% vertical floor; no recognition, renderer, model or state-machine behavior changed.
+- Local verification passed: full JVM/Robolectric suite has 31 XML reports / 100 tests / 0 failures, errors or skips; AndroidTest Kotlin compilation passed; the targeted branch geometry suite passed; 180 locked runtime entries and all four model assets passed integrity verification; Python analyzer bytecode compilation and `git diff --check` passed. No local emulator or instrumentation ran.
+- Current worktree has only the geometry, its unit regression and the visual analyzer changed on top of exact Main `d3d9e18ad52942571ed54cbab4c3c3dee0e24b8f`. V6 remains incomplete. Keep Issue #2 open and the Persistent Goal active; `USER_DEVICE_QA_PENDING` remains separate.
+
+## Next implementation action
+
+After rechecking `origin/main`, commit this tested branch-angle repair and ledger update on `main` and push by ordinary fast-forward. Inspect the existing d3d9 native-resolution job when it completes, then verify all exact-head jobs, runtime receipts, visual metrics, diagnostic ZIPs, APK and manual KF03/KF04 review for the new Main SHA. If hosted setup fails, diagnose the action logs as infrastructure; if the branch still reads as horizontal, use its native-resolution receipt/screenshots to revise the geometry and rerun without relaxing the frozen gate.
