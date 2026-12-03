@@ -609,7 +609,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       Log.i(TAG, "API36_VISUAL_PARTIAL $partial")
       throw caught
     } finally {
-      val scenarioCloseStatus = closeScenarioBounded(scenario, instrumentation, target.packageName)
+      val scenarioCloseStatus = closeScenarioBounded(scenario)
       if (reportFile.isFile) {
         runCatching {
           val finalReport = JSONObject(reportFile.readText())
@@ -636,8 +636,6 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
   private fun closeScenarioBounded(
     scenario: ActivityScenario<MainActivity>,
-    instrumentation: android.app.Instrumentation,
-    targetPackage: String,
   ): String {
     val closeFinished = CountDownLatch(1)
     val closeFailure = AtomicReference<Throwable?>()
@@ -670,23 +668,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       }
     }
 
-    Log.e(TAG, "ActivityScenario.close exceeded ${SCENARIO_CLOSE_TIMEOUT_MS}ms; issuing test-only target force-stop")
-    val forceStopIssued = runCatching {
-      val output = instrumentation.uiAutomation.executeShellCommand("am force-stop $targetPackage")
-      android.os.ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
-    }.onFailure { Log.e(TAG, "Unable to force-stop target after ActivityScenario close timeout", it) }
-      .isSuccess
-    val closedAfterForceStop = try {
-      closeFinished.await(SCENARIO_CLOSE_FORCE_STOP_WAIT_MS, TimeUnit.MILLISECONDS)
-    } catch (_: InterruptedException) {
-      Thread.currentThread().interrupt()
-      false
-    }
-    return when {
-      closedAfterForceStop -> "FORCE_STOP_AFTER_CLOSE_TIMEOUT"
-      forceStopIssued -> "CLOSE_TIMEOUT_FORCE_STOP_ISSUED"
-      else -> "CLOSE_TIMEOUT"
-    }
+    Log.e(TAG, "ActivityScenario.close exceeded ${SCENARIO_CLOSE_TIMEOUT_MS}ms; leaving emulator teardown to the runner")
+    return "CLOSE_TIMEOUT_RUNNER_TEARDOWN"
   }
 
   private fun identityJson(identity: com.yujian.fishmasklab.integration.orb.task.OrbReceiptIdentity) = JSONObject()
@@ -956,7 +939,6 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val POST_HANDOFF_FLOW_SAMPLE_TIMEOUT_MS = 15_000L
     private const val POST_HANDOFF_CONTOUR_EVIDENCE_TIMEOUT_MS = 45_000L
     private const val SCENARIO_CLOSE_TIMEOUT_MS = 10_000L
-    private const val SCENARIO_CLOSE_FORCE_STOP_WAIT_MS = 5_000L
     private const val POLL_INTERVAL_MS = 80L
     private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 500L
     private const val HEARTBEAT_INTERVAL_MS = 15_000L

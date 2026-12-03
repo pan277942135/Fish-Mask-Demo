@@ -552,29 +552,30 @@ void main() {
 
         if (uLayerKind == 0) {
             // Keep a continuous ice-blue liquid body under the authored high-frequency texture.
-            // The source alpha is intentionally sparse; using it as the sole alpha source made
-            // most of the perimeter invisible against the bright underwater background.
-            // Preserve the authored cyan texture, but bias its red channel down so the
-            // slender ice-blue body remains distinguishable from the shallow-aqua backdrop.
-            vec3 sourceLit = source.rgb * vec3(0.26, 0.78, 0.96) * (0.88 + 0.18 * normalLight)
-                + vec3(0.42, 0.78, 1.0) * (specular * 0.34 + loopPulse * 0.14)
-                + vec3(0.48, 0.74, 0.90) * frontBoost * 0.10;
-            vec3 iceBody = vec3(0.12, 0.64, 1.10)
-                + vec3(0.03, 0.08, 0.12) * shimmer;
-            float textureWeight = 0.78 * smoothstep(0.015, 0.24, source.a);
+            // The source alpha is intentionally sparse, so the animated body supplies the film
+            // while the source texture contributes its fine surface detail.
+            // The previous low-red tint rendered as a dark teal outline on the bright cyan
+            // underwater background. Treat this layer as a display-referred ice reflection:
+            // raise the texture and body into the soft LDR shoulder while preserving its motion.
+            vec3 sourceLit = source.rgb * vec3(2.35, 2.35, 2.50) * (0.88 + 0.18 * normalLight)
+                + vec3(1.10, 1.55, 1.90) * (specular * 0.34 + loopPulse * 0.14)
+                + vec3(1.30, 1.75, 2.00) * frontBoost * 0.10;
+            vec3 iceBody = vec3(1.85, 2.00, 2.20)
+                + vec3(0.08, 0.12, 0.16) * shimmer;
+            float textureWeight = 0.62 * smoothstep(0.015, 0.24, source.a);
             col = mix(iceBody, sourceLit, textureWeight);
-            alpha = max(source.a, 0.13 + 0.06 * shimmer) * uLayerVisibilityBoost;
-            alphaCap = 0.30;
+            alpha = max(source.a, 0.20 + 0.08 * shimmer) * uLayerVisibilityBoost;
+            alphaCap = 0.38;
         } else if (uLayerKind == 1) {
             float plume = 0.72 + 0.28 * (0.5 + 0.5 * sin(vLoopU * 37.6991 - layerTime * 1.1 + flowVector.x * 3.0));
-            vec3 sourceLit = source.rgb * (0.82 + 0.22 * normalLight)
-                + vec3(0.16, 0.46, 0.28) * (specular * 0.20 + loopPulse * 0.08);
-            vec3 emeraldVeil = vec3(0.08, 0.64, 0.34)
-                + vec3(0.04, 0.18, 0.10) * plume;
-            float textureWeight = 0.72 * smoothstep(0.012, 0.16, source.a);
+            vec3 sourceLit = source.rgb * vec3(0.75, 2.45, 0.72) * (0.82 + 0.22 * normalLight)
+                + vec3(0.20, 1.10, 0.38) * (specular * 0.20 + loopPulse * 0.08);
+            vec3 emeraldVeil = vec3(0.22, 2.80, 0.52)
+                + vec3(0.06, 0.34, 0.12) * plume;
+            float textureWeight = 0.58 * smoothstep(0.012, 0.16, source.a);
             col = mix(emeraldVeil, sourceLit, textureWeight);
-            alpha = max(source.a * plume, 0.035 + 0.02 * plume) * uLayerVisibilityBoost;
-            alphaCap = 0.16;
+            alpha = max(source.a * plume, 0.055 + 0.04 * plume) * uLayerVisibilityBoost;
+            alphaCap = 0.24;
         } else {
             // L3 keeps the sparse V2 gold marks and adds two narrow, asynchronous, gated
             // strands whose changing separation creates local branch, merge and fade behavior.
@@ -583,11 +584,11 @@ void main() {
             float strandA = exp(-pow((u - (0.34 + 0.18 * sin(branchA))) / 0.024, 2.0));
             float strandB = exp(-pow((u - (0.66 + 0.15 * sin(branchB))) / 0.022, 2.0));
             float branchGate = smoothstep(-0.25, 0.55, sin(vLoopU * 25.1327 - layerTime * 1.3));
-            float branchAlpha = max(strandA, strandB) * branchGate * 0.15;
+            float branchAlpha = max(strandA, strandB) * branchGate * 0.22;
             alpha = max(source.a, branchAlpha) * uLayerVisibilityBoost;
-            alphaCap = 0.28;
-            col = mix(vec3(0.96, 0.70, 0.36), source.rgb, step(0.012, source.a));
-            col += vec3(0.48, 0.32, 0.12) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
+            alphaCap = 0.50;
+            col = mix(vec3(2.25, 1.75, 0.72), source.rgb * vec3(2.30, 1.95, 1.05), step(0.012, source.a));
+            col += vec3(1.25, 0.86, 0.28) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
         }
     } else if (uLayerKind == 0) {
         // L1: High-contrast translucent sapphire-ice liquid film (strict frozen cap <= 0.38!)

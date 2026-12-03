@@ -67,21 +67,19 @@ data class PerimeterWaterLightMaterial(
     const val FROZEN_CAP_L2_ALPHA = 0.24f
     const val FROZEN_CAP_L3_ALPHA = 0.50f
 
-    const val TAB2_V22_CAP_L1_ALPHA = 0.30f
-    const val TAB2_V22_CAP_L2_ALPHA = 0.16f
-    const val TAB2_V22_CAP_L3_ALPHA = 0.28f
+    const val TAB2_V22_CAP_L1_ALPHA = FROZEN_CAP_L1_ALPHA
+    const val TAB2_V22_CAP_L2_ALPHA = FROZEN_CAP_L2_ALPHA
+    const val TAB2_V22_CAP_L3_ALPHA = FROZEN_CAP_L3_ALPHA
 
     /**
-     * Independent Tab 2 V2.2 restrained slender material profile calibrated for direct sRGB
-     * framebuffer display (`L1 <= 0.8% / 0.30`, `L2 <= 1.8% / 0.16`, `L3 <= 0.45% / 0.28`,
-     * sparse irregular L4 droplets, soft LDR tone-fit).
+     * Independent Tab 2 V2.2 slender material profile calibrated for direct sRGB framebuffer
+     * display, with the frozen translucent alpha ceilings and sparse irregular L4 droplets.
      */
     val Tab2V22 = PerimeterWaterLightMaterial(
       l1IceAlphaScale = 0.96f,
       l2EmeraldAlphaScale = 0.86f,
       l3GoldAlphaScale = 0.92f,
-      // Exact-head native screenshots showed the frozen textures were effectively lost against
-      // the cyan scene background. Raise sampled source alpha while keeping all frozen caps.
+      // Keep authored texture detail visible while retaining the frozen translucent ceilings.
       v2L1VisibilityBoost = 2.0f,
       v2L2VisibilityBoost = 3.0f,
       v2L3VisibilityBoost = 2.0f,
