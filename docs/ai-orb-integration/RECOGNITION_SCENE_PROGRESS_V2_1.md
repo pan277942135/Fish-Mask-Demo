@@ -10,7 +10,7 @@
 
 **Baseline SHA:** `fb39ef1f0967f334594169504c6e313e3f4906ec`
 
-**Latest Main SHA at start of this implementation checkpoint:** `759ce61779d74fd72b103f04a1cfb3768bb94043`
+**Latest Main implementation checkpoint:** `62cfddc01372b2268171c8fb7cf5a54051ab9cbe` (`feat: rebuild recognition scene and add visual gate`)
 
 **Updated:** 2026-12-03 (Asia/Shanghai)
 
@@ -83,33 +83,36 @@ The renderer draws the frozen underwater background first, then waits for a live
 | --- | --- | --- | --- |
 | Source admission | PASS | Exact baseline SHA, clean initial tree, origin and push dry-run recorded above | Keep main-only; fetch before each push |
 | V0 audit/contract | PASS | Contract, AGENTS and progress ledger committed as `54ccd70e820312dda4fb4a65db5e672045adf3a5`; pushed to `origin/main`; initial manifest check passed | Begin V1 and create receipt-backed scene-base visibility |
-| V1 RecognitionScene and full-scene visibility | Implemented in working tree; hosted visual evidence pending | New `RecognitionSceneScreen`, geometry and overlay; `FishMaskHomeScreen` routes non-empty pipeline state to the new screen; one full-screen `Tab2WaterWorldCanvas`; base visibility uses a same-frame Background+Orb receipt; photo fallback follows its actual GL draw receipt | Push the implementation checkpoint and verify on native-resolution API36 |
-| V2 Orb energy, photo contact and refraction | Implemented in working tree; API36 draw proof pending | Same-frame actual photo draw copied from framebuffer 0 into an RGBA8 texture attached to a complete FBO; photo-contact receipt requires the current refraction snapshot and separately submitted contact-highlight draw | Verify receipt and visible contact/refraction in KF01 on hosted API36 |
+| V1 RecognitionScene and full-scene visibility | Implemented in Main checkpoint `62cfddc`; hosted runtime proof pending | New `RecognitionSceneScreen`, geometry and overlay; non-empty pipeline state routes to the new screen; one full-screen `Tab2WaterWorldCanvas`; base visibility uses a same-frame Background+Orb receipt; photo fallback follows its actual GL draw receipt | Fix AndroidTest compilation and verify on native-resolution API36 |
+| V2 Orb energy, photo contact and refraction | Source implemented; API36 draw proof pending | Same-frame actual photo draw copied from framebuffer 0 into an RGBA8 texture attached to a complete FBO; photo-contact receipt requires the current refraction snapshot and separately submitted contact-highlight draw | Verify receipt and visible contact/refraction in KF01 on hosted API36 |
 | V3 L1–L4 perimeter and continuous flow | Source gates implemented; API36 visual proof pending | Existing material renderer retained; flow sequence requires contiguous frames, changing flow time, all L1–L4 and actual contact/refraction draw; KF02 and three KF03 captures are enabled | Verify coverage, motion and material distinction from screenshots/MP4 |
 | V4 real fish branch | Source gates and layered renderer implemented; API36 visual proof pending | Branch waits for complete two-sided perimeter coverage plus a valid continuous sequence; actual Bezier frame IDs, adaptive multi-layer draw calls and arrival spark are captured | Verify arrival and multi-layer visuals on the current real contour |
 | V5 contour, stability, species reveal and handoff | Existing production gates retained and wired into the new overlay; hosted proof pending | Existing Mask/Contour, stability, classifier and handoff receipts remain the production owners; visual instrumentation observes their real receipts | Verify C25–C100, S01, R01 and R02 from one session |
-| V6 hosted API36 visual gate | Workflow and evidence tooling added; not yet run | Added KVM-required Pixel 6/API36 native-resolution job; visual mode rejects display overrides, captures screenshots/MP4/receipt evidence, runs frozen metrics and uploads evidence; Cloud emulator is not used | Push to Main; diagnose and repair the first exact-head hosted result |
-| Final exact-head APK/CI | Not complete | Local working-tree APK is signed and asset closure verified, but is not an exact-Main delivery | Complete hosted full flow, visual review, artifact upload and exact-head CI before closing Issue #2 |
+| V6 hosted API36 visual gate | First exact-head run `47038329070` blocked before Instrumentation; repair in progress | KVM/API36 preflight passed. Visual, classifier and full-flow jobs all exposed one AndroidTest compile error (`Unresolved reference 'Log'` in the visual instrumentation source); visual ZIP parsing errors were secondary to the failed compile. Added the missing `android.util.Log` import. Cloud-local compile is blocked because `dl.google.com` is unreachable; no dependency override was introduced. | Push the compile fix to Main and rerun all three hosted API36 jobs |
+| Final exact-head APK/CI | Not complete | Exact-head Basic CI passed for `62cfddc`; API36 jobs did not reach Instrumentation, so no receipt chain, generated checkpoint set or diagnostic ZIP is accepted | Complete hosted full flow, inspect visual evidence, and rerun exact-head CI before closing Issue #2 |
 
 ## Test and delivery evidence
 
 - V0 resource integrity check: `python3 scripts/verify_p0_02_runtime_assets.py` — PASS (180 runtime entries; 4 model assets).
-- `./gradlew --no-daemon testDebugUnitTest` — PASS: 94 tests, 0 failures/errors/skips (local working tree).
-- `./gradlew --no-daemon assembleDebug` — PASS; APK signature verified with `apksigner`; local APK SHA256 `d33074179c3f8630fe2f47b22cf1f69b40f84b008caf915c2593a341ee12061f`.
-- `python3 scripts/verify_p0_02_runtime_assets.py --apk app/build/outputs/apk/debug/app-debug.apk` — PASS: 180 locked runtime assets and 4 model assets; no model or production asset edits.
-- Python verifier syntax, API36 runner shell syntax, workflow YAML parse and `git diff --check` — PASS.
-- `:app:compileDebugAndroidTestKotlin` could not resolve Google Maven dependencies in this Cloud runner (`dl.google.com` network unreachable; `androidx.test.espresso:espresso-core:3.7.0` unavailable). No temporary repository override or replacement dependency was added. Hosted Actions remains the required AndroidTest/API36 check.
-- No API36 emulator or visual test was run in Cloud. No hosted runtime screenshot, MP4, diagnostic ZIP or user-device evidence exists yet.
+- `./gradlew --no-daemon testDebugUnitTest assembleDebug` — PASS: 94 tests, 0 failures/errors/skips; APK signature verified with `apksigner`; exact-checkpoint local APK SHA256 `ee041619190cfbe8a87098978b2cbb91c018710c33a13b1b0e512f2fb5b15c17`.
+- Exact-head Actions run `47038329070`, Basic CI — PASS; hosted Debug APK artifact SHA256 `2f672c364c23244218c44b96d24467e85cb01d6bc5ec9872e967c9974b24c071`, signature and 180 runtime assets plus 4 models verified. Hosted and local APK hashes differ because CI creates a temporary signing key.
+- The same run's three hosted AndroidTest jobs failed in `:app:compileDebugAndroidTestKotlin` at `FishMaskRecognitionSceneVisualInstrumentationTest.kt:355` (`Unresolved reference 'Log'`). The missing `android.util.Log` import is fixed in the current follow-up change; these jobs did not reach Instrumentation.
+- Local `./gradlew --no-daemon --no-configuration-cache :app:compileDebugAndroidTestKotlin` after the import fix — BLOCKED: Google Maven dependency resolution failed because `dl.google.com` was unreachable (`androidx.test.espresso:espresso-core:3.7.0` and Android Gradle plugin dependency). No temporary repository override or replacement dependency was added.
+- Run `47038329070` uploaded host/device logs, memory samples and collection status, but it did not produce an accepted production receipt chain, instrumentation screenshots, or a diagnostic ZIP. Visual ZIP `BadZipFile` and missing-file messages were downstream consequences of the compile failure, not product runtime results.
+- The basic hosted APK is an exact-HEAD artifact for `62cfddc`; no API36 emulator was run in Cloud. No hosted runtime screenshot set, receipt-gated MP4, diagnostic ZIP, or user-device evidence exists yet.
+- Python verifier syntax, API36 runner shell syntax, workflow YAML parse and `git diff --check` — PASS at the implementation checkpoint.
+- The managed Cloud workspace did not run an emulator. Hosted KVM/API36 emulators booted for the three Actions jobs, but AndroidTest compilation stopped them before Instrumentation.
+- HUAWEI CMS-AL20 / Android 16 user-device QA remains `USER_DEVICE_QA_PENDING`.
 - The local APK is a working-tree checkpoint on the fetched `759ce61779d74fd72b103f04a1cfb3768bb94043` base, not an exact-HEAD final delivery. Do not claim scene, runtime, visual-fidelity or engineering completion until V6 evidence passes.
 
 ## Current risks and open findings
 
-1. Scene base has no public receipt currently exposed to gate GL visibility independently from photo readiness.
-2. Layout currently waits for a live photo rectangle, so the full background can draw but WaterWorld/Orb stops at the layout gate until dimensions arrive.
-3. Existing page layout distributes scene, actions and header into separate height-taking areas and cannot match full-screen reference composition.
-4. `Tab2PageLayoutSnapshot` is dead production geometry but can confuse future ownership if left as a second layout contract.
-5. New hosted visual workflow must preserve physical emulator resolution/density and prove no `wm size`/`wm density` override occurred.
+1. The missing `android.util.Log` import is fixed in the pending Main follow-up; hosted compilation and execution still need to confirm the repair.
+2. The first hosted API36 run did not enter the app's Instrumentation path. Its uploaded host/device logs are diagnostic collection evidence only, not product runtime proof.
+3. Same-session R1–R4 receipts, generated checkpoint screenshots/MP4, diagnostic ZIP, reference comparison, frozen visual metrics and manual visual review remain outstanding.
+4. Native-resolution emulator settings and GLES must be checked again on the successful rerun, followed by frame-by-frame review against the frozen reference.
+5. User-device QA remains separate from Codex's hosted engineering gate.
 
 ## Next implementation action
 
-Commit and push the reviewed V1–V6 implementation checkpoint to `main` by ordinary fast-forward, update Issue #2 with its exact Main SHA and local evidence, then run the hosted exact-head API36 flow and native-resolution visual job. Inspect the actual contact sheet and repair any runtime or visual failure before claiming any hosted gate.
+Commit and fast-forward-push the AndroidTest import fix to `main`, update Issue #2 with its new exact Main SHA and the first hosted failure evidence, then rerun all API36 jobs. Inspect actual receipt-gated screenshots and motion evidence, fix runtime or visual failures, and keep Issue #2 open until V6 passes.
