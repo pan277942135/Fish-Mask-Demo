@@ -10,7 +10,7 @@
 
 **Baseline SHA:** `fb39ef1f0967f334594169504c6e313e3f4906ec`
 
-**Current SHA:** `fb39ef1f0967f334594169504c6e313e3f4906ec` (V0 changes not yet committed)
+**Current SHA:** `54ccd70e820312dda4fb4a65db5e672045adf3a5`
 
 **Updated:** 2026-12-03 (Asia/Shanghai)
 
@@ -82,7 +82,7 @@ The renderer draws the frozen underwater background first, then waits for a live
 | Milestone | State | Evidence | Next action |
 | --- | --- | --- | --- |
 | Source admission | PASS | Exact baseline SHA, clean initial tree, origin and push dry-run recorded above | Keep main-only; fetch before each push |
-| V0 audit/contract | In progress | Audit above; contract copied from user request and V0 asset-path addendum added | Commit V0 docs and AGENTS update, then begin V1 |
+| V0 audit/contract | PASS | Contract, AGENTS and progress ledger committed as `54ccd70e820312dda4fb4a65db5e672045adf3a5`; pushed to `origin/main`; initial manifest check passed | Begin V1 and create receipt-backed scene-base visibility |
 | V1–V5 product work | Not started | — | Implement sequentially; repair all failures |
 | V6 hosted API36 visual gate | Not started | — | Add raw-resolution capture and evidence tooling, then run hosted KVM workflow |
 | Final exact-head APK/CI | Not started | — | Build, verify signature/hash, upload artifacts and update Issue #2 |
@@ -104,4 +104,4 @@ The renderer draws the frozen underwater background first, then waits for a live
 
 ## Next implementation action
 
-Finish V0 by updating `AGENTS.md`, committing the frozen V2.1 contract/progress with the audited migration map, and recording the Main SHA in Issue #2. Immediately continue to V1 without waiting for another prompt.
+V0 is frozen. Start V1 by inspecting current UI callbacks, visual runtime status/receipt types, and hosted workflows; then split the home route from the new full-screen RecognitionScene without changing the recognition pipeline or model semantics.
