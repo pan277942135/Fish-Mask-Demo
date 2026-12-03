@@ -77,7 +77,7 @@ data class PerimeterWaterLightMaterial(
      * irregular L4 droplets.
      */
     val Tab2V22 = PerimeterWaterLightMaterial(
-      l1IceAlphaScale = 0.96f,
+      l1IceAlphaScale = 1.0f,
       l2EmeraldAlphaScale = 0.86f,
       l3GoldAlphaScale = 0.92f,
       // Keep authored texture detail visible while retaining the frozen translucent ceilings.
