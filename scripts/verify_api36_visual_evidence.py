@@ -442,18 +442,18 @@ def main() -> None:
             species_screenshot_timestamp_ns,
             "R01 native screenshot was captured before the committed species-reveal frame")
     species_ui_state = r01_receipt.get("speciesUiStateAtScreenshotRequest") or {}
-    forced_species_frame_commit_ns = r01_receipt.get("speciesForcedFrameCommitTimestampNs", 0)
+    species_screenshot_request_ns = r01_receipt.get("screenshotRequestTimestampNs", 0)
     require(species_ui_state.get("pipelineState") == "RESULT" and
             species_ui_state.get("recognitionResultReady") is True and
             species_ui_state.get("classificationTerminal") is True and
             species_ui_state.get("speciesDisplayNameZh") == species_name and
             species_ui_state.get("speciesTextDrawTimestampNs") == species_text_draw_timestamp_ns and
-            species_ui_state.get("resultHandoffPresented") is False,
+            species_ui_state.get("resultHandoffPresented") is False and
+            species_ui_state.get("screenshotRequestTimestampNs") == species_screenshot_request_ns,
             "R01 screenshot request did not observe the same live species result before Result Handoff")
-    require(forced_species_frame_commit_ns > species_text_draw_timestamp_ns and
-            forced_species_frame_commit_ns <= r01_receipt.get("screenshotRequestTimestampNs", 0) and
-            species_ui_state.get("forcedFrameCommitTimestampNs") == forced_species_frame_commit_ns,
-            "R01 native screenshot did not follow a forced RecognitionScene frame commit")
+    require(species_screenshot_request_ns - species_text_draw_timestamp_ns >= 700_000_000 and
+            species_screenshot_request_ns <= species_screenshot_timestamp_ns,
+            "R01 native screenshot was not requested during the pre-handoff species-visible hold")
     require(len(species_text_bounds) == 4 and species_text_bounds[0] < status_rect[2] and
             species_text_bounds[2] > status_rect[0] and species_text_bounds[1] < status_rect[3] and
             species_text_bounds[3] > status_rect[1],
