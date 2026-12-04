@@ -1,0 +1,4082 @@
+[
+  {
+    "resourceId": "A01",
+    "resourceName": "Orb and photo-contact anchors",
+    "filePaths": [
+      "source/orb-energy-release/config/A01_emitter_contact_anchors.json"
+    ],
+    "resourceType": "CONFIGURATION",
+    "renderKind": "Control configuration; never a visible layer",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/config/A01_emitter_contact_anchors.json",
+        "nativeSizePx": [
+          941,
+          1672
+        ],
+        "mode": "JSON",
+        "nativeAlphaChannel": false,
+        "jsonKeys": [
+          "contact",
+          "coordinate_space",
+          "emitter",
+          "orb_center_normalized",
+          "orb_radius_normalized_to_canvas_width",
+          "photo_frame_normalized",
+          "pixel_constants_for_runtime",
+          "reference_canvas_px",
+          "resource_id",
+          "source_type"
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      941,
+      1672
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [],
+      "description": "Parameterized Orb emitter and live-photo contact anchors."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Parameterized Orb emitter and live-photo contact anchors. | Orb top-center to live photo bottom-center",
+    "normalizedBounds": {
+      "space": "resource_uv_or_canvas",
+      "boundsLTRB": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Control configuration; never a visible layer",
+    "renderLayer": "control",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Orb top-center to live photo bottom-center",
+      "pathBoundsSourcePx": null,
+      "anchorCoordinates": {
+        "coordinateSpace": "normalized_reference_canvas_top_left_origin",
+        "photoFrameLTRB": [
+          0.096,
+          0.071,
+          0.905,
+          0.679
+        ],
+        "orbCenterUV": [
+          0.5,
+          0.866
+        ],
+        "orbTopEmitterUV": [
+          0.5,
+          0.799027
+        ],
+        "orbRadiusNormalizedToCanvasWidth": 0.119,
+        "photoBottomCenterUV": [
+          0.5005,
+          0.679
+        ],
+        "runtimeRule": "resolve photo contact from live PhotoFrameGeometry; do not use these preview UVs as device constants"
+      }
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Identity-scoped; recompute from live transforms",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 JSON definition + approximate visual match",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Parameterized Orb emitter and live-photo contact anchors."
+  },
+  {
+    "resourceId": "A02",
+    "resourceName": "Primary energy stream",
+    "filePaths": [
+      "source/orb-energy-release/geometry/A02_main_energy_stream.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible cubic ribbon path",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/geometry/A02_main_energy_stream.svg",
+        "nativeSizePx": [
+          941,
+          1672
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            941.0,
+            1672.0
+          ],
+          "pathIds": [
+            "A02"
+          ],
+          "pathBoundsPx": [
+            464.5728443287037,
+            1125.0,
+            478.9323640046297,
+            1360.0
+          ],
+          "stroke": "#91F4FF",
+          "strokeWidthPx": 26.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      941,
+      1672
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable cubic path; no photo or Orb pixels."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Independent editable cubic path; no photo or Orb pixels. | Orb upper interior to photo lower-center",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.493701,
+        0.672847,
+        0.508961,
+        0.813397
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible cubic ribbon path",
+    "renderLayer": "energy stream",
+    "zOrderBackToFront": 1,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 26.0,
+        "referencePxX": 26.0,
+        "referencePxY": 26.0
+      },
+      "relativeToReferencePhotoWidthPct": 3.421,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Orb upper interior to photo lower-center",
+      "pathBoundsSourcePx": [
+        464.5728443287037,
+        1125.0,
+        478.9323640046297,
+        1360.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
+    "motion": "Release from Orb toward photo; end at actual frame contact",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; endpoint visually aligns with reference",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable cubic path; no photo or Orb pixels."
+  },
+  {
+    "resourceId": "A03",
+    "resourceName": "Left secondary ribbon",
+    "filePaths": [
+      "source/orb-energy-release/geometry/A03_secondary_ribbon_left.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible cubic ribbon path",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/geometry/A03_secondary_ribbon_left.svg",
+        "nativeSizePx": [
+          941,
+          1672
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            941.0,
+            1672.0
+          ],
+          "pathIds": [
+            "A03"
+          ],
+          "pathBoundsPx": [
+            384.3703703703704,
+            1127.0,
+            470.0,
+            1370.0
+          ],
+          "stroke": "#34D9EC",
+          "strokeWidthPx": 17.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      941,
+      1672
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#34D9EC",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable cubic path; no photo or Orb pixels."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Independent editable cubic path; no photo or Orb pixels. | Left side of Orb plume to photo contact",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.40847,
+        0.674043,
+        0.499469,
+        0.819378
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible cubic ribbon path",
+    "renderLayer": "energy stream",
+    "zOrderBackToFront": 2,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 17.0,
+        "referencePxX": 17.0,
+        "referencePxY": 17.0
+      },
+      "relativeToReferencePhotoWidthPct": 2.237,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Left side of Orb plume to photo contact",
+      "pathBoundsSourcePx": [
+        384.3703703703704,
+        1127.0,
+        470.0,
+        1370.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "not specified by F0 config; use owning material default",
+    "motion": "Follow primary stream with a leftward sweep",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG; direction inferred from image",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable cubic path; no photo or Orb pixels."
+  },
+  {
+    "resourceId": "A04",
+    "resourceName": "Right secondary ribbon",
+    "filePaths": [
+      "source/orb-energy-release/geometry/A04_secondary_ribbon_right.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible cubic ribbon path",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/geometry/A04_secondary_ribbon_right.svg",
+        "nativeSizePx": [
+          941,
+          1672
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            941.0,
+            1672.0
+          ],
+          "pathIds": [
+            "A04"
+          ],
+          "pathBoundsPx": [
+            471.0,
+            1127.0,
+            558.66796875,
+            1374.0
+          ],
+          "stroke": "#28D6A1",
+          "strokeWidthPx": 16.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      941,
+      1672
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#28D6A1",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable cubic path; no photo or Orb pixels."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Independent editable cubic path; no photo or Orb pixels. | Right side of Orb plume to photo contact",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.500531,
+        0.674043,
+        0.593696,
+        0.82177
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible cubic ribbon path",
+    "renderLayer": "energy stream",
+    "zOrderBackToFront": 3,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 16.0,
+        "referencePxX": 16.0,
+        "referencePxY": 16.0
+      },
+      "relativeToReferencePhotoWidthPct": 2.105,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Right side of Orb plume to photo contact",
+      "pathBoundsSourcePx": [
+        471.0,
+        1127.0,
+        558.66796875,
+        1374.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "not specified by F0 config; use owning material default",
+    "motion": "Follow primary stream with a rightward sweep",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG; direction inferred from image",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable cubic path; no photo or Orb pixels."
+  },
+  {
+    "resourceId": "A05",
+    "resourceName": "Gold energy filament",
+    "filePaths": [
+      "source/orb-energy-release/geometry/A05_gold_energy_filament.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible hairline cubic path",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/geometry/A05_gold_energy_filament.svg",
+        "nativeSizePx": [
+          941,
+          1672
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            941.0,
+            1672.0
+          ],
+          "pathIds": [
+            "A05"
+          ],
+          "pathBoundsPx": [
+            433.29398148148135,
+            1125.0,
+            583.0,
+            1467.0
+          ],
+          "stroke": "#FFE5A0",
+          "strokeWidthPx": 5.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      941,
+      1672
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable cubic path; no photo or Orb pixels."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Independent editable cubic path; no photo or Orb pixels. | Orb orbit / plume, then photo contact",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.460461,
+        0.672847,
+        0.619554,
+        0.877392
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible hairline cubic path",
+    "renderLayer": "energy filament",
+    "zOrderBackToFront": 6,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 5.0,
+        "referencePxX": 5.0,
+        "referencePxY": 5.0
+      },
+      "relativeToReferencePhotoWidthPct": 0.658,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Orb orbit / plume, then photo contact",
+      "pathBoundsSourcePx": [
+        433.29398148148135,
+        1125.0,
+        583.0,
+        1467.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "not specified by F0 config; use owning material default",
+    "motion": "Independent slower gold filament; preserve path segments",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG width/color; trajectory partly inferred",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable cubic path; no photo or Orb pixels."
+  },
+  {
+    "resourceId": "A06",
+    "resourceName": "Energy particle atlas",
+    "filePaths": [
+      "source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "Transparent RGBA sprite atlas; visible only as placed sprites",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png",
+        "nativeSizePx": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 0,
+          "max": 230,
+          "mean": 5.397,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 220,
+          "nonzeroPixels": 10344,
+          "pixelsAbove16": 10344,
+          "pixelsAbove128": 5256,
+          "pixelsAbove224": 1276,
+          "nonzeroBounds": [
+            43,
+            17,
+            483,
+            495
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#EBFFFF",
+            "shareOfAlphaVisiblePixels": 0.6278
+          },
+          {
+            "hex": "#FFE097",
+            "shareOfAlphaVisiblePixels": 0.3722
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      512
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png",
+          "min": 0,
+          "max": 230,
+          "mean": 5.397,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 220,
+          "nonzeroPixels": 10344,
+          "pixelsAbove16": 10344,
+          "pixelsAbove128": 5256,
+          "pixelsAbove224": 1276,
+          "nonzeroBounds": [
+            43,
+            17,
+            483,
+            495
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#EBFFFF",
+          "shareOfAlphaVisiblePixels": 0.6278
+        },
+        {
+          "hex": "#FFE097",
+          "shareOfAlphaVisiblePixels": 0.3722
+        }
+      ],
+      "description": "Transparent 4×4 ice/cyan/gold energy spark atlas."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Transparent 4×4 ice/cyan/gold energy spark atlas. | Along active stream and around Orb/photo contact",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672_preview_placement",
+      "boundsLTRB": [
+        0.418704,
+        0.697967,
+        0.577046,
+        0.819378
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Transparent RGBA sprite atlas; visible only as placed sprites",
+    "renderLayer": "particles",
+    "zOrderBackToFront": 7,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Along active stream and around Orb/photo contact",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "not specified by F0 config; use owning material default",
+    "motion": "Attach sprites to release fronts; deterministic frame-time motion",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 atlas alpha and sprite cells; placements inferred",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Transparent 4×4 ice/cyan/gold energy spark atlas."
+  },
+  {
+    "resourceId": "A07",
+    "resourceName": "Water droplet atlas",
+    "filePaths": [
+      "source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "Transparent RGBA sprite atlas; visible only as placed droplets",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png",
+        "nativeSizePx": [
+          512,
+          256
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 0,
+          "max": 210,
+          "mean": 5.704,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 200,
+          "nonzeroPixels": 10922,
+          "pixelsAbove16": 10922,
+          "pixelsAbove128": 2070,
+          "pixelsAbove224": 0,
+          "nonzeroBounds": [
+            53,
+            15,
+            468,
+            241
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#6BEBF7",
+            "shareOfAlphaVisiblePixels": 0.5014
+          },
+          {
+            "hex": "#FFE097",
+            "shareOfAlphaVisiblePixels": 0.315
+          },
+          {
+            "hex": "#EBFFFF",
+            "shareOfAlphaVisiblePixels": 0.1836
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      256
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png",
+          "min": 0,
+          "max": 210,
+          "mean": 5.704,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 200,
+          "nonzeroPixels": 10922,
+          "pixelsAbove16": 10922,
+          "pixelsAbove128": 2070,
+          "pixelsAbove224": 0,
+          "nonzeroBounds": [
+            53,
+            15,
+            468,
+            241
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#6BEBF7",
+          "shareOfAlphaVisiblePixels": 0.5014
+        },
+        {
+          "hex": "#FFE097",
+          "shareOfAlphaVisiblePixels": 0.315
+        },
+        {
+          "hex": "#EBFFFF",
+          "shareOfAlphaVisiblePixels": 0.1836
+        }
+      ],
+      "description": "Transparent 4×2 droplet atlas."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Transparent 4×2 droplet atlas. | Near plume and Orb/contact wake",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672_preview_placement",
+      "boundsLTRB": [
+        0.400638,
+        0.716507,
+        0.594049,
+        0.849282
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Transparent RGBA sprite atlas; visible only as placed droplets",
+    "renderLayer": "water droplets",
+    "zOrderBackToFront": 8,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Near plume and Orb/contact wake",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "not specified by F0 config; use owning material default",
+    "motion": "Drift with local stream direction; do not tile as a border",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 atlas alpha and sprite cells; placements inferred",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Transparent 4×2 droplet atlas."
+  },
+  {
+    "resourceId": "A08",
+    "resourceName": "Orb source glow mask",
+    "filePaths": [
+      "source/orb-energy-release/textures/A08_source_glow_mask_rgba.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGBA optical mask input",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/textures/A08_source_glow_mask_rgba.png",
+        "nativeSizePx": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 0,
+          "max": 253,
+          "mean": 38.931,
+          "p01": 0,
+          "p10": 0,
+          "p50": 14,
+          "p90": 120,
+          "p99": 208,
+          "nonzeroPixels": 177336,
+          "pixelsAbove16": 125824,
+          "pixelsAbove128": 22744,
+          "pixelsAbove224": 1060,
+          "nonzeroBounds": [
+            18,
+            18,
+            494,
+            494
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#5CE8F7",
+            "shareOfAlphaVisiblePixels": 1.0
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      512
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/orb-energy-release/textures/A08_source_glow_mask_rgba.png",
+          "min": 0,
+          "max": 253,
+          "mean": 38.931,
+          "p01": 0,
+          "p10": 0,
+          "p50": 14,
+          "p90": 120,
+          "p99": 208,
+          "nonzeroPixels": 177336,
+          "pixelsAbove16": 125824,
+          "pixelsAbove128": 22744,
+          "pixelsAbove224": 1060,
+          "nonzeroBounds": [
+            18,
+            18,
+            494,
+            494
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#5CE8F7",
+          "shareOfAlphaVisiblePixels": 1.0
+        }
+      ],
+      "description": "Radial emitter bloom RGBA mask separate from Orb shell."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Radial emitter bloom RGBA mask separate from Orb shell. | Orb release origin",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672_preview_placement",
+      "boundsLTRB": [
+        0.363443,
+        0.789474,
+        0.635494,
+        0.942584
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGBA optical mask input",
+    "renderLayer": "source bloom",
+    "zOrderBackToFront": 0,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Orb release origin",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
+    "motion": "Pulse from the existing Orb release state",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 RGBA pixels; Orb anchor from A01",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Radial emitter bloom RGBA mask separate from Orb shell."
+  },
+  {
+    "resourceId": "A09",
+    "resourceName": "Photo contact glow mask",
+    "filePaths": [
+      "source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGBA optical mask input",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png",
+        "nativeSizePx": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 0,
+          "max": 239,
+          "mean": 32.979,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 120,
+          "p99": 209,
+          "nonzeroPixels": 123718,
+          "pixelsAbove16": 94750,
+          "pixelsAbove128": 22966,
+          "pixelsAbove224": 990,
+          "nonzeroBounds": [
+            25,
+            110,
+            487,
+            453
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#5CE8F7",
+            "shareOfAlphaVisiblePixels": 1.0
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      512
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png",
+          "min": 0,
+          "max": 239,
+          "mean": 32.979,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 120,
+          "p99": 209,
+          "nonzeroPixels": 123718,
+          "pixelsAbove16": 94750,
+          "pixelsAbove128": 22966,
+          "pixelsAbove224": 990,
+          "nonzeroBounds": [
+            25,
+            110,
+            487,
+            453
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#5CE8F7",
+          "shareOfAlphaVisiblePixels": 1.0
+        }
+      ],
+      "description": "Localized bottom-center photo contact glow RGBA mask."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Localized bottom-center photo contact glow RGBA mask. | Live photo contact point",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672_preview_placement",
+      "boundsLTRB": [
+        0.4017,
+        0.633971,
+        0.597237,
+        0.714115
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGBA optical mask input",
+    "renderLayer": "contact bloom",
+    "zOrderBackToFront": 9,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Live photo contact point",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "not specified by F0 config; use owning material default",
+    "motion": "Activate only on validated PHOTO_CONTACT",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 RGBA pixels; event gate inferred from product contract",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Localized bottom-center photo contact glow RGBA mask."
+  },
+  {
+    "resourceId": "A10",
+    "resourceName": "Energy flow map",
+    "filePaths": [
+      "source/orb-energy-release/textures/A10_energy_flow_map_rgb.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGB shader input: direction R/G, strength B",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/textures/A10_energy_flow_map_rgb.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "RGB",
+        "nativeAlphaChannel": false,
+        "colorSamples": [
+          {
+            "hex": "#C4E8A7",
+            "shareOfAlphaVisiblePixels": 0.2145
+          },
+          {
+            "hex": "#F657A7",
+            "shareOfAlphaVisiblePixels": 0.2103
+          },
+          {
+            "hex": "#4F20A6",
+            "shareOfAlphaVisiblePixels": 0.2094
+          },
+          {
+            "hex": "#57F1A7",
+            "shareOfAlphaVisiblePixels": 0.1826
+          },
+          {
+            "hex": "#D01FA6",
+            "shareOfAlphaVisiblePixels": 0.1785
+          },
+          {
+            "hex": "#A6A6A7",
+            "shareOfAlphaVisiblePixels": 0.0048
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      256,
+      256
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#C4E8A7",
+          "shareOfAlphaVisiblePixels": 0.2145
+        },
+        {
+          "hex": "#F657A7",
+          "shareOfAlphaVisiblePixels": 0.2103
+        },
+        {
+          "hex": "#4F20A6",
+          "shareOfAlphaVisiblePixels": 0.2094
+        },
+        {
+          "hex": "#57F1A7",
+          "shareOfAlphaVisiblePixels": 0.1826
+        },
+        {
+          "hex": "#D01FA6",
+          "shareOfAlphaVisiblePixels": 0.1785
+        },
+        {
+          "hex": "#A6A6A7",
+          "shareOfAlphaVisiblePixels": 0.0048
+        }
+      ],
+      "description": "RGB flow field: signed direction in R/G around 0.5, strength in B."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "RGB flow field: signed direction in R/G around 0.5, strength in B. | UVs for A02–A04",
+    "normalizedBounds": {
+      "space": "resource_uv_or_canvas",
+      "boundsLTRB": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGB shader input: direction R/G, strength B",
+    "renderLayer": "material input",
+    "zOrderBackToFront": 4,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "UVs for A02–A04",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Advect with shared visual clock; texture is not drawn",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 channel contract",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "RGB flow field: signed direction in R/G around 0.5, strength in B."
+  },
+  {
+    "resourceId": "A11",
+    "resourceName": "Water normal map",
+    "filePaths": [
+      "source/orb-energy-release/textures/A11_water_normal_map_rgb.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGB tangent-space shader input",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/textures/A11_water_normal_map_rgb.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "RGB",
+        "nativeAlphaChannel": false,
+        "colorSamples": [
+          {
+            "hex": "#6696F8",
+            "shareOfAlphaVisiblePixels": 0.2098
+          },
+          {
+            "hex": "#6576FA",
+            "shareOfAlphaVisiblePixels": 0.2091
+          },
+          {
+            "hex": "#9876FA",
+            "shareOfAlphaVisiblePixels": 0.179
+          },
+          {
+            "hex": "#805BF5",
+            "shareOfAlphaVisiblePixels": 0.1412
+          },
+          {
+            "hex": "#988BFA",
+            "shareOfAlphaVisiblePixels": 0.137
+          },
+          {
+            "hex": "#97A1F6",
+            "shareOfAlphaVisiblePixels": 0.1239
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      256,
+      256
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#6696F8",
+          "shareOfAlphaVisiblePixels": 0.2098
+        },
+        {
+          "hex": "#6576FA",
+          "shareOfAlphaVisiblePixels": 0.2091
+        },
+        {
+          "hex": "#9876FA",
+          "shareOfAlphaVisiblePixels": 0.179
+        },
+        {
+          "hex": "#805BF5",
+          "shareOfAlphaVisiblePixels": 0.1412
+        },
+        {
+          "hex": "#988BFA",
+          "shareOfAlphaVisiblePixels": 0.137
+        },
+        {
+          "hex": "#97A1F6",
+          "shareOfAlphaVisiblePixels": 0.1239
+        }
+      ],
+      "description": "Tangent-space RGB normal map."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Tangent-space RGB normal map. | UVs for A02–A04",
+    "normalizedBounds": {
+      "space": "resource_uv_or_canvas",
+      "boundsLTRB": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGB tangent-space shader input",
+    "renderLayer": "material input",
+    "zOrderBackToFront": 5,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "UVs for A02–A04",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Sample with flow; texture is not drawn",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 material contract",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Tangent-space RGB normal map."
+  },
+  {
+    "resourceId": "A12",
+    "resourceName": "Energy alpha coverage mask",
+    "filePaths": [
+      "source/orb-energy-release/textures/A12_energy_alpha_mask_l.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "Single-channel L8 shader coverage input",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/textures/A12_energy_alpha_mask_l.png",
+        "nativeSizePx": [
+          512,
+          1024
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 255,
+          "mean": 44.27,
+          "nonzeroPixels": 351594,
+          "pixelsAbove128": 67118,
+          "boundsAbove0": [
+            32,
+            1,
+            480,
+            1023
+          ]
+        }
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      1024
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": [
+        {
+          "path": "source/orb-energy-release/textures/A12_energy_alpha_mask_l.png",
+          "min": 0,
+          "max": 255,
+          "mean": 44.27,
+          "nonzeroPixels": 351594,
+          "pixelsAbove128": 67118,
+          "boundsAbove0": [
+            32,
+            1,
+            480,
+            1023
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [],
+      "description": "Single-channel tapered beam coverage mask."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Single-channel tapered beam coverage mask. | Cross-section of the stream ribbons",
+    "normalizedBounds": {
+      "space": "resource_uv_or_canvas",
+      "boundsLTRB": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Single-channel L8 shader coverage input",
+    "renderLayer": "material input",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Cross-section of the stream ribbons",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Modulates ribbon coverage; texture is not drawn",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 material contract and file pixels",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Single-channel tapered beam coverage mask."
+  },
+  {
+    "resourceId": "A13",
+    "resourceName": "Energy color LUT",
+    "filePaths": [
+      "source/orb-energy-release/textures/A13_energy_color_lut_rgba.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGBA color lookup texture",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/textures/A13_energy_color_lut_rgba.png",
+        "nativeSizePx": [
+          256,
+          16
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 255,
+          "max": 255,
+          "mean": 255.0,
+          "p01": 255,
+          "p10": 255,
+          "p50": 255,
+          "p90": 255,
+          "p99": 255,
+          "nonzeroPixels": 4096,
+          "pixelsAbove16": 4096,
+          "pixelsAbove128": 4096,
+          "pixelsAbove224": 4096,
+          "nonzeroBounds": [
+            0,
+            0,
+            256,
+            16
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#1FABC6",
+            "shareOfAlphaVisiblePixels": 0.2031
+          },
+          {
+            "hex": "#7FECE9",
+            "shareOfAlphaVisiblePixels": 0.1914
+          },
+          {
+            "hex": "#31D2CB",
+            "shareOfAlphaVisiblePixels": 0.1719
+          },
+          {
+            "hex": "#60E4DE",
+            "shareOfAlphaVisiblePixels": 0.1719
+          },
+          {
+            "hex": "#3FDCD8",
+            "shareOfAlphaVisiblePixels": 0.1484
+          },
+          {
+            "hex": "#B7E5B9",
+            "shareOfAlphaVisiblePixels": 0.1133
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      256,
+      16
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/orb-energy-release/textures/A13_energy_color_lut_rgba.png",
+          "min": 255,
+          "max": 255,
+          "mean": 255.0,
+          "p01": 255,
+          "p10": 255,
+          "p50": 255,
+          "p90": 255,
+          "p99": 255,
+          "nonzeroPixels": 4096,
+          "pixelsAbove16": 4096,
+          "pixelsAbove128": 4096,
+          "pixelsAbove224": 4096,
+          "nonzeroBounds": [
+            0,
+            0,
+            256,
+            16
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#1FABC6",
+          "shareOfAlphaVisiblePixels": 0.2031
+        },
+        {
+          "hex": "#7FECE9",
+          "shareOfAlphaVisiblePixels": 0.1914
+        },
+        {
+          "hex": "#31D2CB",
+          "shareOfAlphaVisiblePixels": 0.1719
+        },
+        {
+          "hex": "#60E4DE",
+          "shareOfAlphaVisiblePixels": 0.1719
+        },
+        {
+          "hex": "#3FDCD8",
+          "shareOfAlphaVisiblePixels": 0.1484
+        },
+        {
+          "hex": "#B7E5B9",
+          "shareOfAlphaVisiblePixels": 0.1133
+        }
+      ],
+      "description": "RGBA 256×16 cyan-to-gold color ramp."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "RGBA 256×16 cyan-to-gold color ramp. | Along stream energy progress",
+    "normalizedBounds": {
+      "space": "resource_uv_or_canvas",
+      "boundsLTRB": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGBA color lookup texture",
+    "renderLayer": "material input",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Along stream energy progress",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Color lookup only; texture is not a standalone flare",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 LUT definition",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "RGBA 256×16 cyan-to-gold color ramp."
+  },
+  {
+    "resourceId": "A14",
+    "resourceName": "Aggregate path geometry",
+    "filePaths": [
+      "source/orb-energy-release/geometry/A14_path_geometry.json",
+      "source/orb-energy-release/geometry/A14_path_geometry.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Editable SVG plus JSON path source",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/geometry/A14_path_geometry.json",
+        "nativeSizePx": [
+          941,
+          1672
+        ],
+        "mode": "JSON",
+        "nativeAlphaChannel": false,
+        "jsonKeys": [
+          "canvas_px",
+          "paths",
+          "resource_id",
+          "source_type",
+          "space"
+        ]
+      },
+      {
+        "path": "source/orb-energy-release/geometry/A14_path_geometry.svg",
+        "nativeSizePx": [
+          941,
+          1672
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            941.0,
+            1672.0
+          ],
+          "pathIds": [
+            "A02",
+            "A03",
+            "A04",
+            "A05"
+          ],
+          "pathBoundsPx": [
+            384.3703703703704,
+            1125.0,
+            583.0,
+            1467.0
+          ],
+          "stroke": "#91F4FF",
+          "strokeWidthPx": 26.0,
+          "opacity": 0.86,
+          "pathCount": 4
+        }
+      }
+    ],
+    "nativeSizePx": [
+      941,
+      1672
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Normalized path JSON and editable aggregate SVG."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Normalized path JSON and editable aggregate SVG. | Orb-to-photo path coordinate frame",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.40847,
+        0.672847,
+        0.619554,
+        0.877392
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Editable SVG plus JSON path source",
+    "renderLayer": "geometry control",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 26.0,
+        "referencePxX": 26.0,
+        "referencePxY": 26.0
+      },
+      "relativeToReferencePhotoWidthPct": 3.421,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Orb-to-photo path coordinate frame",
+      "pathBoundsSourcePx": [
+        384.3703703703704,
+        1125.0,
+        583.0,
+        1467.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Authoritative edit/inspection source for the A path family; avoid drawing a duplicate",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 vector/JSON definitions",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Normalized path JSON and editable aggregate SVG."
+  },
+  {
+    "resourceId": "A15",
+    "resourceName": "A material/layer configuration",
+    "filePaths": [
+      "source/orb-energy-release/config/A15_layer_order_material.json"
+    ],
+    "resourceType": "CONFIGURATION",
+    "renderKind": "JSON material and draw-order configuration",
+    "nativeFiles": [
+      {
+        "path": "source/orb-energy-release/config/A15_layer_order_material.json",
+        "nativeSizePx": null,
+        "mode": "JSON",
+        "nativeAlphaChannel": false,
+        "jsonKeys": [
+          "alpha_cap",
+          "clock",
+          "layers_back_to_front",
+          "resource_id",
+          "source_type"
+        ]
+      }
+    ],
+    "nativeSizePx": null,
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [],
+      "description": "Independent draw order, blending and animation contract."
+    },
+    "reference": "A — 03_灵动水能释放.png",
+    "visualRegion": "Independent draw order, blending and animation contract. | A group",
+    "normalizedBounds": {
+      "space": "resource_uv_or_canvas",
+      "boundsLTRB": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "JSON material and draw-order configuration",
+    "renderLayer": "material configuration",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "A group",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Controls order, blend, alpha cap, and shared clock",
+    "renderOwner": "TaskEnergyRibbonRenderer / PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 configuration",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent draw order, blending and animation contract."
+  },
+  {
+    "resourceId": "B01",
+    "resourceName": "Rounded photo boundary",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B01_photo_rounded_boundary.json",
+      "source/photo-perimeter/geometry/B01_photo_rounded_boundary.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Geometry reference/clip input; not a visible border",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B01_photo_rounded_boundary.json",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "JSON",
+        "nativeAlphaChannel": false,
+        "jsonKeys": [
+          "bounds",
+          "corner_radius",
+          "mapping",
+          "resource_id",
+          "source_type",
+          "space",
+          "view_box_px"
+        ]
+      },
+      {
+        "path": "source/photo-perimeter/geometry/B01_photo_rounded_boundary.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B01"
+          ],
+          "pathBoundsPx": [
+            21.999999999999996,
+            27.999999999999993,
+            978.0000000000001,
+            1172.0000000000002
+          ],
+          "stroke": "#E9FFFF",
+          "strokeWidthPx": 4.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#E9FFFF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent boundary JSON/SVG mapped to live photo frame."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent boundary JSON/SVG mapped to live photo frame. | Live rounded photo bounds",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.113411,
+        0.099414,
+        0.885526,
+        0.691256
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Geometry reference/clip input; not a visible border",
+    "renderLayer": "geometry control",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 4.0,
+        "referencePxX": 3.04,
+        "referencePxY": 3.46
+      },
+      "relativeToReferencePhotoWidthPct": 0.4,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Live rounded photo bounds",
+      "pathBoundsSourcePx": [
+        21.999999999999996,
+        27.999999999999993,
+        978.0000000000001,
+        1172.0000000000002
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Rebuild from actual PhotoFrameGeometry; do not draw as a fixed stroke",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 geometry definition + measured reference frame",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent boundary JSON/SVG mapped to live photo frame."
+  },
+  {
+    "resourceId": "B02",
+    "resourceName": "Main perimeter ribbon",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible live-edge water ribbon centerline",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B02"
+          ],
+          "pathBoundsPx": [
+            12.999999999999998,
+            17.999999999999996,
+            987.0000000000001,
+            1182.0
+          ],
+          "stroke": "#91F4FF",
+          "strokeWidthPx": 28.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable photo-frame-local centerline."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent editable photo-frame-local centerline. | Photo rounded perimeter; contact at bottom-center",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.106142,
+        0.09424,
+        0.892795,
+        0.696429
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible live-edge water ribbon centerline",
+    "renderLayer": "main water-light body",
+    "zOrderBackToFront": 4,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 28.0,
+        "referencePxX": 21.28,
+        "referencePxY": 24.22
+      },
+      "relativeToReferencePhotoWidthPct": 2.8,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Photo rounded perimeter; contact at bottom-center",
+      "pathBoundsSourcePx": [
+        12.999999999999998,
+        17.999999999999996,
+        987.0000000000001,
+        1182.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Two fronts travel from contact around the live arc; reveal and width are nonuniform",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; dynamic alpha is preview state only",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable photo-frame-local centerline."
+  },
+  {
+    "resourceId": "B03",
+    "resourceName": "Left secondary ribbon",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible secondary ribbon path",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B03"
+          ],
+          "pathBoundsPx": [
+            31.625,
+            88.0,
+            69.0,
+            1095.0
+          ],
+          "stroke": "#34D9EC",
+          "strokeWidthPx": 14.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#34D9EC",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable photo-frame-local centerline."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent editable photo-frame-local centerline. | Photo left edge and left corners",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.121185,
+        0.130455,
+        0.151371,
+        0.65142
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible secondary ribbon path",
+    "renderLayer": "secondary water light",
+    "zOrderBackToFront": 2,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 14.0,
+        "referencePxX": 10.64,
+        "referencePxY": 12.11
+      },
+      "relativeToReferencePhotoWidthPct": 1.4,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Photo left edge and left corners",
+      "pathBoundsSourcePx": [
+        31.625,
+        88.0,
+        69.0,
+        1095.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Flow with a phase offset from B02",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; phase inferred",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable photo-frame-local centerline."
+  },
+  {
+    "resourceId": "B04",
+    "resourceName": "Right secondary ribbon",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible secondary ribbon path",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B04"
+          ],
+          "pathBoundsPx": [
+            929.0,
+            93.0,
+            968.5339265046297,
+            1108.0
+          ],
+          "stroke": "#34D9EC",
+          "strokeWidthPx": 13.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#34D9EC",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable photo-frame-local centerline."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent editable photo-frame-local centerline. | Photo right edge and right corners",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.845951,
+        0.133041,
+        0.877881,
+        0.658146
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible secondary ribbon path",
+    "renderLayer": "secondary water light",
+    "zOrderBackToFront": 3,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 13.0,
+        "referencePxX": 9.88,
+        "referencePxY": 11.24
+      },
+      "relativeToReferencePhotoWidthPct": 1.3,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Photo right edge and right corners",
+      "pathBoundsSourcePx": [
+        929.0,
+        93.0,
+        968.5339265046297,
+        1108.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Flow with a phase offset from B02/B03",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; phase inferred",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable photo-frame-local centerline."
+  },
+  {
+    "resourceId": "B05",
+    "resourceName": "Emerald energy filament",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B05_emerald_filament.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible thin green path; current F0 path crosses the photo interior",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B05_emerald_filament.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B05"
+          ],
+          "pathBoundsPx": [
+            38.353660300925924,
+            514.0,
+            955.83203125,
+            1175.515625
+          ],
+          "stroke": "#28D6A1",
+          "strokeWidthPx": 8.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#28D6A1",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable photo-frame-local centerline."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent editable photo-frame-local centerline. | F0 path begins at left lower side, cuts through the photo interior, then bends to bottom-right",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.126619,
+        0.350843,
+        0.867622,
+        0.693075
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible thin green path; current F0 path crosses the photo interior",
+    "renderLayer": "emerald energy lane",
+    "zOrderBackToFront": 5,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 8.0,
+        "referencePxX": 6.08,
+        "referencePxY": 6.92
+      },
+      "relativeToReferencePhotoWidthPct": 0.8,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "F0 path begins at left lower side, cuts through the photo interior, then bends to bottom-right",
+      "pathBoundsSourcePx": [
+        38.353660300925924,
+        514.0,
+        955.83203125,
+        1175.515625
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Do not ship the authored route as a perimeter lane; requires reviewed geometry correction or a resolved source path",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG path is explicit but conflicts with the reference-region role",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable photo-frame-local centerline."
+  },
+  {
+    "resourceId": "B06",
+    "resourceName": "Gold energy filament",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B06_gold_filament.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Visible thin gold path; current F0 path crosses the photo interior",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B06_gold_filament.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B06"
+          ],
+          "pathBoundsPx": [
+            42.0,
+            30.254629629629637,
+            964.0,
+            1149.2917390046296
+          ],
+          "stroke": "#FFE5A0",
+          "strokeWidthPx": 5.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Independent editable photo-frame-local centerline."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent editable photo-frame-local centerline. | F0 path starts upper-left, follows the top edge, then cuts diagonally across photo toward bottom-right",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.129564,
+        0.10058,
+        0.874219,
+        0.679508
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Visible thin gold path; current F0 path crosses the photo interior",
+    "renderLayer": "gold energy lane",
+    "zOrderBackToFront": 6,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 5.0,
+        "referencePxX": 3.8,
+        "referencePxY": 4.33
+      },
+      "relativeToReferencePhotoWidthPct": 0.5,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "F0 path starts upper-left, follows the top edge, then cuts diagonally across photo toward bottom-right",
+      "pathBoundsSourcePx": [
+        42.0,
+        30.254629629629637,
+        964.0,
+        1149.2917390046296
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Do not ship the authored route as perimeter glints; requires reviewed geometry correction or a resolved source path",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG path is explicit but conflicts with the reference-region role",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent editable photo-frame-local centerline."
+  },
+  {
+    "resourceId": "B07",
+    "resourceName": "Top-left corner loop",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B07_independent_corner_loop.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Independent visible Bezier loop",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B07"
+          ],
+          "pathBoundsPx": [
+            3.0,
+            6.0,
+            188.0,
+            181.0
+          ],
+          "stroke": "#FFE5A0",
+          "strokeWidthPx": 9.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Standalone corner loop with independent control points."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Standalone corner loop with independent control points. | Top-left photo corner",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.098066,
+        0.088032,
+        0.247481,
+        0.178568
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Independent visible Bezier loop",
+    "renderLayer": "corner water loop",
+    "zOrderBackToFront": 7,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 9.0,
+        "referencePxX": 6.84,
+        "referencePxY": 7.79
+      },
+      "relativeToReferencePhotoWidthPct": 0.9,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Top-left photo corner",
+      "pathBoundsSourcePx": [
+        3.0,
+        6.0,
+        188.0,
+        181.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Activate as the left contact front reaches the corner",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; corner assignment inferred",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Standalone corner loop with independent control points."
+  },
+  {
+    "resourceId": "B08",
+    "resourceName": "Top-right corner loop",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B08_independent_corner_loop.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Independent visible Bezier loop",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B08"
+          ],
+          "pathBoundsPx": [
+            812.0,
+            6.0,
+            997.0,
+            184.0
+          ],
+          "stroke": "#91F4FF",
+          "strokeWidthPx": 9.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Standalone corner loop with independent control points."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Standalone corner loop with independent control points. | Top-right photo corner",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.751456,
+        0.088032,
+        0.900871,
+        0.18012
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Independent visible Bezier loop",
+    "renderLayer": "corner water loop",
+    "zOrderBackToFront": 7,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 9.0,
+        "referencePxX": 6.84,
+        "referencePxY": 7.79
+      },
+      "relativeToReferencePhotoWidthPct": 0.9,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Top-right photo corner",
+      "pathBoundsSourcePx": [
+        812.0,
+        6.0,
+        997.0,
+        184.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Activate as the right contact front reaches the corner",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; corner assignment inferred",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Standalone corner loop with independent control points."
+  },
+  {
+    "resourceId": "B09",
+    "resourceName": "Bottom-left corner loop",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B09_independent_corner_loop.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Independent visible Bezier loop",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B09"
+          ],
+          "pathBoundsPx": [
+            4.0,
+            1018.0,
+            188.71296296296296,
+            1194.0
+          ],
+          "stroke": "#91F4FF",
+          "strokeWidthPx": 9.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Standalone corner loop with independent control points."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Standalone corner loop with independent control points. | Bottom-left photo corner",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.098874,
+        0.611585,
+        0.248057,
+        0.702638
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Independent visible Bezier loop",
+    "renderLayer": "corner water loop",
+    "zOrderBackToFront": 7,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 9.0,
+        "referencePxX": 6.84,
+        "referencePxY": 7.79
+      },
+      "relativeToReferencePhotoWidthPct": 0.9,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Bottom-left photo corner",
+      "pathBoundsSourcePx": [
+        4.0,
+        1018.0,
+        188.71296296296296,
+        1194.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Activate after the left bottom segment propagates",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; corner assignment inferred",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Standalone corner loop with independent control points."
+  },
+  {
+    "resourceId": "B10",
+    "resourceName": "Bottom-right corner loop",
+    "filePaths": [
+      "source/photo-perimeter/geometry/B10_independent_corner_loop.svg"
+    ],
+    "resourceType": "RECONSTRUCTED_VECTOR",
+    "renderKind": "Independent visible Bezier loop",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+        "nativeSizePx": [
+          1000,
+          1200
+        ],
+        "mode": "SVG_VECTOR",
+        "nativeAlphaChannel": false,
+        "vector": {
+          "viewBox": [
+            0.0,
+            0.0,
+            1000.0,
+            1200.0
+          ],
+          "pathIds": [
+            "B10"
+          ],
+          "pathBoundsPx": [
+            814.0,
+            1019.0,
+            997.0,
+            1194.0
+          ],
+          "stroke": "#FFE5A0",
+          "strokeWidthPx": 9.0,
+          "opacity": 0.86,
+          "pathCount": 1
+        }
+      }
+    ],
+    "nativeSizePx": [
+      1000,
+      1200
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "description": "Standalone corner loop with independent control points."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Standalone corner loop with independent control points. | Bottom-right photo corner",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672",
+      "boundsLTRB": [
+        0.753071,
+        0.612102,
+        0.900871,
+        0.702638
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Independent visible Bezier loop",
+    "renderLayer": "corner water loop",
+    "zOrderBackToFront": 7,
+    "width": {
+      "sourceStrokeAndMappedPreview": {
+        "nativeStrokePx": 9.0,
+        "referencePxX": 6.84,
+        "referencePxY": 7.79
+      },
+      "relativeToReferencePhotoWidthPct": 0.9,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Bottom-right photo corner",
+      "pathBoundsSourcePx": [
+        814.0,
+        1019.0,
+        997.0,
+        1194.0
+      ]
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": 0.86,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Activate after the right bottom segment propagates",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 SVG geometry; corner assignment inferred",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Standalone corner loop with independent control points."
+  },
+  {
+    "resourceId": "B11",
+    "resourceName": "Sparkle sprite atlas",
+    "filePaths": [
+      "source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "Transparent RGBA sprite atlas; shader/quad input",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png",
+        "nativeSizePx": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 0,
+          "max": 230,
+          "mean": 5.436,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 225,
+          "nonzeroPixels": 10344,
+          "pixelsAbove16": 10344,
+          "pixelsAbove128": 5256,
+          "pixelsAbove224": 3328,
+          "nonzeroBounds": [
+            43,
+            17,
+            483,
+            495
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#5BE2F2",
+            "shareOfAlphaVisiblePixels": 0.6278
+          },
+          {
+            "hex": "#FFD37C",
+            "shareOfAlphaVisiblePixels": 0.3722
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      512
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png",
+          "min": 0,
+          "max": 230,
+          "mean": 5.436,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 225,
+          "nonzeroPixels": 10344,
+          "pixelsAbove16": 10344,
+          "pixelsAbove128": 5256,
+          "pixelsAbove224": 3328,
+          "nonzeroBounds": [
+            43,
+            17,
+            483,
+            495
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#5BE2F2",
+          "shareOfAlphaVisiblePixels": 0.6278
+        },
+        {
+          "hex": "#FFD37C",
+          "shareOfAlphaVisiblePixels": 0.3722
+        }
+      ],
+      "description": "Transparent perimeter sparkle atlas."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Transparent perimeter sparkle atlas. | Active flow fronts, corner joins, contact point",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672_preview_placement",
+      "boundsLTRB": [
+        0.144527,
+        0.114833,
+        0.855473,
+        0.665072
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Transparent RGBA sprite atlas; shader/quad input",
+    "renderLayer": "particles",
+    "zOrderBackToFront": 8,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Active flow fronts, corner joins, contact point",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Emit only from currently active perimeter arc locations",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 atlas alpha; placement inferred",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Transparent perimeter sparkle atlas."
+  },
+  {
+    "resourceId": "B12",
+    "resourceName": "Droplet sprite atlas",
+    "filePaths": [
+      "source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "Transparent RGBA sprite atlas; shader/quad input",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png",
+        "nativeSizePx": [
+          512,
+          256
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 0,
+          "max": 210,
+          "mean": 5.808,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 210,
+          "nonzeroPixels": 10922,
+          "pixelsAbove16": 10922,
+          "pixelsAbove128": 2070,
+          "pixelsAbove224": 0,
+          "nonzeroBounds": [
+            53,
+            15,
+            468,
+            241
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#2CD3DE",
+            "shareOfAlphaVisiblePixels": 0.5014
+          },
+          {
+            "hex": "#FFCD79",
+            "shareOfAlphaVisiblePixels": 0.315
+          },
+          {
+            "hex": "#EBFFFF",
+            "shareOfAlphaVisiblePixels": 0.1836
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      256
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png",
+          "min": 0,
+          "max": 210,
+          "mean": 5.808,
+          "p01": 0,
+          "p10": 0,
+          "p50": 0,
+          "p90": 0,
+          "p99": 210,
+          "nonzeroPixels": 10922,
+          "pixelsAbove16": 10922,
+          "pixelsAbove128": 2070,
+          "pixelsAbove224": 0,
+          "nonzeroBounds": [
+            53,
+            15,
+            468,
+            241
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#2CD3DE",
+          "shareOfAlphaVisiblePixels": 0.5014
+        },
+        {
+          "hex": "#FFCD79",
+          "shareOfAlphaVisiblePixels": 0.315
+        },
+        {
+          "hex": "#EBFFFF",
+          "shareOfAlphaVisiblePixels": 0.1836
+        }
+      ],
+      "description": "Transparent perimeter droplet atlas."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Transparent perimeter droplet atlas. | Near active arc and corner wake",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672_preview_placement",
+      "boundsLTRB": [
+        0.125399,
+        0.281699,
+        0.873539,
+        0.684809
+      ],
+      "confidence": "LOW",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Transparent RGBA sprite atlas; shader/quad input",
+    "renderLayer": "water droplets",
+    "zOrderBackToFront": 9,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Near active arc and corner wake",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Follow the local flow direction; no uniform scatter",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 atlas alpha; placement inferred",
+      "confidence": "LOW",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Transparent perimeter droplet atlas."
+  },
+  {
+    "resourceId": "B13",
+    "resourceName": "Perimeter flow map",
+    "filePaths": [
+      "source/photo-perimeter/textures/B13_perimeter_flow_map_rgb.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGB shader input: direction R/G, strength B",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/textures/B13_perimeter_flow_map_rgb.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "RGB",
+        "nativeAlphaChannel": false,
+        "colorSamples": [
+          {
+            "hex": "#C4E8CB",
+            "shareOfAlphaVisiblePixels": 0.223
+          },
+          {
+            "hex": "#4F20B6",
+            "shareOfAlphaVisiblePixels": 0.2103
+          },
+          {
+            "hex": "#F6578C",
+            "shareOfAlphaVisiblePixels": 0.194
+          },
+          {
+            "hex": "#58F19B",
+            "shareOfAlphaVisiblePixels": 0.1805
+          },
+          {
+            "hex": "#D01F84",
+            "shareOfAlphaVisiblePixels": 0.1782
+          },
+          {
+            "hex": "#A6A6A9",
+            "shareOfAlphaVisiblePixels": 0.0141
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      256,
+      256
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#C4E8CB",
+          "shareOfAlphaVisiblePixels": 0.223
+        },
+        {
+          "hex": "#4F20B6",
+          "shareOfAlphaVisiblePixels": 0.2103
+        },
+        {
+          "hex": "#F6578C",
+          "shareOfAlphaVisiblePixels": 0.194
+        },
+        {
+          "hex": "#58F19B",
+          "shareOfAlphaVisiblePixels": 0.1805
+        },
+        {
+          "hex": "#D01F84",
+          "shareOfAlphaVisiblePixels": 0.1782
+        },
+        {
+          "hex": "#A6A6A9",
+          "shareOfAlphaVisiblePixels": 0.0141
+        }
+      ],
+      "description": "RGB loop flow direction R/G and strength B."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "RGB loop flow direction R/G and strength B. | UVs along live perimeter lanes",
+    "normalizedBounds": {
+      "space": "live_photo_frame_normalized_reference_estimate",
+      "boundsLTRB": [
+        0.095643,
+        0.084928,
+        0.903294,
+        0.705742
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGB shader input: direction R/G, strength B",
+    "renderLayer": "material input",
+    "zOrderBackToFront": 10,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "UVs along live perimeter lanes",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Advect existing ribbons; texture itself is not drawn",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 channel contract",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "RGB loop flow direction R/G and strength B."
+  },
+  {
+    "resourceId": "B14",
+    "resourceName": "Perimeter normal map",
+    "filePaths": [
+      "source/photo-perimeter/textures/B14_perimeter_normal_map_rgb.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGB tangent-space shader input",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/textures/B14_perimeter_normal_map_rgb.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "RGB",
+        "nativeAlphaChannel": false,
+        "colorSamples": [
+          {
+            "hex": "#609AF5",
+            "shareOfAlphaVisiblePixels": 0.2429
+          },
+          {
+            "hex": "#6064F5",
+            "shareOfAlphaVisiblePixels": 0.2415
+          },
+          {
+            "hex": "#9E8DF8",
+            "shareOfAlphaVisiblePixels": 0.1328
+          },
+          {
+            "hex": "#9F72F8",
+            "shareOfAlphaVisiblePixels": 0.1305
+          },
+          {
+            "hex": "#9B56F3",
+            "shareOfAlphaVisiblePixels": 0.1261
+          },
+          {
+            "hex": "#9BA8F3",
+            "shareOfAlphaVisiblePixels": 0.1261
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      256,
+      256
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#609AF5",
+          "shareOfAlphaVisiblePixels": 0.2429
+        },
+        {
+          "hex": "#6064F5",
+          "shareOfAlphaVisiblePixels": 0.2415
+        },
+        {
+          "hex": "#9E8DF8",
+          "shareOfAlphaVisiblePixels": 0.1328
+        },
+        {
+          "hex": "#9F72F8",
+          "shareOfAlphaVisiblePixels": 0.1305
+        },
+        {
+          "hex": "#9B56F3",
+          "shareOfAlphaVisiblePixels": 0.1261
+        },
+        {
+          "hex": "#9BA8F3",
+          "shareOfAlphaVisiblePixels": 0.1261
+        }
+      ],
+      "description": "Tangent-space RGB normal map for perimeter ribbons."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Tangent-space RGB normal map for perimeter ribbons. | UVs along live perimeter ribbons",
+    "normalizedBounds": {
+      "space": "live_photo_frame_normalized_reference_estimate",
+      "boundsLTRB": [
+        0.095643,
+        0.084928,
+        0.903294,
+        0.705742
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGB tangent-space shader input",
+    "renderLayer": "material input",
+    "zOrderBackToFront": 11,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "UVs along live perimeter ribbons",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Drive refractive highlights; texture itself is not drawn",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 material contract",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Tangent-space RGB normal map for perimeter ribbons."
+  },
+  {
+    "resourceId": "B15",
+    "resourceName": "Four alpha coverage masks",
+    "filePaths": [
+      "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+      "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+      "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+      "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "Four L8 shader coverage maps",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+        "nativeSizePx": [
+          512,
+          640
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 255,
+          "mean": 36.575,
+          "nonzeroPixels": 58840,
+          "pixelsAbove128": 47000,
+          "boundsAbove0": [
+            22,
+            22,
+            491,
+            619
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+        "nativeSizePx": [
+          512,
+          640
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 255,
+          "mean": 17.874,
+          "nonzeroPixels": 34572,
+          "pixelsAbove128": 22968,
+          "boundsAbove0": [
+            32,
+            32,
+            481,
+            609
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+        "nativeSizePx": [
+          512,
+          640
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 255,
+          "mean": 16.006,
+          "nonzeroPixels": 31904,
+          "pixelsAbove128": 20568,
+          "boundsAbove0": [
+            38,
+            38,
+            475,
+            603
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png",
+        "nativeSizePx": [
+          512,
+          640
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 255,
+          "mean": 9.977,
+          "nonzeroPixels": 23948,
+          "pixelsAbove128": 12820,
+          "boundsAbove0": [
+            44,
+            44,
+            469,
+            597
+          ]
+        }
+      }
+    ],
+    "nativeSizePx": [
+      512,
+      640
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": [
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+          "min": 0,
+          "max": 255,
+          "mean": 36.575,
+          "nonzeroPixels": 58840,
+          "pixelsAbove128": 47000,
+          "boundsAbove0": [
+            22,
+            22,
+            491,
+            619
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+          "min": 0,
+          "max": 255,
+          "mean": 17.874,
+          "nonzeroPixels": 34572,
+          "pixelsAbove128": 22968,
+          "boundsAbove0": [
+            32,
+            32,
+            481,
+            609
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+          "min": 0,
+          "max": 255,
+          "mean": 16.006,
+          "nonzeroPixels": 31904,
+          "pixelsAbove128": 20568,
+          "boundsAbove0": [
+            38,
+            38,
+            475,
+            603
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png",
+          "min": 0,
+          "max": 255,
+          "mean": 9.977,
+          "nonzeroPixels": 23948,
+          "pixelsAbove128": 12820,
+          "boundsAbove0": [
+            44,
+            44,
+            469,
+            597
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [],
+      "description": "Separate grayscale coverage maps for four perimeter material lanes."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Separate grayscale coverage maps for four perimeter material lanes. | Main/emerald/secondary/gold lane cross-sections",
+    "normalizedBounds": {
+      "space": "live_photo_frame_normalized_reference_estimate",
+      "boundsLTRB": [
+        0.095643,
+        0.084928,
+        0.903294,
+        0.705742
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "Four L8 shader coverage maps",
+    "renderLayer": "material input",
+    "zOrderBackToFront": 12,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Main/emerald/secondary/gold lane cross-sections",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Modulate each lane's alpha/width coverage; not four visible textures",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 file dimensions/pixels and material contract",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Separate grayscale coverage maps for four perimeter material lanes."
+  },
+  {
+    "resourceId": "B16",
+    "resourceName": "Six local bloom masks",
+    "filePaths": [
+      "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+      "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+      "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+      "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+      "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+      "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "L8 local optical bloom inputs",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            92,
+            92,
+            256,
+            256
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            0,
+            92,
+            164,
+            256
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            92,
+            0,
+            256,
+            164
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            0,
+            0,
+            164,
+            164
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 243,
+          "mean": 35.007,
+          "nonzeroPixels": 29518,
+          "pixelsAbove128": 6358,
+          "boundsAbove0": [
+            21,
+            92,
+            235,
+            256
+          ]
+        }
+      },
+      {
+        "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png",
+        "nativeSizePx": [
+          256,
+          256
+        ],
+        "mode": "L",
+        "nativeAlphaChannel": false,
+        "coverageProfile": {
+          "min": 0,
+          "max": 243,
+          "mean": 35.754,
+          "nonzeroPixels": 30426,
+          "pixelsAbove128": 6364,
+          "boundsAbove0": [
+            21,
+            0,
+            235,
+            169
+          ]
+        }
+      }
+    ],
+    "nativeSizePx": [
+      256,
+      256
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": [
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            92,
+            92,
+            256,
+            256
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            0,
+            92,
+            164,
+            256
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            92,
+            0,
+            256,
+            164
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+          "min": 0,
+          "max": 243,
+          "mean": 32.057,
+          "nonzeroPixels": 23749,
+          "pixelsAbove128": 6359,
+          "boundsAbove0": [
+            0,
+            0,
+            164,
+            164
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+          "min": 0,
+          "max": 243,
+          "mean": 35.007,
+          "nonzeroPixels": 29518,
+          "pixelsAbove128": 6358,
+          "boundsAbove0": [
+            21,
+            92,
+            235,
+            256
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png",
+          "min": 0,
+          "max": 243,
+          "mean": 35.754,
+          "nonzeroPixels": 30426,
+          "pixelsAbove128": 6364,
+          "boundsAbove0": [
+            21,
+            0,
+            235,
+            169
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [],
+      "description": "Independent grayscale bloom masks for four corners and two joins."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent grayscale bloom masks for four corners and two joins. | Four corners, top join, bottom contact",
+    "normalizedBounds": {
+      "space": "reference_image_normalized_941x1672_preview_placement",
+      "boundsLTRB": [
+        0.125399,
+        0.084928,
+        0.873539,
+        0.705742
+      ],
+      "confidence": "MEDIUM",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "L8 local optical bloom inputs",
+    "renderLayer": "contact/corner highlight",
+    "zOrderBackToFront": 1,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Four corners, top join, bottom contact",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Pulse only on corresponding contact/join receipts",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 mask locations; runtime event association inferred",
+      "confidence": "MEDIUM",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent grayscale bloom masks for four corners and two joins."
+  },
+  {
+    "resourceId": "B17",
+    "resourceName": "Perimeter color LUT",
+    "filePaths": [
+      "source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png"
+    ],
+    "resourceType": "PROCEDURAL_TEXTURE",
+    "renderKind": "RGBA color lookup texture",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png",
+        "nativeSizePx": [
+          256,
+          16
+        ],
+        "mode": "RGBA",
+        "nativeAlphaChannel": true,
+        "alphaProfile": {
+          "min": 255,
+          "max": 255,
+          "mean": 255.0,
+          "p01": 255,
+          "p10": 255,
+          "p50": 255,
+          "p90": 255,
+          "p99": 255,
+          "nonzeroPixels": 4096,
+          "pixelsAbove16": 4096,
+          "pixelsAbove128": 4096,
+          "pixelsAbove224": 4096,
+          "nonzeroBounds": [
+            0,
+            0,
+            256,
+            16
+          ]
+        },
+        "colorSamples": [
+          {
+            "hex": "#2ED7C5",
+            "shareOfAlphaVisiblePixels": 0.2188
+          },
+          {
+            "hex": "#62DADB",
+            "shareOfAlphaVisiblePixels": 0.2109
+          },
+          {
+            "hex": "#83E9ED",
+            "shareOfAlphaVisiblePixels": 0.168
+          },
+          {
+            "hex": "#39DAD0",
+            "shareOfAlphaVisiblePixels": 0.1562
+          },
+          {
+            "hex": "#2DB8B9",
+            "shareOfAlphaVisiblePixels": 0.1289
+          },
+          {
+            "hex": "#C0E3BD",
+            "shareOfAlphaVisiblePixels": 0.1172
+          }
+        ]
+      }
+    ],
+    "nativeSizePx": [
+      256,
+      16
+    ],
+    "nativeAlpha": {
+      "hasAlphaChannel": true,
+      "profiles": [
+        {
+          "path": "source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png",
+          "min": 255,
+          "max": 255,
+          "mean": 255.0,
+          "p01": 255,
+          "p10": 255,
+          "p50": 255,
+          "p90": 255,
+          "p99": 255,
+          "nonzeroPixels": 4096,
+          "pixelsAbove16": 4096,
+          "pixelsAbove128": 4096,
+          "pixelsAbove224": 4096,
+          "nonzeroBounds": [
+            0,
+            0,
+            256,
+            16
+          ]
+        }
+      ]
+    },
+    "color": {
+      "sourceColors": [
+        {
+          "hex": "#2ED7C5",
+          "shareOfAlphaVisiblePixels": 0.2188
+        },
+        {
+          "hex": "#62DADB",
+          "shareOfAlphaVisiblePixels": 0.2109
+        },
+        {
+          "hex": "#83E9ED",
+          "shareOfAlphaVisiblePixels": 0.168
+        },
+        {
+          "hex": "#39DAD0",
+          "shareOfAlphaVisiblePixels": 0.1562
+        },
+        {
+          "hex": "#2DB8B9",
+          "shareOfAlphaVisiblePixels": 0.1289
+        },
+        {
+          "hex": "#C0E3BD",
+          "shareOfAlphaVisiblePixels": 0.1172
+        }
+      ],
+      "description": "RGBA 256×16 ice/cyan/emerald/gold ramp."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "RGBA 256×16 ice/cyan/emerald/gold ramp. | Progress along water-light flow",
+    "normalizedBounds": {
+      "space": "live_photo_frame_normalized_reference_estimate",
+      "boundsLTRB": [
+        0.095643,
+        0.084928,
+        0.903294,
+        0.705742
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "RGBA color lookup texture",
+    "renderLayer": "material input",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "Progress along water-light flow",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Resolve ice/cyan/emerald/gold colors; not drawn as a band",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 LUT definition",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "RGBA 256×16 ice/cyan/emerald/gold ramp."
+  },
+  {
+    "resourceId": "B18",
+    "resourceName": "B material/layer configuration",
+    "filePaths": [
+      "source/photo-perimeter/config/B18_layer_order_material.json"
+    ],
+    "resourceType": "CONFIGURATION",
+    "renderKind": "JSON material and draw-order configuration",
+    "nativeFiles": [
+      {
+        "path": "source/photo-perimeter/config/B18_layer_order_material.json",
+        "nativeSizePx": null,
+        "mode": "JSON",
+        "nativeAlphaChannel": false,
+        "jsonKeys": [
+          "clock",
+          "layers_back_to_front",
+          "photo_mapping",
+          "resource_id",
+          "source_type"
+        ]
+      }
+    ],
+    "nativeSizePx": null,
+    "nativeAlpha": {
+      "hasAlphaChannel": false,
+      "profiles": []
+    },
+    "color": {
+      "sourceColors": [],
+      "description": "Independent B group render/material configuration."
+    },
+    "reference": "B — 05_PATH_TO_FISH_光丝寻鱼.png",
+    "visualRegion": "Independent B group render/material configuration. | B group",
+    "normalizedBounds": {
+      "space": "live_photo_frame_normalized_reference_estimate",
+      "boundsLTRB": [
+        0.095643,
+        0.084928,
+        0.903294,
+        0.705742
+      ],
+      "confidence": "HIGH",
+      "transformNote": "A path coordinates use 941×1672 reference space; B paths map from 1000×1200 to the measured photo frame; data textures use UV space."
+    },
+    "visualResponsibility": "JSON material and draw-order configuration",
+    "renderLayer": "material configuration",
+    "zOrderBackToFront": null,
+    "width": {
+      "sourceStrokeAndMappedPreview": null,
+      "relativeToReferencePhotoWidthPct": null,
+      "note": "Texture/control inputs have no visible geometric width. Raster sprite placement size is marked as preview estimate in README."
+    },
+    "position": {
+      "anchor": "B group",
+      "pathBoundsSourcePx": null
+    },
+    "alphaTarget": {
+      "sourceProfilePreserved": true,
+      "sourceVectorOpacity": null,
+      "preview": "Use source RGBA alpha/vector opacity; where animated, multiply by a separate reveal/flow coverage mask. Reference-composited opacity cannot be recovered from a flattened screenshot."
+    },
+    "blendMode": "SOURCE_OR_CONTROL_DEFINED; verify runtime binding",
+    "motion": "Defines ownership/order/clock/mapping, not a visible layer",
+    "renderOwner": "PerimeterWaterLightRenderer adapter contract; F0 resources are not wired into production",
+    "evidence": {
+      "kind": "F0 configuration",
+      "confidence": "HIGH",
+      "notes": "Flattened reference pixels contain blended photo/light values; resource-specific source alpha or exact runtime intensity is not directly measurable."
+    },
+    "resourceManifestPurpose": "Independent B group render/material configuration."
+  }
+]

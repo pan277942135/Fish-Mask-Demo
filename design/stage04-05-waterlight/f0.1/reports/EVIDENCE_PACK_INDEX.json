@@ -1,0 +1,105 @@
+{
+  "files": [
+    {
+      "path": "ASSET_REUSE_MATRIX_V1.0.md",
+      "bytes": 11822
+    },
+    {
+      "path": "B02_B18_RENDER_RESPONSIBILITY_V1.0.md",
+      "bytes": 9225
+    },
+    {
+      "path": "README.md",
+      "bytes": 4843
+    },
+    {
+      "path": "RESOURCE_VISUAL_MAPPING_V1.0.json",
+      "bytes": 131281
+    },
+    {
+      "path": "RESOURCE_VISUAL_MAPPING_V1.0.md",
+      "bytes": 23917
+    },
+    {
+      "path": "STAGE04_05_DYNAMIC_EVENT_CONTRACT_V1.0.md",
+      "bytes": 8668
+    },
+    {
+      "path": "STAGE04_05_EVENT_SCHEMA_V1.0.json",
+      "bytes": 8963
+    },
+    {
+      "path": "previews/A_ALPHA_CHECK.png",
+      "bytes": 71651
+    },
+    {
+      "path": "previews/A_REFERENCE_COMPOSITE.png",
+      "bytes": 2415236
+    },
+    {
+      "path": "previews/A_REFERENCE_OVERLAY_RGBA.png",
+      "bytes": 64917
+    },
+    {
+      "path": "previews/A_RESOURCE_CONTACT_SHEET.png",
+      "bytes": 167257
+    },
+    {
+      "path": "previews/B_ALPHA_CHECK.png",
+      "bytes": 67668
+    },
+    {
+      "path": "previews/B_PERIMETER_DETAIL.png",
+      "bytes": 1150272
+    },
+    {
+      "path": "previews/B_REFERENCE_COMPOSITE.png",
+      "bytes": 2379159
+    },
+    {
+      "path": "previews/B_REFERENCE_OVERLAY_RGBA.png",
+      "bytes": 72392
+    },
+    {
+      "path": "previews/B_RESOURCE_CONTACT_SHEET.png",
+      "bytes": 147035
+    },
+    {
+      "path": "previews/B_UNRESOLVED_PATHS_COMPOSITE.png",
+      "bytes": 2385838
+    },
+    {
+      "path": "previews/B_UNRESOLVED_PATHS_OVERLAY_RGBA.png",
+      "bytes": 82594
+    },
+    {
+      "path": "reports/ASSET_PROVENANCE_REPORT.md",
+      "bytes": 3425
+    },
+    {
+      "path": "reports/F0_1_VALIDATION_REPORT.md",
+      "bytes": 5598
+    },
+    {
+      "path": "reports/RESOURCE_COVERAGE_REPORT.md",
+      "bytes": 3783
+    },
+    {
+      "path": "tools/build_f0_1_evidence.py",
+      "bytes": 47181
+    },
+    {
+      "path": "references/03_灵动水能释放.png",
+      "sourcePath": "references/03_灵动水能释放.png",
+      "bytes": 2225927
+    },
+    {
+      "path": "references/05_PATH_TO_FISH_光丝寻鱼.png",
+      "sourcePath": "references/05_PATH_TO_FISH_光丝寻鱼.png",
+      "bytes": 2195343
+    }
+  ],
+  "indexExcludedFromOwnList": true,
+  "evidenceZipExcluded": true,
+  "referenceImagesCopiedByteForByte": true
+}

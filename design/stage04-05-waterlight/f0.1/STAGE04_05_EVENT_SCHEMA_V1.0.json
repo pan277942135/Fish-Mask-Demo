@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Fish-Mask-Stage04-05-Event-V1.0",
+  "title": "Stage 04–05 Receipt-Gated Scene Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sessionId", "eventId", "sequence", "eventType", "timestampMonotonicMs",
+    "sourceOwner", "targetOwner", "photoGeometryRevision", "identity",
+    "coordinateSpace", "anchor", "pathId", "progress", "payload"
+  ],
+  "properties": {
+    "sessionId": { "type": "string", "minLength": 1 },
+    "eventId": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "eventType": { "enum": ["ORB_RELEASE", "PHOTO_CONTACT", "PERIMETER_START", "PERIMETER_READY", "PATH_TO_FISH", "FLOW_CANCELLED", "FLOW_FAILED"] },
+    "timestampMonotonicMs": { "type": "number", "exclusiveMinimum": 0 },
+    "sourceOwner": { "type": "string", "minLength": 1 },
+    "targetOwner": { "type": "string", "minLength": 1 },
+    "photoGeometryRevision": { "type": "integer", "minimum": 0 },
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hostInstanceId", "sessionId", "contextEpoch", "photoGenerationId", "taskId", "replayToken", "layoutRevision"],
+      "properties": {
+        "hostInstanceId": { "type": "string", "minLength": 1 },
+        "sessionId": { "type": "string", "minLength": 1 },
+        "contextEpoch": { "type": "integer", "minimum": 0 },
+        "photoGenerationId": { "type": "integer", "minimum": 0 },
+        "taskId": { "type": "integer", "minimum": 0 },
+        "replayToken": { "type": "integer", "minimum": 0 },
+        "layoutRevision": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "coordinateSpace": { "enum": ["PHOTO_NORMALIZED", "PHOTO_LOCAL_PX"] },
+    "anchor": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "required": ["u", "v"],
+      "properties": {
+        "u": { "type": "number", "minimum": 0, "maximum": 1 },
+        "v": { "type": "number", "minimum": 0, "maximum": 1 },
+        "edge": { "enum": ["TOP", "RIGHT", "BOTTOM", "LEFT", "CONTOUR", "NONE"] },
+        "screenPx": {
+          "type": ["object", "null"], "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+        }
+      }
+    },
+    "pathId": { "type": ["string", "null"] },
+    "progress": { "type": "number", "minimum": 0, "maximum": 1 },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "eventType": { "const": "ORB_RELEASE" } }, "required": ["eventType"] },
+      "then": {
+        "properties": { "payload": {
+          "type": "object",
+          "required": ["receiptType", "orbFrameId", "volumeFrameId", "compositeFrameId", "energyFrameId", "originPx", "photoTargetPx", "releaseDirection", "energyIntensity", "releaseProgress", "vertexCount", "drawCalls", "timestampNs", "glError"],
+          "properties": {
+            "receiptType": { "const": "OrbEnergyOutputReceipt" },
+            "orbFrameId": { "type": "integer", "minimum": 1 },
+            "volumeFrameId": { "type": "integer", "minimum": 1 },
+            "compositeFrameId": { "type": "integer", "minimum": 1 },
+            "energyFrameId": { "type": "integer", "minimum": 1 },
+            "originPx": { "$ref": "#/$defs/pointPx" },
+            "photoTargetPx": { "$ref": "#/$defs/pointPx" },
+            "releaseDirection": { "$ref": "#/$defs/pointPx" },
+            "energyIntensity": { "type": "number", "minimum": 0 },
+            "releaseProgress": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "vertexCount": { "type": "integer", "minimum": 1 },
+            "drawCalls": { "type": "integer", "minimum": 1 },
+            "timestampNs": { "type": "integer", "minimum": 1 },
+            "glError": { "const": 0 }
+          }
+        } }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "PATH_TO_FISH" } }, "required": ["eventType"] },
+      "then": {
+        "properties": {
+          "pathId": { "type": "string", "minLength": 1 },
+          "anchor": { "type": "object" },
+          "payload": {
+            "type": "object",
+            "required": ["sourceRepository", "sourceCommit", "pathSourceRevision", "pathDirection", "contourIdentity", "expandDurationMs", "localRetractDurationMs"],
+            "properties": {
+              "sourceRepository": { "type": "string", "minLength": 1 },
+              "sourceCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+              "pathSourceRevision": { "type": "string", "minLength": 1 },
+              "pathDirection": { "enum": ["PERIMETER_TO_CONTOUR", "CONTOUR_TO_PERIMETER"] },
+              "contourIdentity": { "type": "string", "minLength": 1 },
+              "expandDurationMs": { "type": "integer", "minimum": 350, "maximum": 450 },
+              "localRetractDurationMs": { "type": "integer", "minimum": 690, "maximum": 950 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "PHOTO_CONTACT" } }, "required": ["eventType"] },
+      "then": {
+        "properties": {
+          "anchor": { "type": "object" },
+          "payload": {
+            "type": "object",
+            "required": ["receiptType", "contactFrameId", "photoDrawFrameId", "perimeterDrawFrameId", "photoBoundsPx", "cornerRadiusPx", "streamEndpointPx", "endpointErrorPx", "contactStrength", "releaseProgress", "refractionSnapshotValid"],
+            "properties": {
+              "receiptType": { "const": "PhotoEnergyContactReceipt" },
+              "contactFrameId": { "type": "integer", "minimum": 1 },
+              "photoDrawFrameId": { "type": "integer", "minimum": 1 },
+              "perimeterDrawFrameId": { "type": "integer", "minimum": 1 },
+              "photoBoundsPx": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+              "cornerRadiusPx": { "$ref": "#/$defs/pointPx" },
+              "streamEndpointPx": { "$ref": "#/$defs/pointPx" },
+              "endpointErrorPx": { "type": "number", "minimum": 0, "maximum": 1 },
+              "contactStrength": { "type": "number", "minimum": 0 },
+              "releaseProgress": { "type": "number", "minimum": 0.999, "maximum": 1 },
+              "refractionSnapshotValid": { "const": true }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "PERIMETER_START" } }, "required": ["eventType"] },
+      "then": {
+        "properties": { "payload": {
+          "type": "object",
+          "required": ["contactReceiptEventId", "photoBoundsPx", "cornerRadiusPx", "arcLengthPx", "flowDirection", "photoFrameRevision"],
+          "properties": {
+            "contactReceiptEventId": { "type": "string", "minLength": 1 },
+            "photoBoundsPx": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+            "cornerRadiusPx": { "$ref": "#/$defs/pointPx" },
+            "arcLengthPx": { "type": "number", "exclusiveMinimum": 0 },
+            "flowDirection": { "enum": ["SPLIT_LEFT_RIGHT_FROM_BOTTOM_CONTACT", "CLOCKWISE", "COUNTERCLOCKWISE"] },
+            "photoFrameRevision": { "type": "integer", "minimum": 0 }
+          }
+        } }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "const": "PERIMETER_READY" } }, "required": ["eventType"] },
+      "then": {
+        "properties": { "payload": {
+          "type": "object",
+          "required": ["receiptType", "firstFrameId", "lastFrameId", "activeLayerIds", "continuousFrameCount", "durationNs", "flowTimeStartSec", "flowTimeEndSec", "glError"],
+          "properties": {
+            "receiptType": { "const": "PerimeterFlowSequenceReceipt" },
+            "firstFrameId": { "type": "integer", "minimum": 1 },
+            "lastFrameId": { "type": "integer", "minimum": 1 },
+            "activeLayerIds": { "type": "array", "items": { "enum": ["L1", "L2", "L3", "L4"] }, "uniqueItems": true, "minItems": 4 },
+            "continuousFrameCount": { "type": "integer", "minimum": 24 },
+            "durationNs": { "type": "integer", "minimum": 250000000 },
+            "flowTimeStartSec": { "type": "number" },
+            "flowTimeEndSec": { "type": "number" },
+            "glError": { "const": 0 }
+          }
+        } }
+      }
+    },
+    {
+      "if": { "properties": { "eventType": { "enum": ["FLOW_CANCELLED", "FLOW_FAILED"] } }, "required": ["eventType"] },
+      "then": { "properties": { "payload": { "type": "object", "required": ["reasonCode", "lastAcceptedEventId"], "properties": { "reasonCode": { "type": "string", "minLength": 1 }, "lastAcceptedEventId": { "type": ["string", "null"] } } } } }
+    }
+  ],
+  "$defs": {
+    "pointPx": {
+      "type": "object", "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    }
+  }
+}
