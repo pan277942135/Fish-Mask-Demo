@@ -23,6 +23,9 @@ FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d22
 SPECIES_SCREENSHOT_SETTLE_NS = 100_000_000
 MIN_RESULT_ACTION_GOLD_PIXELS = 10_000
 PERIMETER_PROBE_OFFSETS_PX = tuple(range(1, 23))
+MIN_PERIMETER_LOCAL_LUMA_CONTRAST = 10.0
+MIN_PERIMETER_LOCAL_CONTRAST_FRACTION = 0.80
+PERIMETER_LOCAL_LIGHT_OUTER_OFFSET_PX = 18
 IDENTITY_FIELDS = (
     "sessionId",
     "hostInstanceId",
@@ -311,12 +314,56 @@ def perimeter_coverage(
         "estimatedPerimeterLengthPx": perimeter_length,
         "coverageFraction": coverage,
         "longestUnlitArcFraction": longest_gap / max(1, total),
+        "localContrast": perimeter_local_contrast(rgb, photo, probe_offsets),
         "threshold": {
             "baselineStage": "KF01_ORB_CONTACT",
             "minBaselineChannelDelta": 20,
             "minChannel": 175,
             "minChannelSpread": 36,
             "probeOffsetsPx": list(probe_offsets),
+        },
+    }
+
+
+def _luma(pixel: tuple[int, int, int]) -> float:
+    return pixel[0] * 0.2126 + pixel[1] * 0.7152 + pixel[2] * 0.0722
+
+
+def perimeter_local_contrast(
+    frame: Image.Image,
+    photo: list[float],
+    probe_offsets: tuple[int, ...] = PERIMETER_PROBE_OFFSETS_PX,
+) -> dict:
+    """Measure visible waterlight against nearby background, not only a prior frame.
+
+    The former coverage gate accepted a chromatic line that changed from KF01 while remaining
+    almost the same brightness as the bright cyan environment. Compare the brightest active band
+    pixels (1..18 px outside the photo) with the local outer-water samples (19..22 px).
+    """
+    if not probe_offsets or tuple(sorted(probe_offsets)) != probe_offsets:
+        raise ValueError("Perimeter contrast probes must be sorted and non-empty")
+    band_count = sum(offset <= PERIMETER_LOCAL_LIGHT_OUTER_OFFSET_PX for offset in probe_offsets)
+    if band_count == 0 or band_count == len(probe_offsets):
+        raise ValueError("Perimeter contrast probes must cover both light band and local background")
+    groups, _ = perimeter_probe_groups(frame, photo, probe_offsets)
+    pixels = frame.convert("RGB").load()
+    contrasts = []
+    for group in groups:
+        if len(group) <= band_count:
+            continue
+        light_luma = max(_luma(pixels[x, y]) for x, y in group[:band_count])
+        background_luma = sum(_luma(pixels[x, y]) for x, y in group[band_count:]) / (len(group) - band_count)
+        contrasts.append(light_luma - background_luma)
+    visible = sum(value >= MIN_PERIMETER_LOCAL_LUMA_CONTRAST for value in contrasts)
+    return {
+        "sampleCount": len(contrasts),
+        "meanLumaDelta": sum(contrasts) / max(1, len(contrasts)),
+        "fractionAtMinimumContrast": visible / max(1, len(contrasts)),
+        "threshold": {
+            "minimumLumaDelta": MIN_PERIMETER_LOCAL_LUMA_CONTRAST,
+            "minimumFraction": MIN_PERIMETER_LOCAL_CONTRAST_FRACTION,
+            "lightBandOuterOffsetPx": PERIMETER_LOCAL_LIGHT_OUTER_OFFSET_PX,
+            "backgroundOffsetsPx": list(probe_offsets[band_count:]),
         },
     }
 
@@ -582,6 +629,11 @@ def main() -> None:
             f"Photo-edge perimeter coverage is below 90% after removing the KF01 static background: {coverage['coverageFraction']:.3f}")
     require(coverage["longestUnlitArcFraction"] <= 0.015,
             f"Largest visibly unlit perimeter gap exceeds 1.5%: {coverage['longestUnlitArcFraction']:.3f}")
+    local_contrast = coverage["localContrast"]
+    require(local_contrast["fractionAtMinimumContrast"] >= MIN_PERIMETER_LOCAL_CONTRAST_FRACTION,
+            "Photo perimeter is too close in brightness to its surrounding water: "
+            f"only {local_contrast['fractionAtMinimumContrast']:.3f} of the perimeter reaches "
+            f"+{MIN_PERIMETER_LOCAL_LUMA_CONTRAST:.0f} luma levels")
     perimeter_motion = [
         perimeter_motion_metrics(flow_samples[index], flow_samples[index + 1], baseline_frame, perimeter_photo)
         for index in range(2)

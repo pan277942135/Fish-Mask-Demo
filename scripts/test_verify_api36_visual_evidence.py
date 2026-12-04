@@ -12,6 +12,7 @@ from scripts.verify_api36_visual_evidence import (
     MIN_RESULT_ACTION_GOLD_PIXELS,
     count_result_actions_gold_pixels,
     perimeter_coverage,
+    perimeter_local_contrast,
 )
 
 
@@ -46,6 +47,35 @@ class PerimeterCoverageSamplingTest(unittest.TestCase):
         self.assertGreater(sparse["longestUnlitArcFraction"], 0.015)
         self.assertGreaterEqual(dense["coverageFraction"], 0.90)
         self.assertLessEqual(dense["longestUnlitArcFraction"], 0.015)
+
+    def test_waterlight_must_contrast_with_adjacent_bright_water(self) -> None:
+        width = height = 256
+        photo = [48.0, 48.0, 208.0, 208.0]
+        radius = min(photo[2] - photo[0], photo[3] - photo[1]) * 0.05571
+        center_x = (photo[0] + photo[2]) * 0.5
+        center_y = (photo[1] + photo[3]) * 0.5
+        half_width = (photo[2] - photo[0]) * 0.5
+        half_height = (photo[3] - photo[1]) * 0.5
+        water = Image.new("RGB", (width, height), (158, 228, 232))
+        dim_cyan = water.copy()
+        visible_white = water.copy()
+        dim_pixels, bright_pixels = dim_cyan.load(), visible_white.load()
+        for y in range(height):
+            for x in range(width):
+                px, py = x + 0.5, y + 0.5
+                qx = abs(px - center_x) - (half_width - radius)
+                qy = abs(py - center_y) - (half_height - radius)
+                distance = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - radius
+                if 1.5 <= distance <= 7.5:
+                    # A chromatic change alone is not enough: this dim teal edge is close to
+                    # the cyan environment in luminance, matching the old runtime failure.
+                    dim_pixels[x, y] = (145, 220, 223)
+                    bright_pixels[x, y] = (255, 255, 255)
+
+        dim = perimeter_local_contrast(dim_cyan, photo)
+        bright = perimeter_local_contrast(visible_white, photo)
+        self.assertLess(dim["fractionAtMinimumContrast"], 0.80)
+        self.assertGreaterEqual(bright["fractionAtMinimumContrast"], 0.80)
 
 
 class PreHandoffResultActionVisibilityTest(unittest.TestCase):

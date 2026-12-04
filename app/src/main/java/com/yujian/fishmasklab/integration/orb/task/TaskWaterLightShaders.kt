@@ -652,7 +652,13 @@ void main() {
             // the frozen L1 alpha cap below remains 0.38.
             vec3 iceBody = vec3(1.70, 2.15, 3.00)
                 + vec3(0.06, 0.15, 0.22) * shimmer;
-            float textureWeight = 0.62 * smoothstep(0.015, 0.24, source.a);
+            // Keep the authored texture for moving surface detail, but let the display-referred
+            // ice body own the highlight. Exact-head API36 captures showed the prior 0.62 mix
+            // produced a cyan edge with mean local luminance contrast of only 6.4 levels; only
+            // 20.8% of the sampled perimeter reached +10 levels against adjacent water. Its
+            // low-red albedo cancelled the intended white crest.
+            // The material alpha cap and geometry remain unchanged.
+            float textureWeight = 0.18 * smoothstep(0.015, 0.24, source.a);
             col = mix(iceBody, sourceLit, textureWeight);
             alpha = max(source.a, 0.28 + 0.10 * shimmer) * uLayerVisibilityBoost;
             alphaCap = 0.38;
