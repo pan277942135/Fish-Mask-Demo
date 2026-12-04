@@ -18,7 +18,9 @@ enum class PerimeterRibbonLayer(val shaderLayerId: Int) {
 
 /**
  * Width profile selector keeping legacy 6KF frozen defaults 100% intact while providing Tab 2 V2.2's
- * refined slender water-light perimeter bounds (`L1 <= 0.8%`, `L2 <= 1.8%`, `L3 <= 0.45%` PhotoW).
+ * refined slender water-light perimeter bounds (`L1 <= 0.8%`, `L2 <= 0.8%`, `L3 <= 0.45%` PhotoW).
+ * The emerald lane starts outside the L1 maximum radius so its later B18 draw cannot cover the
+ * primary ice ribbon.
  */
 enum class PerimeterRibbonWidthProfile {
   LEGACY_6KF_FROZEN,
@@ -111,11 +113,15 @@ object PerimeterRibbonMeshBuilder {
           innerOffsetPx to (innerOffsetPx + baseW)
         }
         PerimeterRibbonLayer.L2_EMERALD_VEIL -> {
-          // Tab 2 V2.2 delicate emerald veil: strictly <= 1.8% PhotoW
+          // B18 draws B05 over B02. Keep its live arc band outside L1's full permitted width so
+          // the secondary emerald material cannot hide the primary ice highlight.
           val flankMask = evaluateEmeraldFlankMask(geo, sPx)
-          val rawW = photoW * (0.0040f + 0.0085f * waveA * flankMask + 0.0035f * waveB) * (0.94f + 0.06f * cornerFlare)
-          val veilW = rawW.coerceIn(photoW * 0.0035f, photoW * 0.0180f)
-          val innerOffsetPx = 0.9f + photoW * 0.0014f * waveB
+          val rawW = photoW * (0.0030f + 0.0020f * waveA * flankMask + 0.0020f * waveB) * (0.94f + 0.06f * cornerFlare)
+          val veilW = rawW.coerceIn(photoW * 0.0030f, photoW * 0.0080f)
+          val authoredInnerOffsetPx = 0.9f + photoW * 0.0014f * waveB
+          val l1MaximumOuterOffsetPx = 0.5f + photoW * 0.0080f
+          val laneSeparationPx = maxOf(0.75f, photoW * 0.0010f)
+          val innerOffsetPx = maxOf(authoredInnerOffsetPx, l1MaximumOuterOffsetPx + laneSeparationPx)
           innerOffsetPx to (innerOffsetPx + veilW)
         }
         PerimeterRibbonLayer.L3_GOLD_FILAMENT -> {
