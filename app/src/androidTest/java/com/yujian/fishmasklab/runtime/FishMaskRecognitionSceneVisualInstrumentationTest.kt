@@ -677,31 +677,35 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               perimeterDraw.frameId > lastPerimeterFlowFrameId &&
               perimeterDraw.flowTimeSec > lastPerimeterFlowTimeSec
             ) {
-              // UiAutomation can return the same compositor buffer when native captures overlap.
-              // Wait for all earlier screenshot calls to return, then read the current GL receipt
-              // again so each sample is tied to a later submitted frame.
-              awaitPreviousScreenshotCaptures()
-              val refreshedState = state()
-              val refreshedPerimeterDraw = refreshedState.visualRuntimeStatus?.perimeterFlowDrawReceipt
-              if (refreshedPerimeterDraw == null ||
-                refreshedPerimeterDraw.frameId <= lastPerimeterFlowFrameId ||
-                refreshedPerimeterDraw.flowTimeSec <= lastPerimeterFlowTimeSec
-              ) {
-                SystemClock.sleep(POLL_INTERVAL_MS)
-                continue
-              }
               val sample = (1..3).firstOrNull { "KF03_A_FLOW_$it" !in checkpointStages }
-              if (sample != null && capture(
-                  "KF03_A_FLOW_$sample",
-                  refreshedState,
-                  JSONObject()
-                    .put("identity", identityJson(refreshedPerimeterDraw.identity))
-                    .put("perimeterDraw", perimeterDrawJson(refreshedPerimeterDraw)),
-                )
-              ) {
-                lastPerimeterFlowFrameId = refreshedPerimeterDraw.frameId
-                lastPerimeterFlowTimeSec = refreshedPerimeterDraw.flowTimeSec
-                nextPerimeterFrameSampleAtMs = SystemClock.elapsedRealtime() + FLOW_SAMPLE_INTERVAL_MS
+              if (sample != null) {
+                // UiAutomation can return the same compositor buffer when native captures overlap.
+                // Wait for all earlier screenshot calls only while a motion sample is still needed,
+                // then read the current GL receipt so the sample uses a later submitted frame.
+                // Once KF03 is complete, leave the loop free to observe time-sensitive contour
+                // milestones while prior screenshot calls finish asynchronously.
+                awaitPreviousScreenshotCaptures()
+                val refreshedState = state()
+                val refreshedPerimeterDraw = refreshedState.visualRuntimeStatus?.perimeterFlowDrawReceipt
+                if (refreshedPerimeterDraw == null ||
+                  refreshedPerimeterDraw.frameId <= lastPerimeterFlowFrameId ||
+                  refreshedPerimeterDraw.flowTimeSec <= lastPerimeterFlowTimeSec
+                ) {
+                  SystemClock.sleep(POLL_INTERVAL_MS)
+                  continue
+                }
+                if (capture(
+                    "KF03_A_FLOW_$sample",
+                    refreshedState,
+                    JSONObject()
+                      .put("identity", identityJson(refreshedPerimeterDraw.identity))
+                      .put("perimeterDraw", perimeterDrawJson(refreshedPerimeterDraw)),
+                  )
+                ) {
+                  lastPerimeterFlowFrameId = refreshedPerimeterDraw.frameId
+                  lastPerimeterFlowTimeSec = refreshedPerimeterDraw.flowTimeSec
+                  nextPerimeterFrameSampleAtMs = SystemClock.elapsedRealtime() + FLOW_SAMPLE_INTERVAL_MS
+                }
               }
             }
           }
