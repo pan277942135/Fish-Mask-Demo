@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0",
+  "repository": "pan277942135/Fish-Mask-Demo",
+  "sourceBaseSha": "9a0638ad85c397bbf8eb94587b8d84e2f060a872",
+  "decision": "GEOMETRY_REUSE_WITH_RENDERER_ADAPTATION",
+  "sourceFiles": [
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/FishEnergyBranchGeometry.kt",
+      "evidenceLines": [
+        "116-160",
+        "164-245",
+        "267-322",
+        "341-488"
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/FishEnergyBranchRenderer.kt",
+      "evidenceLines": [
+        "34-104",
+        "106-151",
+        "193-296",
+        "297-365"
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt",
+      "evidenceLines": [
+        "1347-1366",
+        "1400-1535",
+        "2212-2397",
+        "2634-2636"
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterWaterLightRenderer.kt",
+      "evidenceLines": [
+        "23-100",
+        "508-631",
+        "631-750"
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterArcLengthTable.kt",
+      "evidenceLines": [
+        "1-75"
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PhotoFrameGeometry.kt",
+      "evidenceLines": [
+        "1-119"
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/domain/ImageCoordinateMapper.kt",
+      "evidenceLines": [
+        "20-70",
+        "155-197"
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/EnergyFlowReceipts.kt",
+      "evidenceLines": [
+        "1-237"
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/yujian/fishmasklab/integration/FishEnergyBranchGeometryTest.kt",
+      "evidenceLines": [
+        "20-256"
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/yujian/fishmasklab/integration/orb/task/FishEnergyBranchReceiptTest.kt",
+      "evidenceLines": [
+        "1-150"
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/yujian/fishmasklab/integration/orb/task/FishEnergyBranchTessellationTest.kt",
+      "evidenceLines": [
+        "1-31"
+      ]
+    }
+  ],
+  "preferredTargetPositionPx": {
+    "callsite": "Tab2WaterWorldSceneRenderer.kt:2328",
+    "actualBehavior": "dynamic preference only; never copied into target position",
+    "targetSelection": "maximum distance from active perimeter samples; Orb proximity breaks ties; final point refined on true contour Bezier",
+    "sourceSelection": "eligible opposite side to actual contour target; among valid angled points chooses Orb-near point",
+    "fixedTargetOrSnap": false
+  },
+  "geometry": {
+    "source": "PerimeterArcLengthTable sampled points within active side progress",
+    "target": "closed ContourData Bezier; BoundaryTerminationReason.RETURNED_TO_START",
+    "transform": "PhotoDisplayTransform.forFit from current PhotoFrameGeometry + mapper original dimensions",
+    "controls": "source, inward/chord bend, contour tangent lead-in, exact target; all finite and clamped to live photo frame",
+    "identityFields": [
+      "hostInstanceId",
+      "sessionId",
+      "contextEpoch",
+      "photoGenerationId",
+      "taskId",
+      "replayToken",
+      "layoutRevision",
+      "contourIdentity",
+      "branchId",
+      "frameId"
+    ]
+  },
+  "renderer": {
+    "layers": [
+      "outer_halo",
+      "soft_body",
+      "core_ribbon",
+      "gold_filament",
+      "energy_head",
+      "arrival_spark"
+    ],
+    "branchCountCurrent": 1,
+    "branchDroplets": false,
+    "goldFilamentContinuous": true,
+    "adaptiveTessellation": true,
+    "drawReceiptPixelProof": false,
+    "blend": "SRC_ALPHA, ONE_MINUS_SRC_ALPHA",
+    "depthTestDuringPass": false
+  },
+  "timing": {
+    "currentForwardTravelMs": 720,
+    "expansionTargetMs": [
+      350,
+      450
+    ],
+    "localRetractTargetMs": [
+      690,
+      950
+    ],
+    "separateExpansionAndRetractImplemented": false
+  },
+  "testSourceReview": {
+    "geometry": "inspected, not executed",
+    "receipt": "inspected, not executed",
+    "tessellation": "inspected, not executed"
+  }
+}

@@ -1,0 +1,482 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fish-mask.invalid/contracts/STAGE04_05_EVENT_SCHEMA_V1.1.json",
+  "title": "Fish Mask Stage 04-05 Dynamic Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "eventType",
+    "hostInstanceId",
+    "sessionId",
+    "contextEpoch",
+    "photoGenerationId",
+    "taskId",
+    "replayToken",
+    "layoutRevision",
+    "eventId",
+    "eventSequence",
+    "timestampMonotonicMs",
+    "timestampMonotonicNs",
+    "pathSourceKind",
+    "pathId",
+    "sourceAnchor",
+    "targetAnchor",
+    "contourIdentity",
+    "branchId",
+    "geometryRevision",
+    "frameId",
+    "progress",
+    "drawReceiptIdentity",
+    "upstreamEventIds",
+    "payload"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.1"
+    },
+    "eventType": {
+      "enum": [
+        "ORB_RELEASE",
+        "PHOTO_CONTACT",
+        "PERIMETER_START",
+        "PERIMETER_READY",
+        "PATH_TO_FISH",
+        "FISH_ENERGY_ARRIVED",
+        "FLOW_CANCELLED",
+        "FLOW_FAILED"
+      ]
+    },
+    "hostInstanceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contextEpoch": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "photoGenerationId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "taskId": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "replayToken": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "layoutRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "eventId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "eventSequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "timestampMonotonicMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestampMonotonicNs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pathSourceKind": {
+      "oneOf": [
+        {
+          "enum": [
+            "AUTHORED_R06_ASSET",
+            "LIVE_CONTOUR_DERIVED",
+            "UNRESOLVED"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pathId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sourceAnchor": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/anchor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "targetAnchor": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/anchor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "contourIdentity": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "branchId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "geometryRevision": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "frameId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "progress": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "drawReceiptIdentity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/drawReceiptIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "upstreamEventIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anchorType",
+        "coordinateSpace",
+        "positionPx",
+        "side",
+        "fraction"
+      ],
+      "properties": {
+        "anchorType": {
+          "enum": [
+            "ORB_EMITTER",
+            "PHOTO_BOTTOM_CONTACT",
+            "PERIMETER_FRONTIER",
+            "ACTIVE_PERIMETER",
+            "REAL_MASK_CONTOUR",
+            "PERIMETER_LOOP_COMPLETE"
+          ]
+        },
+        "coordinateSpace": {
+          "const": "GL_SURFACE_PHYSICAL_PX_TOP_LEFT"
+        },
+        "positionPx": {
+          "oneOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "side": {
+          "oneOf": [
+            {
+              "enum": [
+                "LEFT",
+                "RIGHT",
+                "CENTER"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fraction": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "drawReceiptIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receiptType",
+        "identityKey",
+        "frameId",
+        "receiptTimestampNs",
+        "metrics"
+      ],
+      "properties": {
+        "receiptType": {
+          "enum": [
+            "OrbEnergyOutputReceipt",
+            "PhotoEnergyContactReceipt",
+            "PerimeterFlowDrawReceipt",
+            "PerimeterFlowSequenceReceipt",
+            "FishEnergyBranchDrawReceipt"
+          ]
+        },
+        "identityKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "frameId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "receiptTimestampNs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "anchorErrorPx": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glError": {
+              "const": 0
+            },
+            "branchProgress": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "ORB_RELEASE"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "drawReceiptIdentity": {
+            "$ref": "#/$defs/drawReceiptIdentity"
+          },
+          "pathId": {
+            "type": "null"
+          },
+          "pathSourceKind": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PHOTO_CONTACT"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "drawReceiptIdentity": {
+            "$ref": "#/$defs/drawReceiptIdentity"
+          },
+          "targetAnchor": {
+            "$ref": "#/$defs/anchor"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PERIMETER_READY"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "drawReceiptIdentity": {
+            "$ref": "#/$defs/drawReceiptIdentity"
+          },
+          "progress": {
+            "const": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "PATH_TO_FISH"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pathSourceKind": {
+            "enum": [
+              "AUTHORED_R06_ASSET",
+              "LIVE_CONTOUR_DERIVED"
+            ]
+          },
+          "pathId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceAnchor": {
+            "$ref": "#/$defs/anchor"
+          },
+          "targetAnchor": {
+            "$ref": "#/$defs/anchor"
+          },
+          "contourIdentity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "branchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "geometryRevision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "drawReceiptIdentity": {
+            "$ref": "#/$defs/drawReceiptIdentity"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "FISH_ENERGY_ARRIVED"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pathSourceKind": {
+            "enum": [
+              "AUTHORED_R06_ASSET",
+              "LIVE_CONTOUR_DERIVED"
+            ]
+          },
+          "pathId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceAnchor": {
+            "$ref": "#/$defs/anchor"
+          },
+          "targetAnchor": {
+            "$ref": "#/$defs/anchor"
+          },
+          "contourIdentity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "branchId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "drawReceiptIdentity": {
+            "$ref": "#/$defs/drawReceiptIdentity"
+          },
+          "progress": {
+            "const": 1
+          }
+        }
+      }
+    }
+  ],
+  "streamRules": {
+    "idempotency": "Deduplicate by (hostInstanceId,sessionId,contextEpoch,photoGenerationId,taskId,replayToken,layoutRevision,eventId). Replaying identical eventId with identical payload is idempotent; same ID with different payload is rejected.",
+    "ordering": "eventSequence strictly increases per full identity tuple; timestampMonotonicNs strictly increases per accepted event; reject stale identities.",
+    "invalidation": "A change to photoGenerationId, contextEpoch, replayToken or layoutRevision invalidates earlier paths/receipts; geometryRevision change also invalidates the path.",
+    "gating": "Reject any event without all upstream accepted receipt identities. No event can skip its required predecessor.",
+    "perimeterReady": "Must reference a current PerimeterFlowSequenceReceipt: >=24 contiguous frame IDs, >=250000000 ns, flow clock increases, L1/L2/L3 and L4 actual draw evidence, no GL error.",
+    "pathToFish": "Emit only after actual live geometry or a provenance-confirmed authored R06 path is resolved and drawn for the current contour/photo identity.",
+    "arrived": "FISH_ENERGY_ARRIVED only after current FishEnergyBranchDrawReceipt passes full identity, progress>=0.999, anchorErrorPx<=0.5, GL_NO_ERROR, all six current passes and the arrival spark."
+  }
+}

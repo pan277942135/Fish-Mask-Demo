@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "1.0",
+  "coordinateSpace": "1000x1200 local-photo SVG units",
+  "method": "SVG parse; cubic sampling at 50 subdivisions per segment; continuity/finite/viewBox checks; candidate point distance to sampled B01 centerline",
+  "perimeterBandRule": "candidate centerline <=24 local units from B01 centerline; margin is a static review tolerance, not runtime geometry",
+  "limitations": [
+    "No real runtime PhotoFrameGeometry or Mask Contour is included.",
+    "Static candidate validation does not establish GPU visibility or production wiring.",
+    "Original B05/B06 are recorded as provenance and rejected for these roles; this validator does not assign them a live fish target."
+  ],
+  "paths": [
+    {
+      "resourceId": "B05",
+      "revision": "ORIGINAL",
+      "file": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B05_emerald_filament.svg",
+      "classification": "PERIMETER_ROLE_REJECTED_STAGE05_CANDIDATE_UNRESOLVED",
+      "stage05CandidateStatus": "UNRESOLVED",
+      "viewBox": [
+        0.0,
+        0.0,
+        1000.0,
+        1200.0
+      ],
+      "pathId": "B05",
+      "curveCount": 3,
+      "start": [
+        42.0,
+        842.0
+      ],
+      "end": [
+        831.0,
+        1173.0
+      ],
+      "sampleCount": 151,
+      "sampledBoundsLTRB": [
+        38.312,
+        514.0,
+        955.792,
+        1175.534
+      ],
+      "maxDistanceToB01Centerline": 462.146,
+      "meanDistanceToB01Centerline": 82.551,
+      "maxDistanceAcceptanceUnits": null,
+      "passesPerimeterBand": null,
+      "liveMaskTarget": false,
+      "runtimeWired": false
+    },
+    {
+      "resourceId": "B06",
+      "revision": "ORIGINAL",
+      "file": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B06_gold_filament.svg",
+      "classification": "PERIMETER_ROLE_REJECTED_STAGE05_CANDIDATE_UNRESOLVED",
+      "stage05CandidateStatus": "UNRESOLVED",
+      "viewBox": [
+        0.0,
+        0.0,
+        1000.0,
+        1200.0
+      ],
+      "pathId": "B06",
+      "curveCount": 3,
+      "start": [
+        42.0,
+        113.0
+      ],
+      "end": [
+        900.0,
+        1126.0
+      ],
+      "sampleCount": 151,
+      "sampledBoundsLTRB": [
+        42.0,
+        30.235,
+        964.0,
+        1149.344
+      ],
+      "maxDistanceToB01Centerline": 359.367,
+      "meanDistanceToB01Centerline": 58.83,
+      "maxDistanceAcceptanceUnits": null,
+      "passesPerimeterBand": null,
+      "liveMaskTarget": false,
+      "runtimeWired": false
+    },
+    {
+      "resourceId": "B05",
+      "revision": "CANDIDATE",
+      "file": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
+      "classification": "PERIMETER_LANE",
+      "stage05CandidateStatus": "NOT_A_STAGE05_PATH",
+      "viewBox": [
+        0.0,
+        0.0,
+        1000.0,
+        1200.0
+      ],
+      "pathId": "B05",
+      "curveCount": 5,
+      "start": [
+        500.0,
+        1182.0
+      ],
+      "end": [
+        500.0,
+        18.0
+      ],
+      "sampleCount": 251,
+      "sampledBoundsLTRB": [
+        13.0,
+        18.0,
+        500.0,
+        1182.0
+      ],
+      "maxDistanceToB01Centerline": 11.809,
+      "meanDistanceToB01Centerline": 10.241,
+      "maxDistanceAcceptanceUnits": 24,
+      "passesPerimeterBand": true,
+      "liveMaskTarget": false,
+      "runtimeWired": false
+    },
+    {
+      "resourceId": "B06",
+      "revision": "CANDIDATE",
+      "file": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
+      "classification": "PERIMETER_LANE",
+      "stage05CandidateStatus": "NOT_A_STAGE05_PATH",
+      "viewBox": [
+        0.0,
+        0.0,
+        1000.0,
+        1200.0
+      ],
+      "pathId": "B06",
+      "curveCount": 5,
+      "start": [
+        500.0,
+        1182.0
+      ],
+      "end": [
+        500.0,
+        18.0
+      ],
+      "sampleCount": 251,
+      "sampledBoundsLTRB": [
+        500.0,
+        18.0,
+        987.0,
+        1182.0
+      ],
+      "maxDistanceToB01Centerline": 11.809,
+      "meanDistanceToB01Centerline": 10.241,
+      "maxDistanceAcceptanceUnits": 24,
+      "passesPerimeterBand": true,
+      "liveMaskTarget": false,
+      "runtimeWired": false
+    }
+  ],
+  "result": "STATIC_GEOMETRY_PASS_RUNTIME_PENDING"
+}

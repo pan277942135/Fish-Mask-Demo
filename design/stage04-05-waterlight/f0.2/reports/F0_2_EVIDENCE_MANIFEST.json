@@ -1,0 +1,249 @@
+{
+  "schemaVersion": "1.0",
+  "package": "F0_2_RESOURCE_ADMISSION_PACK.zip",
+  "entryCountExcludingManifestAndContainer": 48,
+  "referenceImageHashes": "not computed by instruction",
+  "entries": [
+    {
+      "path": "README.md",
+      "sizeBytes": 2924,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "contracts/STAGE04_05_DYNAMIC_EVENT_CONTRACT_V1.1.md",
+      "sizeBytes": 3670,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "contracts/STAGE04_05_EVENT_SCHEMA_V1.1.json",
+      "sizeBytes": 10886,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "contracts/STAGE04_05_RENDER_OWNERSHIP_V1.1.md",
+      "sizeBytes": 2133,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "geometry/B05_B06_GEOMETRY_OWNERSHIP_AUDIT_V1.0.md",
+      "sizeBytes": 2425,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "geometry/B05_B06_GEOMETRY_VALIDATION.json",
+      "sizeBytes": 4305,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
+      "sizeBytes": 708,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
+      "sizeBytes": 731,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "geometry/STAGE05_BRANCH_GEOMETRY_CONTRACT_V1.0.md",
+      "sizeBytes": 1959,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "inputs/03_\u7075\u52a8\u6c34\u80fd\u91ca\u653e.png",
+      "sizeBytes": 2225927,
+      "role": "frozen input copy; source PNG SHA256 intentionally not checked"
+    },
+    {
+      "path": "inputs/05_PATH_TO_FISH_\u5149\u4e1d\u5bfb\u9c7c.png",
+      "sizeBytes": 2195343,
+      "role": "frozen input copy; source PNG SHA256 intentionally not checked"
+    },
+    {
+      "path": "inputs/STAGE04_05_WATERLIGHT_RESOURCE_PACK_V1.zip",
+      "sizeBytes": 6782394,
+      "role": "accepted F0.1 resource pack input copy"
+    },
+    {
+      "path": "materials/A15_material_binding_v1.1.json",
+      "sizeBytes": 3408,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "materials/B18_layer_order_material_v1.1.json",
+      "sizeBytes": 4691,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "materials/RESOURCE_MATERIAL_BINDING_MATRIX_V1.0.json",
+      "sizeBytes": 89268,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "materials/RESOURCE_MATERIAL_BINDING_MATRIX_V1.0.md",
+      "sizeBytes": 11591,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "previews/A/A_ALPHA_COVERAGE_FINAL.png",
+      "sizeBytes": 88231,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/A/A_MATERIAL_BINDING_PREVIEW.png",
+      "sizeBytes": 118182,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/A/A_REFERENCE_COMPOSITE_FINAL.png",
+      "sizeBytes": 2350579,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/A/A_REFERENCE_OVERLAY_FINAL.png",
+      "sizeBytes": 2357777,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/A/A_RESOURCE_CONTACT_SHEET_FINAL.png",
+      "sizeBytes": 260573,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B/B_ALPHA_COVERAGE_FINAL.png",
+      "sizeBytes": 126787,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B/B_MATERIAL_BINDING_PREVIEW.png",
+      "sizeBytes": 119585,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B/B_PERIMETER_DETAIL_FINAL.png",
+      "sizeBytes": 2440583,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B/B_REFERENCE_COMPOSITE_FINAL.png",
+      "sizeBytes": 2283905,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B/B_REFERENCE_OVERLAY_FINAL.png",
+      "sizeBytes": 2283542,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B/B_RESOURCE_CONTACT_SHEET_FINAL.png",
+      "sizeBytes": 233966,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B05_B06/B05_B06_BEFORE_AFTER_OVERLAY.png",
+      "sizeBytes": 2509524,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B05_B06/B05_B06_BEZIER_CONTROL_POINTS.png",
+      "sizeBytes": 39267,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B05_B06/B05_B06_CONTROL_POINTS.png",
+      "sizeBytes": 39267,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/B05_B06/B05_B06_OWNERSHIP_PREVIEW.png",
+      "sizeBytes": 55986,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/STAGE05/STAGE05_BRANCH_BEFORE_AFTER.png",
+      "sizeBytes": 51961,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/STAGE05/STAGE05_BRANCH_GEOMETRY_PREVIEW.png",
+      "sizeBytes": 41514,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/STAGE05/STAGE05_BRANCH_LAYER_PREVIEW.png",
+      "sizeBytes": 47851,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "previews/STAGE05/STAGE05_DROPLET_PLACEMENT_PREVIEW.png",
+      "sizeBytes": 39400,
+      "role": "static visual evidence; not runtime screenshot"
+    },
+    {
+      "path": "reports/F0_2_ADMISSION_DECISION.md",
+      "sizeBytes": 3015,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "reports/F0_2_RESOURCE_COVERAGE_REPORT.md",
+      "sizeBytes": 2445,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "reports/F0_2_VALIDATION_REPORT.md",
+      "sizeBytes": 1553,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "source-audit/FISH_ENERGY_BRANCH_REUSE_AUDIT_V1.0.md",
+      "sizeBytes": 6522,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "source-audit/FISH_ENERGY_BRANCH_REUSE_DECISION_V1.0.md",
+      "sizeBytes": 1217,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "source-audit/FISH_ENERGY_BRANCH_SOURCE_MAP_V1.0.json",
+      "sizeBytes": 4243,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "source-audit/R06_SOURCE_PROVENANCE_AUDIT_V1.0.md",
+      "sizeBytes": 1846,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "source-audit/STAGE05_PATH_SOURCE_DECISION_V1.0.md",
+      "sizeBytes": 1166,
+      "role": "editable design source, contract, report or resource"
+    },
+    {
+      "path": "tools/build_f0_2_previews.py",
+      "sizeBytes": 32794,
+      "role": "reproducible offline validation or preview tool"
+    },
+    {
+      "path": "tools/prepare_f0_2.py",
+      "sizeBytes": 50501,
+      "role": "reproducible offline validation or preview tool"
+    },
+    {
+      "path": "tools/validate_f0_2_evidence.py",
+      "sizeBytes": 14391,
+      "role": "reproducible offline validation or preview tool"
+    },
+    {
+      "path": "tools/validate_f0_2_resources.py",
+      "sizeBytes": 7801,
+      "role": "reproducible offline validation or preview tool"
+    },
+    {
+      "path": "tools/validate_svg_geometry.py",
+      "sizeBytes": 4911,
+      "role": "reproducible offline validation or preview tool"
+    }
+  ],
+  "manifestPolicy": "The manifest does not list itself or the outer ZIP container; all other files under f0.2 are listed."
+}

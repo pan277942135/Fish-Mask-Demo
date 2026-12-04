@@ -1,0 +1,2858 @@
+{
+  "schemaVersion": "1.0",
+  "sourceMainSha": "9a0638ad85c397bbf8eb94587b8d84e2f060a872",
+  "resourceCount": 33,
+  "runtimeBindingClaim": "NONE; all exact F0 source files remain unbound in production",
+  "statusDefinitions": {
+    "EXISTING_RUNTIME_VERIFIED": "Exact resource file is loaded and consumed by current production runtime.",
+    "CONTRACT_DEFINED_RUNTIME_PENDING": "Slot and consumer are specified, exact resource is not yet runtime-wired.",
+    "REFERENCE_ONLY": "Used only for static comparison, not production rendering.",
+    "UNBOUND": "No consumer contract has been assigned.",
+    "UNRESOLVED": "Evidence is insufficient to assign a reliable role."
+  },
+  "resources": [
+    {
+      "resourceId": "A01",
+      "group": "A",
+      "name": "Orb and photo-contact anchors",
+      "resourceType": "CONFIGURATION",
+      "sourceFiles": [
+        "source/orb-energy-release/config/A01_emitter_contact_anchors.json"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Control configuration; never a visible layer",
+      "coordinateSpace": "resource_uv_or_canvas",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/config/A01_emitter_contact_anchors.json",
+          "nativeSizePx": [
+            941,
+            1672
+          ],
+          "mode": "JSON",
+          "nativeAlphaChannel": false,
+          "jsonKeys": [
+            "contact",
+            "coordinate_space",
+            "emitter",
+            "orb_center_normalized",
+            "orb_radius_normalized_to_canvas_width",
+            "photo_frame_normalized",
+            "pixel_constants_for_runtime",
+            "reference_canvas_px",
+            "resource_id",
+            "source_type"
+          ]
+        }
+      ],
+      "sourceColors": [],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": null,
+      "eventGate": "Identity-scoped; recompute from live transforms",
+      "materialSlot": "stage04.anchor_resolution",
+      "shaderConsumer": "Tab2WaterWorldSceneRenderer → TaskEnergyController / TaskEnergyRibbonRenderer",
+      "currentRenderOwner": "Tab2WaterWorldSceneRenderer / TaskEnergyController",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A01",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A02",
+      "group": "A",
+      "name": "Primary energy stream",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/orb-energy-release/geometry/A02_main_energy_stream.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Visible cubic ribbon path",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/geometry/A02_main_energy_stream.svg",
+          "nativeSizePx": [
+            941,
+            1672
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              941.0,
+              1672.0
+            ],
+            "pathIds": [
+              "A02"
+            ],
+            "pathBoundsPx": [
+              464.5728443287037,
+              1125.0,
+              478.9323640046297,
+              1360.0
+            ],
+            "stroke": "#91F4FF",
+            "strokeWidthPx": 26.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 1,
+      "eventGate": "Release from Orb toward photo; end at actual frame contact",
+      "materialSlot": "orb_energy.main_ribbon_geometry",
+      "shaderConsumer": "TaskEnergyRibbonRenderer",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A02",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A03",
+      "group": "A",
+      "name": "Left secondary ribbon",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/orb-energy-release/geometry/A03_secondary_ribbon_left.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Visible cubic ribbon path",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/geometry/A03_secondary_ribbon_left.svg",
+          "nativeSizePx": [
+            941,
+            1672
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              941.0,
+              1672.0
+            ],
+            "pathIds": [
+              "A03"
+            ],
+            "pathBoundsPx": [
+              384.3703703703704,
+              1127.0,
+              470.0,
+              1370.0
+            ],
+            "stroke": "#34D9EC",
+            "strokeWidthPx": 17.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#34D9EC",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 2,
+      "eventGate": "Follow primary stream with a leftward sweep",
+      "materialSlot": "orb_energy.secondary_left_geometry",
+      "shaderConsumer": "TaskEnergyRibbonRenderer",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A03",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A04",
+      "group": "A",
+      "name": "Right secondary ribbon",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/orb-energy-release/geometry/A04_secondary_ribbon_right.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Visible cubic ribbon path",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/geometry/A04_secondary_ribbon_right.svg",
+          "nativeSizePx": [
+            941,
+            1672
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              941.0,
+              1672.0
+            ],
+            "pathIds": [
+              "A04"
+            ],
+            "pathBoundsPx": [
+              471.0,
+              1127.0,
+              558.66796875,
+              1374.0
+            ],
+            "stroke": "#28D6A1",
+            "strokeWidthPx": 16.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#28D6A1",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 3,
+      "eventGate": "Follow primary stream with a rightward sweep",
+      "materialSlot": "orb_energy.secondary_right_geometry",
+      "shaderConsumer": "TaskEnergyRibbonRenderer",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A04",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A05",
+      "group": "A",
+      "name": "Gold energy filament",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/orb-energy-release/geometry/A05_gold_energy_filament.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Visible hairline cubic path",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/geometry/A05_gold_energy_filament.svg",
+          "nativeSizePx": [
+            941,
+            1672
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              941.0,
+              1672.0
+            ],
+            "pathIds": [
+              "A05"
+            ],
+            "pathBoundsPx": [
+              433.29398148148135,
+              1125.0,
+              583.0,
+              1467.0
+            ],
+            "stroke": "#FFE5A0",
+            "strokeWidthPx": 5.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 6,
+      "eventGate": "Independent slower gold filament; preserve path segments",
+      "materialSlot": "orb_energy.gold_filament_geometry",
+      "shaderConsumer": "TaskEnergyRibbonRenderer",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A05",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A06",
+      "group": "A",
+      "name": "Energy particle atlas",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Transparent RGBA sprite atlas; visible only as placed sprites",
+      "coordinateSpace": "reference_image_normalized_941x1672_preview_placement",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png",
+          "nativeSizePx": [
+            512,
+            512
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 0,
+            "max": 230,
+            "mean": 5.397,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 220,
+            "nonzeroPixels": 10344,
+            "pixelsAbove16": 10344,
+            "pixelsAbove128": 5256,
+            "pixelsAbove224": 1276,
+            "nonzeroBounds": [
+              43,
+              17,
+              483,
+              495
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#EBFFFF",
+              "shareOfAlphaVisiblePixels": 0.6278
+            },
+            {
+              "hex": "#FFE097",
+              "shareOfAlphaVisiblePixels": 0.3722
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#EBFFFF",
+          "shareOfAlphaVisiblePixels": 0.6278
+        },
+        {
+          "hex": "#FFE097",
+          "shareOfAlphaVisiblePixels": 0.3722
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png",
+            "min": 0,
+            "max": 230,
+            "mean": 5.397,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 220,
+            "nonzeroPixels": 10344,
+            "pixelsAbove16": 10344,
+            "pixelsAbove128": 5256,
+            "pixelsAbove224": 1276,
+            "nonzeroBounds": [
+              43,
+              17,
+              483,
+              495
+            ]
+          }
+        ]
+      },
+      "zOrder": 7,
+      "eventGate": "Attach sprites to release fronts; deterministic frame-time motion",
+      "materialSlot": "orb_energy.particle_atlas",
+      "shaderConsumer": "TaskEnergyRibbonRenderer particle-material adapter",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A06",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A07",
+      "group": "A",
+      "name": "Water droplet atlas",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Transparent RGBA sprite atlas; visible only as placed droplets",
+      "coordinateSpace": "reference_image_normalized_941x1672_preview_placement",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png",
+          "nativeSizePx": [
+            512,
+            256
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 0,
+            "max": 210,
+            "mean": 5.704,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 200,
+            "nonzeroPixels": 10922,
+            "pixelsAbove16": 10922,
+            "pixelsAbove128": 2070,
+            "pixelsAbove224": 0,
+            "nonzeroBounds": [
+              53,
+              15,
+              468,
+              241
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#6BEBF7",
+              "shareOfAlphaVisiblePixels": 0.5014
+            },
+            {
+              "hex": "#FFE097",
+              "shareOfAlphaVisiblePixels": 0.315
+            },
+            {
+              "hex": "#EBFFFF",
+              "shareOfAlphaVisiblePixels": 0.1836
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#6BEBF7",
+          "shareOfAlphaVisiblePixels": 0.5014
+        },
+        {
+          "hex": "#FFE097",
+          "shareOfAlphaVisiblePixels": 0.315
+        },
+        {
+          "hex": "#EBFFFF",
+          "shareOfAlphaVisiblePixels": 0.1836
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png",
+            "min": 0,
+            "max": 210,
+            "mean": 5.704,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 200,
+            "nonzeroPixels": 10922,
+            "pixelsAbove16": 10922,
+            "pixelsAbove128": 2070,
+            "pixelsAbove224": 0,
+            "nonzeroBounds": [
+              53,
+              15,
+              468,
+              241
+            ]
+          }
+        ]
+      },
+      "zOrder": 8,
+      "eventGate": "Drift with local stream direction; do not tile as a border",
+      "materialSlot": "orb_energy.droplet_atlas",
+      "shaderConsumer": "TaskEnergyRibbonRenderer particle-material adapter",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A07",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A08",
+      "group": "A",
+      "name": "Orb source glow mask",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/textures/A08_source_glow_mask_rgba.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGBA optical mask input",
+      "coordinateSpace": "reference_image_normalized_941x1672_preview_placement",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/textures/A08_source_glow_mask_rgba.png",
+          "nativeSizePx": [
+            512,
+            512
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 0,
+            "max": 253,
+            "mean": 38.931,
+            "p01": 0,
+            "p10": 0,
+            "p50": 14,
+            "p90": 120,
+            "p99": 208,
+            "nonzeroPixels": 177336,
+            "pixelsAbove16": 125824,
+            "pixelsAbove128": 22744,
+            "pixelsAbove224": 1060,
+            "nonzeroBounds": [
+              18,
+              18,
+              494,
+              494
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#5CE8F7",
+              "shareOfAlphaVisiblePixels": 1.0
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#5CE8F7",
+          "shareOfAlphaVisiblePixels": 1.0
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/orb-energy-release/textures/A08_source_glow_mask_rgba.png",
+            "min": 0,
+            "max": 253,
+            "mean": 38.931,
+            "p01": 0,
+            "p10": 0,
+            "p50": 14,
+            "p90": 120,
+            "p99": 208,
+            "nonzeroPixels": 177336,
+            "pixelsAbove16": 125824,
+            "pixelsAbove128": 22744,
+            "pixelsAbove224": 1060,
+            "nonzeroBounds": [
+              18,
+              18,
+              494,
+              494
+            ]
+          }
+        ]
+      },
+      "zOrder": 0,
+      "eventGate": "Pulse from the existing Orb release state",
+      "materialSlot": "orb_energy.source_glow_mask",
+      "shaderConsumer": "TaskEnergyRibbonRenderer",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A08",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A09",
+      "group": "A",
+      "name": "Photo contact glow mask",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGBA optical mask input",
+      "coordinateSpace": "reference_image_normalized_941x1672_preview_placement",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png",
+          "nativeSizePx": [
+            512,
+            512
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 0,
+            "max": 239,
+            "mean": 32.979,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 120,
+            "p99": 209,
+            "nonzeroPixels": 123718,
+            "pixelsAbove16": 94750,
+            "pixelsAbove128": 22966,
+            "pixelsAbove224": 990,
+            "nonzeroBounds": [
+              25,
+              110,
+              487,
+              453
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#5CE8F7",
+              "shareOfAlphaVisiblePixels": 1.0
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#5CE8F7",
+          "shareOfAlphaVisiblePixels": 1.0
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png",
+            "min": 0,
+            "max": 239,
+            "mean": 32.979,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 120,
+            "p99": 209,
+            "nonzeroPixels": 123718,
+            "pixelsAbove16": 94750,
+            "pixelsAbove128": 22966,
+            "pixelsAbove224": 990,
+            "nonzeroBounds": [
+              25,
+              110,
+              487,
+              453
+            ]
+          }
+        ]
+      },
+      "zOrder": 9,
+      "eventGate": "Activate only on validated PHOTO_CONTACT",
+      "materialSlot": "orb_energy.photo_contact_glow_mask",
+      "shaderConsumer": "PerimeterWaterLightRenderer contact pass",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A09",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A10",
+      "group": "A",
+      "name": "Energy flow map",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/textures/A10_energy_flow_map_rgb.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGB shader input: direction R/G, strength B",
+      "coordinateSpace": "resource_uv_or_canvas",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/textures/A10_energy_flow_map_rgb.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "RGB",
+          "nativeAlphaChannel": false,
+          "colorSamples": [
+            {
+              "hex": "#C4E8A7",
+              "shareOfAlphaVisiblePixels": 0.2145
+            },
+            {
+              "hex": "#F657A7",
+              "shareOfAlphaVisiblePixels": 0.2103
+            },
+            {
+              "hex": "#4F20A6",
+              "shareOfAlphaVisiblePixels": 0.2094
+            },
+            {
+              "hex": "#57F1A7",
+              "shareOfAlphaVisiblePixels": 0.1826
+            },
+            {
+              "hex": "#D01FA6",
+              "shareOfAlphaVisiblePixels": 0.1785
+            },
+            {
+              "hex": "#A6A6A7",
+              "shareOfAlphaVisiblePixels": 0.0048
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#C4E8A7",
+          "shareOfAlphaVisiblePixels": 0.2145
+        },
+        {
+          "hex": "#F657A7",
+          "shareOfAlphaVisiblePixels": 0.2103
+        },
+        {
+          "hex": "#4F20A6",
+          "shareOfAlphaVisiblePixels": 0.2094
+        },
+        {
+          "hex": "#57F1A7",
+          "shareOfAlphaVisiblePixels": 0.1826
+        },
+        {
+          "hex": "#D01FA6",
+          "shareOfAlphaVisiblePixels": 0.1785
+        },
+        {
+          "hex": "#A6A6A7",
+          "shareOfAlphaVisiblePixels": 0.0048
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 4,
+      "eventGate": "Advect with shared visual clock; texture is not drawn",
+      "materialSlot": "orb_energy.flow_map",
+      "shaderConsumer": "TaskEnergyRibbonRenderer shader material",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A10",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A11",
+      "group": "A",
+      "name": "Water normal map",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/textures/A11_water_normal_map_rgb.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGB tangent-space shader input",
+      "coordinateSpace": "resource_uv_or_canvas",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/textures/A11_water_normal_map_rgb.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "RGB",
+          "nativeAlphaChannel": false,
+          "colorSamples": [
+            {
+              "hex": "#6696F8",
+              "shareOfAlphaVisiblePixels": 0.2098
+            },
+            {
+              "hex": "#6576FA",
+              "shareOfAlphaVisiblePixels": 0.2091
+            },
+            {
+              "hex": "#9876FA",
+              "shareOfAlphaVisiblePixels": 0.179
+            },
+            {
+              "hex": "#805BF5",
+              "shareOfAlphaVisiblePixels": 0.1412
+            },
+            {
+              "hex": "#988BFA",
+              "shareOfAlphaVisiblePixels": 0.137
+            },
+            {
+              "hex": "#97A1F6",
+              "shareOfAlphaVisiblePixels": 0.1239
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#6696F8",
+          "shareOfAlphaVisiblePixels": 0.2098
+        },
+        {
+          "hex": "#6576FA",
+          "shareOfAlphaVisiblePixels": 0.2091
+        },
+        {
+          "hex": "#9876FA",
+          "shareOfAlphaVisiblePixels": 0.179
+        },
+        {
+          "hex": "#805BF5",
+          "shareOfAlphaVisiblePixels": 0.1412
+        },
+        {
+          "hex": "#988BFA",
+          "shareOfAlphaVisiblePixels": 0.137
+        },
+        {
+          "hex": "#97A1F6",
+          "shareOfAlphaVisiblePixels": 0.1239
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 5,
+      "eventGate": "Sample with flow; texture is not drawn",
+      "materialSlot": "orb_energy.normal_map",
+      "shaderConsumer": "TaskEnergyRibbonRenderer shader material",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A11",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A12",
+      "group": "A",
+      "name": "Energy alpha coverage mask",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/textures/A12_energy_alpha_mask_l.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Single-channel L8 shader coverage input",
+      "coordinateSpace": "resource_uv_or_canvas",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/textures/A12_energy_alpha_mask_l.png",
+          "nativeSizePx": [
+            512,
+            1024
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 255,
+            "mean": 44.27,
+            "nonzeroPixels": 351594,
+            "pixelsAbove128": 67118,
+            "boundsAbove0": [
+              32,
+              1,
+              480,
+              1023
+            ]
+          }
+        }
+      ],
+      "sourceColors": [],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": [
+          {
+            "path": "source/orb-energy-release/textures/A12_energy_alpha_mask_l.png",
+            "min": 0,
+            "max": 255,
+            "mean": 44.27,
+            "nonzeroPixels": 351594,
+            "pixelsAbove128": 67118,
+            "boundsAbove0": [
+              32,
+              1,
+              480,
+              1023
+            ]
+          }
+        ]
+      },
+      "zOrder": null,
+      "eventGate": "Modulates ribbon coverage; texture is not drawn",
+      "materialSlot": "orb_energy.coverage_mask",
+      "shaderConsumer": "TaskEnergyRibbonRenderer shader material",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A12",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A13",
+      "group": "A",
+      "name": "Energy color LUT",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/orb-energy-release/textures/A13_energy_color_lut_rgba.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGBA color lookup texture",
+      "coordinateSpace": "resource_uv_or_canvas",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/textures/A13_energy_color_lut_rgba.png",
+          "nativeSizePx": [
+            256,
+            16
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 255,
+            "max": 255,
+            "mean": 255.0,
+            "p01": 255,
+            "p10": 255,
+            "p50": 255,
+            "p90": 255,
+            "p99": 255,
+            "nonzeroPixels": 4096,
+            "pixelsAbove16": 4096,
+            "pixelsAbove128": 4096,
+            "pixelsAbove224": 4096,
+            "nonzeroBounds": [
+              0,
+              0,
+              256,
+              16
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#1FABC6",
+              "shareOfAlphaVisiblePixels": 0.2031
+            },
+            {
+              "hex": "#7FECE9",
+              "shareOfAlphaVisiblePixels": 0.1914
+            },
+            {
+              "hex": "#31D2CB",
+              "shareOfAlphaVisiblePixels": 0.1719
+            },
+            {
+              "hex": "#60E4DE",
+              "shareOfAlphaVisiblePixels": 0.1719
+            },
+            {
+              "hex": "#3FDCD8",
+              "shareOfAlphaVisiblePixels": 0.1484
+            },
+            {
+              "hex": "#B7E5B9",
+              "shareOfAlphaVisiblePixels": 0.1133
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#1FABC6",
+          "shareOfAlphaVisiblePixels": 0.2031
+        },
+        {
+          "hex": "#7FECE9",
+          "shareOfAlphaVisiblePixels": 0.1914
+        },
+        {
+          "hex": "#31D2CB",
+          "shareOfAlphaVisiblePixels": 0.1719
+        },
+        {
+          "hex": "#60E4DE",
+          "shareOfAlphaVisiblePixels": 0.1719
+        },
+        {
+          "hex": "#3FDCD8",
+          "shareOfAlphaVisiblePixels": 0.1484
+        },
+        {
+          "hex": "#B7E5B9",
+          "shareOfAlphaVisiblePixels": 0.1133
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/orb-energy-release/textures/A13_energy_color_lut_rgba.png",
+            "min": 255,
+            "max": 255,
+            "mean": 255.0,
+            "p01": 255,
+            "p10": 255,
+            "p50": 255,
+            "p90": 255,
+            "p99": 255,
+            "nonzeroPixels": 4096,
+            "pixelsAbove16": 4096,
+            "pixelsAbove128": 4096,
+            "pixelsAbove224": 4096,
+            "nonzeroBounds": [
+              0,
+              0,
+              256,
+              16
+            ]
+          }
+        ]
+      },
+      "zOrder": null,
+      "eventGate": "Color lookup only; texture is not a standalone flare",
+      "materialSlot": "orb_energy.progress_color_lut",
+      "shaderConsumer": "TaskEnergyRibbonRenderer shader material",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A13",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A14",
+      "group": "A",
+      "name": "Aggregate path geometry",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/orb-energy-release/geometry/A14_path_geometry.json",
+        "source/orb-energy-release/geometry/A14_path_geometry.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Editable SVG plus JSON path source",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/geometry/A14_path_geometry.json",
+          "nativeSizePx": [
+            941,
+            1672
+          ],
+          "mode": "JSON",
+          "nativeAlphaChannel": false,
+          "jsonKeys": [
+            "canvas_px",
+            "paths",
+            "resource_id",
+            "source_type",
+            "space"
+          ]
+        },
+        {
+          "path": "source/orb-energy-release/geometry/A14_path_geometry.svg",
+          "nativeSizePx": [
+            941,
+            1672
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              941.0,
+              1672.0
+            ],
+            "pathIds": [
+              "A02",
+              "A03",
+              "A04",
+              "A05"
+            ],
+            "pathBoundsPx": [
+              384.3703703703704,
+              1125.0,
+              583.0,
+              1467.0
+            ],
+            "stroke": "#91F4FF",
+            "strokeWidthPx": 26.0,
+            "opacity": 0.86,
+            "pathCount": 4
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": null,
+      "eventGate": "Authoritative edit/inspection source for the A path family; avoid drawing a duplicate",
+      "materialSlot": "orb_energy.path_family_geometry",
+      "shaderConsumer": "TaskEnergyGeometry / TaskEnergyRibbonRenderer",
+      "currentRenderOwner": "TaskEnergyGeometry / TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A14",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "A15",
+      "group": "A",
+      "name": "A material/layer configuration",
+      "resourceType": "CONFIGURATION",
+      "sourceFiles": [
+        "source/orb-energy-release/config/A15_layer_order_material.json"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "JSON material and draw-order configuration",
+      "coordinateSpace": "resource_uv_or_canvas",
+      "sourceNativeFiles": [
+        {
+          "path": "source/orb-energy-release/config/A15_layer_order_material.json",
+          "nativeSizePx": null,
+          "mode": "JSON",
+          "nativeAlphaChannel": false,
+          "jsonKeys": [
+            "alpha_cap",
+            "clock",
+            "layers_back_to_front",
+            "resource_id",
+            "source_type"
+          ]
+        }
+      ],
+      "sourceColors": [],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": null,
+      "eventGate": "Controls order, blend, alpha cap, and shared clock",
+      "materialSlot": "orb_energy.material_config",
+      "shaderConsumer": "Tab2WaterWorldSceneRenderer material adapter",
+      "currentRenderOwner": "TaskEnergyRibbonRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#A15",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B01",
+      "group": "B",
+      "name": "Rounded photo boundary",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B01_photo_rounded_boundary.json",
+        "source/photo-perimeter/geometry/B01_photo_rounded_boundary.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Geometry reference/clip input; not a visible border",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B01_photo_rounded_boundary.json",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "JSON",
+          "nativeAlphaChannel": false,
+          "jsonKeys": [
+            "bounds",
+            "corner_radius",
+            "mapping",
+            "resource_id",
+            "source_type",
+            "space",
+            "view_box_px"
+          ]
+        },
+        {
+          "path": "source/photo-perimeter/geometry/B01_photo_rounded_boundary.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B01"
+            ],
+            "pathBoundsPx": [
+              21.999999999999996,
+              27.999999999999993,
+              978.0000000000001,
+              1172.0000000000002
+            ],
+            "stroke": "#E9FFFF",
+            "strokeWidthPx": 4.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#E9FFFF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": null,
+      "eventGate": "Rebuild from actual PhotoFrameGeometry; do not draw as a fixed stroke",
+      "materialSlot": "perimeter.live_photo_frame_geometry",
+      "shaderConsumer": "PhotoFrameGeometry / PerimeterPathGeometry",
+      "currentRenderOwner": "PhotoFrameGeometry / PerimeterPathGeometry / PerimeterArcLengthTable",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B01",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B02",
+      "group": "B",
+      "name": "Main perimeter ribbon",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Visible live-edge water ribbon centerline",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B02"
+            ],
+            "pathBoundsPx": [
+              12.999999999999998,
+              17.999999999999996,
+              987.0000000000001,
+              1182.0
+            ],
+            "stroke": "#91F4FF",
+            "strokeWidthPx": 28.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 4,
+      "eventGate": "Two fronts travel from contact around the live arc; reveal and width are nonuniform",
+      "materialSlot": "perimeter.main_ribbon_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B02",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B03",
+      "group": "B",
+      "name": "Left secondary ribbon",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Visible secondary ribbon path",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B03"
+            ],
+            "pathBoundsPx": [
+              31.625,
+              88.0,
+              69.0,
+              1095.0
+            ],
+            "stroke": "#34D9EC",
+            "strokeWidthPx": 14.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#34D9EC",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 2,
+      "eventGate": "Flow with a phase offset from B02",
+      "materialSlot": "perimeter.secondary_left_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B03",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B04",
+      "group": "B",
+      "name": "Right secondary ribbon",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Visible secondary ribbon path",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B04"
+            ],
+            "pathBoundsPx": [
+              929.0,
+              93.0,
+              968.5339265046297,
+              1108.0
+            ],
+            "stroke": "#34D9EC",
+            "strokeWidthPx": 13.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#34D9EC",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 3,
+      "eventGate": "Flow with a phase offset from B02/B03",
+      "materialSlot": "perimeter.secondary_right_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B04",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B05",
+      "group": "B",
+      "name": "Emerald energy filament",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B05_emerald_filament.svg"
+      ],
+      "candidateFiles": [
+        "geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg"
+      ],
+      "sourceGeometryDisposition": "PERIMETER_ROLE_REJECTED; STAGE05_CANDIDATE_UNRESOLVED",
+      "visualRole": "Original interior filament: perimeter role rejected; possible Stage05 candidate remains unresolved. Revised v1 candidate is perimeter-only.",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B05_emerald_filament.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B05"
+            ],
+            "pathBoundsPx": [
+              38.353660300925924,
+              514.0,
+              955.83203125,
+              1175.515625
+            ],
+            "stroke": "#28D6A1",
+            "strokeWidthPx": 8.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#28D6A1",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 5,
+      "eventGate": "Do not ship the authored route as a perimeter lane; requires reviewed geometry correction or a resolved source path",
+      "materialSlot": "perimeter.emerald_filament_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B05",
+      "notes": "Original stays immutable; rejected as a perimeter lane, unresolved as a Stage05 authored candidate; revised edge lane is perimeter-only, static and not loaded by Main."
+    },
+    {
+      "resourceId": "B06",
+      "group": "B",
+      "name": "Gold energy filament",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B06_gold_filament.svg"
+      ],
+      "candidateFiles": [
+        "geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg"
+      ],
+      "sourceGeometryDisposition": "PERIMETER_ROLE_REJECTED; STAGE05_CANDIDATE_UNRESOLVED",
+      "visualRole": "Original interior filament: perimeter role rejected; possible Stage05 candidate remains unresolved. Revised v1 candidate is perimeter-only.",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B06_gold_filament.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B06"
+            ],
+            "pathBoundsPx": [
+              42.0,
+              30.254629629629637,
+              964.0,
+              1149.2917390046296
+            ],
+            "stroke": "#FFE5A0",
+            "strokeWidthPx": 5.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 6,
+      "eventGate": "Do not ship the authored route as perimeter glints; requires reviewed geometry correction or a resolved source path",
+      "materialSlot": "perimeter.gold_filament_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B06",
+      "notes": "Original stays immutable; rejected as a perimeter lane, unresolved as a Stage05 authored candidate; revised edge lane is perimeter-only, static and not loaded by Main."
+    },
+    {
+      "resourceId": "B07",
+      "group": "B",
+      "name": "Top-left corner loop",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B07_independent_corner_loop.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Independent visible Bezier loop",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B07"
+            ],
+            "pathBoundsPx": [
+              3.0,
+              6.0,
+              188.0,
+              181.0
+            ],
+            "stroke": "#FFE5A0",
+            "strokeWidthPx": 9.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 7,
+      "eventGate": "Activate as the left contact front reaches the corner",
+      "materialSlot": "perimeter.corner_top_left_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B07",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B08",
+      "group": "B",
+      "name": "Top-right corner loop",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B08_independent_corner_loop.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Independent visible Bezier loop",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B08"
+            ],
+            "pathBoundsPx": [
+              812.0,
+              6.0,
+              997.0,
+              184.0
+            ],
+            "stroke": "#91F4FF",
+            "strokeWidthPx": 9.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 7,
+      "eventGate": "Activate as the right contact front reaches the corner",
+      "materialSlot": "perimeter.corner_top_right_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B08",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B09",
+      "group": "B",
+      "name": "Bottom-left corner loop",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B09_independent_corner_loop.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Independent visible Bezier loop",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B09"
+            ],
+            "pathBoundsPx": [
+              4.0,
+              1018.0,
+              188.71296296296296,
+              1194.0
+            ],
+            "stroke": "#91F4FF",
+            "strokeWidthPx": 9.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#91F4FF",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 7,
+      "eventGate": "Activate after the left bottom segment propagates",
+      "materialSlot": "perimeter.corner_bottom_left_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B09",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B10",
+      "group": "B",
+      "name": "Bottom-right corner loop",
+      "resourceType": "RECONSTRUCTED_VECTOR",
+      "sourceFiles": [
+        "source/photo-perimeter/geometry/B10_independent_corner_loop.svg"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Independent visible Bezier loop",
+      "coordinateSpace": "reference_image_normalized_941x1672",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+          "nativeSizePx": [
+            1000,
+            1200
+          ],
+          "mode": "SVG_VECTOR",
+          "nativeAlphaChannel": false,
+          "vector": {
+            "viewBox": [
+              0.0,
+              0.0,
+              1000.0,
+              1200.0
+            ],
+            "pathIds": [
+              "B10"
+            ],
+            "pathBoundsPx": [
+              814.0,
+              1019.0,
+              997.0,
+              1194.0
+            ],
+            "stroke": "#FFE5A0",
+            "strokeWidthPx": 9.0,
+            "opacity": 0.86,
+            "pathCount": 1
+          }
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#FFE5A0",
+          "source": "SVG stroke attribute"
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 7,
+      "eventGate": "Activate after the right bottom segment propagates",
+      "materialSlot": "perimeter.corner_bottom_right_geometry",
+      "shaderConsumer": "PerimeterWaterLightRenderer",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B10",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B11",
+      "group": "B",
+      "name": "Sparkle sprite atlas",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Transparent RGBA sprite atlas; shader/quad input",
+      "coordinateSpace": "reference_image_normalized_941x1672_preview_placement",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png",
+          "nativeSizePx": [
+            512,
+            512
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 0,
+            "max": 230,
+            "mean": 5.436,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 225,
+            "nonzeroPixels": 10344,
+            "pixelsAbove16": 10344,
+            "pixelsAbove128": 5256,
+            "pixelsAbove224": 3328,
+            "nonzeroBounds": [
+              43,
+              17,
+              483,
+              495
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#5BE2F2",
+              "shareOfAlphaVisiblePixels": 0.6278
+            },
+            {
+              "hex": "#FFD37C",
+              "shareOfAlphaVisiblePixels": 0.3722
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#5BE2F2",
+          "shareOfAlphaVisiblePixels": 0.6278
+        },
+        {
+          "hex": "#FFD37C",
+          "shareOfAlphaVisiblePixels": 0.3722
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png",
+            "min": 0,
+            "max": 230,
+            "mean": 5.436,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 225,
+            "nonzeroPixels": 10344,
+            "pixelsAbove16": 10344,
+            "pixelsAbove128": 5256,
+            "pixelsAbove224": 3328,
+            "nonzeroBounds": [
+              43,
+              17,
+              483,
+              495
+            ]
+          }
+        ]
+      },
+      "zOrder": 8,
+      "eventGate": "Emit only from currently active perimeter arc locations",
+      "materialSlot": "perimeter.sparkle_atlas",
+      "shaderConsumer": "PerimeterWaterLightRenderer sparkleProgram",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B11",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B12",
+      "group": "B",
+      "name": "Droplet sprite atlas",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Transparent RGBA sprite atlas; shader/quad input",
+      "coordinateSpace": "reference_image_normalized_941x1672_preview_placement",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png",
+          "nativeSizePx": [
+            512,
+            256
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 0,
+            "max": 210,
+            "mean": 5.808,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 210,
+            "nonzeroPixels": 10922,
+            "pixelsAbove16": 10922,
+            "pixelsAbove128": 2070,
+            "pixelsAbove224": 0,
+            "nonzeroBounds": [
+              53,
+              15,
+              468,
+              241
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#2CD3DE",
+              "shareOfAlphaVisiblePixels": 0.5014
+            },
+            {
+              "hex": "#FFCD79",
+              "shareOfAlphaVisiblePixels": 0.315
+            },
+            {
+              "hex": "#EBFFFF",
+              "shareOfAlphaVisiblePixels": 0.1836
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#2CD3DE",
+          "shareOfAlphaVisiblePixels": 0.5014
+        },
+        {
+          "hex": "#FFCD79",
+          "shareOfAlphaVisiblePixels": 0.315
+        },
+        {
+          "hex": "#EBFFFF",
+          "shareOfAlphaVisiblePixels": 0.1836
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png",
+            "min": 0,
+            "max": 210,
+            "mean": 5.808,
+            "p01": 0,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 210,
+            "nonzeroPixels": 10922,
+            "pixelsAbove16": 10922,
+            "pixelsAbove128": 2070,
+            "pixelsAbove224": 0,
+            "nonzeroBounds": [
+              53,
+              15,
+              468,
+              241
+            ]
+          }
+        ]
+      },
+      "zOrder": 9,
+      "eventGate": "Follow the local flow direction; no uniform scatter",
+      "materialSlot": "perimeter.droplet_atlas",
+      "shaderConsumer": "PerimeterWaterLightRenderer sparkleProgram",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B12",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B13",
+      "group": "B",
+      "name": "Perimeter flow map",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/photo-perimeter/textures/B13_perimeter_flow_map_rgb.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGB shader input: direction R/G, strength B",
+      "coordinateSpace": "live_photo_frame_normalized_reference_estimate",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/textures/B13_perimeter_flow_map_rgb.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "RGB",
+          "nativeAlphaChannel": false,
+          "colorSamples": [
+            {
+              "hex": "#C4E8CB",
+              "shareOfAlphaVisiblePixels": 0.223
+            },
+            {
+              "hex": "#4F20B6",
+              "shareOfAlphaVisiblePixels": 0.2103
+            },
+            {
+              "hex": "#F6578C",
+              "shareOfAlphaVisiblePixels": 0.194
+            },
+            {
+              "hex": "#58F19B",
+              "shareOfAlphaVisiblePixels": 0.1805
+            },
+            {
+              "hex": "#D01F84",
+              "shareOfAlphaVisiblePixels": 0.1782
+            },
+            {
+              "hex": "#A6A6A9",
+              "shareOfAlphaVisiblePixels": 0.0141
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#C4E8CB",
+          "shareOfAlphaVisiblePixels": 0.223
+        },
+        {
+          "hex": "#4F20B6",
+          "shareOfAlphaVisiblePixels": 0.2103
+        },
+        {
+          "hex": "#F6578C",
+          "shareOfAlphaVisiblePixels": 0.194
+        },
+        {
+          "hex": "#58F19B",
+          "shareOfAlphaVisiblePixels": 0.1805
+        },
+        {
+          "hex": "#D01F84",
+          "shareOfAlphaVisiblePixels": 0.1782
+        },
+        {
+          "hex": "#A6A6A9",
+          "shareOfAlphaVisiblePixels": 0.0141
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 10,
+      "eventGate": "Advect existing ribbons; texture itself is not drawn",
+      "materialSlot": "perimeter.flow_map",
+      "shaderConsumer": "TaskWaterLightShaders perimeter material",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B13",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B14",
+      "group": "B",
+      "name": "Perimeter normal map",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/photo-perimeter/textures/B14_perimeter_normal_map_rgb.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGB tangent-space shader input",
+      "coordinateSpace": "live_photo_frame_normalized_reference_estimate",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/textures/B14_perimeter_normal_map_rgb.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "RGB",
+          "nativeAlphaChannel": false,
+          "colorSamples": [
+            {
+              "hex": "#609AF5",
+              "shareOfAlphaVisiblePixels": 0.2429
+            },
+            {
+              "hex": "#6064F5",
+              "shareOfAlphaVisiblePixels": 0.2415
+            },
+            {
+              "hex": "#9E8DF8",
+              "shareOfAlphaVisiblePixels": 0.1328
+            },
+            {
+              "hex": "#9F72F8",
+              "shareOfAlphaVisiblePixels": 0.1305
+            },
+            {
+              "hex": "#9B56F3",
+              "shareOfAlphaVisiblePixels": 0.1261
+            },
+            {
+              "hex": "#9BA8F3",
+              "shareOfAlphaVisiblePixels": 0.1261
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#609AF5",
+          "shareOfAlphaVisiblePixels": 0.2429
+        },
+        {
+          "hex": "#6064F5",
+          "shareOfAlphaVisiblePixels": 0.2415
+        },
+        {
+          "hex": "#9E8DF8",
+          "shareOfAlphaVisiblePixels": 0.1328
+        },
+        {
+          "hex": "#9F72F8",
+          "shareOfAlphaVisiblePixels": 0.1305
+        },
+        {
+          "hex": "#9B56F3",
+          "shareOfAlphaVisiblePixels": 0.1261
+        },
+        {
+          "hex": "#9BA8F3",
+          "shareOfAlphaVisiblePixels": 0.1261
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": 11,
+      "eventGate": "Drive refractive highlights; texture itself is not drawn",
+      "materialSlot": "perimeter.normal_map",
+      "shaderConsumer": "TaskWaterLightShaders perimeter material",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B14",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B15",
+      "group": "B",
+      "name": "Four alpha coverage masks",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "Four L8 shader coverage maps",
+      "coordinateSpace": "live_photo_frame_normalized_reference_estimate",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+          "nativeSizePx": [
+            512,
+            640
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 255,
+            "mean": 36.575,
+            "nonzeroPixels": 58840,
+            "pixelsAbove128": 47000,
+            "boundsAbove0": [
+              22,
+              22,
+              491,
+              619
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+          "nativeSizePx": [
+            512,
+            640
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 255,
+            "mean": 17.874,
+            "nonzeroPixels": 34572,
+            "pixelsAbove128": 22968,
+            "boundsAbove0": [
+              32,
+              32,
+              481,
+              609
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+          "nativeSizePx": [
+            512,
+            640
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 255,
+            "mean": 16.006,
+            "nonzeroPixels": 31904,
+            "pixelsAbove128": 20568,
+            "boundsAbove0": [
+              38,
+              38,
+              475,
+              603
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png",
+          "nativeSizePx": [
+            512,
+            640
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 255,
+            "mean": 9.977,
+            "nonzeroPixels": 23948,
+            "pixelsAbove128": 12820,
+            "boundsAbove0": [
+              44,
+              44,
+              469,
+              597
+            ]
+          }
+        }
+      ],
+      "sourceColors": [],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": [
+          {
+            "path": "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+            "min": 0,
+            "max": 255,
+            "mean": 36.575,
+            "nonzeroPixels": 58840,
+            "pixelsAbove128": 47000,
+            "boundsAbove0": [
+              22,
+              22,
+              491,
+              619
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+            "min": 0,
+            "max": 255,
+            "mean": 17.874,
+            "nonzeroPixels": 34572,
+            "pixelsAbove128": 22968,
+            "boundsAbove0": [
+              32,
+              32,
+              481,
+              609
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+            "min": 0,
+            "max": 255,
+            "mean": 16.006,
+            "nonzeroPixels": 31904,
+            "pixelsAbove128": 20568,
+            "boundsAbove0": [
+              38,
+              38,
+              475,
+              603
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png",
+            "min": 0,
+            "max": 255,
+            "mean": 9.977,
+            "nonzeroPixels": 23948,
+            "pixelsAbove128": 12820,
+            "boundsAbove0": [
+              44,
+              44,
+              469,
+              597
+            ]
+          }
+        ]
+      },
+      "zOrder": 12,
+      "eventGate": "Modulate each lane's alpha/width coverage; not four visible textures",
+      "materialSlot": "perimeter.layer_coverage_maps",
+      "shaderConsumer": "TaskWaterLightShaders perimeter material",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B15",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B16",
+      "group": "B",
+      "name": "Six local bloom masks",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "L8 local optical bloom inputs",
+      "coordinateSpace": "reference_image_normalized_941x1672_preview_placement",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              92,
+              92,
+              256,
+              256
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              0,
+              92,
+              164,
+              256
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              92,
+              0,
+              256,
+              164
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              0,
+              0,
+              164,
+              164
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 243,
+            "mean": 35.007,
+            "nonzeroPixels": 29518,
+            "pixelsAbove128": 6358,
+            "boundsAbove0": [
+              21,
+              92,
+              235,
+              256
+            ]
+          }
+        },
+        {
+          "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png",
+          "nativeSizePx": [
+            256,
+            256
+          ],
+          "mode": "L",
+          "nativeAlphaChannel": false,
+          "coverageProfile": {
+            "min": 0,
+            "max": 243,
+            "mean": 35.754,
+            "nonzeroPixels": 30426,
+            "pixelsAbove128": 6364,
+            "boundsAbove0": [
+              21,
+              0,
+              235,
+              169
+            ]
+          }
+        }
+      ],
+      "sourceColors": [],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": [
+          {
+            "path": "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              92,
+              92,
+              256,
+              256
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              0,
+              92,
+              164,
+              256
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              92,
+              0,
+              256,
+              164
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+            "min": 0,
+            "max": 243,
+            "mean": 32.057,
+            "nonzeroPixels": 23749,
+            "pixelsAbove128": 6359,
+            "boundsAbove0": [
+              0,
+              0,
+              164,
+              164
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+            "min": 0,
+            "max": 243,
+            "mean": 35.007,
+            "nonzeroPixels": 29518,
+            "pixelsAbove128": 6358,
+            "boundsAbove0": [
+              21,
+              92,
+              235,
+              256
+            ]
+          },
+          {
+            "path": "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png",
+            "min": 0,
+            "max": 243,
+            "mean": 35.754,
+            "nonzeroPixels": 30426,
+            "pixelsAbove128": 6364,
+            "boundsAbove0": [
+              21,
+              0,
+              235,
+              169
+            ]
+          }
+        ]
+      },
+      "zOrder": 1,
+      "eventGate": "Pulse only on corresponding contact/join receipts",
+      "materialSlot": "perimeter.local_bloom_masks",
+      "shaderConsumer": "PerimeterWaterLightRenderer contact/corner optics",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B16",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B17",
+      "group": "B",
+      "name": "Perimeter color LUT",
+      "resourceType": "PROCEDURAL_TEXTURE",
+      "sourceFiles": [
+        "source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "RGBA color lookup texture",
+      "coordinateSpace": "live_photo_frame_normalized_reference_estimate",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png",
+          "nativeSizePx": [
+            256,
+            16
+          ],
+          "mode": "RGBA",
+          "nativeAlphaChannel": true,
+          "alphaProfile": {
+            "min": 255,
+            "max": 255,
+            "mean": 255.0,
+            "p01": 255,
+            "p10": 255,
+            "p50": 255,
+            "p90": 255,
+            "p99": 255,
+            "nonzeroPixels": 4096,
+            "pixelsAbove16": 4096,
+            "pixelsAbove128": 4096,
+            "pixelsAbove224": 4096,
+            "nonzeroBounds": [
+              0,
+              0,
+              256,
+              16
+            ]
+          },
+          "colorSamples": [
+            {
+              "hex": "#2ED7C5",
+              "shareOfAlphaVisiblePixels": 0.2188
+            },
+            {
+              "hex": "#62DADB",
+              "shareOfAlphaVisiblePixels": 0.2109
+            },
+            {
+              "hex": "#83E9ED",
+              "shareOfAlphaVisiblePixels": 0.168
+            },
+            {
+              "hex": "#39DAD0",
+              "shareOfAlphaVisiblePixels": 0.1562
+            },
+            {
+              "hex": "#2DB8B9",
+              "shareOfAlphaVisiblePixels": 0.1289
+            },
+            {
+              "hex": "#C0E3BD",
+              "shareOfAlphaVisiblePixels": 0.1172
+            }
+          ]
+        }
+      ],
+      "sourceColors": [
+        {
+          "hex": "#2ED7C5",
+          "shareOfAlphaVisiblePixels": 0.2188
+        },
+        {
+          "hex": "#62DADB",
+          "shareOfAlphaVisiblePixels": 0.2109
+        },
+        {
+          "hex": "#83E9ED",
+          "shareOfAlphaVisiblePixels": 0.168
+        },
+        {
+          "hex": "#39DAD0",
+          "shareOfAlphaVisiblePixels": 0.1562
+        },
+        {
+          "hex": "#2DB8B9",
+          "shareOfAlphaVisiblePixels": 0.1289
+        },
+        {
+          "hex": "#C0E3BD",
+          "shareOfAlphaVisiblePixels": 0.1172
+        }
+      ],
+      "sourceAlpha": {
+        "hasAlphaChannel": true,
+        "profiles": [
+          {
+            "path": "source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png",
+            "min": 255,
+            "max": 255,
+            "mean": 255.0,
+            "p01": 255,
+            "p10": 255,
+            "p50": 255,
+            "p90": 255,
+            "p99": 255,
+            "nonzeroPixels": 4096,
+            "pixelsAbove16": 4096,
+            "pixelsAbove128": 4096,
+            "pixelsAbove224": 4096,
+            "nonzeroBounds": [
+              0,
+              0,
+              256,
+              16
+            ]
+          }
+        ]
+      },
+      "zOrder": null,
+      "eventGate": "Resolve ice/cyan/emerald/gold colors; not drawn as a band",
+      "materialSlot": "perimeter.progress_color_lut",
+      "shaderConsumer": "TaskWaterLightShaders perimeter material adapter",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B17",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    },
+    {
+      "resourceId": "B18",
+      "group": "B",
+      "name": "B material/layer configuration",
+      "resourceType": "CONFIGURATION",
+      "sourceFiles": [
+        "source/photo-perimeter/config/B18_layer_order_material.json"
+      ],
+      "candidateFiles": [],
+      "sourceGeometryDisposition": "SOURCE_RETAINED",
+      "visualRole": "JSON material and draw-order configuration",
+      "coordinateSpace": "live_photo_frame_normalized_reference_estimate",
+      "sourceNativeFiles": [
+        {
+          "path": "source/photo-perimeter/config/B18_layer_order_material.json",
+          "nativeSizePx": null,
+          "mode": "JSON",
+          "nativeAlphaChannel": false,
+          "jsonKeys": [
+            "clock",
+            "layers_back_to_front",
+            "photo_mapping",
+            "resource_id",
+            "source_type"
+          ]
+        }
+      ],
+      "sourceColors": [],
+      "sourceAlpha": {
+        "hasAlphaChannel": false,
+        "profiles": []
+      },
+      "zOrder": null,
+      "eventGate": "Defines ownership/order/clock/mapping, not a visible layer",
+      "materialSlot": "perimeter.material_config",
+      "shaderConsumer": "PerimeterWaterLightRenderer material adapter",
+      "currentRenderOwner": "PerimeterWaterLightRenderer",
+      "currentProductionUseOfExactF0File": "NOT_FOUND_IN_APP_SRC_MAIN",
+      "runtimeStatus": "CONTRACT_DEFINED_RUNTIME_PENDING",
+      "evidenceSource": "design/stage04-05-waterlight/f0.1/RESOURCE_VISUAL_MAPPING_V1.0.json#B18",
+      "notes": "The named existing owner is a reuse target only; it does not currently load this F0 file."
+    }
+  ]
+}
