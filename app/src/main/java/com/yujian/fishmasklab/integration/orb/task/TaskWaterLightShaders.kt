@@ -800,6 +800,15 @@ void main() {
     if (uDirectDisplayLdr == 1) {
         // Soft display-referred highlight fit into [0, 1] sRGB without harsh channel clipping
         outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
+        if (uLayerKind == 0) {
+            // Keep a narrow, moving ice crest legible after the LDR fit. The previous RGB floor
+            // was applied before this curve and compressed back toward the bright cyan water;
+            // exact API36 captures measured only +8.37 local luma on average. Reuse the existing
+            // flow-driven crest position and raise only its RGB highlight. Alpha, coverage,
+            // geometry width, and all propagation receipts remain governed by their frozen gates.
+            float displayCrest = smoothstep(0.20, 0.62, liquidCrest);
+            outRgb = mix(outRgb, vec3(1.0, 1.0, 1.0), displayCrest * 0.96);
+        }
     }
     fragColor = vec4(outRgb, alpha);
 }
