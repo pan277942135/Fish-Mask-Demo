@@ -2,24 +2,25 @@
 
 ## Outcome
 
-F1 production integration and API36 runtime gates pass. The full path uses the existing production screen, real YOLOX/TFLite/SlimSAM assets, live Mask/Bezier contour, Task Energy, perimeter renderer, fish branch renderer, contour stability gate, Chinese species reveal, Result handoff, and diagnostic ZIP export. No parallel recognition demo, second GLES host, duplicated Orb, or independent scene clock was introduced.
+F1 production integration and API36 runtime gates pass on product-source SHA `36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f`. The live path uses the existing production screen, YOLOX/TFLite/SlimSAM models, Mask/Bezier contour, Task Energy, perimeter and fish-branch renderers, contour stability gate, Chinese species reveal, Result handoff and diagnostics export. No parallel demo, second GLES host, Orb, scene or independent clock was added.
 
-Production implementation SHA: 6620f98bdc85db8963a6c386ec85556a42ffa2ad. The perimeter probe fix at 00ef2271e5bc73e12a660a54d33567493117d0f7 scans each pixel in the existing 22 px exterior band; it preserved the 90% coverage and 1.5% longest-gap limits. The screenshot timing repair at 5445b3f06aac6c1922a0a92d2fc94d0c6ae78919 validates the actual captured frame and visible image instead of the synchronous API return timestamp. It also preserved the existing screenshot, species-hold, and result-action gates.
+## Contrast root cause and repair
 
-## Production and runtime evidence
+The prior native capture measured 43.2% local-contrast coverage. L1 occupied the first 0.5–8 px outside the photo, inside the frame's dark shadow ramp; adjacent water lost 10–30 luma levels. Color increase alone could not overcome it beneath the frozen alpha ceiling. Repair moved L1 to 1.0% of photo width, capped width at 0.8%, kept B05/B06 threads inboard and calibrated B15/B13 attenuation floors from native capture. Geometry regression covers 320/918/1440 px. Alpha caps and visual thresholds were not relaxed.
 
-- Orb output, photo texture draw, refraction framebuffer, contact highlight and contact receipt shared one current identity; endpoint error was 0.200 px and GL error was 0.
-- Perimeter flow submitted 89 consecutive frames (frame 53–141) over 14.769 s with L1–L4 draw evidence and monotonic flow time.
-- Live contour branch receipt schema v2 reached real contour segment 53 at curve t=0.250; anchor error 0 px; four material layers drew, including three path droplets; GL error was 0.
-- Real contour stability was 8 frames / 1.317 s. The real TFLite result was 黑鱼 at 0.868679. The Chinese text frame was committed and held before Result Handoff.
-- Runtime resource ZIP recorded 42 manifest entries, 357 consumption events, 42/42 DRAW_SUBMITTED entries, and 128 sampled draws each for A12, A13 and B17.
-- Full-flow test additionally completed two photo replacements, replay identity preservation, cancellation reset, three successful photo results, and another verified 34-file diagnostics ZIP.
+## Runtime evidence
 
-Exact-head run 47411566071 passed all four jobs. API36 hosted rendering uses Mesa software llvmpipe/lavapipe, not HUAWEI hardware GPU evidence. Native-resolution automated metrics passed, but subjective HUAWEI CMS-AL20 visual acceptance remains USER_DEVICE_QA_PENDING.
+- One API36 visual session records Orb output, real contact, bilateral flow, live-contour branch arrival, stable contour, real result 黑鱼 and Result Handoff. Contact error 0.099976 px; branch anchor error 0 px; GL errors 0.
+- Perimeter sequence: frames 53–79, 27 frames / 13.822 s. Native capture: 100% coverage, 0 dark arc, 95.96% local-contrast samples at +10 against unchanged 80% threshold.
+- Resource evidence: 42 entries, 357 identity-scoped events, all 42 drawn; A12/A13/B17 each sampled 128 times.
+- Separate API36 interaction job completed three real photo sessions (黑鱼, 黄骨鱼, 草鱼), replay identity preservation, two replacements, cancel reset and application-generated verified diagnostics ZIP.
+- Exact-head run 47442423494 passed all four jobs: compile/JUnit/APK, real-model classifier, production runtime and native-resolution visual.
+
+Mesa llvmpipe/lavapipe is software GLES, not Huawei GPU proof. HUAWEI CMS-AL20 subjective review stays `USER_DEVICE_QA_PENDING`.
 
 ## Preserved decisions
 
-- R06 remains UNRESOLVED_NOT_PACKAGED; production source is LIVE_CONTOUR_DERIVED.
-- B05/B06 are perimeter lanes only; the unadmitted original interior geometry is not packaged or rendered.
-- Classifier models, model SHA, inference parameters and parallel strategy were not modified.
-- The final report-only Main commit is checked by its own Exact-HEAD Actions run; its latest APK artifact is recorded on Issue #2.
+- Fish path source: `LIVE_CONTOUR_DERIVED`; R06 remains `UNRESOLVED_NOT_PACKAGED`.
+- B05/B06 are revised left/right perimeter lanes. Original interior geometry is not packaged or rendered.
+- Model assets, inference parameters and parallel strategy are unchanged.
+- Product-source APK metadata is in `F1_APK_MANIFEST.json`. The report-only closeout commit gets its own exact-head APK; run and download link are posted to Issue #2.

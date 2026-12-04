@@ -1,29 +1,27 @@
 # F1 automated tests, API36 runtime and repair evidence
 
-## Exact-head run
+## Exact-head product validation
 
-Exact Main SHA 5445b3f06aac6c1922a0a92d2fc94d0c6ae78919, run 47411566071: all four jobs passed.
+Latest product-code Main SHA: `36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f`. Exact-head Actions run [47442423494](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494) completed all four jobs successfully; every job asserted the same Main SHA.
 
-- Kotlin Debug compilation and complete JVM/Robolectric suite: 109 tests, 0 failures, 0 errors, 0 skipped; 33 JUnit XML suites.
-- Debug APK assembled, signed with APK Signature Scheme v2, manifest/package/version readable, 180 locked runtime assets and 4 model assets verified.
-- API36 classifier instrumentation: both methods passed. Four real YOLOX/TFLite fixtures: catfish → 黄骨鱼 0.823459; snakehead → 黑鱼 0.868679; fish_crop → 草鱼 0.634120; preset_fish remains UNKNOWN by the existing confidence rule (top class 罗非鱼 0.187050). Model SHA remains 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18.
-- API36 production runtime: one instrumentation test passed. Three full production photo recognitions completed, replay identity remained stable, two replacements advanced photo/session identities, and cancellation cleared the photo bitmap plus stale receipts.
-- API36 native-resolution visual instrumentation: 1/1 passed at 1080×2400. Coverage 98.953%, longest unlit arc 0.333%, native video 46 seconds. Frozen thresholds were unchanged.
-- Local visual-verifier regression suite: 2 tests passed; the exact API36 visual artifact was re-run through the corrected verifier and passed.
-- Runtime ZIP: 34 files / 162650 bytes; internal entries verified. The same-session resource data has 42 manifest entries, 357 consumption events and 42/42 DRAW_SUBMITTED.
+- Debug Kotlin compilation and full JVM/Robolectric suite: **110 tests, 0 failures, 0 errors, 0 skipped**, across 33 JUnit XML suites.
+- Python visual-verifier regression suite: **3/3 pass**. A direct-file invocation initially failed package import resolution; module invocation passed without code or assertion changes.
+- Debug APK assembled and v2 signed. CI verified package metadata, 180 locked runtime assets and all four model assets.
+- API36 classifier instrumentation passed both methods. Four real YOLOX/TFLite fixtures: catfish → 黄骨鱼 0.823459; snakehead → 黑鱼 0.868679; fish crop → 草鱼 0.634120; `preset_fish` remains `UNKNOWN` under the existing confidence rule (top class 罗非鱼 0.187050). Locked model SHA remains `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`.
+- API36 production runtime completed three real-photo sessions, replay identity preservation, two replacements and cancellation reset. The app exported a verified 34-entry diagnostics ZIP (164,000 bytes).
+- Native-resolution visual instrumentation passed at 1080×2400 with 2,102 perimeter samples: coverage **100%**, longest unlit arc **0%**, mean local luma delta **19.04**, and **95.96%** of samples at or above +10 luma (required ≥80%). Motion changed 12.39% and 12.03% of eligible perimeter pixels across the two sample pairs.
+- The visual full-flow capture records one identity from Orb release to Result Handoff: 27 perimeter frames (13.82 seconds), actual contour arrival, 8-frame/3.15-second contour stability, and 黑鱼 reveal. Its app-generated diagnostic ZIP has 34 entries; resource capture records 42/42 draws and 357 consumption events.
 
-## Visual verification repair history
+## Root-cause repair
 
-Run 47401112542 reported C75 at 1536 ms against the frozen 1500 ms checkpoint. The test had finished collecting KF03 motion samples but still waited for previous synchronous screenshot calls before polling contour receipts. The harness now waits only while a KF03 sample is pending. The checkpoint timing limit was not changed.
+The earlier visual capture measured only 0.432 contrast coverage. The main L1 band was inside the photo-frame shadow ramp, 0.5–8 px outside the photo; increasing color could not overcome 10–30 luma attenuation under the frozen alpha ceiling. Repair moved L1 to 1.0% of photo width with maximum 0.8% width, kept B05/B06 threads inboard and adjusted B15/B13 attenuation floors from measured native background. Geometry tests cover 320/918/1440 px widths. The 0.80 contrast threshold and alpha cap were not relaxed.
 
-Run 47405095925 had a passing API36 screenshot instrumentation test but the offline verifier failed because it treated the synchronous UiAutomation.takeScreenshot() return time as the frame capture time. The frame request and actual captured frame preceded Result Handoff and showed the real Chinese species text. The verifier now uses the captured-frame timestamp and image state, keeps the committed-text hold and R02 action checks, and guards against gold text being counted as a replay button. The 10000-pixel action threshold and all perimeter thresholds remain unchanged. A synthetic regression checks that species-card text is below the action threshold while a full action region passes.
+## Evidence and APK
 
-## Downloadable evidence
+- `F1_DEVELOPMENT_TEST_EVIDENCE.zip`: current JUnit XML, APK build/sign metadata, verifier source/tests/output and repair history; no runtime-device evidence.
+- `F1_API36_RUNTIME_EVIDENCE.zip`: app-generated diagnostics, runtime reports, classifier output, visual screenshots/contact sheet/video and provenance. Production lifecycle and visual receipt-chain jobs are separate emulator executions; the R1–R4 receipt chain is same-session within the visual job.
+- Product-source APK artifact: [run 47442423494, artifact 15899200017](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494/artifacts/15899200017); GitHub login required. The report-only closeout Main has a separate exact-head APK linked from Issue #2.
 
-- F1_DEVELOPMENT_TEST_EVIDENCE.zip: JUnit XML, APK signing/build verification, test-fix history, Python verifier regression source and result.
-- F1_API36_RUNTIME_EVIDENCE.zip: device-generated runtime ZIP, runtime reports, classifier results, actual visual contact sheet and native video.
-- Signed APK artifact: GitHub Actions run 47411566071, artifact name and required GitHub login recorded in F1_APK_MANIFEST.json.
+## Runtime boundary
 
-## Test boundary
-
-The Cloud workspace has no local adb executable or attached Android device. Android runtime was executed on the existing API36 KVM hosted Pixel 6 jobs. Hosted GLES uses Mesa software rendering and is not Huawei GPU testing. HUAWEI CMS-AL20 / Android 16 human visual review remains USER_DEVICE_QA_PENDING.
+The Cloud workspace has no local `adb` or attached Android device. Runtime used the existing API36 KVM Pixel 6 hosted jobs; Mesa llvmpipe/lavapipe is not HUAWEI GPU evidence. HUAWEI CMS-AL20 / Android 16 installation and subjective visual review remain `USER_DEVICE_QA_PENDING`.

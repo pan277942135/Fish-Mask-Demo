@@ -4,7 +4,7 @@
   "targetBranch": "main",
   "f02FinalMainSha": "9098caaa8f4e4702ee13d12cdbf58fba365f7658",
   "f1StartingMainSha": "9098caaa8f4e4702ee13d12cdbf58fba365f7658",
-  "productSourceSha": "6620f98bdc85db8963a6c386ec85556a42ffa2ad",
+  "productSourceSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
   "visualVerifierRepairSha": "00ef2271e5bc73e12a660a54d33567493117d0f7",
   "implementationAndValidationCommits": [
     "40119942258ce5a0ce0f710742f2370706cb4f34",
@@ -17,23 +17,37 @@
     "ad76de5ff4272717fec80bd9afa4b872564c2c1a",
     "7bbb884cbe0005db22441e8a1b21714ed2f53076",
     "8d1f3d1e7743f97d0c3a4a43716d8728dc50e780",
-    "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+    "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+    "6d3f7b1d32c857251a9c8fca03fbbfae99b04613",
+    "b348095fde31abe25093a0492e06cae7c95d1427",
+    "b013a027c1dcccea5eb519cf8dc311933335d534",
+    "721600db45bebc8500dbe4ad2c5cbc00bcdb0f9b",
+    "ba8605d4cf9e3f172b261907e3b878c0756ea08",
+    "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f"
   ],
   "f1ProductCommitExactHeadRun": {
-    "runId": 47411566071,
-    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
+    "runId": 47442423494,
+    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494",
     "conclusion": "success",
-    "mainSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+    "mainSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f"
   },
-  "finalReportCommitSha": "Report-only commit SHA and its Exact-HEAD run are posted to Issue #2 after this package is pushed.",
+  "finalReportCommitSha": "Report-only closeout commit and its exact-head run are linked from GitHub Issue #2.",
   "forcePush": false,
   "mainPolicy": "ordinary fast-forward only",
   "visualScreenshotTimingRepairSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
   "validationRun": {
-    "runId": 47411566071,
-    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
+    "runId": 47442423494,
+    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494",
     "conclusion": "success",
-    "mainSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+    "mainSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
+    "jobs": {
+      "basicAndApk": 145423297058,
+      "api36Visual": 145425322131,
+      "api36FullFlow": 145425322247,
+      "api36Classifier": 145425322329
+    }
   },
-  "worktreeAtValidationSha": "ONLY F1 report and evidence files remained untracked; product/test changes were committed."
+  "worktreeAtValidationSha": "ONLY F1 report and evidence files remained untracked; product/test changes were committed.",
+  "perimeterContrastRepairSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
+  "worktreeAtProductValidationSha": "Clean before report/evidence closeout; closeout changes only F1 documentation and archives."
 }

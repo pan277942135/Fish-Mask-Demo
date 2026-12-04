@@ -1,63 +1,101 @@
 {
   "localDeviceStatus": "DEVICE_RUNTIME_NOT_EXECUTED_INFRA_UNAVAILABLE",
-  "localAdbStatus": "adb command unavailable in Cloud workspace",
+  "localAdbStatus": "adb unavailable in Cloud workspace; no attached local Android device",
   "hostedApi36": {
     "status": "PASS",
     "workflow": ".github/workflows/android-ci.yml",
-    "runId": 47411566071,
-    "runUrl": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
-    "mainSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+    "runId": 47442423494,
+    "runUrl": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494",
+    "mainSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
     "device": "API 36 Google APIs x86_64 Pixel 6 hosted emulator with KVM",
     "emulatorFingerprint": "google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys",
     "renderer": "Mesa software GLES llvmpipe/lavapipe; not Huawei-device GPU evidence",
     "classifier": {
       "status": "PASS",
-      "artifactId": 15883615239,
+      "artifactId": 15897539509,
       "photos": {
-        "preset_catfish": "SUCCESS 黄骨鱼 0.8234592",
-        "preset_snakehead": "SUCCESS 黑鱼 0.86867946",
-        "fish_crop": "SUCCESS 草鱼 0.6341203",
-        "preset_fish": "UNKNOWN under existing confidence rule; top class 罗非鱼 0.18705037"
+        "preset_catfish": "SUCCESS 黄骨鱼 0.823459",
+        "preset_snakehead": "SUCCESS 黑鱼 0.868679",
+        "fish_crop": "SUCCESS 草鱼 0.634120",
+        "preset_fish": "UNKNOWN under existing confidence rule; top class 罗非鱼 0.187050"
       },
       "modelSha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18"
     },
-    "productionFullFlow": {
-      "status": "PASS",
-      "artifactId": 15882828841,
-      "instrumentationTests": 1,
-      "photoRecognitionSessions": 3,
-      "replayIdentityPreserved": true,
-      "photoReplacementsPassed": 2,
-      "cancelClearedBitmapAndStaleReceipts": true,
-      "sameIdentityChain": "R1–R4 through Result Handoff"
-    },
     "nativeResolutionVisual": {
       "status": "PASS",
-      "artifactId": 15882514155,
+      "artifactId": 15899491174,
       "resolution": "1080x2400",
-      "videoDurationSeconds": 46,
-      "perimeterCoverage": 0.9895337773549001,
-      "longestUnlitArc": 0.003330161750713606,
+      "perimeterSampleCount": 2102,
+      "perimeterCoverage": 1.0,
+      "longestUnlitArc": 0.0,
+      "meanLocalLumaDelta": 19.04008656,
+      "fractionAtOrAbove10Luma": 0.95956232,
       "motionPairChangedFractions": [
-        0.28730822873082285,
-        0.16620498614958448
+        0.12388871,
+        0.12025878
       ],
-      "frozenCoverageThreshold": 0.9,
-      "frozenLongestGapThreshold": 0.015
+      "frozenContrastThreshold": 0.8,
+      "coverageThreshold": 0.9,
+      "longestGapThreshold": 0.015
+    },
+    "sameSessionVisualFlow": {
+      "status": "PASS",
+      "sessionId": "sess_1_1_2",
+      "hostInstanceId": "c68c1b32-0184-47f4-bab3-1aa4c370f43b",
+      "contextEpoch": 1,
+      "photoGenerationId": 1,
+      "taskId": 2,
+      "replayToken": 1,
+      "layoutRevision": 2,
+      "contactFrame": 159,
+      "contactEndpointErrorPx": 0.099975586,
+      "perimeterFrames": [
+        53,
+        79
+      ],
+      "perimeterFrameCount": 27,
+      "perimeterDurationNs": 13821848439,
+      "branchFrame": 81,
+      "contourStableFrames": 8,
+      "contourStableDurationNs": 3149999874,
+      "species": "黑鱼",
+      "score": 0.86867946,
+      "resultHandoff": "PASS"
+    },
+    "productionFullFlow": {
+      "status": "PASS",
+      "artifactId": 15899820503,
+      "photoRecognitionSessions": 3,
+      "species": [
+        "黑鱼",
+        "黄骨鱼",
+        "草鱼"
+      ],
+      "replayIdentityPreserved": true,
+      "photoReplacementsPassed": 2,
+      "cancelClearedBitmapAndStaleReceipts": true
     },
     "diagnosticZip": {
       "status": "PASS",
       "exportedByEmulator": true,
       "fileCount": 34,
-      "sizeBytes": 162650,
-      "sha256": "2406754fdaceef23d4717af033b15a0497dc2c60b7097ed38061e9a8a142fca0",
+      "sizeBytes": 164000,
+      "entriesVerified": true,
+      "resourceEntries": 42,
+      "consumptionEvents": 357,
+      "drawSubmittedEntries": 42
+    },
+    "visualFlowDiagnosticZip": {
+      "status": "PASS",
+      "artifactId": 15899491174,
+      "fileCount": 34,
+      "sizeBytes": 169137,
       "resourceEntries": 42,
       "consumptionEvents": 357,
       "drawSubmittedEntries": 42
     }
   },
-  "productSourceSha": "6620f98bdc85db8963a6c386ec85556a42ffa2ad",
-  "verificationFixSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+  "productSourceSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
   "userDeviceQa": "USER_DEVICE_QA_PENDING",
-  "visualAcceptance": "API36 automated visual metrics PASS; subjective HUAWEI CMS-AL20 review pending"
+  "visualAcceptance": "API36 automated visual/runtime gates PASS; subjective HUAWEI CMS-AL20 review pending"
 }

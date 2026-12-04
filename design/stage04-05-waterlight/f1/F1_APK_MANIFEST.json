@@ -1,12 +1,12 @@
 {
-  "artifactStatus": "EXACT_HEAD_MAIN_DEBUG_APK; report-only Main commit will trigger a newer Exact-HEAD APK artifact",
-  "artifactName": "fish-mask-p0-02-r1-debug-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
-  "actionsRunId": 47411566071,
-  "actionsRunUrl": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
-  "actionsArtifactId": 15882975938,
-  "artifactArchiveSizeBytes": 118572869,
-  "sourceCommitSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
-  "productSourceSha": "6620f98bdc85db8963a6c386ec85556a42ffa2ad",
+  "artifactStatus": "EXACT_HEAD_MAIN_DEBUG_APK; report-only closeout commit has a separate exact-head artifact linked from GitHub Issue #2",
+  "artifactName": "fish-mask-p0-02-r1-debug-36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
+  "actionsRunId": 47442423494,
+  "actionsRunUrl": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494",
+  "actionsArtifactId": 15899200017,
+  "artifactArchiveSizeBytes": 118571018,
+  "sourceCommitSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
+  "productSourceSha": "36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
   "filename": "app-debug.apk",
   "applicationId": "com.yujian.fishmasklab",
   "versionName": "1.0",
@@ -14,7 +14,7 @@
   "minSdk": 24,
   "targetSdk": 36,
   "sizeBytes": 217426704,
-  "sha256": "b1d2da48d5319b4d5ec3a2773887e1826c28888d28a320121b782aca6d9ee9ac",
+  "sha256": "e53e53e8b9dbdf5fdfeb7eaaaba47de362c85a3bf9138be84cb018e5184d4bd1",
   "signature": {
     "verified": true,
     "scheme": "v2"
@@ -22,7 +22,7 @@
   "buildDateUtc": "2026-12-04",
   "buildTask": ":app:assembleDebug",
   "buildEnvironment": "GitHub Actions Ubuntu hosted runner, JDK 21, Android SDK API 36; exact-head Main build",
-  "embeddedGitBuildSha": "5445b3f06aac",
+  "embeddedGitBuildSha": "36f2c0e55c59",
   "contents": {
     "stage04_05RuntimeManifestEntries": 42,
     "stage04_05Textures": 23,
@@ -36,13 +36,13 @@
     "manifestReadable": true,
     "signatureVerified": true,
     "assetClosureVerified": true,
-    "localValidation": "apksigner v2, unzip -t, aapt manifest and runtime asset closure checks passed"
+    "localValidation": "CI exact-head checks confirmed APK ZIP, package metadata, v2 signature, runtime closure and four model assets."
   },
   "download": {
-    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
-    "artifactUrl": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071/artifacts/15882975938",
-    "artifactName": "fish-mask-p0-02-r1-debug-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494",
+    "artifactUrl": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47442423494/artifacts/15899200017",
+    "artifactName": "fish-mask-p0-02-r1-debug-36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
     "requiresGithubLogin": true,
-    "note": "Open the Actions run, download the named artifact, then extract app-debug.apk. After the report-only commit, use the newer exact-head artifact linked in Issue #2."
+    "note": "Download app-debug.apk from this exact-head Actions artifact. The report-only closeout Main SHA has a newer exact-head artifact linked from Issue #2."
   }
 }

@@ -8,7 +8,7 @@
     "textureCount": 23,
     "referenceImagesPackaged": false,
     "r06PathUsed": false,
-    "runtimeDrawProof": "PASS; same-session runtime ZIP records 42/42 DRAW_SUBMITTED resource entries."
+    "runtimeDrawProof": "PASS; current API36 same-session diagnostic ZIP records 42/42 DRAW_SUBMITTED entries."
   },
   "sourceDecision": {
     "fishPath": "LIVE_CONTOUR_DERIVED",
@@ -149,9 +149,9 @@
   },
   "runtimeEvidence": {
     "status": "PASS",
-    "runId": 47411566071,
-    "artifactId": 15882828841,
-    "artifactName": "fish-mask-api36-runtime-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+    "runId": 47442423494,
+    "artifactId": 15899491174,
+    "artifactName": "fish-mask-api36-visual-native-36f2c0e55c59a5a42af55f92fb9bdb4465ecf07f",
     "entryCount": 42,
     "consumptionEventCount": 357,
     "drawSubmittedEntryCount": 42,
@@ -160,6 +160,8 @@
       "A13": 128,
       "B17": 128
     },
-    "notes": "Same-session identity records frame, owner, upload state, texture/uniform where relevant, context epoch, first consumed frame and actual draw count. Geometry/config entries use their real consumer."
+    "notes": "Same-session release/contact/perimeter/branch/contour/reveal evidence. Resource records include owner, frame, upload state, texture/uniform where relevant, context epoch, first consumed frame and actual draw count; geometry/config entries use their real consumer.",
+    "sameSessionId": "sess_1_1_2",
+    "hostInstanceId": "c68c1b32-0184-47f4-bab3-1aa4c370f43b"
   }
 }

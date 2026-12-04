@@ -54,5 +54,19 @@
     "rootCause": "UiAutomation.takeScreenshot() returned after Result Handoff although request and captured frame preceded handoff; species text pixels were also inside the gold-button color class.",
     "repair": "Use captured-frame timestamp plus actual species and action image state; require R01 action-region gold pixels below 10000 while keeping the existing R02 threshold.",
     "regressionProof": "Two Python regressions pass; same native-resolution API36 evidence passes with unchanged perimeter, text-hold and R02 checks."
+  },
+  {
+    "issue": "Perimeter local contrast failed on native-resolution API36 evidence (0.432 < 0.80)",
+    "classification": "PRODUCT_CODE_FAIL",
+    "rootCause": "L1 sat in the first 0.5–8 px outside the photo, inside the frame shadow ramp which darkened adjacent water by 10–30 luma; raising color alone could not compensate within the frozen alpha cap.",
+    "repair": "Move L1 to 1.0% photo width with width capped at 0.8%; keep emerald/gold lanes inboard; tune B15/B13 attenuation floors to measured background without relaxing alpha or coverage gates.",
+    "regressionProof": "Geometry tests cover widths 320/918/1440. Exact-head API36 run 47442423494 reached 100% coverage, 0 dark arc and 95.96% contrast samples at +10; 80% threshold unchanged."
+  },
+  {
+    "issue": "Direct Python verifier unittest invocation could not resolve package imports",
+    "classification": "TEST_HARNESS_FAIL",
+    "rootCause": "Executing the test file directly omitted the repository root from package import resolution.",
+    "repair": "Run from repo root with python3 -m unittest scripts.test_verify_api36_visual_evidence.",
+    "regressionProof": "All 3 Python verifier tests pass under module invocation; code/assertions unchanged."
   }
 ]
