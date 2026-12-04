@@ -1,0 +1,58 @@
+[
+  {
+    "issue": "Kotlin test method backtick name contained a dot from F0.2",
+    "classification": "TEST_HARNESS_FAIL",
+    "rootCause": "The Kotlin backtick identifier rejected the period token.",
+    "repair": "Renamed the test wording without changing assertions.",
+    "regressionProof": "Stage04_05PerimeterLaneTest and full suite pass."
+  },
+  {
+    "issue": "Stage resource sample patch passed durable twice",
+    "classification": "PRODUCT_CODE_FAIL",
+    "rootCause": "The sampled logger edit retained the original durable argument while adding first-use durability.",
+    "repair": "Removed the duplicate argument and separated first-use from cumulative draw-count state.",
+    "regressionProof": "Exact-head Kotlin compile and 109 JVM/Robolectric tests pass."
+  },
+  {
+    "issue": "Old API36 verifiers required obsolete branch beam layers",
+    "classification": "TEST_HARNESS_FAIL",
+    "rootCause": "The renderer used receipt-v2 water/gold/droplet layers while the verifier still encoded v1 halo/body/head layers.",
+    "repair": "Updated full-flow and visual verifiers to require v2 receipt layers, arrival phase and actual droplet count.",
+    "regressionProof": "Exact-head API36 full-flow and visual jobs pass."
+  },
+  {
+    "issue": "Branch retract left a visible 22 percent tail",
+    "classification": "PRODUCT_CODE_FAIL",
+    "rootCause": "The frozen 820 ms retract clamped final visible progress at 0.22 before drawing stopped.",
+    "repair": "Set terminal draw progress to zero and retain accepted arrival proof separately.",
+    "regressionProof": "FishEnergyBranchMotionTest and exact-head suite pass."
+  },
+  {
+    "issue": "Runtime resource ZIP could mix previous photo/session draws",
+    "classification": "EVIDENCE_FAIL",
+    "rootCause": "Export joined breadcrumbs by path without scoping all records to the runtime identity.",
+    "repair": "Scope by full current identity or latest persisted single Stage session, including frame and owner.",
+    "regressionProof": "RuntimeBreadcrumbStoreTest passes; API36 ZIP has 42 identity-scoped resource entries and 357 events."
+  },
+  {
+    "issue": "Native perimeter visual gate falsely reported dark gaps",
+    "classification": "TEST_HARNESS_FALSE_NEGATIVE",
+    "rootCause": "Sparse probes every 3 px skipped a continuous 3–7 px light band in the existing 22 px exterior window.",
+    "repair": "Probe every physical pixel in the same window.",
+    "regressionProof": "Synthetic 2 px band regression; exact API36 coverage 98.953%, longest gap 0.333%; 90% and 1.5% limits unchanged."
+  },
+  {
+    "issue": "C75 visual capture was delayed beyond its frozen 1500 ms checkpoint",
+    "classification": "TEST_HARNESS_FALSE_NEGATIVE",
+    "rootCause": "After KF03 motion samples were complete, the test awaited earlier synchronous screenshot returns before polling the contour receipt.",
+    "repair": "Wait only while a KF03 sample is pending.",
+    "regressionProof": "Exact-head visual job passes without changing 1500 ms checkpoint."
+  },
+  {
+    "issue": "R01 verifier treated screenshot API return as capture time",
+    "classification": "TEST_HARNESS_FALSE_NEGATIVE",
+    "rootCause": "UiAutomation.takeScreenshot() returned after Result Handoff although request and captured frame preceded handoff; species text pixels were also inside the gold-button color class.",
+    "repair": "Use captured-frame timestamp plus actual species and action image state; require R01 action-region gold pixels below 10000 while keeping the existing R02 threshold.",
+    "regressionProof": "Two Python regressions pass; same native-resolution API36 evidence passes with unchanged perimeter, text-hold and R02 checks."
+  }
+]

@@ -1,0 +1,114 @@
+{
+  "productSourceSha": "6620f98bdc85db8963a6c386ec85556a42ffa2ad",
+  "validationFixSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+  "exactHeadRun": {
+    "status": "PASS",
+    "id": 47411566071,
+    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
+    "mainSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+    "jobs": {
+      "basicAndApk": {
+        "status": "PASS",
+        "jobId": 145316138999
+      },
+      "api36Visual": {
+        "status": "PASS",
+        "jobId": 145318758727
+      },
+      "api36FullFlow": {
+        "status": "PASS",
+        "jobId": 145318758803
+      },
+      "api36Classifier": {
+        "status": "PASS",
+        "jobId": 145318758890
+      }
+    }
+  },
+  "developmentEvidence": {
+    "status": "AVAILABLE_AS_ACTION_ARTIFACT_AND_REPOSITORY_ZIP",
+    "junitArtifact": {
+      "id": 15882941021,
+      "name": "fish-mask-p0-02-r1-junit-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+      "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071/artifacts/15882941021",
+      "requiresGithubLogin": true,
+      "suites": 33,
+      "tests": 109,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "verifierRegression": {
+      "localStatus": "PASS",
+      "tests": 2,
+      "failures": 0
+    },
+    "developmentEvidenceZip": {
+      "path": "design/stage04-05-waterlight/f1/F1_DEVELOPMENT_TEST_EVIDENCE.zip",
+      "sizeBytes": 40568,
+      "includesRuntimeEvidence": false
+    }
+  },
+  "androidRuntimeEvidence": {
+    "status": "PASS",
+    "classifierArtifact": {
+      "id": 15883615239,
+      "name": "fish-mask-api36-classifier-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+      "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071/artifacts/15883615239",
+      "requiresGithubLogin": true
+    },
+    "runtimeArtifact": {
+      "id": 15882828841,
+      "name": "fish-mask-api36-runtime-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+      "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071/artifacts/15882828841",
+      "requiresGithubLogin": true,
+      "diagnosticZipFiles": 34,
+      "diagnosticZipBytes": 162650,
+      "diagnosticZipExportedByApplication": true,
+      "diagnosticZipVerified": true,
+      "recognitionSessions": 3,
+      "replay": "PASS",
+      "photoReplacements": 2,
+      "cancellation": "PASS"
+    },
+    "visualArtifact": {
+      "id": 15882514155,
+      "name": "fish-mask-api36-visual-native-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+      "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071/artifacts/15882514155",
+      "requiresGithubLogin": true,
+      "resolution": "1080x2400",
+      "durationSeconds": 46,
+      "perimeterCoverage": 0.9895337773549001,
+      "longestUnlitArc": 0.003330161750713606
+    },
+    "runtimeEvidenceZip": {
+      "path": "design/stage04-05-waterlight/f1/F1_API36_RUNTIME_EVIDENCE.zip",
+      "sizeBytes": 3962452,
+      "includesActualEmulatorRuntimeEvidence": true
+    }
+  },
+  "debugApk": {
+    "status": "PASS",
+    "artifact": {
+      "id": 15882975938,
+      "name": "fish-mask-p0-02-r1-debug-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+      "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071/artifacts/15882975938",
+      "requiresGithubLogin": true
+    },
+    "applicationId": "com.yujian.fishmasklab",
+    "versionName": "1.0",
+    "versionCode": 1,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "apkSizeBytes": 217426704,
+    "apkSha256": "b1d2da48d5319b4d5ec3a2773887e1826c28888d28a320121b782aca6d9ee9ac",
+    "signature": "APK Signature Scheme v2 verified",
+    "sourceCommitSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+  },
+  "userDeviceEvidence": {
+    "status": "USER_DEVICE_QA_PENDING",
+    "device": "HUAWEI CMS-AL20 / Android 16",
+    "screenshotsOrVideo": "NOT_PROVIDED"
+  },
+  "finalReportCommitExactHeadRun": "Report-only commit triggers a new exact-head build/test matrix; the run and latest APK artifact are updated on GitHub Issue #2."
+}

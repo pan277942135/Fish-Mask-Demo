@@ -1,0 +1,39 @@
+{
+  "repository": "pan277942135/Fish-Mask-Demo",
+  "remote": "https://github.com/pan277942135/Fish-Mask-Demo.git",
+  "targetBranch": "main",
+  "f02FinalMainSha": "9098caaa8f4e4702ee13d12cdbf58fba365f7658",
+  "f1StartingMainSha": "9098caaa8f4e4702ee13d12cdbf58fba365f7658",
+  "productSourceSha": "6620f98bdc85db8963a6c386ec85556a42ffa2ad",
+  "visualVerifierRepairSha": "00ef2271e5bc73e12a660a54d33567493117d0f7",
+  "implementationAndValidationCommits": [
+    "40119942258ce5a0ce0f710742f2370706cb4f34",
+    "29b943bcfa04ba00f16ecc96c6d22b8986e1075b",
+    "a22e906f0e4d0e6e92570f5f5c32d1178feb9785",
+    "fb882367209294fcbdc4b91710c604f21dcbe55c",
+    "a8dcfc1436e8cba1e90bea9a9b0740f1cbcea904",
+    "6620f98bdc85db8963a6c386ec85556a42ffa2ad",
+    "00ef2271e5bc73e12a660a54d33567493117d0f7",
+    "ad76de5ff4272717fec80bd9afa4b872564c2c1a",
+    "7bbb884cbe0005db22441e8a1b21714ed2f53076",
+    "8d1f3d1e7743f97d0c3a4a43716d8728dc50e780",
+    "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+  ],
+  "f1ProductCommitExactHeadRun": {
+    "runId": 47411566071,
+    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
+    "conclusion": "success",
+    "mainSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+  },
+  "finalReportCommitSha": "Report-only commit SHA and its Exact-HEAD run are posted to Issue #2 after this package is pushed.",
+  "forcePush": false,
+  "mainPolicy": "ordinary fast-forward only",
+  "visualScreenshotTimingRepairSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+  "validationRun": {
+    "runId": 47411566071,
+    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
+    "conclusion": "success",
+    "mainSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+  },
+  "worktreeAtValidationSha": "ONLY F1 report and evidence files remained untracked; product/test changes were committed."
+}

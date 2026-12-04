@@ -1,0 +1,165 @@
+{
+  "schemaVersion": "fish-mask-stage04-05-f1-bindings-v1",
+  "manifest": "app/src/main/assets/stage04_05_waterlight/manifest.json",
+  "validation": {
+    "status": "PASS_ON_EXACT_HEAD_API36_RUN",
+    "entryCount": 42,
+    "resourceIdCount": 33,
+    "textureCount": 23,
+    "referenceImagesPackaged": false,
+    "r06PathUsed": false,
+    "runtimeDrawProof": "PASS; same-session runtime ZIP records 42/42 DRAW_SUBMITTED resource entries."
+  },
+  "sourceDecision": {
+    "fishPath": "LIVE_CONTOUR_DERIVED",
+    "r06": "UNRESOLVED_NOT_PACKAGED",
+    "B05B06": "ORIGINAL_INTERIOR_GEOMETRY_NOT_PACKAGED; REVISED_CANDIDATES_USED_ONLY_AS_LEFT_AND_RIGHT_PERIMETER_LANES",
+    "referenceImages": "REFERENCE_ONLY_NOT_PACKAGED"
+  },
+  "stage04": {
+    "A01": {
+      "consumer": "Tab2WaterWorldSceneRenderer",
+      "usage": "validated live Orb top and current photo bottom-center anchors"
+    },
+    "A02": {
+      "consumer": "TaskEnergyGeometry",
+      "usage": "main S-flow control path"
+    },
+    "A03": {
+      "consumer": "TaskEnergyGeometry",
+      "usage": "left secondary ribbon"
+    },
+    "A04": {
+      "consumer": "TaskEnergyGeometry",
+      "usage": "right emerald ribbon"
+    },
+    "A05": {
+      "consumer": "TaskEnergyGeometry",
+      "usage": "independent fine gold filament"
+    },
+    "A06": {
+      "consumer": "TaskEnergyRibbonRenderer",
+      "usage": "particle atlas"
+    },
+    "A07": {
+      "consumer": "TaskEnergyRibbonRenderer and FishEnergyBranchRenderer",
+      "usage": "animated transparent water-drop sprites"
+    },
+    "A08": {
+      "consumer": "TaskEnergyRibbonRenderer",
+      "usage": "Orb-local source glow mask"
+    },
+    "A09": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "photo-bottom contact glow mask"
+    },
+    "A10": {
+      "consumer": "TaskEnergyRibbonRenderer",
+      "uniform": "uEnergyFlowTex"
+    },
+    "A11": {
+      "consumer": "TaskEnergyRibbonRenderer",
+      "uniform": "uEnergyNormalTex"
+    },
+    "A12": {
+      "consumer": "TaskEnergyRibbonRenderer",
+      "format": "GL_R8/GL_RED",
+      "uniform": "uEnergyCoverageTex",
+      "runtimeDrawCount": 128
+    },
+    "A13": {
+      "consumer": "TaskEnergyRibbonRenderer",
+      "uniform": "uEnergyColorLut",
+      "runtimeDrawCount": 128
+    },
+    "A14": {
+      "consumer": "TaskEnergyGeometry",
+      "usage": "reconstructed cubic path geometry"
+    },
+    "A15": {
+      "consumer": "TaskEnergyRibbonRenderer",
+      "usage": "layer order and alpha cap"
+    }
+  },
+  "stage05": {
+    "B01": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "live rounded photo-boundary geometry, not a visible border"
+    },
+    "B02": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "main live perimeter flow"
+    },
+    "B03": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "left-side material phase"
+    },
+    "B04": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "right-side material phase"
+    },
+    "B05": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "left-side revised perimeter lane only"
+    },
+    "B06": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "right-side revised perimeter lane only"
+    },
+    "B07-B10": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "four live corner phases"
+    },
+    "B11": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "sparkle atlas"
+    },
+    "B12": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "droplet atlas"
+    },
+    "B13": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "uniform": "uStageFlowTex"
+    },
+    "B14": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "uniform": "uStageNormalTex"
+    },
+    "B15": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "uniforms": [
+        "uLayerCoverageTex",
+        "uSecondaryCoverageTex"
+      ]
+    },
+    "B16": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "six local bloom masks"
+    },
+    "B17": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "uniform": "uPerimeterColorLut",
+      "runtimeDrawCount": 128
+    },
+    "B18": {
+      "consumer": "PerimeterWaterLightRenderer",
+      "usage": "material and back-to-front layer order"
+    }
+  },
+  "runtimeEvidence": {
+    "status": "PASS",
+    "runId": 47411566071,
+    "artifactId": 15882828841,
+    "artifactName": "fish-mask-api36-runtime-5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+    "entryCount": 42,
+    "consumptionEventCount": 357,
+    "drawSubmittedEntryCount": 42,
+    "A12A13B17DrawCounts": {
+      "A12": 128,
+      "A13": 128,
+      "B17": 128
+    },
+    "notes": "Same-session identity records frame, owner, upload state, texture/uniform where relevant, context epoch, first consumed frame and actual draw count. Geometry/config entries use their real consumer."
+  }
+}

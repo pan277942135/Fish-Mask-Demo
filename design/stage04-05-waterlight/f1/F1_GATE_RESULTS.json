@@ -1,0 +1,208 @@
+{
+  "productSourceSha": "6620f98bdc85db8963a6c386ec85556a42ffa2ad",
+  "visualVerifierRepairSha": "00ef2271e5bc73e12a660a54d33567493117d0f7",
+  "exactHeadRun": {
+    "id": 47411566071,
+    "url": "https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47411566071",
+    "mainSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919",
+    "conclusion": "success"
+  },
+  "overallStatus": "F1_IMPLEMENTATION_AND_RUNTIME_PASS_VISUAL_QA_PENDING",
+  "gates": [
+    {
+      "id": "F101",
+      "name": "F0.2 continuation and Main lock",
+      "result": "PASS",
+      "evidence": "F0.2 final Main 9098caaa; F1 used the dynamic latest Main.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F102",
+      "name": "reuse protection for Orb, WaterWorld and models",
+      "result": "PASS",
+      "evidence": "Single GLES host and Orb/scene owners reused; 180 runtime assets and 4 model assets unchanged.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F103",
+      "name": "A/B admitted resources integrated",
+      "result": "PASS",
+      "evidence": "42 manifest entries, 33 IDs, 23 textures; API36 records show 42/42 entries DRAW_SUBMITTED.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F104",
+      "name": "A12/A13/B17 material bindings",
+      "result": "PASS",
+      "evidence": "A12 uEnergyCoverageTex, A13 uEnergyColorLut, B17 uPerimeterColorLut each sampled in 128 draws.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F105",
+      "name": "Stage 04 Orb water-energy release",
+      "result": "PASS",
+      "evidence": "Same-session Orb output receipt and actual API36 draw submissions.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F106",
+      "name": "real photo-bottom contact",
+      "result": "PASS",
+      "evidence": "Contact endpoint error 0.200 px; contact highlight and complete refraction framebuffer recorded.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F107",
+      "name": "dynamic perimeter propagation",
+      "result": "PASS",
+      "evidence": "API36 native frames show bilateral animated flow; motion pairs changed 16.53% and 29.10% of pixels.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F108",
+      "name": "perimeter READY receipt",
+      "result": "PASS",
+      "evidence": "Frames 54–144: 91 contiguous L1–L4 flow frames with monotonic flow time.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F109",
+      "name": "live contour-derived Stage 05 path",
+      "result": "PASS",
+      "evidence": "Same-session branch goes from activated perimeter to current real closed Bezier contour.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F110",
+      "name": "fine gold filament and transparent water drops",
+      "result": "PASS",
+      "evidence": "Receipt v2 confirms water_trace, gold_filament, path_droplets and arrival_spark; 3 droplets.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F111",
+      "name": "extend and local retract states",
+      "result": "PASS",
+      "evidence": "Tests cover 400 ms extension and 820 ms retract to zero; accepted arrival remains latched.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F112",
+      "name": "real fish-anchor arrival",
+      "result": "PASS",
+      "evidence": "Contour segment 53, t=0.25; anchor error 0 px; GL error 0.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F113",
+      "name": "contour drawing and Chinese reveal",
+      "result": "PASS",
+      "evidence": "Same session stable 9 frames / 1,099,999,956 ns; 黑鱼 revealed and Result Handoff committed.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING",
+      "gpuDrawReceipt": "PASS"
+    },
+    {
+      "id": "F114",
+      "name": "replace photo, replay, cancel and recovery",
+      "result": "PASS",
+      "evidence": "Exact-head API36 production test passed: three successful photo sessions, replay identity preserved, two replacements created new generations/sessions, cancel returned to EMPTY and cleared bitmap/stale receipts.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F115",
+      "name": "timeout and deadlock protection",
+      "result": "PASS",
+      "evidence": "Bounded production gates and recovery tests pass; full API36 three-session runtime completed without instrumentation timeout.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F116",
+      "name": "persistent logging and Evidence export",
+      "result": "PASS",
+      "evidence": "API36 exported a verified 34-file/162650-byte ZIP; same-session resource manifest contains 42 entries and 357 consumption events.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F117",
+      "name": "JVM/Robolectric and regression tests",
+      "result": "PASS",
+      "evidence": "109 JVM/Robolectric tests, 0 failures/errors/skips; API36 AndroidTest methods and visual instrumentation pass; Python verifier regressions 2/2 pass.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F118",
+      "name": "Android runtime verification",
+      "result": "PASS",
+      "evidence": "Exact-head run 47411566071 passed API36 KVM classifier, production full-flow and native-resolution visual jobs.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F119",
+      "name": "APK build/sign/version verification",
+      "result": "PASS",
+      "evidence": "Exact-head Debug APK signature v2, package version, SDK, 180 locked runtime assets and four models verified; final report-head artifact is recorded in Issue #2.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    },
+    {
+      "id": "F120",
+      "name": "Main commit and Exact-HEAD verification",
+      "result": "PASS",
+      "evidence": "Main updates were ordinary fast-forward commits; run 47411566071 passed exact-head checks. Report-only commit triggers a follow-up exact-head run.",
+      "implementation": "PASS",
+      "hostedApi36": "PASS",
+      "userVisualAcceptance": "USER_DEVICE_QA_PENDING"
+    }
+  ],
+  "visualUserAcceptance": "USER_DEVICE_QA_PENDING",
+  "caveats": [
+    "Automated native screenshots measure perimeter coverage/motion and receipt gates, not subjective HUAWEI visual fidelity.",
+    "Hosted GLES uses Mesa software llvmpipe/lavapipe and is not HUAWEI hardware GPU evidence.",
+    "HUAWEI CMS-AL20 Android 16 install, interaction and subjective visual review remain USER_DEVICE_QA_PENDING."
+  ],
+  "visualScreenshotTimingRepairSha": "5445b3f06aac6c1922a0a92d2fc94d0c6ae78919"
+}
