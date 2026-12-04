@@ -700,6 +700,14 @@ void main() {
             col = mix(col, progressLut * vec3(1.12, 1.20, 1.26), 0.20);
             alpha *= coverageStrength * flowStrength;
         }
+        if (uLayerKind == 0) {
+            // Preserve the luminous ice crest after the perimeter-progress LUT tint. The first
+            // albedo reduction barely changed device captures (local contrast 6.44 -> 6.58),
+            // showing that the final LUT mix still let the high-key cyan background swallow L1.
+            // This is an RGB emission floor only; the frozen alpha/coverage and ribbon geometry
+            // continue to control the visible footprint.
+            col = max(col, vec3(2.0, 2.15, 3.0));
+        }
     } else if (uLayerKind == 0) {
         // L1: High-contrast translucent sapphire-ice liquid film (strict frozen cap <= 0.38!)
         // Deep sapphire-cyan core + dark meniscus rim + bright specular liquid crest ensures crisp daylight visibility!
