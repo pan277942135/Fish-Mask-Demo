@@ -143,7 +143,7 @@ class TaskEnergyRibbonRenderer {
           "A08" to "source_glow_mask",
           "A10" to "flow_map",
           "A11" to "normal_map",
-          "A12" to "coverage_mask",
+          "A12" to "A12_energy_alpha_mask_l.png",
           "A13" to "color_lut",
         ).forEach { (id, hint) ->
           activeAssets.markConsumed(

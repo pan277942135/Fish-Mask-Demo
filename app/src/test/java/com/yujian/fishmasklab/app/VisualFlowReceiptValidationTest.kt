@@ -129,14 +129,14 @@ class VisualFlowReceiptValidationTest {
   }
 
   @Test
-  fun resultHandoffWaitsOneSecondAfterTheSpeciesTextFrameWasCommitted() {
+  fun resultHandoffWaitsForTheNativeCaptureSafeSpeciesTextDwell() {
     val revealTimestampNs = 3_000_000_000L
     val textFrameCommitTimestampNs = 3_200_000_000L
 
-    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, textFrameCommitTimestampNs, 4_449_999_999L))
-    assertTrue(isSpeciesRevealDwellSatisfied(revealTimestampNs, textFrameCommitTimestampNs, 4_450_000_000L))
-    assertFalse(isSpeciesRevealDwellSatisfied(0L, textFrameCommitTimestampNs, 4_450_000_000L))
-    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, 0L, 4_450_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, textFrameCommitTimestampNs, 5_699_999_999L))
+    assertTrue(isSpeciesRevealDwellSatisfied(revealTimestampNs, textFrameCommitTimestampNs, 5_700_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(0L, textFrameCommitTimestampNs, 5_700_000_000L))
+    assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, 0L, 5_700_000_000L))
     assertFalse(isSpeciesRevealDwellSatisfied(revealTimestampNs, textFrameCommitTimestampNs, 3_199_999_999L))
   }
 

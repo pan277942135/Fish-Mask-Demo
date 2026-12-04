@@ -343,7 +343,8 @@ void main() {
         vec3 flowMap = texture(uEnergyFlowTex, flowUv).rgb;
         vec3 normalMap = normalize(texture(uEnergyNormalTex, materialUv).rgb * 2.0 - 1.0);
         stageCoverage = texture(uEnergyCoverageTex, materialUv).r;
-        stageFlowStrength = mix(0.58, 1.0, clamp(flowMap.b, 0.0, 1.0));
+        // Keep the low-flow authored lanes visibly refractive on the bright underwater scene.
+        stageFlowStrength = mix(0.74, 1.0, clamp(flowMap.b, 0.0, 1.0));
         stageNormalLight = max(dot(normalMap, normalize(vec3(-0.28, 0.44, 0.85))), 0.0);
         stageLutColor = texture(uEnergyColorLut, vec2(clamp(s, 0.0, 1.0), 0.5)).rgb;
         float sourceMask = texture(uSourceGlowMask, materialUv).a;
@@ -383,7 +384,7 @@ void main() {
         col = mix(col, vec3(0.02, 0.20, 0.42), refractiveEdge * 0.16);
         col += vec3(0.48, 1.02, 1.35) * liquidCrest * 0.30;
         col += warmGold * (goldThread * 0.40 + frontTipGlow * 0.55);
-        alpha = (coreBody * 0.36 + fresnelRim * 0.62 + liquidCrest * 0.26 + refractiveEdge * 0.16 + goldThread * 0.22 + frontTipGlow * 0.34) * vAlpha;
+        alpha = (coreBody * 0.44 + fresnelRim * 0.62 + liquidCrest * 0.26 + refractiveEdge * 0.16 + goldThread * 0.22 + frontTipGlow * 0.34) * vAlpha;
     } else {
         // Accompanying icy-cyan left curl & fine right stream (delicate translucent liquid)
         vec3 cyanDeep  = vec3(0.08, 0.54, 0.90);
@@ -397,8 +398,12 @@ void main() {
     }
 
     if (uUseStage04Material == 1) {
-        float coverageFloor = mix(0.24, 0.58, edgeMask);
-        alpha *= max(coverageFloor, stageCoverage) * stageFlowStrength;
+        // A12 carries actual ribbon shape, but its sparse authored holes were suppressing most
+        // of the water body on the high-key reference background. Retain coverage contrast while
+        // keeping a continuous translucent film under the animated detail.
+        float coverageFloor = mix(0.46, 0.76, edgeMask);
+        float coverageStrength = mix(coverageFloor, 1.0, clamp(stageCoverage, 0.0, 1.0));
+        alpha *= coverageStrength * stageFlowStrength;
         col = mix(col, stageLutColor, 0.18);
         col += vec3(0.30, 0.72, 0.88) * stageNormalLight * 0.16;
         col += vec3(0.80, 1.08, 1.30) * sourceGlow * 0.20;
@@ -645,7 +650,7 @@ void main() {
                 + vec3(0.06, 0.15, 0.22) * shimmer;
             float textureWeight = 0.62 * smoothstep(0.015, 0.24, source.a);
             col = mix(iceBody, sourceLit, textureWeight);
-            alpha = max(source.a, 0.20 + 0.08 * shimmer) * uLayerVisibilityBoost;
+            alpha = max(source.a, 0.28 + 0.10 * shimmer) * uLayerVisibilityBoost;
             alphaCap = 0.38;
         } else if (uLayerKind == 1) {
             float plume = 0.72 + 0.28 * (0.5 + 0.5 * sin(vLoopU * 37.6991 - layerTime * 1.1 + flowVector.x * 3.0));
@@ -680,9 +685,10 @@ void main() {
         }
         if (uUseStage05Material == 1) {
             float coverage = max(stageCoverage, secondaryCoverage * 0.28);
-            float flowStrength = mix(0.62, 1.0, clamp(stageFlow.b, 0.0, 1.0));
+            float coverageStrength = mix(0.76, 1.0, clamp(coverage, 0.0, 1.0));
+            float flowStrength = mix(0.82, 1.0, clamp(stageFlow.b, 0.0, 1.0));
             col = mix(col, progressLut * vec3(1.12, 1.20, 1.26), 0.20);
-            alpha *= max(0.28, coverage) * flowStrength;
+            alpha *= coverageStrength * flowStrength;
         }
     } else if (uLayerKind == 0) {
         // L1: High-contrast translucent sapphire-ice liquid film (strict frozen cap <= 0.38!)

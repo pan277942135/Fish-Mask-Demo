@@ -85,8 +85,8 @@ class FishEnergyBranchRenderer {
     if (parameters.size < 2) return null
 
     val layers = listOf(
-      LayerSpec("water_trace", 0, photoScalePx * 0.0045f, 0.58f),
-      LayerSpec("gold_filament", 1, max(1f, photoScalePx * 0.00115f), 0.98f),
+      LayerSpec("water_trace", 0, photoScalePx * 0.0060f, 0.70f),
+      LayerSpec("gold_filament", 1, max(1.25f, photoScalePx * 0.00150f), 0.98f),
     )
     val meshes = layers.map { layer ->
       layer to ribbonVertices(snapshot.curveControlPoints, parameters, renderProgress, layer.halfWidthPx, layout)
@@ -409,7 +409,7 @@ class FishEnergyBranchRenderer {
           float body = exp(-side * side * 2.3);
           float crest = exp(-pow((side - 0.44) / 0.24, 2.0));
           vec3 water = mix(vec3(0.16, 0.72, 0.88), vec3(0.72, 0.96, 1.0), crest * shimmer);
-          float alpha = (0.18 * body + 0.13 * crest) * vAlpha * uOpacity;
+          float alpha = (0.22 * body + 0.16 * crest) * vAlpha * uOpacity;
           fragColor = vec4(water, alpha);
         } else if (uLayer == 1) {
           float strand = exp(-pow(side / 0.60, 2.0));

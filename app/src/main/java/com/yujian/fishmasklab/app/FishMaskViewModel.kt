@@ -161,7 +161,9 @@ data class ResultActionsPresentationReceipt(
   val boundsPx: Tab2RectPx,
 )
 
-internal const val SPECIES_REVEAL_MINIMUM_DWELL_NS = 1_250_000_000L
+// Keep the real Chinese reveal visible long enough for the native-resolution display capture
+// used by the production evidence flow, while exceeding the existing 1.25 s user-facing minimum.
+internal const val SPECIES_REVEAL_MINIMUM_DWELL_NS = 2_500_000_000L
 
 internal fun isSpeciesRevealDwellSatisfied(
   speciesRevealTimestampNs: Long,

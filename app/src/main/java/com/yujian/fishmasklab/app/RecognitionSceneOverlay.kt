@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -61,6 +60,7 @@ import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ChampagneGoldBright
 import com.example.ui.theme.DeepLakeBackground
 import com.example.ui.theme.DeepLakeBorder
+import com.example.ui.theme.DeepLakeSurface
 import com.example.ui.theme.DeepLakeSurfaceElevated
 import com.example.ui.theme.ErrorCoral
 import com.example.ui.theme.TextPrimary
@@ -394,25 +394,14 @@ private fun ProcessingStatusPill(
       else -> "正在理解照片"
     }
   }
-  Surface(
+  Text(
+    text = label,
     modifier = modifier.testTag("processing_status_pill"),
-    color = DeepLakeBackground.copy(alpha = 0.76f),
-    shape = RoundedCornerShape(28.dp),
-    border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.35f)),
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      CircularProgressIndicator(
-        modifier = Modifier.size(16.dp),
-        color = ChampagneGoldBright,
-        strokeWidth = 2.dp,
-      )
-      Text(text = label, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-    }
-  }
+    style = MaterialTheme.typography.titleMedium,
+    color = DeepLakeSurface,
+    fontWeight = FontWeight.SemiBold,
+    textAlign = TextAlign.Center,
+  )
 }
 
 @Composable
