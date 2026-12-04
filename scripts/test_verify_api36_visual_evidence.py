@@ -6,9 +6,13 @@ from __future__ import annotations
 import math
 import unittest
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
-from scripts.verify_api36_visual_evidence import perimeter_coverage
+from scripts.verify_api36_visual_evidence import (
+    MIN_RESULT_ACTION_GOLD_PIXELS,
+    count_result_actions_gold_pixels,
+    perimeter_coverage,
+)
 
 
 class PerimeterCoverageSamplingTest(unittest.TestCase):
@@ -42,6 +46,24 @@ class PerimeterCoverageSamplingTest(unittest.TestCase):
         self.assertGreater(sparse["longestUnlitArcFraction"], 0.015)
         self.assertGreaterEqual(dense["coverageFraction"], 0.90)
         self.assertLessEqual(dense["longestUnlitArcFraction"], 0.015)
+
+
+class PreHandoffResultActionVisibilityTest(unittest.TestCase):
+    def test_species_card_text_does_not_count_as_result_replay_button(self) -> None:
+        frame = Image.new("RGB", (300, 100), (12, 30, 34))
+        draw = ImageDraw.Draw(frame)
+        draw.rectangle((140, 40, 160, 60), fill=(255, 194, 67))
+
+        self.assertLess(
+            count_result_actions_gold_pixels(frame, [0, 0, 300, 100]),
+            MIN_RESULT_ACTION_GOLD_PIXELS,
+        )
+
+        draw.rectangle((156, 0, 299, 99), fill=(232, 201, 128))
+        self.assertGreaterEqual(
+            count_result_actions_gold_pixels(frame, [0, 0, 300, 100]),
+            MIN_RESULT_ACTION_GOLD_PIXELS,
+        )
 
 
 if __name__ == "__main__":

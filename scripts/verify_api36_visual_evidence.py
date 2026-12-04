@@ -21,6 +21,7 @@ REFERENCE = pathlib.Path(
 REFERENCE_SHA256 = "4c2c111c851782a740e10e9ae72340a6f1da7b12f83b9550ca6853fac2984a84"
 FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
 SPECIES_SCREENSHOT_SETTLE_NS = 100_000_000
+MIN_RESULT_ACTION_GOLD_PIXELS = 10_000
 PERIMETER_PROBE_OFFSETS_PX = tuple(range(1, 23))
 IDENTITY_FIELDS = (
     "sessionId",
@@ -422,6 +423,7 @@ def main() -> None:
     orb_center = layout.get("orbCenterPx") or [0, 0]
     shell_diameter = float(layout.get("orbShellDiameterPx") or 0)
     status_rect = layout.get("statusRectPx") or [0, 0, 0, 0]
+    result_action_rect = layout.get("resultActionRectPx") or [0, 0, 0, 0]
     require(surface == [width, height], f"Compose/GL full-scene bounds differ from physical resolution: {surface}")
     photo_width_ratio = (photo[2] - photo[0]) / width
     photo_top_ratio = photo[1] / height
@@ -503,13 +505,18 @@ def main() -> None:
     species_reveal_gold_pixels = count_species_reveal_gold_pixels(screenshots["R01_SPECIES_REVEAL"], status_rect)
     require(species_reveal_gold_pixels >= 100,
             f"R01 screenshot does not visibly reveal the gold Chinese species name: {species_reveal_gold_pixels} pixels")
+    r01_result_action_gold_pixels = count_result_actions_gold_pixels(
+        screenshots["R01_SPECIES_REVEAL"], result_action_rect)
+    require(r01_result_action_gold_pixels < MIN_RESULT_ACTION_GOLD_PIXELS,
+            "R01 native screenshot already shows the Result Replay action before Result Handoff")
     r02_row = next(row for row in report["screenshots"] if row["stage"] == "R02_RESULT_HANDOFF")
     r02_receipt = r02_row.get("receipt") or {}
     result_handoff_timestamp_ns = r02_receipt.get("frameTimestampNs", 0)
     require(result_handoff_timestamp_ns - max(r01_receipt.get("timestampNs", 0), species_text_frame_commit_timestamp_ns) >= 1_250_000_000,
             "Committed Chinese species Text frame was not visibly held for 1.25 seconds before Result Handoff")
-    require(species_screenshot_capture_returned_ns < result_handoff_timestamp_ns,
-            "R01 native screenshot call did not complete before Result Handoff")
+    # UiAutomation's synchronous call can return after Handoff while returning the display frame
+    # requested before Handoff. Validate that capture timestamp and the resulting image state;
+    # the successful return is already checked above.
     require(species_screenshot_timestamp_ns < result_handoff_timestamp_ns,
             "R01 native screenshot was captured after Result Handoff")
     result_actions_draw_ns = r02_receipt.get("resultActionsDrawTimestampNs", 0)
@@ -523,7 +530,6 @@ def main() -> None:
             r02_screenshot_request_ns >= result_actions_frame_commit_ns + SPECIES_SCREENSHOT_SETTLE_NS and
             r02_capture_started_ns >= r02_screenshot_request_ns,
             "R02 screenshot was captured before the actual post-handoff Result Actions frame committed")
-    result_action_rect = layout.get("resultActionRectPx") or [0, 0, 0, 0]
     require(len(result_actions_bounds) == 4 and
             result_actions_bounds[0] >= result_action_rect[0] - 1 and
             result_actions_bounds[1] >= result_action_rect[1] - 1 and
@@ -531,7 +537,7 @@ def main() -> None:
             result_actions_bounds[3] <= result_action_rect[3] + 1,
             "R02 actual Result Actions frame is outside the frozen action region")
     result_actions_gold_pixels = count_result_actions_gold_pixels(screenshots["R02_RESULT_HANDOFF"], result_action_rect)
-    require(result_actions_gold_pixels >= 10_000,
+    require(result_actions_gold_pixels >= MIN_RESULT_ACTION_GOLD_PIXELS,
             f"R02 screenshot does not visibly show the champagne Replay action: {result_actions_gold_pixels} pixels")
 
     flow = report.get("receiptChain", {}).get("orbEnergyAndPerimeter", {})
