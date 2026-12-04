@@ -618,7 +618,7 @@ elif [ -s "$report_dir/full_flow_diagnostics.zip" ] && [ -s "$report_dir/full_fl
       "$expected_sha"
     zip_status=$?
   fi
-  if [ "$zip_status" -eq 0 ]; then
+  if [ "$zip_status" -eq 0 ] && { [ "$run_mode" = full_flow ] || [ "$run_mode" = all ]; }; then
     python3 -m unittest scripts.test_verify_api36_session_regression
     python3 scripts/verify_api36_session_regression.py \
       "$report_dir/recognition_session_regression.json" \

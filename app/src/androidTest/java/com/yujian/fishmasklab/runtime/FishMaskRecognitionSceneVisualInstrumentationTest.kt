@@ -56,6 +56,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
   private data class ScreenshotCopyTask(
     val stage: String,
+    val captureReturned: CountDownLatch,
     val finished: CountDownLatch,
     val failure: AtomicReference<Throwable?>,
   )
@@ -167,6 +168,17 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       }
       failures.firstOrNull()?.let { firstFailure ->
         throw AssertionError("${failures.size} native screenshot task(s) did not complete cleanly", firstFailure)
+      }
+    }
+
+    fun awaitPreviousScreenshotCaptures() {
+      screenshotCopyTasks.forEach { previous ->
+        check(previous.captureReturned.await(SCREENSHOT_CAPTURE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+          "${previous.stage} UiAutomation screenshot did not return before the next perimeter motion sample"
+        }
+        previous.failure.get()?.let { error ->
+          throw AssertionError("${previous.stage} native screenshot capture failed before the next motion sample", error)
+        }
       }
     }
 
@@ -405,8 +417,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         }
       }
       val copyFinished = CountDownLatch(1)
+      val screenshotCaptureReturned = CountDownLatch(1)
       val copyFailure = AtomicReference<Throwable?>()
-      screenshotCopyTasks += ScreenshotCopyTask(stage, copyFinished, copyFailure)
+      screenshotCopyTasks += ScreenshotCopyTask(stage, screenshotCaptureReturned, copyFinished, copyFailure)
       Thread({
         var capturedScreenshotBitmap: Bitmap? = null
         try {
@@ -469,6 +482,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               "screenshotCaptureLatencyMs",
               (screenshotCaptureReturnedTimestampNs - screenshotCaptureStartedTimestampNs) / 1_000_000L,
             )
+          screenshotCaptureReturned.countDown()
           if (contourReceiptTimestampNs > 0L) {
             val captureStartDelayMs =
               ((screenshotCaptureStartedTimestampNs - contourReceiptTimestampNs).coerceAtLeast(0L) / 1_000_000L)
@@ -502,6 +516,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           Log.e(TAG, "Native screenshot capture/encoding failed at $stage", copyError)
         } finally {
           capturedScreenshotBitmap?.recycle()
+          screenshotCaptureReturned.countDown()
           copyFinished.countDown()
         }
       }, "api36-screenshot-$stage").apply {
@@ -662,17 +677,30 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               perimeterDraw.frameId > lastPerimeterFlowFrameId &&
               perimeterDraw.flowTimeSec > lastPerimeterFlowTimeSec
             ) {
+              // UiAutomation can return the same compositor buffer when native captures overlap.
+              // Wait for all earlier screenshot calls to return, then read the current GL receipt
+              // again so each sample is tied to a later submitted frame.
+              awaitPreviousScreenshotCaptures()
+              val refreshedState = state()
+              val refreshedPerimeterDraw = refreshedState.visualRuntimeStatus?.perimeterFlowDrawReceipt
+              if (refreshedPerimeterDraw == null ||
+                refreshedPerimeterDraw.frameId <= lastPerimeterFlowFrameId ||
+                refreshedPerimeterDraw.flowTimeSec <= lastPerimeterFlowTimeSec
+              ) {
+                SystemClock.sleep(POLL_INTERVAL_MS)
+                continue
+              }
               val sample = (1..3).firstOrNull { "KF03_A_FLOW_$it" !in checkpointStages }
               if (sample != null && capture(
                   "KF03_A_FLOW_$sample",
-                  current,
+                  refreshedState,
                   JSONObject()
-                    .put("identity", identityJson(perimeterDraw.identity))
-                    .put("perimeterDraw", perimeterDrawJson(perimeterDraw)),
+                    .put("identity", identityJson(refreshedPerimeterDraw.identity))
+                    .put("perimeterDraw", perimeterDrawJson(refreshedPerimeterDraw)),
                 )
               ) {
-                lastPerimeterFlowFrameId = perimeterDraw.frameId
-                lastPerimeterFlowTimeSec = perimeterDraw.flowTimeSec
+                lastPerimeterFlowFrameId = refreshedPerimeterDraw.frameId
+                lastPerimeterFlowTimeSec = refreshedPerimeterDraw.flowTimeSec
                 nextPerimeterFrameSampleAtMs = SystemClock.elapsedRealtime() + FLOW_SAMPLE_INTERVAL_MS
               }
             }
@@ -1426,6 +1454,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val RESULT_ACTIONS_SCREENSHOT_SETTLE_NS = 100_000_000L
     private const val SPECIES_SCREENSHOT_POLL_INTERVAL_MS = 16L
     private const val SCREENSHOT_COPY_TIMEOUT_MS = 45_000L
+    private const val SCREENSHOT_CAPTURE_TIMEOUT_MS = 10_000L
     private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private const val HEARTBEAT_INTERVAL_MS = 15_000L
     private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
