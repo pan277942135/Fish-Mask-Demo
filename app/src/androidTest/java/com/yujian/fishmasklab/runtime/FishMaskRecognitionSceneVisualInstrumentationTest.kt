@@ -1194,6 +1194,10 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     .put("arrivalSparkDrawn", receipt.arrivalSparkDrawn)
     .put("tessellationSegments", receipt.tessellationSegments)
     .put("arrivedAtRealAnchor", receipt.arrivedAtRealAnchor)
+    .put("receiptSchemaVersion", receipt.receiptSchemaVersion)
+    .put("motionPhase", receipt.motionPhase.name)
+    .put("renderProgress", receipt.renderProgress)
+    .put("dropletDrawCount", receipt.dropletDrawCount)
     .put("glError", receipt.glError)
 
   private fun sceneBaseDrawJson(receipt: com.yujian.fishmasklab.integration.orb.task.RecognitionSceneBaseDrawReceipt) = JSONObject()

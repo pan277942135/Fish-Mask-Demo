@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+<title>B05 Emerald Perimeter Lane Candidate</title>
+<desc>F0.2 perimeter-lane candidate derived from the B01 live rounded frame. Local-photo design coordinates only; runtime mapping uses PhotoFrameGeometry and PerimeterArcLengthTable. Static candidate, not production-wired.</desc>
+<path id="B05" d="M 500 1182 C 365 1182 230 1182 95 1182 C 49.71 1182 13 1147.97 13 1106 C 13 768.67 13 431.33 13 94 C 13 52.03 49.71 18 95 18 C 230 18 365 18 500 18" fill="none" stroke="#28D6A1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+</svg>

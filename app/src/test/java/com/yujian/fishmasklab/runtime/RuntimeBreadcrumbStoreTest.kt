@@ -40,4 +40,46 @@ class RuntimeBreadcrumbStoreTest {
       },
     )
   }
+
+  @Test
+  fun `breadcrumb schema includes stable event identity and nullable flow dimensions`() {
+    assertTrue(DiagnosticPrivacySanitizer.isSensitiveKey("photoUri"))
+    assertTrue(DiagnosticPrivacySanitizer.isSensitiveKey("uri"))
+    assertFalse(DiagnosticPrivacySanitizer.isSensitiveKey("contourIdentity"))
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    RuntimeBreadcrumbStore.initialize(context)
+    val event = "FLOW_SCHEMA_TEST_${UUID.randomUUID()}"
+
+    RuntimeBreadcrumbStore.record(
+      event = event,
+      status = "SUCCESS",
+      module = "FishEnergyBranch",
+      sessionId = "session-test",
+      hostInstanceId = "host-test",
+      contextEpoch = 4L,
+      photoGenerationId = 11L,
+      taskId = 3L,
+      layoutRevision = 8L,
+      replayToken = 2L,
+      metrics = mapOf(
+        "frameId" to 27L,
+        "contourIdentity" to "contour-test",
+        "branchId" to "branch-test",
+        "durationMs" to 412L,
+      ),
+      durable = false,
+    )
+
+    val json = RuntimeBreadcrumbStore.snapshotJsonl().lineSequence().filter(String::isNotBlank)
+      .map(::JSONObject).last { it.optString("event") == event }
+    assertTrue(json.getString("eventId").isNotBlank())
+    assertTrue(json.getString("eventType") == event)
+    assertTrue(json.getLong("timestampMonotonicNs") > 0L)
+    assertTrue(json.getLong("frameId") == 27L)
+    assertTrue(json.getString("contourIdentity") == "contour-test")
+    assertTrue(json.getString("branchId") == "branch-test")
+    assertTrue(json.getLong("durationMs") == 412L)
+    assertTrue(json.has("failureCode") && json.has("failureReason") && json.has("targetOwner"))
+    assertTrue(json.getString("sourceOwner") == "FishEnergyBranch")
+  }
 }

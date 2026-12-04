@@ -621,10 +621,14 @@ def main() -> None:
             "Fish branch draw receipt did not arrive within the 0.5 px real-anchor contract")
     require(branch_draw.get("glError") == 0 and branch_draw.get("arrivalSparkDrawn") is True,
             "Fish branch arrival draw has a GL error or no arrival spark")
-    required_branch_layers = {"outer_halo", "soft_body", "core_ribbon", "gold_filament", "energy_head", "arrival_spark"}
+    required_branch_layers = {"water_trace", "gold_filament", "path_droplets", "arrival_spark"}
     branch_layers = branch_draw.get("layerDrawCalls") or {}
     require(required_branch_layers <= set(branch_layers) and all(branch_layers[layer] > 0 for layer in required_branch_layers),
-            "Fish branch receipt does not prove all required material layers were drawn")
+            "Fish branch v2 receipt does not prove water, gold, droplet and arrival draws")
+    require(branch_draw.get("receiptSchemaVersion") == 2, "Fish branch receipt schema is not v2")
+    require(branch_draw.get("motionPhase") == "ARRIVAL" and branch_draw.get("renderProgress", 0) >= 0.999,
+            "Fish branch receipt is not a full-progress arrival frame")
+    require(branch_draw.get("dropletDrawCount", 0) > 0, "Fish branch arrival receipt contains no real droplet draw")
     control_points = branch_snapshot.get("curveControlPoints") or []
     require(len(control_points) == 4, "Fish branch snapshot has no cubic Bezier controls")
     require(math.dist(control_points[0], source) <= 0.5 and math.dist(control_points[-1], target) <= 0.5,
@@ -648,6 +652,10 @@ def main() -> None:
         "anchorSource": branch_snapshot.get("anchorSource"),
         "anchorErrorPx": branch_draw.get("anchorErrorPx"),
         "materialLayers": sorted(required_branch_layers),
+        "receiptSchemaVersion": branch_draw.get("receiptSchemaVersion"),
+        "motionPhase": branch_draw.get("motionPhase"),
+        "renderProgress": branch_draw.get("renderProgress"),
+        "dropletDrawCount": branch_draw.get("dropletDrawCount"),
     }
 
     visual_metrics = {

@@ -1,0 +1,138 @@
+{
+  "resource_id": "A15",
+  "source_type": "CONFIGURATION",
+  "layers_back_to_front": [
+    {
+      "id": "A08",
+      "role": "source_glow",
+      "blend": "ONE,ONE_MINUS_SRC_ALPHA"
+    },
+    {
+      "id": "A02",
+      "role": "main_stream",
+      "blend": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
+    },
+    {
+      "id": "A03",
+      "role": "left_ribbon"
+    },
+    {
+      "id": "A04",
+      "role": "right_ribbon"
+    },
+    {
+      "id": "A10",
+      "role": "flow_input"
+    },
+    {
+      "id": "A11",
+      "role": "normal_input"
+    },
+    {
+      "id": "A05",
+      "role": "independent_gold_filament"
+    },
+    {
+      "id": "A06",
+      "role": "sparkles"
+    },
+    {
+      "id": "A07",
+      "role": "droplets"
+    },
+    {
+      "id": "A09",
+      "role": "photo_contact_glow"
+    }
+  ],
+  "clock": "single_monotonic_scene_clock",
+  "alpha_cap": 0.82,
+  "schema_version": "1.1",
+  "supersedes": "source/orb-energy-release/config/A15_layer_order_material.json",
+  "runtime_status": "CONTRACT_DEFINED_RUNTIME_PENDING",
+  "material_bindings": [
+    {
+      "resource_id": "A08",
+      "slot": "orb_energy.source_glow_mask",
+      "shader_consumer": "TaskEnergyRibbonRenderer",
+      "visible_layer": false
+    },
+    {
+      "resource_id": "A09",
+      "slot": "orb_energy.photo_contact_glow_mask",
+      "shader_consumer": "PerimeterWaterLightRenderer contact pass",
+      "visible_layer": false
+    },
+    {
+      "resource_id": "A10",
+      "slot": "orb_energy.flow_map",
+      "sampler": "uEnergyFlowTex",
+      "channels": {
+        "R": "direction-x",
+        "G": "direction-y",
+        "B": "flow-strength"
+      },
+      "visible_layer": false
+    },
+    {
+      "resource_id": "A11",
+      "slot": "orb_energy.normal_map",
+      "sampler": "uEnergyNormalTex",
+      "channels": "tangent-space XYZ remapped to [0,1]",
+      "visible_layer": false
+    },
+    {
+      "resource_id": "A12",
+      "slot": "orb_energy.coverage_mask",
+      "sampler": "uEnergyCoverageTex",
+      "texture": "GL_R8 / GL_RED",
+      "channel": "R only",
+      "uv": {
+        "u": "across_ribbon_width",
+        "v": "normalized_orb_to_contact_path_distance"
+      },
+      "filter": "LINEAR",
+      "wrap": "CLAMP_TO_EDGE",
+      "visible_layer": false
+    },
+    {
+      "resource_id": "A13",
+      "slot": "orb_energy.progress_color_lut",
+      "sampler": "uEnergyColorLut",
+      "texture": "GL_RGBA8",
+      "uv": {
+        "u": "normalized_stream_progress",
+        "v": 0.5
+      },
+      "filter": "LINEAR",
+      "wrap": "CLAMP_TO_EDGE",
+      "alpha": "constant 1.0; do not use as coverage"
+    },
+    {
+      "resource_id": "A06",
+      "slot": "orb_energy.particle_atlas",
+      "shader_consumer": "TaskEnergyRibbonRenderer particle-material adapter",
+      "cell_grid": [
+        4,
+        4
+      ],
+      "visible_layer": "sprite instances only"
+    },
+    {
+      "resource_id": "A07",
+      "slot": "orb_energy.droplet_atlas",
+      "shader_consumer": "TaskEnergyRibbonRenderer particle-material adapter",
+      "cell_grid": [
+        4,
+        2
+      ],
+      "visible_layer": "sprite instances only"
+    }
+  ],
+  "sampling_contract": {
+    "uvOrigin": "top-left",
+    "textureCoordinates": "[0,1]",
+    "colorSpace": "PNG has no embedded ICC/gamma profile; GPU sRGB handling must be verified in runtime adapter",
+    "blend": "existing pass blend contract; do not infer from asset file"
+  }
+}

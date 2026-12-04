@@ -151,6 +151,7 @@ class Tab2WaterWorldSceneRenderer(
     useV2Material = true,
   )
   private var taskEnergyRenderer = TaskEnergyRibbonRenderer()
+  private var stage04_05Assets: Stage04_05GpuAssets? = null
   private val taskEnergyTimeline = TaskEnergyTimelineAdapter()
   private var fishBranchRenderer = FishEnergyBranchRenderer()
   private val photoUploadQueue = PhotoTextureUploadQueue()
@@ -235,9 +236,15 @@ class Tab2WaterWorldSceneRenderer(
   @Volatile private var currentPhotoGenerationId: Long = 0L
   private var glThreadHandlerThread: Thread? = null
   @Volatile private var branchStartRuntimeTimeSeconds: Double? = null
+  @Volatile private var branchArrivalAcceptedRuntimeTimeSeconds: Double? = null
+  @Volatile private var branchRetractionStartedId: String? = null
+  @Volatile private var branchRetractionCompletedId: String? = null
+  @Volatile private var lastBranchProgressBucket: Int = -1
+  @Volatile private var lastBranchRetractProgressBucket: Int = Int.MAX_VALUE
   @Volatile private var branchBase: FishEnergyBranchSnapshot? = null
   @Volatile private var branchBaseKey: String? = null
   @Volatile private var lastBranchArrivalId: String? = null
+  private val fishEnergyBranchArrivalReceiptLatch = FishEnergyBranchArrivalReceiptLatch()
   @Volatile private var pendingPhotoUploadReceipt: PhotoTextureUploadReceipt? = null
   @Volatile var onPhotoUploadReceipt: (PhotoTextureUploadReceipt) -> Unit = {}
   @Volatile var onNeedPhotoUpload: (Long) -> Unit = {}
@@ -586,6 +593,8 @@ class Tab2WaterWorldSceneRenderer(
     perimeterRenderer.release()
     taskEnergyRenderer.release()
     fishBranchRenderer.release()
+    stage04_05Assets?.releaseOnGlThread()
+    stage04_05Assets = null
     compositeProgram?.release()
     compositeProgram = null
     if (compositeVao != 0) {
@@ -619,6 +628,7 @@ class Tab2WaterWorldSceneRenderer(
       useV2Material = true,
     )
     taskEnergyRenderer = TaskEnergyRibbonRenderer()
+    stage04_05Assets = null
     fishBranchRenderer = FishEnergyBranchRenderer()
     compositeProgram = null
     compositeVao = 0
@@ -757,10 +767,17 @@ class Tab2WaterWorldSceneRenderer(
       GLES30.glClearColor(0.02f, 0.20f, 0.30f, 1f)
       initializeModule("Background", { backgroundRenderer.release() }) { backgroundRenderer.init(appContext.assets) }
       initializeModule("PhotoTexture", { photoRenderer.release() }) { photoRenderer.init() }
-      initializeModule("TaskEnergy", { taskEnergyRenderer.release() }) { taskEnergyRenderer.init() }
-      initializeModule("FishEnergyBranch", { fishBranchRenderer.release() }) { fishBranchRenderer.init() }
+      initializeModule("Stage04_05Assets", { stage04_05Assets?.releaseOnGlThread(); stage04_05Assets = null }) {
+        stage04_05Assets = Stage04_05GpuAssets.load(appContext.assets, epoch)
+      }
+      initializeModule("TaskEnergy", { taskEnergyRenderer.release() }) {
+        taskEnergyRenderer.init(stage04_05Assets)
+      }
+      initializeModule("FishEnergyBranch", { fishBranchRenderer.release() }) {
+        fishBranchRenderer.init(stage04_05Assets)
+      }
       initializeModule("Perimeter", { perimeterRenderer.release() }) {
-        perimeterRenderer.init(appContext.assets)
+        perimeterRenderer.init(appContext.assets, stage04_05Assets)
         perimeterAssetError = null
       }
       initializeModule("SphereComposite", { releaseCompositeResources() }) {
@@ -1185,6 +1202,16 @@ class Tab2WaterWorldSceneRenderer(
         snapshot = taskEnergySnapshot,
         hdrScale = 1.0f,
         debugOptions = debugOptions.toPerimeterDebugOptions(),
+        assetIdentity = Stage04_05FrameIdentity(
+          frameId = motionSnapshot.frameId,
+          photoGenerationId = orbIdentity.photoGenerationId,
+          taskId = orbIdentity.taskId,
+          hostInstanceId = orbIdentity.hostInstanceId,
+          sessionId = orbIdentity.sessionId,
+          contextEpoch = orbIdentity.contextEpoch,
+          layoutRevision = orbIdentity.layoutRevision,
+          replayToken = orbIdentity.replayToken,
+        ),
       )
       checkGlError("TaskEnergy")
       taskEnergyRenderer.lastDrawStats
@@ -1339,6 +1366,16 @@ class Tab2WaterWorldSceneRenderer(
         fboWidth = sw,
         fboHeight = sh,
         debugOptions = debugOptions.toPerimeterDebugOptions(),
+        assetIdentity = Stage04_05FrameIdentity(
+          frameId = motionSnapshot.frameId,
+          photoGenerationId = orbIdentity.photoGenerationId,
+          taskId = orbIdentity.taskId,
+          hostInstanceId = orbIdentity.hostInstanceId,
+          sessionId = orbIdentity.sessionId,
+          contextEpoch = orbIdentity.contextEpoch,
+          layoutRevision = orbIdentity.layoutRevision,
+          replayToken = orbIdentity.replayToken,
+        ),
       )
       val glError = GLES30.glGetError()
       check(glError == GLES30.GL_NO_ERROR) { "Perimeter draw failed with GL error 0x${glError.toString(16)}" }
@@ -2307,6 +2344,8 @@ class Tab2WaterWorldSceneRenderer(
       activation.replayToken,
     ).joinToString("|")
     if (key != branchBaseKey) {
+      fishEnergyBranchArrivalReceiptLatch.clear()
+      fishEnergyBranchDrawReceipt = null
       branchBaseKey = key
       branchBase = FishEnergyBranchGeometry.create(
         layout = layout.photoFrame,
@@ -2328,6 +2367,11 @@ class Tab2WaterWorldSceneRenderer(
         preferredTargetPositionPx = layout.orbTransform.orbCenterPx,
       )
       branchStartRuntimeTimeSeconds = runtimeTimeSeconds
+      branchArrivalAcceptedRuntimeTimeSeconds = null
+      branchRetractionStartedId = null
+      branchRetractionCompletedId = null
+      lastBranchProgressBucket = -1
+      lastBranchRetractProgressBucket = Int.MAX_VALUE
       lastBranchArrivalId = null
     }
     val base = branchBase ?: run {
@@ -2338,16 +2382,163 @@ class Tab2WaterWorldSceneRenderer(
       setBranchGateState("GEOMETRY_FAILED")
       return
     }
-    val progress = ((runtimeTimeSeconds - startedAt) / FISH_BRANCH_TRAVEL_SECONDS).toFloat().coerceIn(0f, 1f)
+    if (lastBranchProgressBucket < 0) {
+      RuntimeBreadcrumbStore.record(
+        event = "FISH_BRANCH_GEOMETRY_READY",
+        status = "SUCCESS",
+        module = "FishEnergyBranchGeometry",
+        hostInstanceId = base.hostInstanceId,
+        sessionId = base.sessionId,
+        contextEpoch = base.contextEpoch,
+        photoGenerationId = base.photoGenerationId,
+        taskId = base.taskId,
+        layoutRevision = base.layoutRevision,
+        replayToken = base.replayToken,
+        durable = true,
+        metrics = mapOf(
+          "pathSourceKind" to "LIVE_CONTOUR_DERIVED",
+          "sourceAssetId" to JSONObject.NULL,
+          "branchId" to base.branchId,
+          "contourIdentity" to base.contourIdentity,
+          "sourcePositionPx" to listOf(base.sourcePosition.x, base.sourcePosition.y),
+          "targetPositionPx" to listOf(base.targetContourPosition.x, base.targetContourPosition.y),
+          "controlPointsPx" to base.curveControlPoints.map { listOf(it.x, it.y) },
+          "targetContourIndex" to base.targetContourIndex,
+          "targetSegmentIndex" to base.targetSegmentIndex,
+          "targetCurveT" to base.targetCurveT,
+        ),
+      )
+      RuntimeBreadcrumbStore.record(
+        event = "FISH_BRANCH_STARTED",
+        status = "STARTED",
+        module = "FishEnergyBranch",
+        hostInstanceId = base.hostInstanceId,
+        sessionId = base.sessionId,
+        contextEpoch = base.contextEpoch,
+        photoGenerationId = base.photoGenerationId,
+        taskId = base.taskId,
+        layoutRevision = base.layoutRevision,
+        replayToken = base.replayToken,
+        metrics = mapOf("branchId" to base.branchId, "phase" to FishEnergyBranchMotionPhase.EXTENDING.name),
+      )
+    }
+    val elapsedMs = ((runtimeTimeSeconds - startedAt) * 1000.0).toLong().coerceAtLeast(0L)
+    val arrivalAcceptedElapsedMs = branchArrivalAcceptedRuntimeTimeSeconds?.let {
+      ((it - startedAt) * 1000.0).toLong().coerceAtLeast(0L)
+    }
+    val motion = FishEnergyBranchMotion.evaluate(elapsedMs, arrivalAcceptedElapsedMs)
+    if (motion.phase == FishEnergyBranchMotionPhase.COMPLETED) {
+      fishEnergyBranchSnapshot = base.copy(
+        branchProgress = 1f,
+        arrivalReached = false,
+        renderProgress = 0f,
+        motionPhase = FishEnergyBranchMotionPhase.COMPLETED,
+        frameTimestampNs = frameTimestampNs,
+        frameId = frameId,
+      )
+      if (branchRetractionCompletedId != base.branchId) {
+        branchRetractionCompletedId = base.branchId
+        RuntimeBreadcrumbStore.record(
+          event = "FISH_BRANCH_RETRACT_COMPLETED",
+          status = "SUCCESS",
+          module = "FishEnergyBranch",
+          hostInstanceId = base.hostInstanceId,
+          sessionId = base.sessionId,
+          contextEpoch = base.contextEpoch,
+          photoGenerationId = base.photoGenerationId,
+          taskId = base.taskId,
+          layoutRevision = base.layoutRevision,
+          replayToken = base.replayToken,
+          durable = true,
+          metrics = mapOf(
+            "branchId" to base.branchId,
+            "durationMs" to motion.phaseElapsedMs,
+            "arrivalReceiptPreserved" to (lastBranchArrivalId == base.branchId),
+          ),
+        )
+        setBranchGateState("BRANCH_RETRACT_COMPLETED")
+      }
+      return
+    }
     val frame = base.copy(
-      branchProgress = progress,
-      arrivalReached = progress >= 1f,
+      branchProgress = motion.branchProgress,
+      arrivalReached = motion.arrivalReached,
+      renderProgress = motion.renderProgress,
+      motionPhase = motion.phase,
       frameTimestampNs = frameTimestampNs,
       frameId = frameId,
     )
+    if (motion.phase == FishEnergyBranchMotionPhase.EXTENDING) {
+      val bucket = (motion.renderProgress * 10f).toInt().coerceIn(0, 9)
+      if (bucket > lastBranchProgressBucket) {
+        lastBranchProgressBucket = bucket
+        RuntimeBreadcrumbStore.record(
+          event = "FISH_BRANCH_EXTEND_PROGRESS",
+          status = "RUNNING",
+          module = "FishEnergyBranch",
+          hostInstanceId = base.hostInstanceId,
+          sessionId = base.sessionId,
+          contextEpoch = base.contextEpoch,
+          photoGenerationId = base.photoGenerationId,
+          taskId = base.taskId,
+          layoutRevision = base.layoutRevision,
+          replayToken = base.replayToken,
+          durable = false,
+          metrics = mapOf("branchId" to base.branchId, "progress" to motion.renderProgress, "frameId" to frameId),
+        )
+      }
+    }
+    if (motion.phase == FishEnergyBranchMotionPhase.LOCAL_RETRACTING &&
+      branchRetractionStartedId != base.branchId && lastBranchArrivalId == base.branchId
+    ) {
+      branchRetractionStartedId = base.branchId
+      RuntimeBreadcrumbStore.record(
+        event = "FISH_BRANCH_RETRACT_STARTED",
+        status = "STARTED",
+        module = "FishEnergyBranch",
+        hostInstanceId = base.hostInstanceId,
+        sessionId = base.sessionId,
+        contextEpoch = base.contextEpoch,
+        photoGenerationId = base.photoGenerationId,
+        taskId = base.taskId,
+        layoutRevision = base.layoutRevision,
+        replayToken = base.replayToken,
+        metrics = mapOf("branchId" to base.branchId, "plannedDurationMs" to FishEnergyBranchMotion.LOCAL_RETRACT_DURATION_MS),
+      )
+    }
     fishEnergyBranchSnapshot = frame
     val receipt = fishBranchRenderer.draw(frame, layout)
     fishEnergyBranchDrawReceipt = receipt
+    if (motion.phase == FishEnergyBranchMotionPhase.LOCAL_RETRACTING && receipt != null) {
+      val bucket = (motion.renderProgress * 10f).toInt().coerceIn(0, 10)
+      if (bucket < lastBranchRetractProgressBucket) {
+        lastBranchRetractProgressBucket = bucket
+        RuntimeBreadcrumbStore.record(
+          event = "FISH_BRANCH_RETRACT_PROGRESS",
+          status = "RUNNING",
+          module = "FishEnergyBranch",
+          hostInstanceId = base.hostInstanceId,
+          sessionId = base.sessionId,
+          contextEpoch = base.contextEpoch,
+          photoGenerationId = base.photoGenerationId,
+          taskId = base.taskId,
+          layoutRevision = base.layoutRevision,
+          replayToken = base.replayToken,
+          durable = false,
+          metrics = mapOf(
+            "branchId" to base.branchId,
+            "phase" to motion.phase.name,
+            "progress" to motion.renderProgress,
+            "phaseElapsedMs" to motion.phaseElapsedMs,
+            "frameId" to frameId,
+            "drawCalls" to receipt.drawCalls,
+            "vertexCount" to receipt.vertexCount,
+            "dropletDrawCount" to receipt.dropletDrawCount,
+            "glError" to receipt.glError,
+          ),
+        )
+      }
+    }
     val currentArrivalReceipt = receipt?.takeIf {
       it.arrivedAtRealAnchor &&
         it.branchId == frame.branchId &&
@@ -2359,50 +2550,88 @@ class Tab2WaterWorldSceneRenderer(
         it.layoutRevision == currentLayoutRevision &&
         it.taskId == readLatestTaskId() && it.replayToken == replayToken
     }
-    if (currentArrivalReceipt != null) {
+    val validatedArrivalReceipt = currentArrivalReceipt?.takeIf {
+      isValidFishEnergyBranchArrivalReceipt(
+        receipt = it,
+        hostInstanceId = hostInstanceId,
+        sessionId = readLatestSessionId(),
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        layoutRevision = currentLayoutRevision,
+        replayToken = replayToken,
+        contourIdentity = input.contourIdentity,
+        contourTraceClosed = input.contour.traceClosed,
+        branchModuleReady = moduleStatuses["FishEnergyBranch"]?.state == VisualModuleState.READY,
+      )
+    }
+    val acceptedArrivalReceipt = fishEnergyBranchArrivalReceiptLatch.update(validatedArrivalReceipt)
+    // ViewModel gates consume the accepted arrival proof. A later retract draw is diagnostic
+    // motion, not a replacement for the already accepted real-anchor arrival event.
+    fishEnergyBranchDrawReceipt = acceptedArrivalReceipt ?: receipt
+    if (validatedArrivalReceipt != null) {
       setBranchGateState("REAL_BRANCH_ARRIVED")
       if (lastBranchArrivalId != frame.branchId) {
         lastBranchArrivalId = frame.branchId
+        branchArrivalAcceptedRuntimeTimeSeconds = runtimeTimeSeconds
+        val acceptedReceipt = requireNotNull(acceptedArrivalReceipt)
         RuntimeBreadcrumbStore.record(
           event = "FISH_BRANCH_ARRIVAL_DRAW_RECEIPT",
           status = "SUCCESS",
           module = "FishEnergyBranch",
-          hostInstanceId = currentArrivalReceipt.hostInstanceId,
-          sessionId = currentArrivalReceipt.sessionId,
-          contextEpoch = currentArrivalReceipt.contextEpoch,
-          photoGenerationId = currentArrivalReceipt.photoGenerationId,
-          taskId = currentArrivalReceipt.taskId,
-          layoutRevision = currentArrivalReceipt.layoutRevision,
-          replayToken = currentArrivalReceipt.replayToken,
+          hostInstanceId = acceptedReceipt.hostInstanceId,
+          sessionId = acceptedReceipt.sessionId,
+          contextEpoch = acceptedReceipt.contextEpoch,
+          photoGenerationId = acceptedReceipt.photoGenerationId,
+          taskId = acceptedReceipt.taskId,
+          layoutRevision = acceptedReceipt.layoutRevision,
+          replayToken = acceptedReceipt.replayToken,
           durable = true,
           metrics = mapOf(
-            "branchId" to currentArrivalReceipt.branchId,
-            "contourIdentity" to currentArrivalReceipt.contourIdentity,
-            "sourcePositionPx" to listOf(currentArrivalReceipt.sourcePositionPx.x, currentArrivalReceipt.sourcePositionPx.y),
-            "targetPositionPx" to listOf(currentArrivalReceipt.targetPositionPx.x, currentArrivalReceipt.targetPositionPx.y),
-            "branchProgress" to currentArrivalReceipt.branchProgress,
-            "anchorErrorPx" to currentArrivalReceipt.anchorErrorPx,
-            "vertexCount" to currentArrivalReceipt.vertexCount,
-            "drawCalls" to currentArrivalReceipt.drawCalls,
-            "layerDrawCalls" to currentArrivalReceipt.layerDrawCalls,
-            "arrivalSparkDrawn" to currentArrivalReceipt.arrivalSparkDrawn,
-            "tessellationSegments" to currentArrivalReceipt.tessellationSegments,
-            "glError" to currentArrivalReceipt.glError,
+            "branchId" to acceptedReceipt.branchId,
+            "contourIdentity" to acceptedReceipt.contourIdentity,
+            "sourcePositionPx" to listOf(acceptedReceipt.sourcePositionPx.x, acceptedReceipt.sourcePositionPx.y),
+            "targetPositionPx" to listOf(acceptedReceipt.targetPositionPx.x, acceptedReceipt.targetPositionPx.y),
+            "branchProgress" to acceptedReceipt.branchProgress,
+            "anchorErrorPx" to acceptedReceipt.anchorErrorPx,
+            "vertexCount" to acceptedReceipt.vertexCount,
+            "drawCalls" to acceptedReceipt.drawCalls,
+            "layerDrawCalls" to acceptedReceipt.layerDrawCalls,
+            "arrivalSparkDrawn" to acceptedReceipt.arrivalSparkDrawn,
+            "receiptSchemaVersion" to acceptedReceipt.receiptSchemaVersion,
+            "motionPhase" to acceptedReceipt.motionPhase.name,
+            "renderProgress" to acceptedReceipt.renderProgress,
+            "dropletDrawCount" to acceptedReceipt.dropletDrawCount,
+            "tessellationSegments" to acceptedReceipt.tessellationSegments,
+            "glError" to acceptedReceipt.glError,
           ),
         )
-        onFishEnergyArrived(currentArrivalReceipt)
+        onFishEnergyArrived(acceptedReceipt)
       }
     } else if (receipt != null) {
-      setBranchGateState(if (receipt.arrivedAtRealAnchor) "STALE_DRAW_RECEIPT" else "BRANCH_DRAWING")
+      setBranchGateState(
+        when {
+          receipt.arrivedAtRealAnchor -> "STALE_DRAW_RECEIPT"
+          motion.phase == FishEnergyBranchMotionPhase.LOCAL_RETRACTING -> "BRANCH_LOCAL_RETRACTING"
+          motion.phase == FishEnergyBranchMotionPhase.ARRIVAL -> "BRANCH_ARRIVAL_DRAW_PENDING"
+          else -> "BRANCH_DRAWING"
+        },
+      )
     }
   }
 
   private fun resetFishEnergyBranchRun() {
     fishEnergyBranchDrawReceipt = null
+    fishEnergyBranchArrivalReceiptLatch.clear()
     fishEnergyBranchSnapshot = null
     branchBase = null
     branchBaseKey = null
     branchStartRuntimeTimeSeconds = null
+    branchArrivalAcceptedRuntimeTimeSeconds = null
+    branchRetractionStartedId = null
+    branchRetractionCompletedId = null
+    lastBranchProgressBucket = -1
+    lastBranchRetractProgressBucket = Int.MAX_VALUE
     lastBranchArrivalId = null
   }
 
@@ -2425,9 +2654,16 @@ class Tab2WaterWorldSceneRenderer(
   }
 
   private fun resetFishBranch() {
+    fishEnergyBranchDrawReceipt = null
+    fishEnergyBranchArrivalReceiptLatch.clear()
     branchBase = null
     branchBaseKey = null
     branchStartRuntimeTimeSeconds = null
+    branchArrivalAcceptedRuntimeTimeSeconds = null
+    branchRetractionStartedId = null
+    branchRetractionCompletedId = null
+    lastBranchProgressBucket = -1
+    lastBranchRetractProgressBucket = Int.MAX_VALUE
     lastBranchArrivalId = null
   }
 
@@ -2632,7 +2868,6 @@ private fun TaskEnergySnapshot.toLegacyPerimeterSnapshot(): Tab2PhotoPerimeterSn
 }
 
   companion object {
-    private const val FISH_BRANCH_TRAVEL_SECONDS = 0.72
     private const val GL_CONTEXT_LOST = 0x0507
     private const val WATER_WORLD_LOW_MEMORY_RETRY_NS = 5_000_000_000L
     private const val SURFACE_WATCHDOG_TICK_NS = 250_000_000L

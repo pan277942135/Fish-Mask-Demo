@@ -1,10 +1,31 @@
 package com.yujian.fishmasklab.integration.orb.task
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FishEnergyBranchReceiptTest {
+
+  @Test
+  fun acceptedArrivalReceiptSurvivesRetractDrawsUntilBranchReset() {
+    val latch = FishEnergyBranchArrivalReceiptLatch()
+    val arrival = receipt()
+    val retractDraw = arrival.copy(
+      frameId = arrival.frameId + 1,
+      motionPhase = FishEnergyBranchMotionPhase.LOCAL_RETRACTING,
+      renderProgress = 0.8f,
+      arrivedAtRealAnchor = false,
+      arrivalSparkDrawn = false,
+    )
+
+    assertEquals(arrival, latch.update(arrival))
+    assertEquals(arrival, latch.update(null))
+    assertEquals(arrival, latch.update(retractDraw))
+    latch.clear()
+    assertNull(latch.update(null))
+  }
 
   @Test
   fun arrivalRequiresCurrentHostIdentityAndAnActualContourAnchorDraw() {
@@ -51,6 +72,45 @@ class FishEnergyBranchReceiptTest {
     ))
     assertFalse(isValidFishEnergyBranchArrivalReceipt(
       receipt = receipt.copy(frameId = 0L),
+      hostInstanceId = "gl-host",
+      sessionId = "sess_1_2_8",
+      contextEpoch = 7L,
+      photoGenerationId = 21L,
+      taskId = 8L,
+      layoutRevision = 15L,
+      replayToken = 3L,
+      contourIdentity = "21:mask",
+      contourTraceClosed = true,
+      branchModuleReady = true,
+    ))
+    assertFalse(isValidFishEnergyBranchArrivalReceipt(
+      receipt = receipt.copy(receiptSchemaVersion = 1),
+      hostInstanceId = "gl-host",
+      sessionId = "sess_1_2_8",
+      contextEpoch = 7L,
+      photoGenerationId = 21L,
+      taskId = 8L,
+      layoutRevision = 15L,
+      replayToken = 3L,
+      contourIdentity = "21:mask",
+      contourTraceClosed = true,
+      branchModuleReady = true,
+    ))
+    assertFalse(isValidFishEnergyBranchArrivalReceipt(
+      receipt = receipt.copy(motionPhase = FishEnergyBranchMotionPhase.LOCAL_RETRACTING),
+      hostInstanceId = "gl-host",
+      sessionId = "sess_1_2_8",
+      contextEpoch = 7L,
+      photoGenerationId = 21L,
+      taskId = 8L,
+      layoutRevision = 15L,
+      replayToken = 3L,
+      contourIdentity = "21:mask",
+      contourTraceClosed = true,
+      branchModuleReady = true,
+    ))
+    assertFalse(isValidFishEnergyBranchArrivalReceipt(
+      receipt = receipt.copy(dropletDrawCount = 0),
       hostInstanceId = "gl-host",
       sessionId = "sess_1_2_8",
       contextEpoch = 7L,
@@ -137,14 +197,16 @@ class FishEnergyBranchReceiptTest {
     glError = 0,
     arrivedAtRealAnchor = true,
     layerDrawCalls = mapOf(
-      "outer_halo" to 1,
-      "soft_body" to 1,
-      "core_ribbon" to 1,
+      "water_trace" to 1,
       "gold_filament" to 1,
-      "energy_head" to 1,
+      "path_droplets" to 1,
       "arrival_spark" to 1,
     ),
     arrivalSparkDrawn = true,
     tessellationSegments = 48,
+    receiptSchemaVersion = FishEnergyBranchRenderer.RECEIPT_SCHEMA_VERSION,
+    motionPhase = FishEnergyBranchMotionPhase.ARRIVAL,
+    renderProgress = 1f,
+    dropletDrawCount = 3,
   )
 }

@@ -2127,6 +2127,57 @@ class FishMaskViewModel internal constructor(
         put("currentSessionConfirmation", false)
       })
     }
+    val stage04_05Manifest = runCatching {
+      getApplication<Application>().assets.open("stage04_05_waterlight/manifest.json")
+        .bufferedReader(Charsets.UTF_8).use { org.json.JSONObject(it.readText()) }
+    }.getOrNull()
+    val stage04_05ConsumptionEvents = lines.mapNotNull { line ->
+      runCatching { org.json.JSONObject(line) }.getOrNull()
+        ?.takeIf { it.optString("event") == "STAGE04_05_RESOURCE_CONSUMED" }
+    }
+    val stage04_05ConsumptionByPath = stage04_05ConsumptionEvents.associateBy { event ->
+      event.optJSONObject("metrics")?.optString("assetPath").orEmpty()
+        .substringAfter("stage04_05_waterlight/")
+    }
+    val stage04_05ResourceEvidence = org.json.JSONObject().apply {
+      put("captureStatus", when {
+        stage04_05Manifest == null -> "PACKAGED_MANIFEST_UNAVAILABLE"
+        stage04_05ConsumptionEvents.isEmpty() -> "NO_RESOURCE_DRAW_CONSUMPTION_CAPTURED"
+        else -> "RESOURCE_DRAW_CONSUMPTION_CAPTURED"
+      })
+      put("sourceDecision", stage04_05Manifest?.optJSONObject("sourceDecision") ?: JSONObject.NULL)
+      put("runtimeEntries", org.json.JSONArray().apply {
+        stage04_05Manifest?.optJSONArray("resources")?.let { resources ->
+          for (index in 0 until resources.length()) {
+            val resource = resources.optJSONObject(index) ?: continue
+            val relativePath = resource.optString("assetPath")
+            val event = stage04_05ConsumptionByPath[relativePath]
+            val metrics = event?.optJSONObject("metrics")
+            put(org.json.JSONObject().apply {
+              put("resourceId", resource.optString("resourceId"))
+              put("assetPath", relativePath)
+              put("owner", resource.optString("owner"))
+              put("consumer", resource.optString("consumer"))
+              put("resourceType", resource.optString("resourceType"))
+              put("loadStatus", metrics?.optString("loadStatus") ?: "PACKAGED_RUNTIME_LOAD_NOT_OBSERVED")
+              put("decodedWidth", metrics?.optInt("decodedWidth") ?: resource.optInt("expectedWidth"))
+              put("decodedHeight", metrics?.optInt("decodedHeight") ?: resource.optInt("expectedHeight"))
+              put("channelFormat", metrics?.optString("channelFormat") ?: resource.optString("channelFormat"))
+              put("textureUploadStatus", metrics?.optString("textureUploadStatus") ?: "NOT_OBSERVED")
+              put("textureId", metrics?.opt("textureId") ?: JSONObject.NULL)
+              put("shaderUniform", metrics?.optString("shaderUniform") ?: resource.optString("shaderUniform"))
+              put("materialSlot", metrics?.optString("materialSlot") ?: resource.optString("materialSlot"))
+              put("contextEpoch", event?.optLong("contextEpoch") ?: 0L)
+              put("firstConsumedFrameId", metrics?.optLong("firstConsumedFrameId") ?: JSONObject.NULL)
+              put("drawCount", metrics?.optLong("drawCount") ?: 0L)
+              put("consumptionStatus", event?.optString("status") ?: "NOT_CONSUMED_IN_CAPTURED_SESSION")
+              put("failureReason", metrics?.opt("failureReason") ?: JSONObject.NULL)
+            })
+          }
+        }
+      })
+      put("consumptionEventCount", stage04_05ConsumptionEvents.size)
+    }
     val perimeterReceipt = status?.perimeterActivationReceipt
     val branchSnapshot = status?.fishEnergyBranchSnapshot
     val branchReceipt = status?.fishEnergyBranchDrawReceipt
@@ -2178,6 +2229,9 @@ class FishMaskViewModel internal constructor(
         put("anchorErrorPx", branch.anchorErrorPx)
         put("anchorSource", "FISH_CONTOUR_GLOW_CANVAS_BEZIER_PATH")
         put("branchProgress", branch.branchProgress)
+        put("arrivalReached", branch.arrivalReached)
+        put("motionPhase", branch.motionPhase.name)
+        put("renderProgress", branch.renderProgress)
         put("curveControlPoints", org.json.JSONArray().apply {
           branch.curveControlPoints.forEach { p -> put(org.json.JSONArray().put(p.x).put(p.y)) }
         })
@@ -2207,6 +2261,10 @@ class FishMaskViewModel internal constructor(
         })
         put("arrivalSparkDrawn", receipt.arrivalSparkDrawn)
         put("tessellationSegments", receipt.tessellationSegments)
+        put("receiptSchemaVersion", receipt.receiptSchemaVersion)
+        put("motionPhase", receipt.motionPhase.name)
+        put("renderProgress", receipt.renderProgress)
+        put("dropletDrawCount", receipt.dropletDrawCount)
       } } ?: JSONObject.NULL)
       put("visualFallbackContourIdentity", current.visualFallbackContourIdentity ?: JSONObject.NULL)
       put("fishBranchArrivalIdentity", current.fishBranchArrivalIdentity ?: JSONObject.NULL)
@@ -2479,6 +2537,8 @@ class FishMaskViewModel internal constructor(
         "visual gate",
       ),
       "resource_coordination.json" to resourceCoordination.toString(2).toByteArray(Charsets.UTF_8),
+      "stage04_05_resource_manifest.json" to (stage04_05Manifest?.toString(2) ?: "{\"status\":\"NOT_CAPTURED\"}").toByteArray(Charsets.UTF_8),
+      "stage04_05_resource_consumption.json" to stage04_05ResourceEvidence.toString(2).toByteArray(Charsets.UTF_8),
       "fish_energy_branch.json" to fishEnergyBranch.toString(2).toByteArray(Charsets.UTF_8),
       "ai_orb_energy_flow.json" to energyFlowReceipts.toString(2).toByteArray(Charsets.UTF_8),
       "full_flow_receipts.json" to fullFlowReceipts.toString(2).toByteArray(Charsets.UTF_8),

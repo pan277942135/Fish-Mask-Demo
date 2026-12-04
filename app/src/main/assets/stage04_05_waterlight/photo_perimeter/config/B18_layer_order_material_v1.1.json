@@ -1,0 +1,170 @@
+{
+  "resource_id": "B18",
+  "source_type": "CONFIGURATION",
+  "layers_back_to_front": [
+    {
+      "id": "B01",
+      "role": "live_boundary_reference"
+    },
+    {
+      "id": "B16",
+      "role": "local_bloom"
+    },
+    {
+      "id": "B03",
+      "role": "left_secondary"
+    },
+    {
+      "id": "B04",
+      "role": "right_secondary"
+    },
+    {
+      "id": "B02",
+      "role": "main_perimeter"
+    },
+    {
+      "id": "B05",
+      "role": "emerald_filament"
+    },
+    {
+      "id": "B06",
+      "role": "independent_gold_filament"
+    },
+    {
+      "id": "B07-B10",
+      "role": "four_independent_corner_loops"
+    },
+    {
+      "id": "B11",
+      "role": "sparkles"
+    },
+    {
+      "id": "B12",
+      "role": "droplets"
+    },
+    {
+      "id": "B13",
+      "role": "flow_input"
+    },
+    {
+      "id": "B14",
+      "role": "normal_input"
+    },
+    {
+      "id": "B15",
+      "role": "coverage_input"
+    }
+  ],
+  "clock": "single_monotonic_scene_clock",
+  "photo_mapping": "live rounded photo frame",
+  "schema_version": "1.1",
+  "supersedes": "source/photo-perimeter/config/B18_layer_order_material.json",
+  "runtime_status": "CONTRACT_DEFINED_RUNTIME_PENDING",
+  "layer_geometry_overrides": [
+    {
+      "resource_id": "B05",
+      "candidate": "geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
+      "role": "PERIMETER_LANE",
+      "active_interval": "actual left-side arc progress"
+    },
+    {
+      "resource_id": "B06",
+      "candidate": "geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
+      "role": "PERIMETER_LANE",
+      "active_interval": "actual right-side arc progress"
+    }
+  ],
+  "material_bindings": [
+    {
+      "resource_id": "B11",
+      "slot": "perimeter.sparkle_atlas",
+      "sampler": "uSparkleAtlas",
+      "cell_grid": [
+        4,
+        4
+      ],
+      "visible_layer": "sparse sprite instances only"
+    },
+    {
+      "resource_id": "B12",
+      "slot": "perimeter.droplet_atlas",
+      "sampler": "uDropletAtlas",
+      "cell_grid": [
+        4,
+        2
+      ],
+      "visible_layer": "sparse sprite instances only"
+    },
+    {
+      "resource_id": "B13",
+      "slot": "perimeter.flow_map",
+      "sampler": "uLayerFlowTex",
+      "channels": {
+        "R": "direction-x",
+        "G": "direction-y",
+        "B": "strength"
+      },
+      "filter": "LINEAR",
+      "wrap": "CLAMP_TO_EDGE"
+    },
+    {
+      "resource_id": "B14",
+      "slot": "perimeter.normal_map",
+      "sampler": "uLayerNormalTex",
+      "channels": "tangent-space XYZ remapped to [0,1]",
+      "filter": "LINEAR",
+      "wrap": "CLAMP_TO_EDGE"
+    },
+    {
+      "resource_id": "B15",
+      "slot": "perimeter.coverage_by_lane",
+      "sampler": "uLayerCoverageTex",
+      "files": [
+        "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png"
+      ],
+      "texture": "GL_R8 / GL_RED",
+      "filter": "LINEAR",
+      "wrap": "CLAMP_TO_EDGE"
+    },
+    {
+      "resource_id": "B16",
+      "slot": "perimeter.local_bloom_fields",
+      "sampler": "uLocalBloomTex",
+      "files": [
+        "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png"
+      ],
+      "texture": "GL_R8 / GL_RED",
+      "filter": "LINEAR",
+      "wrap": "CLAMP_TO_EDGE"
+    },
+    {
+      "resource_id": "B17",
+      "slot": "perimeter.progress_color_lut",
+      "sampler": "uPerimeterColorLut",
+      "texture": "GL_RGBA8",
+      "uv": {
+        "u": "normalized live perimeter arc progress/material phase",
+        "v": 0.5
+      },
+      "filter": "LINEAR",
+      "wrap": "CLAMP_TO_EDGE",
+      "alpha": "constant 1.0; opacity comes from separate layer/coverage controls"
+    }
+  ],
+  "sampling_contract": {
+    "uvOrigin": "top-left",
+    "u": "normalized progress along live PerimeterArcLengthTable",
+    "v": "material row; current B17 rows are pixel-identical so sample 0.5",
+    "colorSpace": "PNG has no embedded ICC/gamma profile; GPU sRGB handling must be verified",
+    "frameSource": "PhotoFrameGeometry + current PerimeterArcLengthTable",
+    "staticBorderForbidden": true
+  }
+}

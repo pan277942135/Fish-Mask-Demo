@@ -29,6 +29,9 @@ data class FishEnergyBranchSnapshot(
   val targetSegmentIndex: Int = -1,
   val targetCurveT: Float = Float.NaN,
   val anchorErrorPx: Float = Float.NaN,
+  val renderProgress: Float = branchProgress,
+  val motionPhase: FishEnergyBranchMotionPhase =
+    if (arrivalReached) FishEnergyBranchMotionPhase.ARRIVAL else FishEnergyBranchMotionPhase.EXTENDING,
 ) {
   val targetPositionPx: Vec2 get() = targetContourPosition
 }
@@ -71,7 +74,31 @@ data class FishEnergyBranchDrawReceipt(
   val layerDrawCalls: Map<String, Int> = emptyMap(),
   val arrivalSparkDrawn: Boolean = false,
   val tessellationSegments: Int = 0,
+  val receiptSchemaVersion: Int = 2,
+  val motionPhase: FishEnergyBranchMotionPhase = FishEnergyBranchMotionPhase.EXTENDING,
+  val renderProgress: Float = branchProgress,
+  val dropletDrawCount: Int = 0,
 )
+
+/** Keeps the accepted arrival evidence stable while later frames render the local retract. */
+internal class FishEnergyBranchArrivalReceiptLatch {
+  private var accepted: FishEnergyBranchDrawReceipt? = null
+
+  fun update(candidate: FishEnergyBranchDrawReceipt?): FishEnergyBranchDrawReceipt? {
+    val isArrivalCandidate = candidate != null &&
+      candidate.arrivedAtRealAnchor && candidate.arrivalSparkDrawn &&
+      candidate.receiptSchemaVersion == 2 && candidate.motionPhase == FishEnergyBranchMotionPhase.ARRIVAL &&
+      candidate.branchProgress >= 0.999f && candidate.renderProgress >= 0.999f &&
+      candidate.anchorErrorPx.isFinite() && candidate.anchorErrorPx <= MAX_BRANCH_ANCHOR_ERROR_PX &&
+      candidate.glError == NO_GL_ERROR && candidate.dropletDrawCount > 0
+    if (isArrivalCandidate) accepted = candidate
+    return accepted
+  }
+
+  fun clear() {
+    accepted = null
+  }
+}
 
 internal fun isValidFishEnergyBranchArrivalReceipt(
   receipt: FishEnergyBranchDrawReceipt?,
@@ -96,13 +123,15 @@ internal fun isValidFishEnergyBranchArrivalReceipt(
     it.sourcePositionPx.isFinite() && it.targetPositionPx.isFinite() &&
     it.anchorErrorPx.isFinite() && it.anchorErrorPx <= MAX_BRANCH_ANCHOR_ERROR_PX &&
     it.glError == NO_GL_ERROR && it.arrivedAtRealAnchor && it.arrivalSparkDrawn &&
+    it.receiptSchemaVersion == 2 && it.motionPhase == FishEnergyBranchMotionPhase.ARRIVAL &&
+    it.renderProgress >= 0.999f && it.dropletDrawCount > 0 &&
     it.tessellationSegments > 0 && REQUIRED_FISH_BRANCH_LAYERS.all { layer -> (it.layerDrawCalls[layer] ?: 0) > 0 }
 } == true
 
 private const val MAX_BRANCH_ANCHOR_ERROR_PX = 0.5f
 private const val NO_GL_ERROR = 0
 private val REQUIRED_FISH_BRANCH_LAYERS = setOf(
-  "outer_halo", "soft_body", "core_ribbon", "gold_filament", "energy_head", "arrival_spark",
+  "water_trace", "gold_filament", "path_droplets", "arrival_spark",
 )
 
 /** Derives a perimeter-to-mask branch exclusively from a quality-gated closed true contour. */

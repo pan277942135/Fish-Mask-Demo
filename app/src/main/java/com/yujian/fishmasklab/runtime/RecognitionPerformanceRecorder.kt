@@ -600,7 +600,9 @@ object DiagnosticPrivacySanitizer {
 
   fun isSensitiveKey(key: String): Boolean {
     val low = key.lowercase(Locale.US)
-    return bannedKeyTokens.any { low.contains(it) }
+    val hasUriFieldToken = low.startsWith("uri") || low.endsWith("uri") ||
+      Regex("(^|[^a-z0-9])uri([^a-z0-9]|$)").containsMatchIn(low)
+    return hasUriFieldToken || bannedKeyTokens.asSequence().filterNot { it == "uri" }.any(low::contains)
   }
 
   fun sanitizeMap(input: Map<String, Any>): Map<String, Any> {

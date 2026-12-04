@@ -13,6 +13,7 @@ enum class TaskStreamKind(val shaderStyleId: Int) {
   SECONDARY_LEFT_CYAN(1),     // Light left-flanking cyan curl with open breathing gap
   SECONDARY_RIGHT_FINE(2),    // Delicate fine icy-blue right stream with offset phase
   SECONDARY_EMERALD_VEIL(3),  // Organic translucent emerald-green aquatic kelp veil
+  GOLD_FILAMENT(4),           // Independent thin champagne-gold filament from admitted A05 geometry
 }
 
 data class TaskStreamSpec(
@@ -26,6 +27,7 @@ data class TaskStreamSpec(
   val alphaScale: Float,
   val depthOffset: Float,            // Subtle z-layer ordering
   val reachFraction: Float,          // 1.0 for main stream reaching contact; 0.72..0.96 for accompanying wisps
+  val sourceAssetId: String? = null,
 )
 
 /**
@@ -43,7 +45,8 @@ object TaskEnergyGeometry {
   const val SEGMENTS_PER_STREAM = 56
   const val FLOATS_PER_VERTEX = 8
 
-  fun buildDefaultStreams(): List<TaskStreamSpec> = listOf(
+  fun buildDefaultStreams(stageAssets: Stage04_05GpuAssets? = null): List<TaskStreamSpec> {
+    val defaults = listOf(
     // 1. Main S-curved translucent icy-blue water stream (exact Orb Top [0,0] -> exact Photo Bottom Center [0,1])
     TaskStreamSpec(
       id = "TASK_MAIN_ICE",
@@ -120,7 +123,55 @@ object TaskEnergyGeometry {
       depthOffset = -0.01f,
       reachFraction = 0.78f,
     ),
-  )
+    )
+    if (stageAssets == null) return defaults
+    check(stageAssets.anchorContract.isLiveGeometryContract) {
+      "STAGE04_05_LIVE_ORB_PHOTO_ANCHORS_REQUIRED"
+    }
+
+    val sourceByKind = mapOf(
+      TaskStreamKind.MAIN_ICE_STREAM to "A02",
+      TaskStreamKind.SECONDARY_LEFT_CYAN to "A03",
+      TaskStreamKind.SECONDARY_EMERALD_VEIL to "A04",
+      TaskStreamKind.GOLD_FILAMENT to "A05",
+    )
+    val mapped = defaults.filter { it.kind != TaskStreamKind.SECONDARY_RIGHT_FINE }.map { stream ->
+      val sourceId = sourceByKind.getValue(stream.kind)
+      val sourcePath = stageAssets.energyPath(sourceId)
+      val anchoredPath = if (stream.kind == TaskStreamKind.MAIN_ICE_STREAM && sourcePath.size >= 2) {
+        sourcePath.mapIndexed { index, point ->
+          when (index) {
+            0 -> Vec2(0f, 0f)
+            sourcePath.lastIndex -> Vec2(0f, 1f)
+            else -> point
+          }
+        }
+      } else sourcePath
+      stream.copy(
+        controlPointsNorm = anchoredPath.takeIf { it.size >= 2 } ?: stream.controlPointsNorm,
+        baseHalfWidthPxRatio = stageAssets.energyHalfWidthRatio(sourceId).takeIf { it > 0f } ?: stream.baseHalfWidthPxRatio,
+        sourceAssetId = sourceId,
+      )
+    }
+    val goldSource = stageAssets.energyPath("A05")
+    if (goldSource.size < 2) return mapped
+    val gold = TaskStreamSpec(
+      id = "TASK_GOLD_FILAMENT",
+      kind = TaskStreamKind.GOLD_FILAMENT,
+      controlPointsNorm = goldSource,
+      baseHalfWidthPxRatio = stageAssets.energyHalfWidthRatio("A05").coerceIn(0.003f, 0.02f),
+      widthProfile = floatArrayOf(0.45f, 0.78f, 1.00f, 0.74f, 0.34f),
+      twistCycles = 0.35f,
+      flowSpeed = 1.28f,
+      alphaScale = 0.72f,
+      depthOffset = 0.02f,
+      reachFraction = 1.0f,
+      sourceAssetId = "A05",
+    )
+    return (mapped + gold).sortedBy { stream ->
+      stageAssets.energyLayerRank(stream.sourceAssetId ?: "") * 1.0f + stream.depthOffset * 0.001f
+    }
+  }
 
   /** Evaluates smooth 2D Catmull-Rom point along open control list at `t in [0, 1]`. */
   fun sampleCatmullRom2D(pts: List<Vec2>, t: Float): Vec2 {

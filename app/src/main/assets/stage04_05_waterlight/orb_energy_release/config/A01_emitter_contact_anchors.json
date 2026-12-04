@@ -1,0 +1,23 @@
+{
+  "resource_id": "A01",
+  "source_type": "CONFIGURATION",
+  "reference_canvas_px": [
+    941,
+    1672
+  ],
+  "coordinate_space": "normalized_reference_canvas_top_left_origin",
+  "photo_frame_normalized": [
+    0.096,
+    0.071,
+    0.905,
+    0.679
+  ],
+  "orb_center_normalized": [
+    0.5,
+    0.866
+  ],
+  "orb_radius_normalized_to_canvas_width": 0.119,
+  "emitter": "orb_top_center",
+  "contact": "resolve_live_photo_frame_bottom_center",
+  "pixel_constants_for_runtime": false
+}

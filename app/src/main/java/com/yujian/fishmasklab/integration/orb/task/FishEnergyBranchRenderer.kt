@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Draws a multi-pass water ribbon from a receipt-gated active perimeter frontier to true contour. */
+/** The sole renderer for the current live-perimeter to real-mask contour branch. */
 class FishEnergyBranchRenderer {
   private data class LayerSpec(
     val id: String,
@@ -25,29 +25,54 @@ class FishEnergyBranchRenderer {
   )
 
   private var program: GlShaderProgram? = null
+  private var dropletProgram: GlShaderProgram? = null
+  private var stageAssets: Stage04_05GpuAssets? = null
   private var vao = 0
   private var vbo = 0
+  private var dropletVao = 0
+  private var dropletVbo = 0
+  private val dropletFloats = FloatArray(MAX_PATH_DROPLETS * DROPLET_STRIDE_FLOATS)
 
-  fun init() {
+  fun init(assets: Stage04_05GpuAssets? = null) {
     release()
+    stageAssets = assets
     program = GlShaderProgram(VERTEX_SHADER, FRAGMENT_SHADER, "FishEnergyBranch")
+    dropletProgram = GlShaderProgram(
+      TaskWaterLightShaders.TASK_SPARKLE_VERT,
+      TaskWaterLightShaders.TASK_SPARKLE_FRAG,
+      "FishEnergyBranchDroplets",
+    )
     val vaos = IntArray(1)
     val vbos = IntArray(1)
     GLES30.glGenVertexArrays(1, vaos, 0)
     GLES30.glGenBuffers(1, vbos, 0)
     vao = vaos[0]
     vbo = vbos[0]
+    val dropVaos = IntArray(1)
+    val dropVbos = IntArray(1)
+    GLES30.glGenVertexArrays(1, dropVaos, 0)
+    GLES30.glGenBuffers(1, dropVbos, 0)
+    dropletVao = dropVaos[0]
+    dropletVbo = dropVbos[0]
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, dropletVbo)
+    GLES30.glBufferData(
+      GLES30.GL_ARRAY_BUFFER,
+      dropletFloats.size * Float.SIZE_BYTES,
+      null,
+      GLES30.GL_STREAM_DRAW,
+    )
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
   }
 
-  /** Returns a receipt only after all required material passes were actually submitted. */
+  /** Returns draw evidence only after the live path, droplets, and required arrival pass were submitted. */
   fun draw(snapshot: FishEnergyBranchSnapshot, layout: TaskSceneLayoutSnapshot): FishEnergyBranchDrawReceipt? {
     val shader = program ?: return null
     if (vao == 0 || vbo == 0 || !layout.isValid() || snapshot.curveControlPoints.size != 4) return null
     if (snapshot.curveControlPoints.any { !it.isFinite() } || snapshot.photoGenerationId <= 0L ||
       snapshot.frameTimestampNs <= 0L || snapshot.frameId <= 0L
     ) return null
-    val progress = snapshot.branchProgress.coerceIn(0f, 1f)
-    if (progress <= 0f) return null
+    val renderProgress = snapshot.renderProgress.coerceIn(0f, 1f)
+    if (renderProgress <= 0f) return null
     val start = snapshot.curveControlPoints.first()
     val end = snapshot.curveControlPoints.last()
     if ((end - start).length() <= 0.001f || (end - snapshot.targetContourPosition).length() > 0.001f) return null
@@ -56,18 +81,18 @@ class FishEnergyBranchRenderer {
     if (!photoScalePx.isFinite() || photoScalePx <= 1f) return null
     val flatnessPx = max(0.35f, photoScalePx * 0.0015f)
     val maximumChordPx = max(12f, photoScalePx * 0.045f)
-    val parameters = adaptiveTValues(snapshot.curveControlPoints, progress, flatnessPx, maximumChordPx)
+    val parameters = adaptiveTValues(snapshot.curveControlPoints, renderProgress, flatnessPx, maximumChordPx)
     if (parameters.size < 2) return null
 
     val layers = listOf(
-      LayerSpec("outer_halo", 0, photoScalePx * 0.045f, 0.84f),
-      LayerSpec("soft_body", 1, photoScalePx * 0.020f, 0.92f),
-      LayerSpec("core_ribbon", 2, photoScalePx * 0.007f, 1.0f),
-      LayerSpec("gold_filament", 3, max(2f, photoScalePx * 0.005f), 1.0f),
-      LayerSpec("energy_head", 4, photoScalePx * 0.025f, 0.95f),
+      LayerSpec("water_trace", 0, photoScalePx * 0.0045f, 0.58f),
+      LayerSpec("gold_filament", 1, max(1f, photoScalePx * 0.00115f), 0.98f),
     )
-    val meshes = layers.map { layer -> layer to ribbonVertices(snapshot.curveControlPoints, parameters, progress, layer.halfWidthPx, layout) }
-    val arrived = snapshot.arrivalReached && progress >= 1f &&
+    val meshes = layers.map { layer ->
+      layer to ribbonVertices(snapshot.curveControlPoints, parameters, renderProgress, layer.halfWidthPx, layout)
+    }
+    val arrived = snapshot.arrivalReached && snapshot.motionPhase == FishEnergyBranchMotionPhase.ARRIVAL &&
+      snapshot.branchProgress >= 0.999f && renderProgress >= 0.999f &&
       FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, 1f) == snapshot.targetContourPosition &&
       snapshot.anchorErrorPx.isFinite() && snapshot.anchorErrorPx <= MAX_BRANCH_ANCHOR_ERROR_PX
     val sparkVertices = if (arrived) arrivalSparkVertices(snapshot.targetContourPosition, photoScalePx, layout) else FloatArray(0)
@@ -99,13 +124,14 @@ class FishEnergyBranchRenderer {
     val layerDrawCalls = linkedMapOf<String, Int>()
     var drawCalls = 0
     var submittedVertexCount = 0
+    var dropletCount = 0
     try {
       GLES30.glDisable(GLES30.GL_DEPTH_TEST)
       GLES30.glDepthMask(false)
       GLES30.glEnable(GLES30.GL_BLEND)
       GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
       shader.use()
-      shader.setFloat("uProgress", progress)
+      shader.setFloat("uProgress", renderProgress)
       shader.setFloat("uTime", snapshot.frameTimestampNs / 1_000_000_000f)
       GLES30.glBindVertexArray(vao)
       GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
@@ -133,10 +159,21 @@ class FishEnergyBranchRenderer {
         drawCalls++
         submittedVertexCount += range.vertexCount
       }
+      GLES30.glBindVertexArray(0)
+
+      dropletCount = drawPathDroplets(snapshot, layout, renderProgress, photoScalePx)
+      if (dropletCount > 0) {
+        layerDrawCalls["path_droplets"] = 1
+        drawCalls++
+        submittedVertexCount += dropletCount
+      }
       if (sparkVertices.isNotEmpty()) {
+        shader.use()
         shader.setInt("uLayer", ARRIVAL_SPARK_LAYER)
-        shader.setFloat("uOpacity", 0.92f)
+        shader.setFloat("uOpacity", 0.84f)
+        GLES30.glBindVertexArray(vao)
         GLES30.glDrawArrays(GLES30.GL_LINES, sparkFirstVertex, sparkVertices.size / STRIDE_FLOATS)
+        GLES30.glBindVertexArray(0)
         layerDrawCalls["arrival_spark"] = 1
         drawCalls++
         submittedVertexCount += sparkVertices.size / STRIDE_FLOATS
@@ -149,10 +186,11 @@ class FishEnergyBranchRenderer {
       if (previousBlend) GLES30.glEnable(GLES30.GL_BLEND) else GLES30.glDisable(GLES30.GL_BLEND)
       GLES30.glBlendFuncSeparate(blendSources[0], blendSources[1], blendSources[2], blendSources[3])
     }
-    if (!layerDrawCalls.keys.containsAll(REQUIRED_BRANCH_LAYER_IDS - "arrival_spark")) return null
+    if (dropletCount <= 0 || !layerDrawCalls.keys.containsAll(REQUIRED_BRANCH_LAYER_IDS - "arrival_spark")) return null
     if (arrived && layerDrawCalls["arrival_spark"] != 1) return null
     val error = GLES30.glGetError()
-    check(error == GLES30.GL_NO_ERROR) { "Fish Energy Branch draw failed with GL error 0x${error.toString(16)}" }
+    check(error == GLES30.GL_NO_ERROR) { "Fish Energy Branch draw failed with GL error 0x" + error.toString(16) }
+    val textureId = stageAssets?.texture("A07") ?: 0
     return FishEnergyBranchDrawReceipt(
       branchId = snapshot.branchId,
       contourIdentity = snapshot.contourIdentity,
@@ -167,7 +205,7 @@ class FishEnergyBranchRenderer {
       frameId = snapshot.frameId,
       vertexCount = submittedVertexCount,
       drawCalls = drawCalls,
-      branchProgress = progress,
+      branchProgress = snapshot.branchProgress.coerceIn(0f, 1f),
       sourcePositionPx = snapshot.sourcePosition,
       targetPositionPx = snapshot.targetContourPosition,
       anchorErrorPx = snapshot.anchorErrorPx,
@@ -176,16 +214,97 @@ class FishEnergyBranchRenderer {
       layerDrawCalls = layerDrawCalls,
       arrivalSparkDrawn = sparkVertices.isNotEmpty(),
       tessellationSegments = parameters.size - 1,
+      receiptSchemaVersion = RECEIPT_SCHEMA_VERSION,
+      motionPhase = snapshot.motionPhase,
+      renderProgress = renderProgress,
+      dropletDrawCount = dropletCount,
     )
+  }
+
+  private fun drawPathDroplets(
+    snapshot: FishEnergyBranchSnapshot,
+    layout: TaskSceneLayoutSnapshot,
+    visibleProgress: Float,
+    photoScalePx: Float,
+  ): Int {
+    val shader = dropletProgram ?: return 0
+    if (dropletVao == 0 || dropletVbo == 0 || visibleProgress <= 0.01f) return 0
+    val assets = stageAssets ?: return 0
+    val texture = assets.texture("A07")
+    val columnsRows = assets.atlasGrid("A07")
+    if (texture == 0 || columnsRows.first <= 0 || columnsRows.second <= 0) return 0
+    val count = min(MAX_PATH_DROPLETS, 3)
+    val time = snapshot.frameTimestampNs / 1_000_000_000f
+    for (i in 0 until count) {
+      val phase = fractional(time * 0.48f + i * 0.37f)
+      val t = (0.08f + phase * 0.84f) * visibleProgress
+      val point = FishEnergyBranchGeometry.cubic(snapshot.curveControlPoints, t) ?: continue
+      val offset = i * DROPLET_STRIDE_FLOATS
+      dropletFloats[offset] = point.x / layout.surfaceWidthPx.coerceAtLeast(1) * 2f - 1f
+      dropletFloats[offset + 1] = 1f - point.y / layout.surfaceHeightPx.coerceAtLeast(1) * 2f
+      dropletFloats[offset + 2] = max(4f, photoScalePx * (0.012f + (i % 2) * 0.003f))
+      dropletFloats[offset + 3] = 0.56f + (i % 2) * 0.12f
+      dropletFloats[offset + 4] = 0f
+      dropletFloats[offset + 5] = ((i * 3) + 1).toFloat()
+    }
+    shader.use()
+    shader.setInt("uUseQuad", 0)
+    shader.setFloat("uHdrScale", 1f)
+    shader.setInt("uTaskVisualDebug", 0)
+    shader.setInt("uDirectDisplayLdr", 1)
+    shader.setInt("uUseDropletAtlas", 1)
+    shader.setInt("uUseSparkleAtlas", 0)
+    shader.setInt("uUsePhotoContactMask", 0)
+    shader.setInt("uDropletAtlas", 0)
+    shader.setInt("uAtlasColumns", columnsRows.first)
+    shader.setInt("uAtlasRows", columnsRows.second)
+    GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
+    GLES30.glBindVertexArray(dropletVao)
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, dropletVbo)
+    val stride = DROPLET_STRIDE_FLOATS * Float.SIZE_BYTES
+    GLES30.glBufferSubData(
+      GLES30.GL_ARRAY_BUFFER,
+      0,
+      count * stride,
+      GlBufferUtils.toFloatBuffer(dropletFloats.copyOf(count * DROPLET_STRIDE_FLOATS)),
+    )
+    GLES30.glEnableVertexAttribArray(0)
+    GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, stride, 0)
+    GLES30.glEnableVertexAttribArray(1)
+    GLES30.glVertexAttribPointer(1, 1, GLES30.GL_FLOAT, false, stride, 2 * Float.SIZE_BYTES)
+    GLES30.glEnableVertexAttribArray(2)
+    GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, stride, 3 * Float.SIZE_BYTES)
+    GLES30.glEnableVertexAttribArray(3)
+    GLES30.glVertexAttribPointer(3, 1, GLES30.GL_FLOAT, false, stride, 4 * Float.SIZE_BYTES)
+    GLES30.glEnableVertexAttribArray(4)
+    GLES30.glVertexAttribPointer(4, 1, GLES30.GL_FLOAT, false, stride, 5 * Float.SIZE_BYTES)
+    GLES30.glDrawArrays(GLES30.GL_POINTS, 0, count)
+    GLES30.glBindVertexArray(0)
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+    assets.markConsumed(
+      "A07", "A07_water_droplet_atlas", snapshot.frameId, snapshot.photoGenerationId, snapshot.taskId,
+      snapshot.hostInstanceId, snapshot.sessionId, snapshot.layoutRevision, snapshot.replayToken,
+      "uDropletAtlas", "orb_energy.droplet_atlas", count.toLong(),
+    )
+    return count
   }
 
   fun release() {
     program?.release()
     program = null
-    if (vao != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(vao), 0)
-    if (vbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(vbo), 0)
+    dropletProgram?.release()
+    dropletProgram = null
+    val vaos = intArrayOf(vao, dropletVao).filter { it != 0 }.toIntArray()
+    val vbos = intArrayOf(vbo, dropletVbo).filter { it != 0 }.toIntArray()
+    if (vaos.isNotEmpty()) GLES30.glDeleteVertexArrays(vaos.size, vaos, 0)
+    if (vbos.isNotEmpty()) GLES30.glDeleteBuffers(vbos.size, vbos, 0)
     vao = 0
     vbo = 0
+    dropletVao = 0
+    dropletVbo = 0
+    stageAssets = null
   }
 
   private fun ribbonVertices(
@@ -203,7 +322,7 @@ class FishEnergyBranchRenderer {
       val after = FishEnergyBranchGeometry.cubic(controlPoints, (t + delta).coerceAtMost(progress)) ?: point
       val tangent = (after - before).normalized()
       val normal = Vec2(-tangent.y, tangent.x)
-      val fade = (0.24f + 0.76f * (t / progress).coerceIn(0f, 1f)).coerceIn(0f, 1f)
+      val fade = (0.28f + 0.72f * (t / progress).coerceIn(0f, 1f)).coerceIn(0f, 1f)
       for (sideIndex in 0..1) {
         val side = if (sideIndex == 0) -1f else 1f
         val x = point.x + normal.x * halfWidthPx * side
@@ -221,10 +340,10 @@ class FishEnergyBranchRenderer {
 
   private fun arrivalSparkVertices(target: Vec2, photoScalePx: Float, layout: TaskSceneLayoutSnapshot): FloatArray {
     val rayCount = 8
-    val radius = photoScalePx * 0.022f
+    val radius = photoScalePx * 0.014f
     val vertices = FloatArray(rayCount * 2 * STRIDE_FLOATS)
     for (ray in 0 until rayCount) {
-      val angle = (ray.toFloat() / rayCount * 2f * PI.toFloat()) + 0.13f
+      val angle = ray.toFloat() / rayCount * 2f * PI.toFloat() + 0.13f
       val innerRadius = radius * (0.16f + 0.08f * (ray % 3))
       val outerRadius = radius * (0.72f + 0.16f * (ray % 2))
       for (endpoint in 0..1) {
@@ -235,66 +354,25 @@ class FishEnergyBranchRenderer {
         vertices[offset] = x / layout.surfaceWidthPx * 2f - 1f
         vertices[offset + 1] = 1f - y / layout.surfaceHeightPx * 2f
         vertices[offset + 2] = 1f
-        vertices[offset + 3] = if (endpoint == 0) 0.96f else 0.16f
+        vertices[offset + 3] = if (endpoint == 0) 0.92f else 0.12f
         vertices[offset + 4] = 0f
       }
     }
     return vertices
   }
 
+  private fun fractional(value: Float): Float = value - kotlin.math.floor(value)
+
   internal companion object {
+    const val RECEIPT_SCHEMA_VERSION = 2
     const val MAX_ADAPTIVE_SEGMENTS = 256
     private const val MAX_SUBDIVISION_DEPTH = 12
-    private const val ARRIVAL_SPARK_LAYER = 5
+    private const val ARRIVAL_SPARK_LAYER = 3
     private const val STRIDE_FLOATS = 5
+    private const val DROPLET_STRIDE_FLOATS = 6
+    private const val MAX_PATH_DROPLETS = 3
     private const val MAX_BRANCH_ANCHOR_ERROR_PX = 0.5f
-    private val REQUIRED_BRANCH_LAYER_IDS = setOf(
-      "outer_halo", "soft_body", "core_ribbon", "gold_filament", "energy_head", "arrival_spark",
-    )
-
-    internal fun adaptiveTValues(
-      controlPoints: List<Vec2>,
-      progress: Float,
-      flatnessTolerancePx: Float,
-      maximumChordPx: Float,
-    ): List<Float> {
-      if (controlPoints.size != 4 || controlPoints.any { !it.isFinite() } || !progress.isFinite() ||
-        !flatnessTolerancePx.isFinite() || !maximumChordPx.isFinite() ||
-        flatnessTolerancePx <= 0f || maximumChordPx <= 0f
-      ) return emptyList()
-      val end = progress.coerceIn(0f, 1f)
-      if (end <= 0f) return emptyList()
-      val result = ArrayList<Float>()
-      result += 0f
-      fun subdivide(t0: Float, t1: Float, p0: Vec2, p1: Vec2, depth: Int) {
-        val tm = (t0 + t1) * 0.5f
-        val pm = FishEnergyBranchGeometry.cubic(controlPoints, tm) ?: return
-        val chord = (p1 - p0).length()
-        val flatness = pointToSegmentDistance(pm, p0, p1)
-        if (depth < MAX_SUBDIVISION_DEPTH && result.size < MAX_ADAPTIVE_SEGMENTS &&
-          (flatness > flatnessTolerancePx || chord > maximumChordPx)
-        ) {
-          subdivide(t0, tm, p0, pm, depth + 1)
-          subdivide(tm, t1, pm, p1, depth + 1)
-        } else {
-          result += t1
-        }
-      }
-      val first = FishEnergyBranchGeometry.cubic(controlPoints, 0f) ?: return emptyList()
-      val last = FishEnergyBranchGeometry.cubic(controlPoints, end) ?: return emptyList()
-      subdivide(0f, end, first, last, 0)
-      return result.distinct().sorted()
-    }
-
-    private fun pointToSegmentDistance(point: Vec2, start: Vec2, end: Vec2): Float {
-      val dx = end.x - start.x
-      val dy = end.y - start.y
-      val lengthSquared = dx * dx + dy * dy
-      if (lengthSquared <= 1e-8f) return (point - start).length()
-      val projection = (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared).coerceIn(0f, 1f)
-      val closest = Vec2(start.x + dx * projection, start.y + dy * projection)
-      return (point - closest).length()
-    }
+    private val REQUIRED_BRANCH_LAYER_IDS = setOf("water_trace", "gold_filament", "path_droplets", "arrival_spark")
 
     internal val VERTEX_SHADER = """
       #version 300 es
@@ -325,41 +403,69 @@ class FishEnergyBranchRenderer {
       uniform float uTime;
       out vec4 fragColor;
       void main() {
-        vec3 ice = vec3(0.38, 0.88, 1.0);
-        vec3 jade = vec3(0.18, 0.92, 0.70);
-        vec3 gold = vec3(1.0, 0.68, 0.22);
         float side = abs(vSide);
-        float shimmer = 0.72 + 0.28 * sin(vAlong * 28.0 - uTime * 5.2);
-        float head = exp(-pow((vAlong - uProgress) / max(0.012, uProgress * 0.032), 2.0) * 1.8);
-        vec3 color = ice;
-        float profile = 1.0;
-        float alpha = 0.0;
+        float shimmer = 0.76 + 0.24 * sin(vAlong * 39.0 - uTime * 5.1);
         if (uLayer == 0) {
-          color = mix(ice, jade, 0.34 + 0.12 * sin(vAlong * 8.0 - uTime * 1.7));
-          profile = exp(-side * side * 2.4);
-          alpha = 0.30 * profile * shimmer;
+          float body = exp(-side * side * 2.3);
+          float crest = exp(-pow((side - 0.44) / 0.24, 2.0));
+          vec3 water = mix(vec3(0.16, 0.72, 0.88), vec3(0.72, 0.96, 1.0), crest * shimmer);
+          float alpha = (0.18 * body + 0.13 * crest) * vAlpha * uOpacity;
+          fragColor = vec4(water, alpha);
         } else if (uLayer == 1) {
-          color = mix(jade, ice, 0.42 + 0.16 * sin(vAlong * 12.0 - uTime * 2.1));
-          profile = 1.0 - smoothstep(0.15, 1.0, side) * 0.54;
-          alpha = 0.36 * profile * shimmer;
-        } else if (uLayer == 2) {
-          color = mix(ice, vec3(0.86, 0.98, 1.0), 0.28);
-          profile = 1.0 - smoothstep(0.18, 1.0, side) * 0.30;
-          alpha = 0.84 * profile;
-        } else if (uLayer == 3) {
-          color = gold;
-          profile = 1.0 - smoothstep(0.15, 0.95, side) * 0.52;
-          alpha = 0.98 * profile * (0.82 + 0.18 * shimmer);
-        } else if (uLayer == 4) {
-          color = mix(ice, gold, smoothstep(0.48, 1.0, uProgress) * 0.42);
-          profile = exp(-side * side * 3.0);
-          alpha = 0.95 * profile * head;
+          float strand = exp(-pow(side / 0.60, 2.0));
+          float dash = smoothstep(-0.42, 0.30, sin(vAlong * 57.0 - uTime * 6.0));
+          float sparkle = 0.70 + 0.30 * sin(vAlong * 103.0 - uTime * 8.0);
+          vec3 gold = mix(vec3(0.96, 0.57, 0.18), vec3(1.0, 0.88, 0.62), sparkle);
+          float alpha = strand * dash * sparkle * vAlpha * uOpacity * 0.92;
+          fragColor = vec4(gold, alpha);
         } else {
-          color = mix(vec3(1.0), gold, 0.32 + 0.18 * sin(uTime * 7.0));
-          alpha = 1.0;
+          float pulse = 0.74 + 0.26 * sin(uTime * 8.0);
+          float alpha = exp(-side * side * 2.8) * vAlpha * uOpacity * pulse;
+          fragColor = vec4(vec3(1.0, 0.88, 0.64), alpha);
         }
-        fragColor = vec4(color, clamp(alpha * vAlpha * uOpacity, 0.0, 1.0));
       }
     """.trimIndent()
+
+    internal fun adaptiveTValues(
+      controlPoints: List<Vec2>,
+      progress: Float,
+      flatnessTolerancePx: Float,
+      maximumChordPx: Float,
+    ): List<Float> {
+      if (controlPoints.size != 4 || controlPoints.any { !it.isFinite() } || !progress.isFinite() ||
+        !flatnessTolerancePx.isFinite() || !maximumChordPx.isFinite() ||
+        flatnessTolerancePx <= 0f || maximumChordPx <= 0f
+      ) return emptyList()
+      val end = progress.coerceIn(0f, 1f)
+      if (end <= 0f) return emptyList()
+      val result = ArrayList<Float>()
+      result += 0f
+      fun subdivide(t0: Float, t1: Float, p0: Vec2, p1: Vec2, depth: Int) {
+        val tm = (t0 + t1) * 0.5f
+        val pm = FishEnergyBranchGeometry.cubic(controlPoints, tm) ?: return
+        val chord = (p1 - p0).length()
+        val flatness = pointToSegmentDistance(pm, p0, p1)
+        if (depth < MAX_SUBDIVISION_DEPTH && result.size < MAX_ADAPTIVE_SEGMENTS &&
+          (flatness > flatnessTolerancePx || chord > maximumChordPx)
+        ) {
+          subdivide(t0, tm, p0, pm, depth + 1)
+          subdivide(tm, t1, pm, p1, depth + 1)
+        } else result += t1
+      }
+      val first = FishEnergyBranchGeometry.cubic(controlPoints, 0f) ?: return emptyList()
+      val last = FishEnergyBranchGeometry.cubic(controlPoints, end) ?: return emptyList()
+      subdivide(0f, end, first, last, 0)
+      return result.distinct().sorted()
+    }
+
+    private fun pointToSegmentDistance(point: Vec2, start: Vec2, end: Vec2): Float {
+      val dx = end.x - start.x
+      val dy = end.y - start.y
+      val lengthSquared = dx * dx + dy * dy
+      if (lengthSquared <= 1e-8f) return (point - start).length()
+      val projection = (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared).coerceIn(0f, 1f)
+      val closest = Vec2(start.x + dx * projection, start.y + dy * projection)
+      return (point - closest).length()
+    }
   }
 }

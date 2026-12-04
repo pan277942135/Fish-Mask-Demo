@@ -140,9 +140,13 @@ def main() -> None:
     require(set(branch_sequence.get("activeLayerIds", ())) >= {"L1", "L2", "L3", "L4"},
             "Fish branch was not gated by complete L1-L4 perimeter activation")
     branch_layers = branch_draw.get("layerDrawCalls") or {}
-    required_branch_layers = {"outer_halo", "soft_body", "core_ribbon", "gold_filament", "energy_head", "arrival_spark"}
+    required_branch_layers = {"water_trace", "gold_filament", "path_droplets", "arrival_spark"}
     require(set(branch_layers) >= required_branch_layers and all(branch_layers[layer] > 0 for layer in required_branch_layers),
-            "Fish branch multi-layer GL draw receipt is incomplete")
+            "Fish branch v2 water/gold/droplet GL draw receipt is incomplete")
+    require(branch_draw.get("receiptSchemaVersion") == 2, "Fish branch receipt schema is not v2")
+    require(branch_draw.get("motionPhase") == "ARRIVAL" and branch_draw.get("renderProgress", 0) >= 0.999,
+            "Fish branch receipt is not a full-progress arrival frame")
+    require(branch_draw.get("dropletDrawCount", 0) > 0, "Fish branch arrival receipt contains no real droplet draw")
     require(branch_draw.get("arrivalSparkDrawn") is True and branch_draw.get("tessellationSegments", 0) > 0,
             "Fish branch arrival spark or adaptive tessellation receipt is missing")
     require(branch_draw.get("arrivedAtRealAnchor") is True and branch_draw.get("drawCalls", 0) > 0 and branch_draw.get("glError") == 0, "Fish energy did not draw and arrive at the real contour anchor")

@@ -127,7 +127,15 @@ data class PerimeterParticleCounts(
   val contactHighlightStartIndex: Int,
   val taskChannelDropletCount: Int,
   val joinHighlightCount: Int,
+  val cornerSparkleCount: Int = 0,
 )
+
+/** Applies the admitted F0.2 perimeter-only ownership for the two revised lane candidates. */
+internal fun isStage04_05PerimeterLaneActiveOnSide(resourceId: String, side: PerimeterSide): Boolean = when (resourceId) {
+  "B05" -> side == PerimeterSide.LEFT
+  "B06" -> side == PerimeterSide.RIGHT
+  else -> true
+}
 
 /**
  * Sparse, irregular transparent crystal water droplets (L4) + compact localized KF02 bottom contact
@@ -168,7 +176,8 @@ class PerimeterWaterLightParticles(
             direction = if (seedValue(index, 5) < 0.5f) -1f else 1f,
             phase = seedValue(index, 6) * 2f * PI.toFloat(),
             lifetimeSec = 3.4f + seedValue(index, 7) * 5.2f,
-            spriteIndex = ((index * 7 + (seedValue(index, 8) * 16f).toInt()) % 16).toFloat(),
+            // B12 is a 4x2 atlas. Keep every generated cell within its eight authored sprites.
+            spriteIndex = ((index * 7 + (seedValue(index, 8) * 8f).toInt()) % 8).toFloat(),
           ),
         )
       }
@@ -197,6 +206,7 @@ class PerimeterWaterLightParticles(
     layout: TaskSceneLayoutSnapshot,
     snapshot: TaskEnergySnapshot,
     dropletRelativeSpeed: Float = 1f,
+    includeTaskChannelDroplets: Boolean = true,
   ): PerimeterParticleCounts {
     val sw = layout.surfaceWidthPx.coerceAtLeast(1).toFloat()
     val sh = layout.surfaceHeightPx.coerceAtLeast(1).toFloat()
@@ -208,6 +218,7 @@ class PerimeterWaterLightParticles(
     var contactHighlightStartIndex = -1
     var taskChannelDropletCount = 0
     var joinHighlightCount = 0
+    var cornerSparkleCount = 0
     maxEmittedPointSizePx = 0f
 
     fun emit(px: Vec2, sizePx: Float, alpha: Float, kind: Float, spriteIndex: Float = -1f): Boolean {
@@ -226,7 +237,7 @@ class PerimeterWaterLightParticles(
     }
 
     // 1. Sparse translucent droplets floating around the rising Task Energy channel (KF01-KF06)
-    if (snapshot.releaseProgress > 0.08f) {
+    if (includeTaskChannelDroplets && snapshot.releaseProgress > 0.08f) {
       val orbDiam = layout.orbTransform.orbDiameterPx
       val start = layout.orbAnchorTopPx
       val end = layout.photoBottomCenterPx
@@ -266,6 +277,27 @@ class PerimeterWaterLightParticles(
       if (emit(pos, sz, alpha, 0f, seed.spriteIndex)) perimeterDropletCount++
     }
 
+    // Four independent point sprites follow live rounded-corner samples as propagation reaches them.
+    val cornerSeeds = listOf(
+      Triple(PerimeterSide.LEFT, 0.06f, 1f),
+      Triple(PerimeterSide.RIGHT, 0.06f, 5f),
+      Triple(PerimeterSide.LEFT, 0.94f, 9f),
+      Triple(PerimeterSide.RIGHT, 0.94f, 13f),
+    )
+    for ((side, fraction, sprite) in cornerSeeds) {
+      val activeProgress = if (side == PerimeterSide.LEFT) snapshot.leftProgress else snapshot.rightProgress
+      if (activeProgress + 0.015f < fraction) continue
+      val sample = table.sample(side, fraction)
+      val pulse = 0.70f + 0.30f * sin(t * 2.2f + sprite)
+      if (emit(
+        sample.positionPx + sample.outwardNormal * (photoW * 0.012f),
+        photoW * 0.018f,
+        0.52f * pulse,
+        3f,
+        sprite,
+      )) cornerSparkleCount++
+    }
+
     // 3. P0-7: Compact KF02 Bottom-Center localized warm gold contact focus + subtle cyan ripple
     if (snapshot.contactIntensity > 0.01f) {
       contactHighlightStartIndex = count
@@ -296,6 +328,7 @@ class PerimeterWaterLightParticles(
       contactHighlightStartIndex = contactHighlightStartIndex,
       taskChannelDropletCount = taskChannelDropletCount,
       joinHighlightCount = joinHighlightCount,
+      cornerSparkleCount = cornerSparkleCount,
     )
   }
 
@@ -408,6 +441,7 @@ class PerimeterWaterLightRenderer(
   private var ribbonProgram: GlShaderProgram? = null
   private var sparkleProgram: GlShaderProgram? = null
   private var v2Textures: Tab2PerimeterGpuTextures? = null
+  private var stageAssets: Stage04_05GpuAssets? = null
   private val strips: List<StripGpuMesh> = buildList {
     for (layer in listOf(
       PerimeterRibbonLayer.L2_EMERALD_VEIL,
@@ -439,14 +473,16 @@ class PerimeterWaterLightRenderer(
   fun init() {
     check(!useV2Material) { "V2 perimeter renderer must be initialized with the APK AssetManager" }
     release()
+    stageAssets = null
     initializePrograms()
   }
 
-  fun init(assetManager: AssetManager) {
+  fun init(assetManager: AssetManager, stage04_05Assets: Stage04_05GpuAssets? = null) {
     check(useV2Material) { "AssetManager initialization is reserved for the V2 perimeter renderer" }
     release()
     try {
       v2Textures = Tab2PerimeterGpuTextures.load(assetManager)
+      stageAssets = stage04_05Assets
       initializePrograms()
     } catch (t: Throwable) {
       release()
@@ -514,6 +550,7 @@ class PerimeterWaterLightRenderer(
     fboWidth: Int = layout.surfaceWidthPx,
     fboHeight: Int = layout.surfaceHeightPx,
     debugOptions: TaskRenderDebugOptions = TaskRenderDebugOptions.Default,
+    assetIdentity: Stage04_05FrameIdentity? = null,
   ) {
     val rProg = ribbonProgram
     if (rProg == null || !debugOptions.isPerimeterEnabled) {
@@ -532,6 +569,13 @@ class PerimeterWaterLightRenderer(
       lastDrawStats = PerimeterDrawStats(shaderLinked = true, usedV2Material = true)
       return
     }
+    val f1Assets = stageAssets
+    val useStage05Material = f1Assets != null &&
+      f1Assets.texture("B13") != 0 && f1Assets.texture("B14") != 0 &&
+      f1Assets.texture("B15", "main_l.png") != 0 && f1Assets.texture("B17") != 0 &&
+      f1Assets.texture("B16", "top_left_l.png") != 0 && f1Assets.texture("B16", "top_right_l.png") != 0 &&
+      f1Assets.texture("B16", "bottom_left_l.png") != 0 && f1Assets.texture("B16", "bottom_right_l.png") != 0 &&
+      f1Assets.texture("B16", "top_join_l.png") != 0 && f1Assets.texture("B16", "bottom_contact_l.png") != 0
     rebuildStripsIfNeeded(layout, table)
 
     GLES30.glDisable(GLES30.GL_DEPTH_TEST)
@@ -573,8 +617,55 @@ class PerimeterWaterLightRenderer(
       rProg.setInt("uLayerRgbaTex", LAYER_RGBA_TEXTURE_UNIT)
       rProg.setInt("uLayerNormalTex", LAYER_NORMAL_TEXTURE_UNIT)
       rProg.setInt("uLayerFlowTex", LAYER_FLOW_TEXTURE_UNIT)
+      rProg.setInt("uUseStage05Material", if (useStage05Material) 1 else 0)
+      rProg.setInt("uStageFlowTex", STAGE_FLOW_TEXTURE_UNIT)
+      rProg.setInt("uStageNormalTex", STAGE_NORMAL_TEXTURE_UNIT)
+      rProg.setInt("uLayerCoverageTex", STAGE_COVERAGE_TEXTURE_UNIT)
+      rProg.setInt("uSecondaryCoverageTex", STAGE_SECONDARY_COVERAGE_TEXTURE_UNIT)
+      rProg.setInt("uPerimeterColorLut", STAGE_COLOR_LUT_TEXTURE_UNIT)
+      rProg.setInt("uBloomTopLeft", STAGE_BLOOM_TOP_LEFT_TEXTURE_UNIT)
+      rProg.setInt("uBloomTopRight", STAGE_BLOOM_TOP_RIGHT_TEXTURE_UNIT)
+      rProg.setInt("uBloomBottomLeft", STAGE_BLOOM_BOTTOM_LEFT_TEXTURE_UNIT)
+      rProg.setInt("uBloomBottomRight", STAGE_BLOOM_BOTTOM_RIGHT_TEXTURE_UNIT)
+      rProg.setInt("uBloomTopJoin", STAGE_BLOOM_TOP_JOIN_TEXTURE_UNIT)
+      rProg.setInt("uBloomBottomContact", STAGE_BLOOM_BOTTOM_CONTACT_TEXTURE_UNIT)
+      if (useStage05Material) {
+        bindStageTexture(STAGE_FLOW_TEXTURE_UNIT, f1Assets.texture("B13"))
+        bindStageTexture(STAGE_NORMAL_TEXTURE_UNIT, f1Assets.texture("B14"))
+        bindStageTexture(STAGE_COLOR_LUT_TEXTURE_UNIT, f1Assets.texture("B17"))
+        bindStageTexture(STAGE_SECONDARY_COVERAGE_TEXTURE_UNIT, f1Assets.texture("B15", "secondary_l.png"))
+        bindStageTexture(STAGE_BLOOM_TOP_LEFT_TEXTURE_UNIT, f1Assets.texture("B16", "top_left_l.png"))
+        bindStageTexture(STAGE_BLOOM_TOP_RIGHT_TEXTURE_UNIT, f1Assets.texture("B16", "top_right_l.png"))
+        bindStageTexture(STAGE_BLOOM_BOTTOM_LEFT_TEXTURE_UNIT, f1Assets.texture("B16", "bottom_left_l.png"))
+        bindStageTexture(STAGE_BLOOM_BOTTOM_RIGHT_TEXTURE_UNIT, f1Assets.texture("B16", "bottom_right_l.png"))
+        bindStageTexture(STAGE_BLOOM_TOP_JOIN_TEXTURE_UNIT, f1Assets.texture("B16", "top_join_l.png"))
+        bindStageTexture(STAGE_BLOOM_BOTTOM_CONTACT_TEXTURE_UNIT, f1Assets.texture("B16", "bottom_contact_l.png"))
+        val geometry = table.geometry
+        val total = geometry.totalHalfLengthPx.coerceAtLeast(1f)
+        rProg.setFloat("uBottomCornerCenter", (geometry.s1BottomCornerStartPx + geometry.s2BottomCornerEndPx) * 0.5f / total)
+        rProg.setFloat("uTopCornerCenter", (geometry.s3TopCornerStartPx + geometry.s4TopCornerEndPx) * 0.5f / total)
+        rProg.setFloat("uCornerSpan", geometry.l1BottomArc * 0.60f / total)
+        val authoredRadius = f1Assets.materialBindings.perimeterCornerRadius.average().toFloat()
+        val authoredBloom = listOf("B07", "B08", "B09", "B10")
+          .map(f1Assets::perimeterCornerBloomScale).average().toFloat()
+        rProg.setFloat("uCornerBloomScale", (authoredRadius * 9.5f * authoredBloom).coerceIn(0.35f, 1.0f))
+      } else {
+        rProg.setFloat("uBottomCornerCenter", 0.08f)
+        rProg.setFloat("uTopCornerCenter", 0.92f)
+        rProg.setFloat("uCornerSpan", 0.04f)
+        rProg.setFloat("uCornerBloomScale", 0f)
+      }
 
-      for (strip in strips) {
+      val stripLayerSource = mapOf(
+        PerimeterRibbonLayer.L1_ICE_BLUE_BODY to "B02",
+        PerimeterRibbonLayer.L2_EMERALD_VEIL to "B05",
+        PerimeterRibbonLayer.L3_GOLD_FILAMENT to "B06",
+      )
+      val orderedStrips = if (useStage05Material) strips.sortedWith(
+        compareBy<StripGpuMesh> { f1Assets?.perimeterLayerRank(stripLayerSource.getValue(it.layer)) ?: 0 }
+          .thenBy { if (it.side == PerimeterSide.LEFT) 0 else 1 },
+      ) else strips
+      for (strip in orderedStrips) {
         if (strip.vertexCount <= 0 || strip.vao == 0) continue
         val layerEnabled = when (strip.layer) {
           PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> debugOptions.showL1
@@ -601,6 +692,24 @@ class PerimeterWaterLightRenderer(
           GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textures.flow)
           rProg.setFloat("uLayerSpeed", gpuMaterials.relativeSpeeds.getValue(strip.layer))
         }
+        val layerResource = stripLayerSource.getValue(strip.layer)
+        if (useStage05Material && !isStage04_05PerimeterLaneActiveOnSide(layerResource, strip.side)) continue
+        val coverageHint = when (strip.layer) {
+          PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> "main_l.png"
+          PerimeterRibbonLayer.L2_EMERALD_VEIL -> "emerald_l.png"
+          PerimeterRibbonLayer.L3_GOLD_FILAMENT -> "gold_l.png"
+        }
+        if (useStage05Material) {
+          bindStageTexture(STAGE_COVERAGE_TEXTURE_UNIT, requireNotNull(f1Assets).texture("B15", coverageHint))
+          val sideResource = if (strip.side == PerimeterSide.LEFT) "B03" else "B04"
+          val phase = (
+            f1Assets.perimeterPhase(sideResource) + f1Assets.perimeterPhase(layerResource) +
+              f1Assets.perimeterPhase("B01")
+            ) / 3f
+          rProg.setFloat("uGeometryPhase", phase * 6.2831853f)
+        } else {
+          rProg.setFloat("uGeometryPhase", 0f)
+        }
         rProg.setFloat("uSideSign", sideSign)
         rProg.setFloat("uRevealProgress", progress)
 
@@ -614,11 +723,74 @@ class PerimeterWaterLightRenderer(
           PerimeterRibbonLayer.L3_GOLD_FILAMENT -> "L3"
         }
         layerDrawCalls[layerCode] = (layerDrawCalls[layerCode] ?: 0) + 1
+        if (useStage05Material && assetIdentity != null) {
+          val activeAssets = requireNotNull(f1Assets)
+          activeAssets.markConsumed(
+            "B15", coverageHint, assetIdentity.frameId, assetIdentity.photoGenerationId, assetIdentity.taskId,
+            assetIdentity.hostInstanceId, assetIdentity.sessionId, assetIdentity.layoutRevision,
+            assetIdentity.replayToken, "uLayerCoverageTex", "perimeter.layer_coverage_maps",
+          )
+          activeAssets.markConsumed(
+            "B15", "secondary_l.png", assetIdentity.frameId, assetIdentity.photoGenerationId, assetIdentity.taskId,
+            assetIdentity.hostInstanceId, assetIdentity.sessionId, assetIdentity.layoutRevision,
+            assetIdentity.replayToken, "uSecondaryCoverageTex", "perimeter.layer_coverage_maps",
+          )
+          listOf(
+            layerResource,
+            if (strip.side == PerimeterSide.LEFT) "B03" else "B04",
+            "B01",
+            "B07", "B08", "B09", "B10",
+          ).forEach { resourceId ->
+            activeAssets.entries.filter {
+              it.resourceId == resourceId && (it.resourceType == "SVG_GEOMETRY" || it.resourceType == "JSON_GEOMETRY")
+            }.forEach { entry ->
+              activeAssets.markConsumed(
+                resourceId, entry.assetPath.substringAfter("stage04_05_waterlight/"),
+                assetIdentity.frameId, assetIdentity.photoGenerationId, assetIdentity.taskId,
+                assetIdentity.hostInstanceId, assetIdentity.sessionId, assetIdentity.layoutRevision,
+                assetIdentity.replayToken,
+              )
+            }
+          }
+        }
+      }
+      if (useStage05Material && assetIdentity != null && drawnRibbonCalls > 0) {
+        val identity = assetIdentity
+        val activeAssets = requireNotNull(f1Assets)
+        listOf(
+          "B13" to "perimeter_flow_map_rgb",
+          "B14" to "perimeter_normal_map_rgb",
+          "B17" to "perimeter_color_lut",
+          "B16" to "top_left_l.png",
+          "B16" to "top_right_l.png",
+          "B16" to "bottom_left_l.png",
+          "B16" to "bottom_right_l.png",
+          "B16" to "top_join_l.png",
+          "B16" to "bottom_contact_l.png",
+          "B18" to "B18_layer_order_material_v1.1",
+        ).forEach { (id, hint) ->
+          activeAssets.markConsumed(
+            id, hint, identity.frameId, identity.photoGenerationId, identity.taskId, identity.hostInstanceId,
+            identity.sessionId, identity.layoutRevision, identity.replayToken,
+          )
+        }
       }
       GLES30.glBindVertexArray(0)
       if (gpuMaterials != null) {
         for (unit in intArrayOf(GLES30.GL_TEXTURE1, GLES30.GL_TEXTURE2, GLES30.GL_TEXTURE3)) {
           GLES30.glActiveTexture(unit)
+          GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        }
+      }
+      if (useStage05Material) {
+        for (unit in intArrayOf(
+          STAGE_FLOW_TEXTURE_UNIT, STAGE_NORMAL_TEXTURE_UNIT, STAGE_COVERAGE_TEXTURE_UNIT,
+          STAGE_SECONDARY_COVERAGE_TEXTURE_UNIT, STAGE_COLOR_LUT_TEXTURE_UNIT,
+          STAGE_BLOOM_TOP_LEFT_TEXTURE_UNIT, STAGE_BLOOM_TOP_RIGHT_TEXTURE_UNIT,
+          STAGE_BLOOM_BOTTOM_LEFT_TEXTURE_UNIT, STAGE_BLOOM_BOTTOM_RIGHT_TEXTURE_UNIT,
+          STAGE_BLOOM_TOP_JOIN_TEXTURE_UNIT, STAGE_BLOOM_BOTTOM_CONTACT_TEXTURE_UNIT,
+        )) {
+          GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
           GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
         }
       }
@@ -645,6 +817,7 @@ class PerimeterWaterLightRenderer(
         layout = layout,
         snapshot = snapshot,
         dropletRelativeSpeed = gpuMaterials?.dropletRelativeSpeed ?: 1f,
+        includeTaskChannelDroplets = stageAssets == null,
       )
       sparkleCount = particleCounts.totalPointCount
       perimeterDropletCount = particleCounts.perimeterDropletCount
@@ -659,11 +832,39 @@ class PerimeterWaterLightRenderer(
         sProg.setFloat("uHdrScale", hdrScale)
         sProg.setInt("uTaskVisualDebug", debugOptions.mode.shaderDebugId)
         sProg.setInt("uDirectDisplayLdr", if (material.directDisplayLdr) 1 else 0)
-        sProg.setInt("uUseDropletAtlas", if (gpuMaterials != null) 1 else 0)
-        if (gpuMaterials != null) {
+        val stageDropAtlas = f1Assets?.texture("B12") ?: 0
+        val stageSparkleAtlas = f1Assets?.texture("B11") ?: 0
+        val stageContactMask = f1Assets?.texture("A09") ?: 0
+        val useStageSprites = stageDropAtlas != 0
+        sProg.setInt("uUseDropletAtlas", if (useStageSprites || gpuMaterials != null) 1 else 0)
+        sProg.setInt("uUseSparkleAtlas", if (stageSparkleAtlas != 0) 1 else 0)
+        sProg.setInt("uUsePhotoContactMask", if (stageContactMask != 0) 1 else 0)
+        if (useStageSprites) {
+          GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+          GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, stageDropAtlas)
+          sProg.setInt("uDropletAtlas", 0)
+          val dropGrid = requireNotNull(f1Assets).atlasGrid("B12")
+          sProg.setInt("uAtlasColumns", dropGrid.first)
+          sProg.setInt("uAtlasRows", dropGrid.second)
+          if (stageSparkleAtlas != 0) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, stageSparkleAtlas)
+            sProg.setInt("uPerimeterSparkleAtlas", 1)
+            val sparkleGrid = f1Assets.atlasGrid("B11")
+            sProg.setInt("uSparkleAtlasColumns", sparkleGrid.first)
+            sProg.setInt("uSparkleAtlasRows", sparkleGrid.second)
+          }
+          if (stageContactMask != 0) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, stageContactMask)
+            sProg.setInt("uPhotoContactGlowMask", 2)
+          }
+        } else if (gpuMaterials != null) {
           GLES30.glActiveTexture(GLES30.GL_TEXTURE4)
           GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, gpuMaterials.dropletAtlas)
           sProg.setInt("uDropletAtlas", DROPLET_ATLAS_TEXTURE_UNIT)
+          sProg.setInt("uAtlasColumns", 4)
+          sProg.setInt("uAtlasRows", 4)
         }
 
         if (useQuad && quadVao != 0 && quadVbo != 0) {
@@ -730,6 +931,41 @@ class PerimeterWaterLightRenderer(
           GLES30.glActiveTexture(GLES30.GL_TEXTURE4)
           GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
         }
+        if (useStageSprites) {
+          GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+          GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+          for (unit in intArrayOf(GLES30.GL_TEXTURE1, GLES30.GL_TEXTURE2)) {
+            GLES30.glActiveTexture(unit)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+          }
+          if (assetIdentity != null) {
+            val identity = assetIdentity
+            if (perimeterDropletCount > 0) {
+              requireNotNull(f1Assets).markConsumed(
+                "B12", "B12_droplet_atlas", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uDropletAtlas", "perimeter.droplet_atlas", perimeterDropletCount.toLong(),
+              )
+            }
+            if (particleCounts.cornerSparkleCount > 0) {
+              requireNotNull(f1Assets).markConsumed(
+                "B11", "B11_sparkle_atlas", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uPerimeterSparkleAtlas", "perimeter.sparkle_atlas", particleCounts.cornerSparkleCount.toLong(),
+              )
+            }
+            if (contactHighlightCount > 0) {
+              requireNotNull(f1Assets).markConsumed(
+                "A09", "A09_photo_contact_glow_mask", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uPhotoContactGlowMask", "orb_energy.photo_contact_glow_mask", contactHighlightCount.toLong(),
+              )
+            }
+          }
+        } else if (gpuMaterials != null) {
+          GLES30.glActiveTexture(GLES30.GL_TEXTURE4)
+          GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        }
       }
     }
 
@@ -748,7 +984,18 @@ class PerimeterWaterLightRenderer(
       usedV2Material = gpuMaterials != null,
       boundMaterialTextureIds = gpuMaterials?.let { bundle ->
         bundle.layers.values.flatMap { listOf(it.rgba, it.normal, it.flow) } + bundle.dropletAtlas
-      } ?: emptyList(),
+      }.orEmpty() + if (useStage05Material) {
+        listOf(
+          f1Assets?.texture("B13") ?: 0,
+          f1Assets?.texture("B14") ?: 0,
+          f1Assets?.texture("B15", "main_l.png") ?: 0,
+          f1Assets?.texture("B15", "emerald_l.png") ?: 0,
+          f1Assets?.texture("B15", "secondary_l.png") ?: 0,
+          f1Assets?.texture("B15", "gold_l.png") ?: 0,
+          f1Assets?.texture("B17") ?: 0,
+        ) + listOf("top_left_l.png", "top_right_l.png", "bottom_left_l.png", "bottom_right_l.png", "top_join_l.png", "bottom_contact_l.png")
+          .map { f1Assets?.texture("B16", it) ?: 0 }
+      } else emptyList(),
       layerDrawCalls = layerDrawCalls.toMap(),
       perimeterDropletCount = perimeterDropletCount,
       contactHighlightCount = contactHighlightCount,
@@ -772,6 +1019,11 @@ class PerimeterWaterLightRenderer(
       if (contactEnd > contactStart) add(Triple(contactStart, contactEnd - contactStart, true))
       if (contactEnd < total) add(Triple(contactEnd, total - contactEnd, false))
     }
+  }
+
+  private fun bindStageTexture(unit: Int, textureId: Int) {
+    GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
+    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
   }
 
   private fun rebuildStripsIfNeeded(layout: TaskSceneLayoutSnapshot, table: PerimeterArcLengthTable) {
@@ -822,6 +1074,7 @@ class PerimeterWaterLightRenderer(
   fun release() {
     v2Textures?.releaseOnGlThread()
     v2Textures = null
+    stageAssets = null
     ribbonProgram?.release()
     ribbonProgram = null
     sparkleProgram?.release()
@@ -853,5 +1106,16 @@ class PerimeterWaterLightRenderer(
     const val LAYER_NORMAL_TEXTURE_UNIT = 2
     const val LAYER_FLOW_TEXTURE_UNIT = 3
     const val DROPLET_ATLAS_TEXTURE_UNIT = 4
+    const val STAGE_FLOW_TEXTURE_UNIT = 5
+    const val STAGE_NORMAL_TEXTURE_UNIT = 6
+    const val STAGE_COVERAGE_TEXTURE_UNIT = 7
+    const val STAGE_COLOR_LUT_TEXTURE_UNIT = 8
+    const val STAGE_BLOOM_TOP_LEFT_TEXTURE_UNIT = 9
+    const val STAGE_BLOOM_TOP_RIGHT_TEXTURE_UNIT = 10
+    const val STAGE_BLOOM_BOTTOM_LEFT_TEXTURE_UNIT = 11
+    const val STAGE_BLOOM_BOTTOM_RIGHT_TEXTURE_UNIT = 12
+    const val STAGE_BLOOM_TOP_JOIN_TEXTURE_UNIT = 13
+    const val STAGE_BLOOM_BOTTOM_CONTACT_TEXTURE_UNIT = 14
+    const val STAGE_SECONDARY_COVERAGE_TEXTURE_UNIT = 15
   }
 }

@@ -255,6 +255,13 @@ uniform vec2 uFboSize;
 uniform float uRefractionPx;
 uniform float uRefractionStrength;
 uniform int uTaskVisualDebug; // 0=NORMAL, 1=GEOMETRY_MAGENTA, 2=ALPHA_HEATMAP
+uniform int uUseStage04Material;
+uniform float uStageAlphaCap;
+uniform sampler2D uEnergyFlowTex;
+uniform sampler2D uEnergyNormalTex;
+uniform sampler2D uEnergyCoverageTex;
+uniform sampler2D uEnergyColorLut;
+uniform sampler2D uSourceGlowMask;
 
 vec3 alphaToHeatmap(float a) {
     float t = clamp(a / 0.85, 0.0, 1.0);
@@ -321,9 +328,40 @@ void main() {
     float advancing = 1.0 - smoothstep(0.92, 1.0, uReveal);
     float frontTipGlow = exp(-pow((s - uReveal) / 0.065, 2.0)) * advancing;
 
+    float stageCoverage = 1.0;
+    float stageFlowStrength = 1.0;
+    float stageNormalLight = 0.0;
+    vec3 stageLutColor = vec3(0.0);
+    float sourceGlow = 0.0;
+    if (uUseStage04Material == 1) {
+        vec2 materialUv = vec2(u, 1.0 - s);
+        vec2 baseFlow = texture(uEnergyFlowTex, vec2(s, u)).rg * 2.0 - 1.0;
+        vec2 flowUv = vec2(
+            fract(s - uFlowTime * uFlowSpeed * 0.022 + baseFlow.x * 0.035),
+            clamp(u + baseFlow.y * 0.035, 0.0, 1.0)
+        );
+        vec3 flowMap = texture(uEnergyFlowTex, flowUv).rgb;
+        vec3 normalMap = normalize(texture(uEnergyNormalTex, materialUv).rgb * 2.0 - 1.0);
+        stageCoverage = texture(uEnergyCoverageTex, materialUv).r;
+        stageFlowStrength = mix(0.58, 1.0, clamp(flowMap.b, 0.0, 1.0));
+        stageNormalLight = max(dot(normalMap, normalize(vec3(-0.28, 0.44, 0.85))), 0.0);
+        stageLutColor = texture(uEnergyColorLut, vec2(clamp(s, 0.0, 1.0), 0.5)).rgb;
+        float sourceMask = texture(uSourceGlowMask, materialUv).a;
+        sourceGlow = sourceMask * (1.0 - smoothstep(0.045, 0.16, s));
+    }
+
     vec3 col;
     float alpha;
-    if (uStreamKind == 3) {
+    if (uStreamKind == 4) {
+        // Admitted A05 filament is a separate narrow stream with a travelling broken coverage.
+        float filamentCenter = 0.5 + 0.12 * sin(s * 17.0 - uFlowTime * uFlowSpeed * 1.7 + vTwist);
+        float filament = exp(-pow((u - filamentCenter) / 0.19, 2.0));
+        float dash = smoothstep(-0.42, 0.30, sin(s * 48.0 - uFlowTime * uFlowSpeed * 5.8));
+        float fineFlash = 0.60 + 0.40 * sin(s * 83.0 - uFlowTime * uFlowSpeed * 7.2);
+        col = mix(vec3(1.40, 0.76, 0.26), vec3(2.05, 1.62, 0.82), fineFlash);
+        if (uUseStage04Material == 1) col = mix(col, stageLutColor * 1.15, 0.26);
+        alpha = filament * dash * fineFlash * vAlpha * 0.70;
+    } else if (uStreamKind == 3) {
         // Organic emerald-green aquatic kelp veil
         vec3 deepEmerald = vec3(0.02, 0.44, 0.25);
         vec3 jadeSheen   = vec3(0.22, 0.92, 0.58);
@@ -358,7 +396,15 @@ void main() {
         alpha = (coreBody * 0.30 + fresnelRim * 0.56 + liquidCrest * 0.20 + goldThread * 0.18) * vAlpha;
     }
 
-    alpha = clamp(alpha * revealMask * rootFade * endFade, 0.0, 0.82);
+    if (uUseStage04Material == 1) {
+        float coverageFloor = mix(0.24, 0.58, edgeMask);
+        alpha *= max(coverageFloor, stageCoverage) * stageFlowStrength;
+        col = mix(col, stageLutColor, 0.18);
+        col += vec3(0.30, 0.72, 0.88) * stageNormalLight * 0.16;
+        col += vec3(0.80, 1.08, 1.30) * sourceGlow * 0.20;
+        alpha += sourceGlow * 0.06;
+    }
+    alpha = clamp(alpha * revealMask * rootFade * endFade, 0.0, uStageAlphaCap);
 
     // G1 ALPHA_HEATMAP: opaque visualization of real alpha after all reveal/fade/cap gating
     if (uTaskVisualDebug == 2) {
@@ -468,6 +514,23 @@ uniform float uLoopElapsedSec;
 uniform sampler2D uLayerRgbaTex;
 uniform sampler2D uLayerNormalTex;
 uniform sampler2D uLayerFlowTex;
+uniform int uUseStage05Material;
+uniform float uGeometryPhase;
+uniform float uCornerBloomScale;
+uniform float uBottomCornerCenter;
+uniform float uTopCornerCenter;
+uniform float uCornerSpan;
+uniform sampler2D uStageFlowTex;
+uniform sampler2D uStageNormalTex;
+uniform sampler2D uLayerCoverageTex;
+uniform sampler2D uSecondaryCoverageTex;
+uniform sampler2D uPerimeterColorLut;
+uniform sampler2D uBloomTopLeft;
+uniform sampler2D uBloomTopRight;
+uniform sampler2D uBloomBottomLeft;
+uniform sampler2D uBloomBottomRight;
+uniform sampler2D uBloomTopJoin;
+uniform sampler2D uBloomBottomContact;
 
 vec3 alphaToHeatmap(float a) {
     float t = clamp(a / 0.52, 0.0, 1.0);
@@ -528,15 +591,33 @@ void main() {
         // V2 textures are authored across one closed photo perimeter; each half-strip carries
         // its runtime-derived closed-loop coordinate, never the locked master's pixel geometry.
         vec2 baseUv = vec2(vLoopU, u);
+        vec3 stageFlow = vec3(0.5, 0.5, 0.5);
+        vec3 stageNormal = vec3(0.5, 0.5, 1.0);
+        if (uUseStage05Material == 1) {
+            vec2 stageUv = vec2(vLoopU, 1.0 - u);
+            stageFlow = texture(uStageFlowTex, stageUv).rgb;
+            stageNormal = texture(uStageNormalTex, stageUv).rgb;
+        }
         vec2 flowVector = texture(uLayerFlowTex, baseUv).rg * 2.0 - 1.0;
+        flowVector += (stageFlow.rg * 2.0 - 1.0) * 0.34;
         vec3 normalVector = texture(uLayerNormalTex, baseUv).rgb * 2.0 - 1.0;
+        normalVector = normalize(normalVector + (stageNormal * 2.0 - 1.0) * 0.24);
         normalVector = normalize(vec3(normalVector.xy * 0.38, max(normalVector.z, 0.24)));
-        float layerTime = uFlowTime * uLayerSpeed;
+        float layerTime = uFlowTime * uLayerSpeed + uGeometryPhase;
         vec2 animatedUv = vec2(
             fract(vLoopU - layerTime * 0.018 + flowVector.x * 0.012),
             clamp(u + flowVector.y * 0.018 + sin(layerTime + vLoopU * 18.8496) * 0.004, 0.0, 1.0)
         );
         vec4 source = texture(uLayerRgbaTex, animatedUv);
+        vec3 progressLut = vec3(0.8, 0.95, 1.0);
+        float stageCoverage = 1.0;
+        float secondaryCoverage = 0.0;
+        if (uUseStage05Material == 1) {
+            progressLut = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
+            vec2 coverageUv = vec2(vLoopU, 1.0 - u);
+            stageCoverage = texture(uLayerCoverageTex, coverageUv).r;
+            secondaryCoverage = texture(uSecondaryCoverageTex, coverageUv).r;
+        }
         vec3 lightDir = normalize(vec3(-0.32, 0.48, 0.82));
         float normalLight = max(dot(normalVector, lightDir), 0.0);
         float specular = pow(normalLight, 18.0) * (0.28 + 0.72 * shimmer);
@@ -597,6 +678,12 @@ void main() {
             col = mix(vec3(4.80, 1.42, 0.20), source.rgb * vec3(4.80, 1.48, 0.24), step(0.012, source.a));
             col += vec3(3.60, 0.92, 0.14) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
         }
+        if (uUseStage05Material == 1) {
+            float coverage = max(stageCoverage, secondaryCoverage * 0.28);
+            float flowStrength = mix(0.62, 1.0, clamp(stageFlow.b, 0.0, 1.0));
+            col = mix(col, progressLut * vec3(1.12, 1.20, 1.26), 0.20);
+            alpha *= max(0.28, coverage) * flowStrength;
+        }
     } else if (uLayerKind == 0) {
         // L1: High-contrast translucent sapphire-ice liquid film (strict frozen cap <= 0.38!)
         // Deep sapphire-cyan core + dark meniscus rim + bright specular liquid crest ensures crisp daylight visibility!
@@ -628,6 +715,27 @@ void main() {
         col = mix(amberGold, champagne, 0.35 + 0.65 * flowB);
         alpha = fineCore * (0.18 + 0.34 * travelPacket + 0.34 * frontBoost);
         alphaCap = 0.50;
+    }
+
+    if (uUseStage05Material == 1) {
+        float bottomGate = exp(-pow((s - uBottomCornerCenter) / max(uCornerSpan, 0.015), 2.0));
+        float topGate = exp(-pow((s - uTopCornerCenter) / max(uCornerSpan, 0.015), 2.0));
+        vec2 localUv = vec2(u, clamp(0.5 + (s - uBottomCornerCenter) / max(uCornerSpan * 2.0, 0.03), 0.0, 1.0));
+        float cornerBloom;
+        if (uSideSign < 0.0) {
+            float bottomMask = texture(uBloomBottomLeft, localUv).r;
+            float topMask = texture(uBloomTopLeft, vec2(u, 1.0 - localUv.y)).r;
+            cornerBloom = max(bottomGate * bottomMask, topGate * topMask);
+        } else {
+            float bottomMask = texture(uBloomBottomRight, localUv).r;
+            float topMask = texture(uBloomTopRight, vec2(u, 1.0 - localUv.y)).r;
+            cornerBloom = max(bottomGate * bottomMask, topGate * topMask);
+        }
+        float contactBloom = texture(uBloomBottomContact, vec2(u, 1.0 - s)).r * exp(-s * s * 190.0);
+        float joinBloom = texture(uBloomTopJoin, vec2(u, s)).r * exp(-(1.0 - s) * (1.0 - s) * 190.0);
+        float localLight = max(cornerBloom, max(contactBloom, joinBloom)) * uCornerBloomScale;
+        col += vec3(0.58, 1.02, 1.26) * localLight * 0.18;
+        alpha += localLight * 0.025;
     }
 
     // P0-6: Apply revealMask and PerimeterWaterLightMaterial scale, then strictly enforce frozen alphaCap!
@@ -717,6 +825,14 @@ uniform int uTaskVisualDebug; // 0=NORMAL, 1=GEOMETRY_MAGENTA, 2=ALPHA_HEATMAP
 uniform int uDirectDisplayLdr; // 0=legacy HDR FBO, 1=Tab 2 direct sRGB LDR display soft tone-fit
 uniform int uUseDropletAtlas;
 uniform sampler2D uDropletAtlas;
+uniform int uAtlasColumns;
+uniform int uAtlasRows;
+uniform int uUseSparkleAtlas;
+uniform sampler2D uPerimeterSparkleAtlas;
+uniform int uSparkleAtlasColumns;
+uniform int uSparkleAtlasRows;
+uniform int uUsePhotoContactMask;
+uniform sampler2D uPhotoContactGlowMask;
 
 vec3 alphaToHeatmap(float a) {
     float t = clamp(a / 0.90, 0.0, 1.0);
@@ -743,13 +859,24 @@ void main() {
 
     vec3 col;
     float alpha;
-    if (vKind < 0.5) {
+    if (vKind > 2.5 && uUseSparkleAtlas == 1 && vSpriteIndex >= 0.0) {
+        float columns = max(float(uSparkleAtlasColumns), 1.0);
+        float rows = max(float(uSparkleAtlasRows), 1.0);
+        float cellIndex = clamp(floor(vSpriteIndex + 0.5), 0.0, columns * rows - 1.0);
+        vec2 cell = vec2(mod(cellIndex, columns), floor(cellIndex / columns));
+        vec2 localUv = mix(vec2(0.035), vec2(0.965), vec2(uv.x, 1.0 - uv.y));
+        vec4 sprite = texture(uPerimeterSparkleAtlas, (cell + localUv) / vec2(columns, rows));
+        col = sprite.rgb;
+        alpha = sprite.a * vAlpha;
+    } else if (vKind < 0.5) {
         if (uUseDropletAtlas == 1 && vSpriteIndex >= 0.0) {
-            // V2 atlas is a 4x4 RGBA sprite sheet; inset UVs prevent neighboring-cell bleed.
-            float cellIndex = clamp(floor(vSpriteIndex + 0.5), 0.0, 15.0);
-            vec2 cell = vec2(mod(cellIndex, 4.0), floor(cellIndex / 4.0));
+            // Admitted atlases use their declared 4x4 or 4x2 grid, with inset UVs to prevent bleed.
+            float columns = max(float(uAtlasColumns), 1.0);
+            float rows = max(float(uAtlasRows), 1.0);
+            float cellIndex = clamp(floor(vSpriteIndex + 0.5), 0.0, columns * rows - 1.0);
+            vec2 cell = vec2(mod(cellIndex, columns), floor(cellIndex / columns));
             vec2 localUv = mix(vec2(0.035), vec2(0.965), uv);
-            vec2 atlasUv = (cell + localUv) / 4.0;
+            vec2 atlasUv = (cell + vec2(localUv.x, 1.0 - localUv.y)) / vec2(columns, rows);
             vec4 droplet = texture(uDropletAtlas, atlasUv);
             col = droplet.rgb;
             alpha = droplet.a * vAlpha;
@@ -773,12 +900,21 @@ void main() {
         float rays = (crossH + crossV) * 0.62;
         col = vec3(1.98, 1.56, 0.78) * (core + rays) + vec3(1.48, 0.98, 0.32) * halo;
         alpha = clamp((core + halo + rays * 0.74) * vAlpha, 0.0, 0.92);
+        if (uUsePhotoContactMask == 1) {
+            float contactMask = texture(uPhotoContactGlowMask, vec2(uv.x, 1.0 - uv.y)).a;
+            alpha *= mix(0.42, 1.0, contactMask);
+            col += vec3(0.34, 0.20, 0.08) * contactMask;
+        }
     } else {
         // Compact cyan aquatic contact ripple ring
         float ring = exp(-pow((r - 0.66) / 0.16, 2.0));
         float mist = exp(-r * r * 4.2) * 0.28;
         col = vec3(0.16, 0.84, 1.24) * (ring + mist);
         alpha = clamp((ring * 0.58 + mist) * vAlpha, 0.0, 0.55);
+        if (uUsePhotoContactMask == 1) {
+            float contactMask = texture(uPhotoContactGlowMask, vec2(uv.x, 1.0 - uv.y)).a;
+            alpha *= mix(0.42, 1.0, contactMask);
+        }
     }
 
     if (uTaskVisualDebug == 2) {
