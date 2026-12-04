@@ -288,8 +288,12 @@ jobs:
 
       - name: Install Mesa software GL and Vulkan drivers with Xvfb
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
+          # The Ubuntu hosted-runner Azure HTTP mirror stalled; use its verified HTTPS archive mirror.
+          test -s /etc/apt/apt-mirrors.txt
+          printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          cat /etc/apt/apt-mirrors.txt
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install --no-install-recommends -y \
             libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 mesa-utils mesa-vulkan-drivers vulkan-tools xvfb x11-utils
 
       - name: Start Xvfb and verify llvmpipe and Lavapipe
@@ -426,8 +430,12 @@ jobs:
 
       - name: Install Mesa host GL, screenshot analysis, and MP4 tools
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
+          # The Ubuntu hosted-runner Azure HTTP mirror stalled; use its verified HTTPS archive mirror.
+          test -s /etc/apt/apt-mirrors.txt
+          printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          cat /etc/apt/apt-mirrors.txt
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install --no-install-recommends -y \
             python3-pil ffmpeg libegl1 libgl1-mesa-dri libglx-mesa0 libx11-6 \
             mesa-utils mesa-vulkan-drivers vulkan-tools xvfb x11-utils
           python3 -c 'from PIL import Image; print("Pillow", Image.__version__)'

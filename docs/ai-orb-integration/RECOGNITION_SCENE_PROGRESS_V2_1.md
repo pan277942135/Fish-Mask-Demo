@@ -481,3 +481,15 @@ Reconfirm exact Main, commit the pre-handoff screenshot scheduling and verifier 
 ## Next implementation action
 
 Commit the pre-handoff screenshot scheduling repair, verifier, and this ledger update on `main`, after confirming exact Main and ordinary push readiness. Run all four exact-head hosted jobs. Verify the signed APK, classifier, production R1–R4 receipt chain and diagnostic ZIP; manually inspect native-resolution KF03/KF04/R01/R02, contact sheet, and MP4. Keep V6 open and continue minimal root-cause repairs if R01 misses the gold-pixel gate or any frozen visual criterion fails.
+
+## Current execution update — 2026-12-04, API36 hosted apt mirror stall and bounded HTTPS recovery
+
+- The `a6c64e4` exact-head run `47236581208` passed Basic CI/APK and the four-photo API36 classifier. Its native visual job failed in the forced-frame Instrumentation before R01/R02 capture. The API36 production full-flow job then remained for over 45 minutes in Ubuntu runner package setup and never reached emulator boot or Instrumentation.
+- After the run was canceled, its hosted log showed `apt-get update` repeatedly ignoring `http://azure.archive.ubuntu.com/ubuntu` InRelease and package-index requests. `https://archive.ubuntu.com/ubuntu` returned the noble, updates, backports and security InRelease responses, then the apt step produced no further output until cancellation. The job log shows the operation canceled at `2026-12-04T01:20:34Z`; no production full-flow artifact was uploaded. This is a hosted-runner package-mirror stall, not a product runtime result.
+- Push run `47241270351` on exact Main `c1f44ea144d9f37a3ddd2bb1e38ee47ed2727f68` started after the old run was canceled, but was canceled before its Basic CI job completed so the diagnosed setup issue could be corrected before the API36 jobs began. This cancellation is not a test result.
+- The local workflow-only repair pins `/etc/apt/apt-mirrors.txt` to the HTTPS Ubuntu archive that responded in the old runner log and bounds HTTP/HTTPS apt retries and timeouts in both hosted Mesa setup steps. Product code, renderer, models, inference, layout, and recognition behavior are unchanged. The repair has not yet been committed or pushed.
+- Main and `origin/main` remain `c1f44ea144d9f37a3ddd2bb1e38ee47ed2727f68` while this infrastructure repair is local. Issue #2 remains OPEN, V6 remains incomplete, and `USER_DEVICE_QA_PENDING` remains separate.
+
+## Next implementation action
+
+Validate the two YAML command blocks and `git diff --check`, commit only the hosted apt-mirror fix and this progress update on `main`, then push by ordinary fast-forward. Run exact-head Basic/APK, classifier, production full-flow, and native-resolution visual jobs. If the Ubuntu mirror step completes, verify the emulator receipt chain, diagnostic ZIP, APK and checksums; manually inspect all required raw-resolution frames, contact sheet and MP4. Continue through any product or infrastructure failure and keep V6 open until visual acceptance passes.
