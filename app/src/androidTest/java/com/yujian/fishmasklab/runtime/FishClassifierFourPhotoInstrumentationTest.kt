@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.BuildConfig
 import com.example.MainActivity
+import com.yujian.fishmasklab.app.FishMaskUiState
 import com.yujian.fishmasklab.app.FishMaskViewModel
 import com.yujian.fishmasklab.app.LoadedFishPhoto
 import com.yujian.fishmasklab.app.ExifPhotoLoader
@@ -258,8 +259,10 @@ class FishClassifierFourPhotoInstrumentationTest {
     val evidenceDirectory = File(targetContext.filesDir, "api36_full_flow").apply { mkdirs() }
     val diagnosticZip = File(evidenceDirectory, "full_flow_diagnostics.zip")
     val runtimeReportFile = File(evidenceDirectory, "runtime_run_report.json")
+    val interactionReportFile = File(evidenceDirectory, "recognition_session_regression.json")
     diagnosticZip.delete()
     runtimeReportFile.delete()
+    interactionReportFile.delete()
     val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
     var productionViewModel: FishMaskViewModel? = null
 
@@ -384,6 +387,21 @@ class FishClassifierFourPhotoInstrumentationTest {
       assertNotNull("Diagnostic ZIP was not persisted to emulator Downloads", downloadedDiagnosticZip)
       assertEquals("The runtime receipt chain is incomplete", "FULL_FLOW_CHAIN_CAPTURED", receiptStatus)
       assertRuntimeReceiptChain(checkNotNull(flowReceipts))
+      val interactionRegression = runInteractionRegression(
+        scenario = scenario,
+        viewModel = viewModel,
+        targetContext = targetContext,
+        fixtureContext = instrumentation.context,
+        firstPhotoState = state,
+      )
+      interactionReportFile.writeText(interactionRegression.toString(2) + "\n")
+      runtimeReport.put("interactionRegression", interactionRegression)
+      publishFileToDownloads(
+        context = targetContext,
+        source = interactionReportFile,
+        displayName = "fish-mask-api36-session-regression.json",
+        mimeType = "application/json",
+      )
       runtimeReport.put("status", "PASS")
       runtimeReportFile.writeText(runtimeReport.toString(2) + "\n")
       publishFileToDownloads(
@@ -421,6 +439,158 @@ class FishClassifierFourPhotoInstrumentationTest {
       scenario.close()
       fixtureFile.delete()
     }
+  }
+
+  private fun runInteractionRegression(
+    scenario: ActivityScenario<MainActivity>,
+    viewModel: FishMaskViewModel,
+    targetContext: Context,
+    fixtureContext: Context,
+    firstPhotoState: FishMaskUiState,
+  ): JSONObject {
+    val sessions = JSONArray()
+      .put(sessionRecord("photo_session_1", "preset_snakehead", firstPhotoState))
+    val firstIdentity = checkNotNull(firstPhotoState.activeContourGateIdentity) {
+      "First photo result has no current contour gate identity"
+    }
+
+    scenario.onActivity { viewModel.onReplayClicked() }
+    val replayState = awaitSuccessfulResult(
+      viewModel = viewModel,
+      label = "replay",
+      minimumReplayToken = firstPhotoState.replayToken + 1,
+    )
+    val replayIdentity = checkNotNull(replayState.activeContourGateIdentity) {
+      "Replay did not restore a current contour gate identity"
+    }
+    assertEquals("Replay changed the photo generation", firstIdentity.photoGenerationId, replayIdentity.photoGenerationId)
+    assertEquals("Replay changed the recognition task", firstIdentity.taskId, replayIdentity.taskId)
+    assertEquals("Replay changed the recognition session", firstIdentity.sessionId, replayIdentity.sessionId)
+    assertTrue("Replay did not advance the replay token", replayIdentity.replayToken > firstIdentity.replayToken)
+    val replay = JSONObject()
+      .put("status", "PASS")
+      .put("fromReplayToken", firstIdentity.replayToken)
+      .put("toReplayToken", replayIdentity.replayToken)
+      .put("samePhotoGeneration", replayIdentity.photoGenerationId == firstIdentity.photoGenerationId)
+      .put("sameTask", replayIdentity.taskId == firstIdentity.taskId)
+      .put("sameRecognitionSession", replayIdentity.sessionId == firstIdentity.sessionId)
+      .put("resultHandoffPresented", replayState.resultHandoffReceipt != null)
+
+    var previous = replayState
+    for ((index, fixtureId) in listOf("preset_catfish", "fish_crop").withIndex()) {
+      val fixtureFile = File(targetContext.cacheDir, "fishmask_api36_interaction_" + fixtureId + ".jpg")
+      fixtureContext.assets.open(fixtureId + ".jpg").use { input -> fixtureFile.writeBytes(input.readBytes()) }
+      val previousIdentity = checkNotNull(previous.activeContourGateIdentity)
+      scenario.onActivity { viewModel.onPhotoPicked(Uri.fromFile(fixtureFile)) }
+      val next = awaitSuccessfulResult(
+        viewModel = viewModel,
+        label = "replacement " + fixtureId,
+        minimumReplayToken = previous.replayToken + 1,
+      )
+      fixtureFile.delete()
+      val nextIdentity = checkNotNull(next.activeContourGateIdentity) {
+        "Replacement photo has no current contour gate identity"
+      }
+      assertTrue("Replacement photo generation did not advance", nextIdentity.photoGenerationId > previousIdentity.photoGenerationId)
+      assertTrue("Replacement recognition task did not advance", nextIdentity.taskId > previousIdentity.taskId)
+      assertTrue("Replacement reused a stale performance session", nextIdentity.sessionId != previousIdentity.sessionId)
+      sessions.put(sessionRecord("photo_session_" + (index + 2), fixtureId, next))
+      previous = next
+    }
+
+    val photoSessionIds = (0 until sessions.length()).map {
+      sessions.getJSONObject(it).getJSONObject("identity").getString("sessionId")
+    }
+    assertEquals("The API36 scenario did not run three distinct photo sessions", 3, photoSessionIds.toSet().size)
+
+    var stateDuringCancel = viewModel.uiState.value
+    scenario.onActivity {
+      viewModel.onReplayClicked()
+      stateDuringCancel = viewModel.uiState.value
+      viewModel.cancelAndResetToEmpty()
+    }
+    val cancelledState = viewModel.uiState.value
+    assertEquals("Cancel regression did not enter active replay", PipelineState.PLAYING, stateDuringCancel.pipelineState)
+    assertEquals("Cancel did not return the production pipeline to EMPTY", PipelineState.EMPTY, cancelledState.pipelineState)
+    assertTrue("Cancel retained the selected display bitmap", cancelledState.displayBitmap == null)
+    assertTrue("Cancel retained stale contour or result receipts",
+      cancelledState.activeContourGateIdentity == null &&
+        cancelledState.contourDrawReceipt == null &&
+        cancelledState.contourStabilityReceipt == null &&
+        cancelledState.speciesRevealReceipt == null &&
+        cancelledState.resultHandoffReceipt == null)
+
+    return JSONObject()
+      .put("status", "PASS")
+      .put("fullPhotoRecognitionSessionCount", sessions.length())
+      .put("sessions", sessions)
+      .put("replay", replay)
+      .put("cancellation", JSONObject()
+        .put("status", "PASS")
+        .put("startedFromPipelineState", stateDuringCancel.pipelineState.name)
+        .put("pipelineStateAfterCancel", cancelledState.pipelineState.name)
+        .put("displayBitmapCleared", cancelledState.displayBitmap == null)
+        .put("staleReceiptsCleared", cancelledState.activeContourGateIdentity == null &&
+          cancelledState.contourDrawReceipt == null &&
+          cancelledState.contourStabilityReceipt == null &&
+          cancelledState.speciesRevealReceipt == null &&
+          cancelledState.resultHandoffReceipt == null))
+  }
+
+  private fun awaitSuccessfulResult(
+    viewModel: FishMaskViewModel,
+    label: String,
+    minimumReplayToken: Int,
+  ): FishMaskUiState {
+    val deadlineMs = SystemClock.elapsedRealtime() + ADDITIONAL_FLOW_TIMEOUT_MS
+    while (SystemClock.elapsedRealtime() < deadlineMs) {
+      val state = viewModel.uiState.value
+      val species = state.speciesRevealReceipt
+      if (state.pipelineState == PipelineState.ERROR) {
+        throw AssertionError(label + " failed: " + state.errorReason + " " + state.diagnosticDetail)
+      }
+      if (state.pipelineState == PipelineState.RESULT &&
+        state.replayToken >= minimumReplayToken &&
+        species != null &&
+        state.resultHandoffReceipt != null &&
+        state.resultActionsPresentationReceipt != null &&
+        state.activeContourGateIdentity != null
+      ) {
+        assertTrue(label + " did not produce a real classifier result",
+          species.classifierStatus == FishClassificationStatus.SUCCESS ||
+            species.classifierStatus == FishClassificationStatus.CONFIRM)
+        assertTrue(label + " did not reveal a Chinese species name",
+          species.displayNameZh.orEmpty().any { it.code in 0x4E00..0x9FFF })
+        return state
+      }
+      Thread.sleep(200L)
+    }
+    throw AssertionError(label + " did not reach a complete RESULT handoff within " + ADDITIONAL_FLOW_TIMEOUT_MS + " ms")
+  }
+
+  private fun sessionRecord(label: String, fixtureId: String, state: FishMaskUiState): JSONObject {
+    val identity = checkNotNull(state.activeContourGateIdentity) {
+      label + " has no current contour gate identity"
+    }
+    val species = checkNotNull(state.speciesRevealReceipt) {
+      label + " has no classifier reveal receipt"
+    }
+    return JSONObject()
+      .put("label", label)
+      .put("fixtureId", fixtureId)
+      .put("pipelineState", state.pipelineState.name)
+      .put("classifierStatus", species.classifierStatus.name)
+      .put("speciesKey", species.speciesKey)
+      .put("displayNameZh", species.displayNameZh)
+      .put("resultHandoffPresented", state.resultHandoffReceipt != null)
+      .put("identity", JSONObject()
+        .put("sessionId", identity.sessionId)
+        .put("hostInstanceId", identity.hostInstanceId)
+        .put("contextEpoch", identity.contextEpoch)
+        .put("photoGenerationId", identity.photoGenerationId)
+        .put("taskId", identity.taskId)
+        .put("replayToken", identity.replayToken)
+        .put("layoutRevision", identity.layoutRevision))
   }
 
   private fun assertRuntimeReceiptChain(receipts: JSONObject) {
@@ -570,6 +740,7 @@ class FishClassifierFourPhotoInstrumentationTest {
   companion object {
     private const val TAG = "FishClassifierFourPhoto"
     private const val FULL_FLOW_TIMEOUT_MS = 15 * 60 * 1000L
+    private const val ADDITIONAL_FLOW_TIMEOUT_MS = 5 * 60 * 1000L
     private const val FLOW_PROGRESS_LOG_INTERVAL_MS = 15_000L
     private const val DIAGNOSTIC_EXPORT_TIMEOUT_MS = 120_000L
     private val RECEIPT_IDENTITY_FIELDS = listOf(

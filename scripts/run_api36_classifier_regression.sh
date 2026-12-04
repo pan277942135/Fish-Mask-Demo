@@ -490,6 +490,10 @@ elif [ "$run_mode" != classifier ]; then
     capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-report.json "$report_dir/full_flow_runtime_report.json" json ||
     capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json" json
+  pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-session-regression.json \
+    "$report_dir/recognition_session_regression.json" json ||
+    capture_app_file files/api36_full_flow/recognition_session_regression.json \
+      "$report_dir/recognition_session_regression.json" json
 fi
 adb_bounded logcat -d -v threadtime \
   > "$report_dir/device-logcat.txt" 2>/dev/null || true
@@ -613,6 +617,16 @@ elif [ -s "$report_dir/full_flow_diagnostics.zip" ] && [ -s "$report_dir/full_fl
       "$report_dir/full_flow_runtime_report.json" \
       "$expected_sha"
     zip_status=$?
+  fi
+  if [ "$zip_status" -eq 0 ]; then
+    python3 -m unittest scripts.test_verify_api36_session_regression
+    python3 scripts/verify_api36_session_regression.py \
+      "$report_dir/recognition_session_regression.json" \
+      "$report_dir/full_flow_runtime_report.json" \
+      "$expected_sha" \
+      > "$report_dir/session-regression-verification.txt" 2>&1
+    zip_status=$?
+    cat "$report_dir/session-regression-verification.txt"
   fi
 else
   printf '%s\n' "API36 production-flow diagnostic ZIP or runtime report is missing" \
