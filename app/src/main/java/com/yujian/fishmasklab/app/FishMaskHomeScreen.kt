@@ -225,6 +225,7 @@ fun FishMaskHomeScreen(
         onFishEnergyArrived = viewModel::onFishEnergyArrived,
         onSpeciesRevealTextDrawn = viewModel::onSpeciesRevealTextDrawn,
         onResultHandoffPresented = viewModel::onResultHandoffPresented,
+        onResultActionsFrameCommitted = viewModel::onResultActionsFrameCommitted,
         onResultHandoffTimedOut = viewModel::onResultHandoffTimedOut,
         onChangePhoto = viewModel::openSourceSheet,
         onReplay = viewModel::onReplayClicked,

@@ -168,6 +168,11 @@ def main() -> None:
     require(species_presentation.get("accepted") is True, "Chinese species Text was not drawn inside the status region")
     require(species_presentation.get("displayText") == species.get("displayNameZh"), "Drawn species Text does not match the real classifier result")
     require(species_presentation.get("timestampNs", 0) >= species.get("timestampNs", 0), "Species Text draw preceded its reveal receipt")
+    species_text_frame_commit_ns = species_presentation.get("frameCommitTimestampNs", 0)
+    require(species_text_frame_commit_ns > species_presentation.get("timestampNs", 0),
+            "Species Text was not tied to a committed hardware frame")
+    require(species_presentation.get("visibleSinceTimestampNs") == species_text_frame_commit_ns,
+            "Species Text visible-start receipt does not match its committed frame")
     text_bounds = species_presentation.get("textBoundsPx") or []
     status_bounds = species_presentation.get("statusRectPx") or []
     require(len(text_bounds) == 4 and len(status_bounds) == 4 and
@@ -177,10 +182,22 @@ def main() -> None:
     handoff = flow.get("resultHandoff") or {}
     assert_identity(identity, handoff, "Result handoff")
     require(handoff.get("accepted") is True, "Result handoff receipt is invalid")
-    require(handoff.get("frameTimestampNs", 0) - max(species.get("timestampNs", 0), species_presentation.get("timestampNs", 0)) >= 1_000_000_000,
-            "Chinese species Text was not visibly held for one second before Result Handoff")
+    require(handoff.get("frameTimestampNs", 0) - max(species.get("timestampNs", 0), species_text_frame_commit_ns) >= 1_250_000_000,
+            "Committed Chinese species Text frame was not visibly held for the frozen 1.25 s pre-handoff window")
+    result_actions = flow.get("resultActionsPresentation") or {}
+    assert_identity(identity, result_actions.get("identity") or {}, "Result Actions presentation")
+    require(result_actions.get("accepted") is True, "Result Actions did not produce an accepted frame-commit receipt")
+    result_actions_draw_ns = result_actions.get("drawTimestampNs", 0)
+    result_actions_commit_ns = result_actions.get("frameCommitTimestampNs", 0)
+    action_bounds = result_actions.get("boundsPx") or []
+    require(result_actions_draw_ns >= handoff.get("frameTimestampNs", 0) and
+            result_actions_commit_ns > result_actions_draw_ns,
+            "Result Actions were not drawn and committed after the Result Handoff")
+    require(len(action_bounds) == 4 and action_bounds[2] > action_bounds[0] and action_bounds[3] > action_bounds[1],
+            "Result Actions frame receipt has empty bounds")
     require("FISH_SPECIES_REVEAL" in breadcrumbs and "FISH_SPECIES_NAME_DRAWN" in breadcrumbs and
-            "RESULT_HANDOFF_PRESENTED" in breadcrumbs, "Reveal, visible Text draw or handoff breadcrumbs are missing")
+            "RESULT_HANDOFF_PRESENTED" in breadcrumbs and "RESULT_ACTIONS_FRAME_COMMITTED" in breadcrumbs,
+            "Reveal, visible Text draw, handoff or committed Result Actions breadcrumb is missing")
     require("OrbCoreVolume" in gl_events and "FishEnergyBranch" in gl_events, "Runtime GL event evidence is missing")
     scene_base = next((
         event for event in breadcrumb_records

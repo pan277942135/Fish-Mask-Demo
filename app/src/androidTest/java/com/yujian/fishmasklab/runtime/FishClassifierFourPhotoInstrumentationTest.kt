@@ -291,11 +291,14 @@ class FishClassifierFourPhotoInstrumentationTest {
               "contour=${state.contourData != null} branch=${state.fishBranchArrivalIdentity.orEmpty()} " +
               "animationWindow=${state.animationWindowComplete} contourDraw=${state.contourDrawReceipt != null} " +
               "contourStable=${state.contourStabilityReceipt != null} classifier=${state.classifierStatus.name} " +
-              "speciesReveal=${state.speciesRevealReceipt != null} resultHandoff=${state.resultHandoffReceipt != null}",
+              "speciesReveal=${state.speciesRevealReceipt != null} resultHandoff=${state.resultHandoffReceipt != null} " +
+              "resultActionsFrame=${state.resultActionsPresentationReceipt != null}",
           )
           nextProgressLogAtMs = nowMs + FLOW_PROGRESS_LOG_INTERVAL_MS
         }
-        if (state.pipelineState == PipelineState.RESULT && state.resultHandoffReceipt != null) {
+        if (state.pipelineState == PipelineState.RESULT && state.resultHandoffReceipt != null &&
+          state.resultActionsPresentationReceipt != null
+        ) {
           reachedTerminalState = true
           break
         }
@@ -352,6 +355,7 @@ class FishClassifierFourPhotoInstrumentationTest {
         .put("terminalStateReached", reachedTerminalState)
         .put("pipelineState", state.pipelineState.name)
         .put("resultHandoffPresented", state.resultHandoffReceipt != null)
+        .put("resultActionsFrameCommitted", state.resultActionsPresentationReceipt != null)
         .put("classifierStatus", state.speciesRevealReceipt?.classifierStatus?.name ?: "NOT_CAPTURED")
         .put("speciesKey", state.speciesRevealReceipt?.speciesKey ?: JSONObject.NULL)
         .put("displayNameZh", state.speciesRevealReceipt?.displayNameZh ?: JSONObject.NULL)
@@ -369,6 +373,7 @@ class FishClassifierFourPhotoInstrumentationTest {
       assertTrue("The production pipeline did not reach RESULT or ERROR", reachedTerminalState)
       assertEquals("Production flow failed: ${state.errorReason} ${state.diagnosticDetail}", PipelineState.RESULT, state.pipelineState)
       assertTrue("The production result handoff receipt is missing", state.resultHandoffReceipt != null)
+      assertTrue("The result actions were not drawn and frame-committed", state.resultActionsPresentationReceipt != null)
       assertTrue("The actual species result was not revealed in Chinese", state.speciesRevealReceipt?.displayNameZh
         ?.any { it.code in 0x4E00..0x9FFF } == true)
       assertTrue("The classifier did not produce a real successful species result", state.speciesRevealReceipt
@@ -498,6 +503,16 @@ class FishClassifierFourPhotoInstrumentationTest {
     val handoff = receipts.getJSONObject("resultHandoff")
     assertIdentityBinding(identity, handoff)
     assertTrue("Result handoff receipt is invalid", handoff.getBoolean("accepted"))
+    val actions = receipts.getJSONObject("resultActionsPresentation")
+    assertIdentityBinding(identity, actions.getJSONObject("identity"))
+    assertTrue("Result Actions frame receipt is invalid", actions.getBoolean("accepted"))
+    assertTrue("Result Actions draw preceded the handoff", actions.getLong("drawTimestampNs") >= handoff.getLong("frameTimestampNs"))
+    assertTrue("Result Actions frame was not committed after its draw",
+      actions.getLong("frameCommitTimestampNs") > actions.getLong("drawTimestampNs"))
+    val actionBounds = actions.getJSONArray("boundsPx")
+    assertEquals(4, actionBounds.length())
+    assertTrue("Result Actions bounds are empty",
+      actionBounds.getDouble(2) > actionBounds.getDouble(0) && actionBounds.getDouble(3) > actionBounds.getDouble(1))
   }
 
   private fun assertIdentityBinding(expected: JSONObject, actual: JSONObject) {

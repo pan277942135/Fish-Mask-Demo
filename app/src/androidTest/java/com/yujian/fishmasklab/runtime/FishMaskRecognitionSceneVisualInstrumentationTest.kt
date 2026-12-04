@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.BuildConfig
 import com.example.MainActivity
 import com.yujian.fishmasklab.app.FishMaskViewModel
+import com.yujian.fishmasklab.app.ResultActionsPresentationReceipt
 import com.yujian.fishmasklab.app.SpeciesRevealPresentationReceipt
 import com.yujian.fishmasklab.app.isSpeciesRevealDwellSatisfied
 import com.yujian.fishmasklab.domain.PipelineState
@@ -67,7 +68,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
   )
 
   private data class VisibleSpeciesText(
-    val timestampNs: Long,
+    val drawTimestampNs: Long,
+    val frameCommitTimestampNs: Long,
     val boundsOnScreen: Rect,
     val statusRectOnScreen: Rect,
   )
@@ -173,6 +175,38 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       return frameCommitTracker.awaitAfter(stage, receiptTimestampNs, FRAME_COMMIT_TIMEOUT_MS)
     }
 
+    fun awaitResultActionsFrameCommit(
+      stage: String,
+      expectedIdentity: JSONObject,
+      handoffTimestampNs: Long,
+    ): ResultActionsPresentationReceipt {
+      val deadlineMs = SystemClock.elapsedRealtime() + FRAME_COMMIT_TIMEOUT_MS
+      var lastReceipt: ResultActionsPresentationReceipt? = null
+      while (SystemClock.elapsedRealtime() < deadlineMs) {
+        val currentState = state()
+        val handoff = currentState.resultHandoffReceipt
+        check(handoff != null && handoff.frameTimestampNs == handoffTimestampNs) {
+          "$stage lost the matching Result Handoff while waiting for the actual Result Actions frame"
+        }
+        val presentation = currentState.resultActionsPresentationReceipt
+        if (presentation != null) {
+          lastReceipt = presentation
+          assertSameIdentity(expectedIdentity, gateIdentityJson(presentation.identity), "$stage Result Actions frame")
+          check(presentation.drawTimestampNs >= handoffTimestampNs &&
+            presentation.frameCommitTimestampNs > presentation.drawTimestampNs
+          ) {
+            "$stage Result Actions receipt is not a post-handoff hardware-committed draw: $presentation"
+          }
+          return presentation
+        }
+        SystemClock.sleep(SPECIES_TEXT_POLL_INTERVAL_MS)
+      }
+      throw AssertionError(
+        "$stage had no hardware-committed Compose Result Actions draw within ${FRAME_COMMIT_TIMEOUT_MS}ms; " +
+          "lastReceipt=$lastReceipt",
+      )
+    }
+
     fun awaitSpeciesNameDrawnBeforeHandoff(stage: String, receipt: JSONObject): VisibleSpeciesText {
       val speciesName = receipt.optString("displayNameZh").trim()
       check(speciesName.isNotEmpty()) { "$stage has no Chinese species name to present" }
@@ -199,6 +233,9 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           check(presentation.timestampNs >= receipt.optLong("timestampNs", Long.MAX_VALUE)) {
             "$stage species Text draw preceded its classifier reveal receipt"
           }
+          check(presentation.frameCommitTimestampNs > presentation.timestampNs) {
+            "$stage species Text has no hardware frame-commit receipt after its Compose draw"
+          }
           check(
             abs(status.leftPx - expectedStatusRect.left) <= 1f &&
               abs(status.topPx - expectedStatusRect.top) <= 1f &&
@@ -212,7 +249,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           check(currentState.resultHandoffReceipt == null) {
             "$stage Result Handoff occurred before its species Text draw was captured"
           }
-          return VisibleSpeciesText(presentation.timestampNs, textBounds, expectedStatusRect)
+          return VisibleSpeciesText(
+            presentation.timestampNs,
+            presentation.frameCommitTimestampNs,
+            textBounds,
+            expectedStatusRect,
+          )
         }
         check(currentState.resultHandoffReceipt == null) {
           "$stage Result Handoff occurred before the species Text draw receipt; " +
@@ -254,7 +296,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       val presentationReceiptTimestampNs = maxOf(
         contourReceiptTimestampNs,
         speciesRevealTimestampNs,
-        speciesTextObservation?.timestampNs ?: 0L,
+        speciesTextObservation?.frameCommitTimestampNs ?: 0L,
       )
       var composeFrameCommitTimestampNs = if (presentationReceiptTimestampNs > 0L) {
         awaitComposeFrameCommit(stage, presentationReceiptTimestampNs)
@@ -267,11 +309,15 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         }
         composeFrameCommitTimestampNs = maxOf(
           composeFrameCommitTimestampNs,
-          frameCommitTracker.awaitAfter("$stage drawn species text", visibleText.timestampNs, FRAME_COMMIT_TIMEOUT_MS),
+          frameCommitTracker.awaitAfter(
+            "$stage committed species text",
+            visibleText.frameCommitTimestampNs,
+            FRAME_COMMIT_TIMEOUT_MS,
+          ),
         )
       }
       speciesTextObservation?.let { visibleText ->
-        val earliestSpeciesScreenshotNs = visibleText.timestampNs + SPECIES_SCREENSHOT_SETTLE_NS
+        val earliestSpeciesScreenshotNs = visibleText.frameCommitTimestampNs + SPECIES_SCREENSHOT_SETTLE_NS
         while (SystemClock.elapsedRealtimeNanos() < earliestSpeciesScreenshotNs) {
           check(state().resultHandoffReceipt == null) {
             "$stage Result Handoff occurred before the pre-handoff screenshot window"
@@ -279,7 +325,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           SystemClock.sleep(SPECIES_SCREENSHOT_POLL_INTERVAL_MS)
         }
       }
-      val screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
+      var screenshotRequestTimestampNs = if (stage == "R02_RESULT_HANDOFF") 0L else SystemClock.elapsedRealtimeNanos()
       var speciesUiStateAtScreenshotRequest: JSONObject? = null
       speciesTextObservation?.let { visibleText ->
         val visibleState = state()
@@ -298,7 +344,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         val visiblePresentationReceipt = checkNotNull(visibleState.speciesRevealPresentationReceipt) {
           "$stage lost its Compose species draw receipt before the native screenshot request"
         }
-        check(visiblePresentationReceipt.timestampNs == visibleText.timestampNs) {
+        check(visiblePresentationReceipt.timestampNs == visibleText.drawTimestampNs) {
           "$stage current Compose species draw no longer matches the visible screenshot receipt"
         }
         speciesUiStateAtScreenshotRequest = JSONObject()
@@ -307,6 +353,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           .put("classificationTerminal", visibleState.classificationTerminal)
           .put("speciesDisplayNameZh", visibleSpeciesReceipt.displayNameZh)
           .put("speciesTextDrawTimestampNs", visiblePresentationReceipt.timestampNs)
+          .put("speciesTextFrameCommitTimestampNs", visiblePresentationReceipt.frameCommitTimestampNs)
           .put("resultHandoffPresented", false)
           .put("screenshotRequestTimestampNs", screenshotRequestTimestampNs)
       }
@@ -322,7 +369,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       speciesTextObservation?.let { visibleText ->
         screenshotReceipt
           .put("speciesNameDrawObserved", true)
-          .put("speciesNameDrawTimestampNs", visibleText.timestampNs)
+          .put("speciesNameDrawTimestampNs", visibleText.drawTimestampNs)
+          .put("speciesNameFrameCommitTimestampNs", visibleText.frameCommitTimestampNs)
           .put("speciesNameDrawBoundsPx", JSONArray().apply {
             put(visibleText.boundsOnScreen.left)
             put(visibleText.boundsOnScreen.top)
@@ -364,8 +412,11 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         try {
           if (stage == "R02_RESULT_HANDOFF") {
             check(resultHandoffTimestampNs > 0L) { "$stage has no Result Handoff receipt timestamp" }
-            val resultActionsFrameCommitTimestampNs =
-              frameCommitTracker.awaitAfter(stage, resultHandoffTimestampNs, FRAME_COMMIT_TIMEOUT_MS)
+            val resultActionsPresentation = awaitResultActionsFrameCommit(
+              stage,
+              receiptIdentity,
+              resultHandoffTimestampNs,
+            )
             val committedState = state()
             val committedHandoff = checkNotNull(committedState.resultHandoffReceipt) {
               "$stage lost the Result Handoff receipt before the committed result page was captured"
@@ -374,14 +425,32 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
               committedHandoff.identity == committedState.activeContourGateIdentity
             ) { "$stage committed page no longer matches the active Result Handoff identity" }
             screenshotReceipt
-              .put("resultActionsFrameCommitTimestampNs", resultActionsFrameCommitTimestampNs)
-              .put("resultActionsFrameCommitObserved", resultActionsFrameCommitTimestampNs > resultHandoffTimestampNs)
+              .put("resultActionsDrawTimestampNs", resultActionsPresentation.drawTimestampNs)
+              .put("resultActionsFrameCommitTimestampNs", resultActionsPresentation.frameCommitTimestampNs)
+              .put("resultActionsBoundsPx", JSONArray().apply {
+                put(resultActionsPresentation.boundsPx.leftPx)
+                put(resultActionsPresentation.boundsPx.topPx)
+                put(resultActionsPresentation.boundsPx.rightPx)
+                put(resultActionsPresentation.boundsPx.bottomPx)
+              })
+              .put("resultActionsFrameCommitObserved", true)
+            val resultActionsSettleUntilNs =
+              resultActionsPresentation.frameCommitTimestampNs + RESULT_ACTIONS_SCREENSHOT_SETTLE_NS
+            while (SystemClock.elapsedRealtimeNanos() < resultActionsSettleUntilNs) {
+              check(state().resultHandoffReceipt?.frameTimestampNs == resultHandoffTimestampNs) {
+                "$stage lost the Result Handoff before native capture of the committed Result Actions"
+              }
+              SystemClock.sleep(SPECIES_TEXT_POLL_INTERVAL_MS)
+            }
+            screenshotRequestTimestampNs = SystemClock.elapsedRealtimeNanos()
+            screenshotReceipt
+              .put("screenshotRequestTimestampNs", screenshotRequestTimestampNs)
           }
           val screenshotCaptureStartedTimestampNs = SystemClock.elapsedRealtimeNanos()
           if (stage == "R02_RESULT_HANDOFF") {
             check(screenshotCaptureStartedTimestampNs >=
-              screenshotReceipt.optLong("resultActionsFrameCommitTimestampNs", Long.MAX_VALUE)
-            ) { "$stage native capture started before the committed Result Actions frame" }
+              screenshotReceipt.optLong("resultActionsFrameCommitTimestampNs", Long.MAX_VALUE) + RESULT_ACTIONS_SCREENSHOT_SETTLE_NS
+            ) { "$stage native capture started before the settled committed Result Actions frame" }
           }
           screenshotReceipt.put("screenshotCaptureStartedTimestampNs", screenshotCaptureStartedTimestampNs)
           val screenshotBitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
@@ -1245,11 +1314,16 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     assertTrue(presentation.optString("displayText").contains("黑鱼"))
     assertTrue(flow.getJSONObject("resultHandoff").optBoolean("accepted"))
     val speciesRevealTimestampNs = flow.getJSONObject("speciesReveal").optLong("timestampNs", 0L)
-    val speciesTextDrawTimestampNs = presentation.optLong("timestampNs", 0L)
+    val speciesTextFrameCommitTimestampNs = presentation.optLong("frameCommitTimestampNs", 0L)
     val resultHandoffTimestampNs = flow.getJSONObject("resultHandoff").optLong("frameTimestampNs", 0L)
     assertTrue(
-      "Chinese species Text draw was not visibly held for one second before Result Handoff",
-      isSpeciesRevealDwellSatisfied(speciesRevealTimestampNs, speciesTextDrawTimestampNs, resultHandoffTimestampNs),
+      "Committed Chinese species Text was not visibly held for one second before Result Handoff",
+      speciesTextFrameCommitTimestampNs > presentation.optLong("timestampNs", 0L) &&
+        isSpeciesRevealDwellSatisfied(
+          speciesRevealTimestampNs,
+          speciesTextFrameCommitTimestampNs,
+          resultHandoffTimestampNs,
+        ),
     )
   }
 
@@ -1344,7 +1418,8 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val FRAME_COMMIT_TIMEOUT_MS = 2_500L
     private const val SPECIES_TEXT_PRESENTATION_TIMEOUT_MS = 5_000L
     private const val SPECIES_TEXT_POLL_INTERVAL_MS = 16L
-    private const val SPECIES_SCREENSHOT_SETTLE_NS = 700_000_000L
+    private const val SPECIES_SCREENSHOT_SETTLE_NS = 100_000_000L
+    private const val RESULT_ACTIONS_SCREENSHOT_SETTLE_NS = 100_000_000L
     private const val SPECIES_SCREENSHOT_POLL_INTERVAL_MS = 16L
     private const val SCREENSHOT_COPY_TIMEOUT_MS = 45_000L
     private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)

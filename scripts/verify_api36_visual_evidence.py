@@ -20,6 +20,7 @@ REFERENCE = pathlib.Path(
 )
 REFERENCE_SHA256 = "4c2c111c851782a740e10e9ae72340a6f1da7b12f83b9550ca6853fac2984a84"
 FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
+SPECIES_SCREENSHOT_SETTLE_NS = 100_000_000
 IDENTITY_FIELDS = (
     "sessionId",
     "hostInstanceId",
@@ -440,6 +441,7 @@ def main() -> None:
     species_text_bounds = r01_receipt.get("speciesNameDrawBoundsPx") or []
     species_status_bounds = r01_receipt.get("speciesNameDrawStatusRectPx") or []
     species_text_draw_timestamp_ns = r01_receipt.get("speciesNameDrawTimestampNs", 0)
+    species_text_frame_commit_timestamp_ns = r01_receipt.get("speciesNameFrameCommitTimestampNs", 0)
     species_screenshot_timestamp_ns = r01_receipt.get("screenshotTimestampNs", 0)
     species_screenshot_capture_started_ns = r01_receipt.get("screenshotCaptureStartedTimestampNs", 0)
     species_screenshot_capture_returned_ns = r01_receipt.get("screenshotCaptureReturnedTimestampNs", 0)
@@ -455,6 +457,11 @@ def main() -> None:
     require(r01_receipt.get("composeFrameCommitTimestampNs", 0) >
             species_text_draw_timestamp_ns,
             "R01 screenshot frame was not committed after its actual species Text draw")
+    require(species_text_frame_commit_timestamp_ns > species_text_draw_timestamp_ns and
+            species_text_frame_commit_timestamp_ns <= r01_receipt.get("screenshotRequestTimestampNs", 0),
+            "R01 has no matching hardware-frame commit for the species Text before screenshot request")
+    require(r01_receipt.get("composeFrameCommitTimestampNs", 0) > species_text_frame_commit_timestamp_ns,
+            "R01 capture did not observe a later committed frame after the species Text frame")
     require(r01_receipt.get("composeFrameCommitTimestampNs", 0) <=
             species_screenshot_timestamp_ns,
             "R01 native screenshot was captured before the committed species-reveal frame")
@@ -465,12 +472,13 @@ def main() -> None:
             species_ui_state.get("classificationTerminal") is True and
             species_ui_state.get("speciesDisplayNameZh") == species_name and
             species_ui_state.get("speciesTextDrawTimestampNs") == species_text_draw_timestamp_ns and
+            species_ui_state.get("speciesTextFrameCommitTimestampNs") == species_text_frame_commit_timestamp_ns and
             species_ui_state.get("resultHandoffPresented") is False and
             species_ui_state.get("screenshotRequestTimestampNs") == species_screenshot_request_ns,
             "R01 screenshot request did not observe the same live species result before Result Handoff")
-    require(species_screenshot_request_ns - species_text_draw_timestamp_ns >= 700_000_000 and
+    require(species_screenshot_request_ns >= species_text_frame_commit_timestamp_ns + SPECIES_SCREENSHOT_SETTLE_NS and
             species_screenshot_request_ns <= species_screenshot_timestamp_ns,
-            "R01 native screenshot was not requested during the pre-handoff species-visible hold")
+            "R01 native screenshot was not requested after the committed species frame during its pre-handoff hold")
     require(len(species_text_bounds) == 4 and species_text_bounds[0] < status_rect[2] and
             species_text_bounds[2] > status_rect[0] and species_text_bounds[1] < status_rect[3] and
             species_text_bounds[3] > status_rect[1],
@@ -488,17 +496,30 @@ def main() -> None:
     r02_row = next(row for row in report["screenshots"] if row["stage"] == "R02_RESULT_HANDOFF")
     r02_receipt = r02_row.get("receipt") or {}
     result_handoff_timestamp_ns = r02_receipt.get("frameTimestampNs", 0)
-    require(result_handoff_timestamp_ns - max(r01_receipt.get("timestampNs", 0), species_text_draw_timestamp_ns) >= 1_000_000_000,
-            "Chinese species Text was not visibly held for one second before Result Handoff")
+    require(result_handoff_timestamp_ns - max(r01_receipt.get("timestampNs", 0), species_text_frame_commit_timestamp_ns) >= 1_250_000_000,
+            "Committed Chinese species Text frame was not visibly held for 1.25 seconds before Result Handoff")
+    require(species_screenshot_capture_returned_ns < result_handoff_timestamp_ns,
+            "R01 native screenshot call did not complete before Result Handoff")
     require(species_screenshot_timestamp_ns < result_handoff_timestamp_ns,
             "R01 native screenshot was captured after Result Handoff")
+    result_actions_draw_ns = r02_receipt.get("resultActionsDrawTimestampNs", 0)
     result_actions_frame_commit_ns = r02_receipt.get("resultActionsFrameCommitTimestampNs", 0)
+    result_actions_bounds = r02_receipt.get("resultActionsBoundsPx") or []
     r02_capture_started_ns = r02_receipt.get("screenshotCaptureStartedTimestampNs", 0)
+    r02_screenshot_request_ns = r02_receipt.get("screenshotRequestTimestampNs", 0)
     require(r02_receipt.get("resultActionsFrameCommitObserved") is True and
-            result_actions_frame_commit_ns > result_handoff_timestamp_ns and
-            r02_capture_started_ns >= result_actions_frame_commit_ns,
-            "R02 screenshot was captured before the post-handoff Result Actions frame committed")
+            result_actions_draw_ns >= result_handoff_timestamp_ns and
+            result_actions_frame_commit_ns > result_actions_draw_ns and
+            r02_screenshot_request_ns >= result_actions_frame_commit_ns + SPECIES_SCREENSHOT_SETTLE_NS and
+            r02_capture_started_ns >= r02_screenshot_request_ns,
+            "R02 screenshot was captured before the actual post-handoff Result Actions frame committed")
     result_action_rect = layout.get("resultActionRectPx") or [0, 0, 0, 0]
+    require(len(result_actions_bounds) == 4 and
+            result_actions_bounds[0] >= result_action_rect[0] - 1 and
+            result_actions_bounds[1] >= result_action_rect[1] - 1 and
+            result_actions_bounds[2] <= result_action_rect[2] + 1 and
+            result_actions_bounds[3] <= result_action_rect[3] + 1,
+            "R02 actual Result Actions frame is outside the frozen action region")
     result_actions_gold_pixels = count_result_actions_gold_pixels(screenshots["R02_RESULT_HANDOFF"], result_action_rect)
     require(result_actions_gold_pixels >= 10_000,
             f"R02 screenshot does not visibly show the champagne Replay action: {result_actions_gold_pixels} pixels")

@@ -1,5 +1,6 @@
 package com.yujian.fishmasklab.app
 
+import android.os.Build
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -70,6 +72,7 @@ import com.yujian.fishmasklab.integration.orb.task.RecognitionSceneLayoutSnapsho
 import com.yujian.fishmasklab.integration.orb.task.Tab2RectPx
 import com.yujian.fishmasklab.renderer.ContourGateIdentity
 import com.yujian.fishmasklab.runtime.FishClassificationStatus
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun RecognitionSceneOverlay(
@@ -79,6 +82,7 @@ fun RecognitionSceneOverlay(
   sceneVisible: Boolean,
   onSpeciesRevealTextDrawn: (SpeciesRevealPresentationReceipt) -> Unit,
   onResultHandoffPresented: (ContourGateIdentity, Long) -> Unit,
+  onResultActionsFrameCommitted: (ResultActionsPresentationReceipt) -> Unit,
   onResultHandoffTimedOut: (ContourGateIdentity, Long) -> Unit,
   onChangePhoto: () -> Unit,
   onReplay: () -> Unit,
@@ -173,8 +177,10 @@ fun RecognitionSceneOverlay(
       val height = with(density) { actionRect.heightPx.toDp() }
       RecognitionSceneResultActions(
         uiState = uiState,
-        speciesTextDrawTimestampNs = uiState.speciesRevealPresentationReceipt?.timestampNs ?: 0L,
+        speciesTextVisibleTimestampNs =
+          uiState.speciesRevealPresentationReceipt?.visibleSinceTimestampNs ?: 0L,
         onResultHandoffPresented = onResultHandoffPresented,
+        onResultActionsFrameCommitted = onResultActionsFrameCommitted,
         onResultHandoffTimedOut = onResultHandoffTimedOut,
         onChangePhoto = onChangePhoto,
         onReplay = onReplay,
@@ -195,8 +201,9 @@ private fun isRevealValidForCurrentIdentity(uiState: FishMaskUiState): Boolean {
 @Composable
 private fun RecognitionSceneResultActions(
   uiState: FishMaskUiState,
-  speciesTextDrawTimestampNs: Long,
+  speciesTextVisibleTimestampNs: Long,
   onResultHandoffPresented: (ContourGateIdentity, Long) -> Unit,
+  onResultActionsFrameCommitted: (ResultActionsPresentationReceipt) -> Unit,
   onResultHandoffTimedOut: (ContourGateIdentity, Long) -> Unit,
   onChangePhoto: () -> Unit,
   onReplay: () -> Unit,
@@ -205,6 +212,12 @@ private fun RecognitionSceneResultActions(
   modifier: Modifier = Modifier,
 ) {
   val handoffIdentity = uiState.activeContourGateIdentity
+  val view = LocalView.current
+  val resultActionsReceiptSubmitted = remember(
+    handoffIdentity,
+    uiState.resultHandoffReceipt?.frameTimestampNs,
+  ) { AtomicBoolean(false) }
+  var resultActionsBoundsPx by remember(handoffIdentity) { mutableStateOf<Tab2RectPx?>(null) }
   val handoffPresented = uiState.pipelineState == PipelineState.RESULT &&
     uiState.recognitionResultReady &&
     isValidSpeciesRevealReceipt(uiState.speciesRevealReceipt, handoffIdentity) &&
@@ -219,12 +232,12 @@ private fun RecognitionSceneResultActions(
     isValidSpeciesRevealReceipt(uiState.speciesRevealReceipt, handoffIdentity) &&
     isValidContourStabilityReceipt(uiState.contourStabilityReceipt, handoffIdentity) &&
     !isValidResultHandoffReceipt(uiState.resultHandoffReceipt, handoffIdentity)
-  LaunchedEffect(handoffIdentity, handoffPending, speciesTextDrawTimestampNs) {
+  LaunchedEffect(handoffIdentity, handoffPending, speciesTextVisibleTimestampNs) {
     val identity = handoffIdentity ?: return@LaunchedEffect
     if (!handoffPending) return@LaunchedEffect
-    if (speciesTextDrawTimestampNs > 0L) {
+    if (speciesTextVisibleTimestampNs > 0L) {
       val revealTimestampNs = uiState.speciesRevealReceipt?.timestampNs ?: return@LaunchedEffect
-      val revealDwellStartsAtNs = maxOf(revealTimestampNs, speciesTextDrawTimestampNs)
+      val revealDwellStartsAtNs = maxOf(revealTimestampNs, speciesTextVisibleTimestampNs)
       val earliestHandoffTimestampNs = revealDwellStartsAtNs + SPECIES_REVEAL_MINIMUM_DWELL_NS
       while (SystemClock.elapsedRealtimeNanos() < earliestHandoffTimestampNs) {
         withFrameNanos { }
@@ -279,7 +292,48 @@ private fun RecognitionSceneResultActions(
           }
         }
         handoffPresented -> Row(
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+              val bounds = coordinates.boundsInRoot()
+              resultActionsBoundsPx = Tab2RectPx(bounds.left, bounds.top, bounds.right, bounds.bottom)
+            }
+            .drawWithContent {
+              drawContent()
+              val identity = handoffIdentity ?: return@drawWithContent
+              if (!resultActionsReceiptSubmitted.compareAndSet(false, true)) return@drawWithContent
+              val bounds = resultActionsBoundsPx
+              if (bounds == null || !bounds.isValid()) {
+                resultActionsReceiptSubmitted.set(false)
+                return@drawWithContent
+              }
+              val drawTimestampNs = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
+              fun submit(frameCommitTimestampNs: Long) {
+                onResultActionsFrameCommitted(
+                  ResultActionsPresentationReceipt(
+                    identity = identity,
+                    drawTimestampNs = drawTimestampNs,
+                    frameCommitTimestampNs = frameCommitTimestampNs,
+                    boundsPx = bounds,
+                  ),
+                )
+              }
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val observer = view.viewTreeObserver
+                if (observer.isAlive) {
+                  val registered = runCatching {
+                    observer.registerFrameCommitCallback {
+                      submit(SystemClock.elapsedRealtimeNanos().coerceAtLeast(drawTimestampNs))
+                    }
+                  }.isSuccess
+                  if (!registered) resultActionsReceiptSubmitted.set(false)
+                } else {
+                  submit(0L)
+                }
+              } else {
+                submit(0L)
+              }
+            },
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
           SecondaryTealButton(
@@ -407,6 +461,8 @@ private fun FishSpeciesReveal(
   onSpeciesRevealTextDrawn: (SpeciesRevealPresentationReceipt) -> Unit,
 ) {
   val identity = uiState.activeContourGateIdentity
+  val view = LocalView.current
+  val presentationReceiptSubmitted = remember(identity) { AtomicBoolean(false) }
   val receipt = uiState.speciesRevealReceipt.takeIf {
     uiState.recognitionResultReady && uiState.classificationTerminal &&
       isValidSpeciesRevealReceipt(it, identity)
@@ -436,15 +492,35 @@ private fun FishSpeciesReveal(
             drawContent()
             val currentReceipt = receipt ?: return@drawWithContent
             val bounds = textBoundsPx ?: return@drawWithContent
-            onSpeciesRevealTextDrawn(
-              SpeciesRevealPresentationReceipt(
-                identity = currentReceipt.identity,
-                displayText = label,
-                textBoundsPx = bounds,
-                statusRectPx = statusRectPx,
-                timestampNs = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L),
-              ),
-            )
+            if (!presentationReceiptSubmitted.compareAndSet(false, true)) return@drawWithContent
+            val textDrawTimestampNs = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
+            fun submit(frameCommitTimestampNs: Long) {
+              onSpeciesRevealTextDrawn(
+                SpeciesRevealPresentationReceipt(
+                  identity = currentReceipt.identity,
+                  displayText = label,
+                  textBoundsPx = bounds,
+                  statusRectPx = statusRectPx,
+                  timestampNs = textDrawTimestampNs,
+                  frameCommitTimestampNs = frameCommitTimestampNs,
+                ),
+              )
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+              val observer = view.viewTreeObserver
+              if (observer.isAlive) {
+                val registered = runCatching {
+                  observer.registerFrameCommitCallback {
+                    submit(SystemClock.elapsedRealtimeNanos().coerceAtLeast(textDrawTimestampNs))
+                  }
+                }.isSuccess
+                if (!registered) presentationReceiptSubmitted.set(false)
+              } else {
+                submit(0L)
+              }
+            } else {
+              submit(0L)
+            }
           },
         color = ChampagneGoldBright,
         fontSize = 22.sp,
