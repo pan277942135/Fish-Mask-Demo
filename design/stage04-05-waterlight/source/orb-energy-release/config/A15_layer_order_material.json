@@ -1,0 +1,50 @@
+{
+  "resource_id": "A15",
+  "source_type": "CONFIGURATION",
+  "layers_back_to_front": [
+    {
+      "id": "A08",
+      "role": "source_glow",
+      "blend": "ONE,ONE_MINUS_SRC_ALPHA"
+    },
+    {
+      "id": "A02",
+      "role": "main_stream",
+      "blend": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
+    },
+    {
+      "id": "A03",
+      "role": "left_ribbon"
+    },
+    {
+      "id": "A04",
+      "role": "right_ribbon"
+    },
+    {
+      "id": "A10",
+      "role": "flow_input"
+    },
+    {
+      "id": "A11",
+      "role": "normal_input"
+    },
+    {
+      "id": "A05",
+      "role": "independent_gold_filament"
+    },
+    {
+      "id": "A06",
+      "role": "sparkles"
+    },
+    {
+      "id": "A07",
+      "role": "droplets"
+    },
+    {
+      "id": "A09",
+      "role": "photo_contact_glow"
+    }
+  ],
+  "clock": "single_monotonic_scene_clock",
+  "alpha_cap": 0.82
+}

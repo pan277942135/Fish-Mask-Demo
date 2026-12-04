@@ -1,0 +1,169 @@
+{
+  "previews": [
+    {
+      "resource_id": "A01",
+      "group": "A",
+      "path": "previews/layers/A01_emitter-contact-anchors.png"
+    },
+    {
+      "resource_id": "A02",
+      "group": "A",
+      "path": "previews/layers/A02_main-energy-stream.png"
+    },
+    {
+      "resource_id": "A03",
+      "group": "A",
+      "path": "previews/layers/A03_secondary-ribbon-left.png"
+    },
+    {
+      "resource_id": "A04",
+      "group": "A",
+      "path": "previews/layers/A04_secondary-ribbon-right.png"
+    },
+    {
+      "resource_id": "A05",
+      "group": "A",
+      "path": "previews/layers/A05_gold-energy-filament.png"
+    },
+    {
+      "resource_id": "A06",
+      "group": "A",
+      "path": "previews/layers/A06_energy-particle-atlas.png"
+    },
+    {
+      "resource_id": "A07",
+      "group": "A",
+      "path": "previews/layers/A07_water-droplet-sprites.png"
+    },
+    {
+      "resource_id": "A08",
+      "group": "A",
+      "path": "previews/layers/A08_source-glow-mask.png"
+    },
+    {
+      "resource_id": "A09",
+      "group": "A",
+      "path": "previews/layers/A09_photo-contact-glow-mask.png"
+    },
+    {
+      "resource_id": "A10",
+      "group": "A",
+      "path": "previews/layers/A10_energy-flow-map.png"
+    },
+    {
+      "resource_id": "A11",
+      "group": "A",
+      "path": "previews/layers/A11_water-normal-map.png"
+    },
+    {
+      "resource_id": "A12",
+      "group": "A",
+      "path": "previews/layers/A12_energy-alpha-mask.png"
+    },
+    {
+      "resource_id": "A13",
+      "group": "A",
+      "path": "previews/layers/A13_energy-color-gradient-lut.png"
+    },
+    {
+      "resource_id": "A14",
+      "group": "A",
+      "path": "previews/layers/A14_path-geometry.png"
+    },
+    {
+      "resource_id": "A15",
+      "group": "A",
+      "path": "previews/layers/A15_layer-order-material-config.png"
+    },
+    {
+      "resource_id": "B01",
+      "group": "B",
+      "path": "previews/layers/B01_photo-rounded-boundary.png"
+    },
+    {
+      "resource_id": "B02",
+      "group": "B",
+      "path": "previews/layers/B02_main-perimeter-ribbon.png"
+    },
+    {
+      "resource_id": "B03",
+      "group": "B",
+      "path": "previews/layers/B03_secondary-ribbon-left.png"
+    },
+    {
+      "resource_id": "B04",
+      "group": "B",
+      "path": "previews/layers/B04_secondary-ribbon-right.png"
+    },
+    {
+      "resource_id": "B05",
+      "group": "B",
+      "path": "previews/layers/B05_emerald-filament.png"
+    },
+    {
+      "resource_id": "B06",
+      "group": "B",
+      "path": "previews/layers/B06_gold-filament.png"
+    },
+    {
+      "resource_id": "B07",
+      "group": "B",
+      "path": "previews/layers/B07_b07-corner-loop.png"
+    },
+    {
+      "resource_id": "B08",
+      "group": "B",
+      "path": "previews/layers/B08_b08-corner-loop.png"
+    },
+    {
+      "resource_id": "B09",
+      "group": "B",
+      "path": "previews/layers/B09_b09-corner-loop.png"
+    },
+    {
+      "resource_id": "B10",
+      "group": "B",
+      "path": "previews/layers/B10_b10-corner-loop.png"
+    },
+    {
+      "resource_id": "B11",
+      "group": "B",
+      "path": "previews/layers/B11_sparkle-sprite-atlas.png"
+    },
+    {
+      "resource_id": "B12",
+      "group": "B",
+      "path": "previews/layers/B12_droplet-sprite-atlas.png"
+    },
+    {
+      "resource_id": "B13",
+      "group": "B",
+      "path": "previews/layers/B13_perimeter-flow-map.png"
+    },
+    {
+      "resource_id": "B14",
+      "group": "B",
+      "path": "previews/layers/B14_perimeter-normal-map.png"
+    },
+    {
+      "resource_id": "B15",
+      "group": "B",
+      "path": "previews/layers/B15_alpha-coverage-masks.png"
+    },
+    {
+      "resource_id": "B16",
+      "group": "B",
+      "path": "previews/layers/B16_local-optical-bloom-masks.png"
+    },
+    {
+      "resource_id": "B17",
+      "group": "B",
+      "path": "previews/layers/B17_perimeter-color-gradient-lut.png"
+    },
+    {
+      "resource_id": "B18",
+      "group": "B",
+      "path": "previews/layers/B18_layer-order-material-config.png"
+    }
+  ]
+}

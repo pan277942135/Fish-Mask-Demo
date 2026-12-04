@@ -1,0 +1,20 @@
+{
+  "resource_id": "B01",
+  "source_type": "RECONSTRUCTED_VECTOR",
+  "view_box_px": [
+    1000,
+    1200
+  ],
+  "space": "normalized_local_photo_frame_top_left",
+  "bounds": [
+    0.022,
+    0.023,
+    0.978,
+    0.977
+  ],
+  "corner_radius": [
+    0.078,
+    0.06
+  ],
+  "mapping": "map normalized boundary to live PhotoFrame"
+}

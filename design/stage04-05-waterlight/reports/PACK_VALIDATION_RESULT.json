@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "resources_A": 15,
+  "resources_B": 18,
+  "resource_ids": 33,
+  "svg_files": 15,
+  "zip_crc": "PASS",
+  "extracted_tree_comparison": "PASS",
+  "reference_hash_comparison": "NOT_RUN"
+}

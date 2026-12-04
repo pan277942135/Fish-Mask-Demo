@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "origin": "top-left",
+  "range": "normalized [0,1]",
+  "A": {
+    "reference_canvas_px": [
+      941,
+      1672
+    ],
+    "runtime": "resolve Orb transform and live PhotoFrame.bottomCenter"
+  },
+  "B": {
+    "local_view_box_px": [
+      1000,
+      1200
+    ],
+    "runtime": "map normalized geometry to live PhotoFrame; keep four corner groups separate"
+  },
+  "uv": {
+    "origin": "top-left",
+    "u": "left-to-right",
+    "v": "top-to-bottom"
+  },
+  "no_fixed_device_pixels": true
+}

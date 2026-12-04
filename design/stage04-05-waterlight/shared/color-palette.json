@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "source_type": "CONFIGURATION",
+  "colors": {
+    "ice_white": "#E9FFFF",
+    "ice_blue": "#91F4FF",
+    "cyan": "#34D9EC",
+    "deep_cyan": "#138FAF",
+    "emerald": "#28D6A1",
+    "emerald_deep": "#0F9878",
+    "champagne_gold": "#FFE5A0",
+    "gold": "#F5C96E",
+    "deep_water": "#082A43"
+  },
+  "note": "Controlled visual reconstruction; blended screenshot pixels were not used as runtime artwork."
+}

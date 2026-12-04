@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "alpha": "straight",
+  "ribbon_blend": "SRC_ALPHA, ONE_MINUS_SRC_ALPHA",
+  "bloom_blend": "ONE, ONE_MINUS_SRC_ALPHA",
+  "normal": {
+    "format": "PNG RGB8",
+    "encoding": "tangent XYZ remapped to [0,1]"
+  },
+  "flow": {
+    "format": "PNG RGB8",
+    "R": "signed X around .5",
+    "G": "signed Y around .5",
+    "B": "strength"
+  },
+  "coverage": {
+    "format": "PNG grayscale L8",
+    "range": "0..255"
+  },
+  "color_lut": {
+    "format": "PNG RGBA8",
+    "size": [
+      256,
+      16
+    ]
+  }
+}

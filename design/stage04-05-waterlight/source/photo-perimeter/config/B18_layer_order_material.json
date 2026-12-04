@@ -1,0 +1,60 @@
+{
+  "resource_id": "B18",
+  "source_type": "CONFIGURATION",
+  "layers_back_to_front": [
+    {
+      "id": "B01",
+      "role": "live_boundary_reference"
+    },
+    {
+      "id": "B16",
+      "role": "local_bloom"
+    },
+    {
+      "id": "B03",
+      "role": "left_secondary"
+    },
+    {
+      "id": "B04",
+      "role": "right_secondary"
+    },
+    {
+      "id": "B02",
+      "role": "main_perimeter"
+    },
+    {
+      "id": "B05",
+      "role": "emerald_filament"
+    },
+    {
+      "id": "B06",
+      "role": "independent_gold_filament"
+    },
+    {
+      "id": "B07-B10",
+      "role": "four_independent_corner_loops"
+    },
+    {
+      "id": "B11",
+      "role": "sparkles"
+    },
+    {
+      "id": "B12",
+      "role": "droplets"
+    },
+    {
+      "id": "B13",
+      "role": "flow_input"
+    },
+    {
+      "id": "B14",
+      "role": "normal_input"
+    },
+    {
+      "id": "B15",
+      "role": "coverage_input"
+    }
+  ],
+  "clock": "single_monotonic_scene_clock",
+  "photo_mapping": "live rounded photo frame"
+}

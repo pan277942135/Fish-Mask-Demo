@@ -1,0 +1,500 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "STAGE04_05_WATERLIGHT_RESOURCE_PACK_V1",
+  "source_main_sha": "11afca2bdfe5cad0ea58aa6e3f318ad4e36d38a8",
+  "source_images": [
+    {
+      "group": "A",
+      "path": "references/03_灵动水能释放.png",
+      "role": "REFERENCE_ONLY",
+      "dimensions_px": [
+        941,
+        1672
+      ]
+    },
+    {
+      "group": "B",
+      "path": "references/05_PATH_TO_FISH_光丝寻鱼.png",
+      "role": "REFERENCE_ONLY",
+      "dimensions_px": [
+        941,
+        1672
+      ]
+    }
+  ],
+  "runtime_screenshot_textures": false,
+  "resources": [
+    {
+      "resource_id": "A01",
+      "slug": "emitter-contact-anchors",
+      "group": "A",
+      "source_type": "CONFIGURATION",
+      "files": [
+        "source/orb-energy-release/config/A01_emitter_contact_anchors.json"
+      ],
+      "purpose": "Parameterized Orb emitter and live-photo contact anchors.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A01_emitter-contact-anchors.png"
+    },
+    {
+      "resource_id": "A02",
+      "slug": "main-energy-stream",
+      "group": "A",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/orb-energy-release/geometry/A02_main_energy_stream.svg"
+      ],
+      "purpose": "Independent editable cubic path; no photo or Orb pixels.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A02_main-energy-stream.png"
+    },
+    {
+      "resource_id": "A03",
+      "slug": "secondary-ribbon-left",
+      "group": "A",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/orb-energy-release/geometry/A03_secondary_ribbon_left.svg"
+      ],
+      "purpose": "Independent editable cubic path; no photo or Orb pixels.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A03_secondary-ribbon-left.png"
+    },
+    {
+      "resource_id": "A04",
+      "slug": "secondary-ribbon-right",
+      "group": "A",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/orb-energy-release/geometry/A04_secondary_ribbon_right.svg"
+      ],
+      "purpose": "Independent editable cubic path; no photo or Orb pixels.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A04_secondary-ribbon-right.png"
+    },
+    {
+      "resource_id": "A05",
+      "slug": "gold-energy-filament",
+      "group": "A",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/orb-energy-release/geometry/A05_gold_energy_filament.svg"
+      ],
+      "purpose": "Independent editable cubic path; no photo or Orb pixels.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A05_gold-energy-filament.png"
+    },
+    {
+      "resource_id": "A06",
+      "slug": "energy-particle-atlas",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png"
+      ],
+      "purpose": "Transparent 4×4 ice/cyan/gold energy spark atlas.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A06_energy-particle-atlas.png"
+    },
+    {
+      "resource_id": "A07",
+      "slug": "water-droplet-sprites",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png"
+      ],
+      "purpose": "Transparent 4×2 droplet atlas.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A07_water-droplet-sprites.png"
+    },
+    {
+      "resource_id": "A08",
+      "slug": "source-glow-mask",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/textures/A08_source_glow_mask_rgba.png"
+      ],
+      "purpose": "Radial emitter bloom RGBA mask separate from Orb shell.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A08_source-glow-mask.png"
+    },
+    {
+      "resource_id": "A09",
+      "slug": "photo-contact-glow-mask",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png"
+      ],
+      "purpose": "Localized bottom-center photo contact glow RGBA mask.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A09_photo-contact-glow-mask.png"
+    },
+    {
+      "resource_id": "A10",
+      "slug": "energy-flow-map",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/textures/A10_energy_flow_map_rgb.png"
+      ],
+      "purpose": "RGB flow field: signed direction in R/G around 0.5, strength in B.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A10_energy-flow-map.png"
+    },
+    {
+      "resource_id": "A11",
+      "slug": "water-normal-map",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/textures/A11_water_normal_map_rgb.png"
+      ],
+      "purpose": "Tangent-space RGB normal map.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A11_water-normal-map.png"
+    },
+    {
+      "resource_id": "A12",
+      "slug": "energy-alpha-mask",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/textures/A12_energy_alpha_mask_l.png"
+      ],
+      "purpose": "Single-channel tapered beam coverage mask.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A12_energy-alpha-mask.png"
+    },
+    {
+      "resource_id": "A13",
+      "slug": "energy-color-gradient-lut",
+      "group": "A",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/orb-energy-release/textures/A13_energy_color_lut_rgba.png"
+      ],
+      "purpose": "RGBA 256×16 cyan-to-gold color ramp.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A13_energy-color-gradient-lut.png"
+    },
+    {
+      "resource_id": "A14",
+      "slug": "path-geometry",
+      "group": "A",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/orb-energy-release/geometry/A14_path_geometry.json",
+        "source/orb-energy-release/geometry/A14_path_geometry.svg"
+      ],
+      "purpose": "Normalized path JSON and editable aggregate SVG.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A14_path-geometry.png"
+    },
+    {
+      "resource_id": "A15",
+      "slug": "layer-order-material-config",
+      "group": "A",
+      "source_type": "CONFIGURATION",
+      "files": [
+        "source/orb-energy-release/config/A15_layer_order_material.json"
+      ],
+      "purpose": "Independent draw order, blending and animation contract.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/A15_layer-order-material-config.png"
+    },
+    {
+      "resource_id": "B01",
+      "slug": "photo-rounded-boundary",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B01_photo_rounded_boundary.json",
+        "source/photo-perimeter/geometry/B01_photo_rounded_boundary.svg"
+      ],
+      "purpose": "Independent boundary JSON/SVG mapped to live photo frame.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B01_photo-rounded-boundary.png"
+    },
+    {
+      "resource_id": "B02",
+      "slug": "main-perimeter-ribbon",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg"
+      ],
+      "purpose": "Independent editable photo-frame-local centerline.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B02_main-perimeter-ribbon.png"
+    },
+    {
+      "resource_id": "B03",
+      "slug": "secondary-ribbon-left",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg"
+      ],
+      "purpose": "Independent editable photo-frame-local centerline.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B03_secondary-ribbon-left.png"
+    },
+    {
+      "resource_id": "B04",
+      "slug": "secondary-ribbon-right",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg"
+      ],
+      "purpose": "Independent editable photo-frame-local centerline.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B04_secondary-ribbon-right.png"
+    },
+    {
+      "resource_id": "B05",
+      "slug": "emerald-filament",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B05_emerald_filament.svg"
+      ],
+      "purpose": "Independent editable photo-frame-local centerline.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B05_emerald-filament.png"
+    },
+    {
+      "resource_id": "B06",
+      "slug": "gold-filament",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B06_gold_filament.svg"
+      ],
+      "purpose": "Independent editable photo-frame-local centerline.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B06_gold-filament.png"
+    },
+    {
+      "resource_id": "B07",
+      "slug": "b07-corner-loop",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B07_independent_corner_loop.svg"
+      ],
+      "purpose": "Standalone corner loop with independent control points.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B07_b07-corner-loop.png"
+    },
+    {
+      "resource_id": "B08",
+      "slug": "b08-corner-loop",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B08_independent_corner_loop.svg"
+      ],
+      "purpose": "Standalone corner loop with independent control points.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B08_b08-corner-loop.png"
+    },
+    {
+      "resource_id": "B09",
+      "slug": "b09-corner-loop",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B09_independent_corner_loop.svg"
+      ],
+      "purpose": "Standalone corner loop with independent control points.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B09_b09-corner-loop.png"
+    },
+    {
+      "resource_id": "B10",
+      "slug": "b10-corner-loop",
+      "group": "B",
+      "source_type": "RECONSTRUCTED_VECTOR",
+      "files": [
+        "source/photo-perimeter/geometry/B10_independent_corner_loop.svg"
+      ],
+      "purpose": "Standalone corner loop with independent control points.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B10_b10-corner-loop.png"
+    },
+    {
+      "resource_id": "B11",
+      "slug": "sparkle-sprite-atlas",
+      "group": "B",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png"
+      ],
+      "purpose": "Transparent perimeter sparkle atlas.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B11_sparkle-sprite-atlas.png"
+    },
+    {
+      "resource_id": "B12",
+      "slug": "droplet-sprite-atlas",
+      "group": "B",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png"
+      ],
+      "purpose": "Transparent perimeter droplet atlas.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B12_droplet-sprite-atlas.png"
+    },
+    {
+      "resource_id": "B13",
+      "slug": "perimeter-flow-map",
+      "group": "B",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/photo-perimeter/textures/B13_perimeter_flow_map_rgb.png"
+      ],
+      "purpose": "RGB loop flow direction R/G and strength B.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B13_perimeter-flow-map.png"
+    },
+    {
+      "resource_id": "B14",
+      "slug": "perimeter-normal-map",
+      "group": "B",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/photo-perimeter/textures/B14_perimeter_normal_map_rgb.png"
+      ],
+      "purpose": "Tangent-space RGB normal map for perimeter ribbons.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B14_perimeter-normal-map.png"
+    },
+    {
+      "resource_id": "B15",
+      "slug": "alpha-coverage-masks",
+      "group": "B",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/photo-perimeter/textures/B15_alpha_coverage_main_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png",
+        "source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png"
+      ],
+      "purpose": "Separate grayscale coverage maps for four perimeter material lanes.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B15_alpha-coverage-masks.png"
+    },
+    {
+      "resource_id": "B16",
+      "slug": "local-optical-bloom-masks",
+      "group": "B",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/photo-perimeter/textures/B16_local_bloom_top_left_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_top_right_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_top_join_l.png",
+        "source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png"
+      ],
+      "purpose": "Independent grayscale bloom masks for four corners and two joins.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B16_local-optical-bloom-masks.png"
+    },
+    {
+      "resource_id": "B17",
+      "slug": "perimeter-color-gradient-lut",
+      "group": "B",
+      "source_type": "PROCEDURAL_TEXTURE",
+      "files": [
+        "source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png"
+      ],
+      "purpose": "RGBA 256×16 ice/cyan/emerald/gold ramp.",
+      "independently_callable": true,
+      "requires_programmatic_generation": true,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B17_perimeter-color-gradient-lut.png"
+    },
+    {
+      "resource_id": "B18",
+      "slug": "layer-order-material-config",
+      "group": "B",
+      "source_type": "CONFIGURATION",
+      "files": [
+        "source/photo-perimeter/config/B18_layer_order_material.json"
+      ],
+      "purpose": "Independent B group render/material configuration.",
+      "independently_callable": true,
+      "requires_programmatic_generation": false,
+      "quality_check": "PASS",
+      "preview": "previews/layers/B18_layer-order-material-config.png"
+    }
+  ]
+}

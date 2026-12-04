@@ -1,0 +1,34 @@
+﻿Resource ID,Files,Provenance,Reference,Note
+A01,source/orb-energy-release/config/A01_emitter_contact_anchors.json,CONFIGURATION,references/03_灵动水能释放.png,"Authored parameter, material, anchor, or layer-order configuration."
+A02,source/orb-energy-release/geometry/A02_main_energy_stream.svg,RECONSTRUCTED_VECTOR,references/03_灵动水能释放.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+A03,source/orb-energy-release/geometry/A03_secondary_ribbon_left.svg,RECONSTRUCTED_VECTOR,references/03_灵动水能释放.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+A04,source/orb-energy-release/geometry/A04_secondary_ribbon_right.svg,RECONSTRUCTED_VECTOR,references/03_灵动水能释放.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+A05,source/orb-energy-release/geometry/A05_gold_energy_filament.svg,RECONSTRUCTED_VECTOR,references/03_灵动水能释放.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+A06,source/orb-energy-release/sprites/A06_energy_particle_atlas_4x4.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A07,source/orb-energy-release/sprites/A07_water_droplet_atlas_4x2.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A08,source/orb-energy-release/textures/A08_source_glow_mask_rgba.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A09,source/orb-energy-release/textures/A09_photo_contact_glow_mask_rgba.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A10,source/orb-energy-release/textures/A10_energy_flow_map_rgb.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A11,source/orb-energy-release/textures/A11_water_normal_map_rgb.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A12,source/orb-energy-release/textures/A12_energy_alpha_mask_l.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A13,source/orb-energy-release/textures/A13_energy_color_lut_rgba.png,PROCEDURAL_TEXTURE,references/03_灵动水能释放.png,Deterministic generator output; independent texture/sprite.
+A14,source/orb-energy-release/geometry/A14_path_geometry.json | source/orb-energy-release/geometry/A14_path_geometry.svg,RECONSTRUCTED_VECTOR,references/03_灵动水能释放.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+A15,source/orb-energy-release/config/A15_layer_order_material.json,CONFIGURATION,references/03_灵动水能释放.png,"Authored parameter, material, anchor, or layer-order configuration."
+B01,source/photo-perimeter/geometry/B01_photo_rounded_boundary.json | source/photo-perimeter/geometry/B01_photo_rounded_boundary.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B02,source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B03,source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B04,source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B05,source/photo-perimeter/geometry/B05_emerald_filament.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B06,source/photo-perimeter/geometry/B06_gold_filament.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B07,source/photo-perimeter/geometry/B07_independent_corner_loop.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B08,source/photo-perimeter/geometry/B08_independent_corner_loop.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B09,source/photo-perimeter/geometry/B09_independent_corner_loop.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B10,source/photo-perimeter/geometry/B10_independent_corner_loop.svg,RECONSTRUCTED_VECTOR,references/05_PATH_TO_FISH_光丝寻鱼.png,Editable Bézier/vector reconstruction; not direct pixel extraction.
+B11,source/photo-perimeter/sprites/B11_sparkle_atlas_4x4.png,PROCEDURAL_TEXTURE,references/05_PATH_TO_FISH_光丝寻鱼.png,Deterministic generator output; independent texture/sprite.
+B12,source/photo-perimeter/sprites/B12_droplet_atlas_4x2.png,PROCEDURAL_TEXTURE,references/05_PATH_TO_FISH_光丝寻鱼.png,Deterministic generator output; independent texture/sprite.
+B13,source/photo-perimeter/textures/B13_perimeter_flow_map_rgb.png,PROCEDURAL_TEXTURE,references/05_PATH_TO_FISH_光丝寻鱼.png,Deterministic generator output; independent texture/sprite.
+B14,source/photo-perimeter/textures/B14_perimeter_normal_map_rgb.png,PROCEDURAL_TEXTURE,references/05_PATH_TO_FISH_光丝寻鱼.png,Deterministic generator output; independent texture/sprite.
+B15,source/photo-perimeter/textures/B15_alpha_coverage_main_l.png | source/photo-perimeter/textures/B15_alpha_coverage_emerald_l.png | source/photo-perimeter/textures/B15_alpha_coverage_secondary_l.png | source/photo-perimeter/textures/B15_alpha_coverage_gold_l.png,PROCEDURAL_TEXTURE,references/05_PATH_TO_FISH_光丝寻鱼.png,Deterministic generator output; independent texture/sprite.
+B16,source/photo-perimeter/textures/B16_local_bloom_top_left_l.png | source/photo-perimeter/textures/B16_local_bloom_top_right_l.png | source/photo-perimeter/textures/B16_local_bloom_bottom_left_l.png | source/photo-perimeter/textures/B16_local_bloom_bottom_right_l.png | source/photo-perimeter/textures/B16_local_bloom_top_join_l.png | source/photo-perimeter/textures/B16_local_bloom_bottom_contact_l.png,PROCEDURAL_TEXTURE,references/05_PATH_TO_FISH_光丝寻鱼.png,Deterministic generator output; independent texture/sprite.
+B17,source/photo-perimeter/textures/B17_perimeter_color_lut_rgba.png,PROCEDURAL_TEXTURE,references/05_PATH_TO_FISH_光丝寻鱼.png,Deterministic generator output; independent texture/sprite.
+B18,source/photo-perimeter/config/B18_layer_order_material.json,CONFIGURATION,references/05_PATH_TO_FISH_光丝寻鱼.png,"Authored parameter, material, anchor, or layer-order configuration."
