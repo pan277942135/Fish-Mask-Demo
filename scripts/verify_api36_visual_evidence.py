@@ -21,6 +21,7 @@ REFERENCE = pathlib.Path(
 REFERENCE_SHA256 = "4c2c111c851782a740e10e9ae72340a6f1da7b12f83b9550ca6853fac2984a84"
 FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
 SPECIES_SCREENSHOT_SETTLE_NS = 100_000_000
+PERIMETER_PROBE_OFFSETS_PX = tuple(range(1, 23))
 IDENTITY_FIELDS = (
     "sessionId",
     "hostInstanceId",
@@ -159,7 +160,7 @@ def build_contact_sheet(reference_panels: list[Image.Image], screenshots: dict[s
 def perimeter_samples(
     frame: Image.Image,
     photo: list[float],
-    distances: tuple[int, ...] = (1, 4, 7, 10, 14, 18, 22),
+    distances: tuple[int, ...] = PERIMETER_PROBE_OFFSETS_PX,
 ) -> tuple[list[tuple[int, int]], int]:
     groups, perimeter_length = perimeter_probe_groups(frame, photo, distances)
     return [point for group in groups for point in group], perimeter_length
@@ -268,11 +269,20 @@ def max_channel_delta(first: tuple[int, int, int], second: tuple[int, int, int])
     return max(abs(first[index] - second[index]) for index in range(3))
 
 
-def perimeter_coverage(frame: Image.Image, baseline: Image.Image, photo: list[float]) -> dict:
+def perimeter_coverage(
+    frame: Image.Image,
+    baseline: Image.Image,
+    photo: list[float],
+    probe_offsets: tuple[int, ...] = PERIMETER_PROBE_OFFSETS_PX,
+) -> dict:
     rgb = frame.convert("RGB")
     base = baseline.convert("RGB")
     require(rgb.size == base.size, "KF01 and KF02 perimeter baselines have different dimensions")
-    groups, perimeter_length = perimeter_probe_groups(rgb, photo, (1, 4, 7, 10, 14, 18, 22))
+    # The live ice body is intentionally only 3–7 px wide at native resolution. Sampling
+    # every 3–4 px skipped that narrow band and created false dark arcs even when adjacent
+    # screenshot pixels showed continuous light. Scan every physical pixel across the same
+    # 22 px exterior window used by the perimeter-motion verifier.
+    groups, perimeter_length = perimeter_probe_groups(rgb, photo, probe_offsets)
     pixels = rgb.load()
     base_pixels = base.load()
     # Frozen stage-aware criterion: luminous cyan/emerald/gold pixels must also differ from KF01
@@ -305,7 +315,7 @@ def perimeter_coverage(frame: Image.Image, baseline: Image.Image, photo: list[fl
             "minBaselineChannelDelta": 20,
             "minChannel": 175,
             "minChannelSpread": 36,
-            "probeOffsetsPx": [1, 4, 7, 10, 14, 18, 22],
+            "probeOffsetsPx": list(probe_offsets),
         },
     }
 
@@ -313,7 +323,7 @@ def perimeter_coverage(frame: Image.Image, baseline: Image.Image, photo: list[fl
 def perimeter_motion_metrics(first: Image.Image, second: Image.Image, baseline: Image.Image, photo: list[float]) -> dict:
     a, b, base = first.convert("RGB"), second.convert("RGB"), baseline.convert("RGB")
     require(a.size == b.size == base.size, "Perimeter motion samples have different dimensions")
-    coordinates, _ = perimeter_samples(a, photo, tuple(range(1, 23)))
+    coordinates, _ = perimeter_samples(a, photo, PERIMETER_PROBE_OFFSETS_PX)
     coordinates = list(set(coordinates))
     a_pixels, b_pixels, base_pixels = a.load(), b.load(), base.load()
     eligible = changed = 0

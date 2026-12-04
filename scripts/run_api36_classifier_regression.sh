@@ -621,6 +621,7 @@ else
 fi
 visual_status=0
 if [ "$run_mode" = visual_full_resolution ]; then
+  python3 -m unittest scripts.test_verify_api36_visual_evidence
   python3 scripts/verify_api36_visual_evidence.py \
     "$report_dir/visual_evidence.zip" \
     "$report_dir/full_flow_runtime_report.json" \
