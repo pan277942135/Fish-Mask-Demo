@@ -646,7 +646,11 @@ void main() {
             vec3 sourceLit = source.rgb * vec3(1.80, 2.60, 3.20) * (0.88 + 0.18 * normalLight)
                 + vec3(0.95, 1.60, 2.20) * (specular * 0.34 + loopPulse * 0.14)
                 + vec3(1.10, 1.80, 2.40) * frontBoost * 0.10;
-            vec3 iceBody = vec3(0.68, 2.15, 3.00)
+            // The native-resolution baseline comparison found a ~79 px left-edge interval
+            // where the translucent ice film blended into the bright cyan environment. Lift
+            // the display-referred red shoulder to restore a pale, high-key water highlight;
+            // the frozen L1 alpha cap below remains 0.38.
+            vec3 iceBody = vec3(1.70, 2.15, 3.00)
                 + vec3(0.06, 0.15, 0.22) * shimmer;
             float textureWeight = 0.62 * smoothstep(0.015, 0.24, source.a);
             col = mix(iceBody, sourceLit, textureWeight);
