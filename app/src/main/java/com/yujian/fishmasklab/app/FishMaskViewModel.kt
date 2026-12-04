@@ -2131,9 +2131,39 @@ class FishMaskViewModel internal constructor(
       getApplication<Application>().assets.open("stage04_05_waterlight/manifest.json")
         .bufferedReader(Charsets.UTF_8).use { org.json.JSONObject(it.readText()) }
     }.getOrNull()
-    val stage04_05ConsumptionEvents = lines.mapNotNull { line ->
+    val allStage04_05ConsumptionEvents = lines.mapNotNull { line ->
       runCatching { org.json.JSONObject(line) }.getOrNull()
         ?.takeIf { it.optString("event") == "STAGE04_05_RESOURCE_CONSUMED" }
+    }
+    fun stage04_05EventIdentity(event: JSONObject): List<String> = listOf(
+      event.optString("sessionId"),
+      event.optString("hostInstanceId"),
+      event.optLong("contextEpoch").toString(),
+      event.optLong("photoGenerationId").toString(),
+      event.optLong("taskId").toString(),
+      event.optLong("layoutRevision").toString(),
+      event.optLong("replayToken").toString(),
+    )
+    val currentStage04_05Identity = status?.takeIf {
+      it.sessionId.isNotBlank() && it.hostInstanceId.isNotBlank() && it.hostInstanceId != "unknown" &&
+        it.glContextEpoch > 0L && it.photoGenerationId > 0L && it.taskId > 0L
+    }?.let {
+      listOf(
+        it.sessionId,
+        it.hostInstanceId,
+        it.glContextEpoch.toString(),
+        it.photoGenerationId.toString(),
+        it.taskId.toString(),
+        it.layoutRevision.toString(),
+        it.replayToken.toString(),
+      )
+    }
+    // A live status scopes the ZIP to the current run. After process restart, retain the most
+    // recent persisted stage session instead of mixing resource draws from different photos.
+    val stage04_05EvidenceIdentity = currentStage04_05Identity
+      ?: allStage04_05ConsumptionEvents.lastOrNull()?.let(::stage04_05EventIdentity)
+    val stage04_05ConsumptionEvents = allStage04_05ConsumptionEvents.filter { event ->
+      stage04_05EvidenceIdentity != null && stage04_05EventIdentity(event) == stage04_05EvidenceIdentity
     }
     val stage04_05ConsumptionByPath = stage04_05ConsumptionEvents.associateBy { event ->
       event.optJSONObject("metrics")?.optString("assetPath").orEmpty()
@@ -2142,9 +2172,20 @@ class FishMaskViewModel internal constructor(
     val stage04_05ResourceEvidence = org.json.JSONObject().apply {
       put("captureStatus", when {
         stage04_05Manifest == null -> "PACKAGED_MANIFEST_UNAVAILABLE"
-        stage04_05ConsumptionEvents.isEmpty() -> "NO_RESOURCE_DRAW_CONSUMPTION_CAPTURED"
-        else -> "RESOURCE_DRAW_CONSUMPTION_CAPTURED"
+        stage04_05ConsumptionEvents.isEmpty() && currentStage04_05Identity != null -> "NO_RESOURCE_DRAW_CONSUMPTION_FOR_CURRENT_RUNTIME_IDENTITY"
+        stage04_05ConsumptionEvents.isEmpty() -> "NO_PERSISTED_STAGE_RESOURCE_CONSUMPTION"
+        currentStage04_05Identity != null -> "CURRENT_RUNTIME_IDENTITY_CONSUMPTION_CAPTURED"
+        else -> "LATEST_PERSISTED_RUNTIME_IDENTITY_CONSUMPTION_CAPTURED"
       })
+      put("captureIdentity", stage04_05EvidenceIdentity?.let { identity -> org.json.JSONObject().apply {
+        put("sessionId", identity[0])
+        put("hostInstanceId", identity[1])
+        put("contextEpoch", identity[2].toLongOrNull() ?: 0L)
+        put("photoGenerationId", identity[3].toLongOrNull() ?: 0L)
+        put("taskId", identity[4].toLongOrNull() ?: 0L)
+        put("layoutRevision", identity[5].toLongOrNull() ?: 0L)
+        put("replayToken", identity[6].toLongOrNull() ?: 0L)
+      } } ?: JSONObject.NULL)
       put("sourceDecision", stage04_05Manifest?.optJSONObject("sourceDecision") ?: JSONObject.NULL)
       put("runtimeEntries", org.json.JSONArray().apply {
         stage04_05Manifest?.optJSONArray("resources")?.let { resources ->
@@ -2539,6 +2580,13 @@ class FishMaskViewModel internal constructor(
       "resource_coordination.json" to resourceCoordination.toString(2).toByteArray(Charsets.UTF_8),
       "stage04_05_resource_manifest.json" to (stage04_05Manifest?.toString(2) ?: "{\"status\":\"NOT_CAPTURED\"}").toByteArray(Charsets.UTF_8),
       "stage04_05_resource_consumption.json" to stage04_05ResourceEvidence.toString(2).toByteArray(Charsets.UTF_8),
+      "stage04_05_runtime_events.jsonl" to selectLines(
+        {
+          it.optString("event").startsWith("STAGE04_05_") ||
+            (it.optString("event") == "ASSET_LOAD_FAILED" && it.optString("module") == "Stage04_05GpuAssets")
+        },
+        "Stage 04–05 resource and load",
+      ),
       "fish_energy_branch.json" to fishEnergyBranch.toString(2).toByteArray(Charsets.UTF_8),
       "ai_orb_energy_flow.json" to energyFlowReceipts.toString(2).toByteArray(Charsets.UTF_8),
       "full_flow_receipts.json" to fullFlowReceipts.toString(2).toByteArray(Charsets.UTF_8),
