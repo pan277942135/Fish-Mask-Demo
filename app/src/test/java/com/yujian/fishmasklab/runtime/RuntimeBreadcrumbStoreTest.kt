@@ -66,6 +66,8 @@ class RuntimeBreadcrumbStoreTest {
         "contourIdentity" to "contour-test",
         "branchId" to "branch-test",
         "durationMs" to 412L,
+        "sourceOwner" to "TaskEnergyRibbonRenderer",
+        "targetOwner" to "TaskEnergyRibbonMaterial",
       ),
       durable = false,
     )
@@ -80,6 +82,7 @@ class RuntimeBreadcrumbStoreTest {
     assertTrue(json.getString("branchId") == "branch-test")
     assertTrue(json.getLong("durationMs") == 412L)
     assertTrue(json.has("failureCode") && json.has("failureReason") && json.has("targetOwner"))
-    assertTrue(json.getString("sourceOwner") == "FishEnergyBranch")
+    assertTrue(json.getString("sourceOwner") == "TaskEnergyRibbonRenderer")
+    assertTrue(json.getString("targetOwner") == "TaskEnergyRibbonMaterial")
   }
 }
