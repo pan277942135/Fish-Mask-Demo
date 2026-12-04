@@ -105,7 +105,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         latestCommittedFrameTimestampNs
       }
       check(commitTimestampNs > receiptTimestampNs) {
-        "$stage did not observe a hardware frame committed after contour draw receipt " +
+        "$stage did not observe a hardware frame committed after presentation receipt " +
           "$receiptTimestampNs within ${timeoutMs}ms (last=$commitTimestampNs)"
       }
       return commitTimestampNs
@@ -245,6 +245,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       val frameCommitWaitStartedNs = SystemClock.elapsedRealtimeNanos()
       val contourReceiptTimestampNs = receipt.optJSONObject("contourProgressReceipt")?.optLong("timestampMonoNs", 0L) ?: 0L
       val speciesRevealTimestampNs = if (stage == "R01_SPECIES_REVEAL") receipt.optLong("timestampNs", 0L) else 0L
+      val resultHandoffTimestampNs = if (stage == "R02_RESULT_HANDOFF") receipt.optLong("frameTimestampNs", 0L) else 0L
       val speciesTextObservation = if (stage == "R01_SPECIES_REVEAL") {
         awaitSpeciesNameDrawnBeforeHandoff(stage, receipt)
       } else {
@@ -361,7 +362,27 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
       Thread({
         var capturedScreenshotBitmap: Bitmap? = null
         try {
+          if (stage == "R02_RESULT_HANDOFF") {
+            check(resultHandoffTimestampNs > 0L) { "$stage has no Result Handoff receipt timestamp" }
+            val resultActionsFrameCommitTimestampNs =
+              frameCommitTracker.awaitAfter(stage, resultHandoffTimestampNs, FRAME_COMMIT_TIMEOUT_MS)
+            val committedState = state()
+            val committedHandoff = checkNotNull(committedState.resultHandoffReceipt) {
+              "$stage lost the Result Handoff receipt before the committed result page was captured"
+            }
+            check(committedHandoff.frameTimestampNs == resultHandoffTimestampNs &&
+              committedHandoff.identity == committedState.activeContourGateIdentity
+            ) { "$stage committed page no longer matches the active Result Handoff identity" }
+            screenshotReceipt
+              .put("resultActionsFrameCommitTimestampNs", resultActionsFrameCommitTimestampNs)
+              .put("resultActionsFrameCommitObserved", resultActionsFrameCommitTimestampNs > resultHandoffTimestampNs)
+          }
           val screenshotCaptureStartedTimestampNs = SystemClock.elapsedRealtimeNanos()
+          if (stage == "R02_RESULT_HANDOFF") {
+            check(screenshotCaptureStartedTimestampNs >=
+              screenshotReceipt.optLong("resultActionsFrameCommitTimestampNs", Long.MAX_VALUE)
+            ) { "$stage native capture started before the committed Result Actions frame" }
+          }
           screenshotReceipt.put("screenshotCaptureStartedTimestampNs", screenshotCaptureStartedTimestampNs)
           val screenshotBitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot()) {
             "UiAutomation returned no native display image at $stage"

@@ -246,6 +246,23 @@ def count_species_reveal_gold_pixels(frame: Image.Image, status_rect: list[float
     return count
 
 
+def count_result_actions_gold_pixels(frame: Image.Image, action_rect: list[float]) -> int:
+    left, top, right, bottom = (int(round(value)) for value in action_rect)
+    # Replay is the right-hand champagne button. Restrict the probe to its interior so the
+    # pending species card's centered gold label cannot satisfy the Result page gate.
+    x0 = max(0, (left + right) // 2 + 6)
+    x1 = min(frame.width, right)
+    y0 = max(0, top)
+    y1 = min(frame.height, bottom)
+    pixels = frame.convert("RGB").load()
+    return sum(
+        1
+        for y in range(y0, max(y0, y1))
+        for x in range(x0, max(x0, x1))
+        if pixels[x, y][0] >= 175 and pixels[x, y][1] >= 125 and pixels[x, y][0] >= pixels[x, y][2] + 25
+    )
+
+
 def max_channel_delta(first: tuple[int, int, int], second: tuple[int, int, int]) -> int:
     return max(abs(first[index] - second[index]) for index in range(3))
 
@@ -469,11 +486,22 @@ def main() -> None:
     require(species_reveal_gold_pixels >= 100,
             f"R01 screenshot does not visibly reveal the gold Chinese species name: {species_reveal_gold_pixels} pixels")
     r02_row = next(row for row in report["screenshots"] if row["stage"] == "R02_RESULT_HANDOFF")
-    result_handoff_timestamp_ns = (r02_row.get("receipt") or {}).get("frameTimestampNs", 0)
+    r02_receipt = r02_row.get("receipt") or {}
+    result_handoff_timestamp_ns = r02_receipt.get("frameTimestampNs", 0)
     require(result_handoff_timestamp_ns - max(r01_receipt.get("timestampNs", 0), species_text_draw_timestamp_ns) >= 1_000_000_000,
             "Chinese species Text was not visibly held for one second before Result Handoff")
     require(species_screenshot_timestamp_ns < result_handoff_timestamp_ns,
             "R01 native screenshot was captured after Result Handoff")
+    result_actions_frame_commit_ns = r02_receipt.get("resultActionsFrameCommitTimestampNs", 0)
+    r02_capture_started_ns = r02_receipt.get("screenshotCaptureStartedTimestampNs", 0)
+    require(r02_receipt.get("resultActionsFrameCommitObserved") is True and
+            result_actions_frame_commit_ns > result_handoff_timestamp_ns and
+            r02_capture_started_ns >= result_actions_frame_commit_ns,
+            "R02 screenshot was captured before the post-handoff Result Actions frame committed")
+    result_action_rect = layout.get("resultActionRectPx") or [0, 0, 0, 0]
+    result_actions_gold_pixels = count_result_actions_gold_pixels(screenshots["R02_RESULT_HANDOFF"], result_action_rect)
+    require(result_actions_gold_pixels >= 10_000,
+            f"R02 screenshot does not visibly show the champagne Replay action: {result_actions_gold_pixels} pixels")
 
     flow = report.get("receiptChain", {}).get("orbEnergyAndPerimeter", {})
     perimeter = flow.get("perimeterFlowSequenceReceipt") or {}
@@ -621,6 +649,11 @@ def main() -> None:
             "displayNameZh": species_name,
             "goldTextPixels": species_reveal_gold_pixels,
             "presentationFrameCommitted": True,
+        },
+        "resultActions": {
+            "postHandoffFrameCommitted": True,
+            "goldReplayButtonPixels": result_actions_gold_pixels,
+            "actionRectPx": result_action_rect,
         },
         "motion": motion,
         "reference": {"path": str(REFERENCE), "sha256": REFERENCE_SHA256, "panels": 4},
