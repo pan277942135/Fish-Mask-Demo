@@ -16,7 +16,7 @@ class Stage04_05PerimeterLaneTest {
   }
 
   @Test
-  fun `emerald lane stays outside the primary ice ribbon without exceeding its slender bound`() {
+  fun `primary ice body clears the photo shadow and colored threads remain separately inboard`() {
     for (photoWidth in listOf(320f, 918f, 1440f)) {
       val photo = PhotoFrameGeometry(
         leftPx = 40f,
@@ -34,13 +34,24 @@ class Stage04_05PerimeterLaneTest {
             geometry, side, PerimeterRibbonLayer.L1_ICE_BLUE_BODY,
             progress, arcPx, PerimeterRibbonWidthProfile.TAB2_V22_SLENDER,
           ).second
+          val l1Inner = PerimeterRibbonMeshBuilder.evaluateRibbonOffsetsPx(
+            geometry, side, PerimeterRibbonLayer.L1_ICE_BLUE_BODY,
+            progress, arcPx, PerimeterRibbonWidthProfile.TAB2_V22_SLENDER,
+          ).first
           val l2 = PerimeterRibbonMeshBuilder.evaluateRibbonOffsetsPx(
             geometry, side, PerimeterRibbonLayer.L2_EMERALD_VEIL,
             progress, arcPx, PerimeterRibbonWidthProfile.TAB2_V22_SLENDER,
           )
+          val l3 = PerimeterRibbonMeshBuilder.evaluateRibbonOffsetsPx(
+            geometry, side, PerimeterRibbonLayer.L3_GOLD_FILAMENT,
+            progress, arcPx, PerimeterRibbonWidthProfile.TAB2_V22_SLENDER,
+          )
 
-          assertTrue("B05 overlaps B02 at width=$photoWidth side=$side progress=$progress", l2.first >= l1Outer + 0.74f)
-          assertTrue("B05 exceeds its 0.8% width bound", l2.second - l2.first <= photoWidth * 0.0081f)
+          assertTrue("B02 must clear the measured photo shadow at width=$photoWidth", l1Inner >= photoWidth * 0.0099f)
+          assertTrue("B02 exceeds its 0.8% width bound", l1Outer - l1Inner <= photoWidth * 0.0081f)
+          assertTrue("B05 overlaps the primary ice body at width=$photoWidth side=$side progress=$progress", l2.second < l1Inner)
+          assertTrue("B05 exceeds its 0.4% width bound", l2.second - l2.first <= photoWidth * 0.0041f)
+          assertTrue("B06 overlaps the primary ice body at width=$photoWidth side=$side progress=$progress", l3.second < l1Inner)
           assertTrue("B05 extends beyond the 1.7% outer envelope", l2.second <= 0.5f + photoWidth * 0.0171f)
         }
       }

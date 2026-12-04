@@ -19,8 +19,8 @@ enum class PerimeterRibbonLayer(val shaderLayerId: Int) {
 /**
  * Width profile selector keeping legacy 6KF frozen defaults 100% intact while providing Tab 2 V2.2's
  * refined slender water-light perimeter bounds (`L1 <= 0.8%`, `L2 <= 0.8%`, `L3 <= 0.45%` PhotoW).
- * The emerald lane starts outside the L1 maximum radius so its later B18 draw cannot cover the
- * primary ice ribbon.
+ * The primary ice lane follows the live photo shadow seam; the emerald/gold threads stay inside
+ * its inner edge so the later B18 accent draws cannot cover the white ice crest.
  */
 enum class PerimeterRibbonWidthProfile {
   LEGACY_6KF_FROZEN,
@@ -106,27 +106,30 @@ object PerimeterRibbonMeshBuilder {
     if (widthProfile == PerimeterRibbonWidthProfile.TAB2_V22_SLENDER) {
       return when (layer) {
         PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> {
-          // Tab 2 V2.2 slender icy-blue liquid body: strictly <= 0.8% PhotoW
-          val rawW = photoW * (0.0032f + 0.0020f * waveA + 0.0024f * waveB) * (0.94f + 0.06f * cornerFlare)
-          val baseW = rawW.coerceIn(photoW * 0.0030f, photoW * 0.0080f)
-          val innerOffsetPx = 0.5f
+          // Set the white ice body just outside the runtime photo shadow, while retaining a
+          // slender live band (0.50%–0.80% PhotoW). KF02 native captures measured the first
+          // 8 px as a dark shadow ramp, which swallowed the translucent highlight against the
+          // surrounding high-key water. The 1.00% PhotoW inset remains inside the 18 px visual
+          // probe window at the production layout and still follows PhotoFrameGeometry.
+          val rawW = photoW * (0.0055f + 0.0012f * waveA + 0.0011f * waveB) * (0.94f + 0.06f * cornerFlare)
+          val baseW = rawW.coerceIn(photoW * 0.0050f, photoW * 0.0080f)
+          val innerOffsetPx = photoW * 0.0100f
           innerOffsetPx to (innerOffsetPx + baseW)
         }
         PerimeterRibbonLayer.L2_EMERALD_VEIL -> {
-          // B18 draws B05 over B02. Keep its live arc band outside L1's full permitted width so
-          // the secondary emerald material cannot hide the primary ice highlight.
+          // Keep B05 as a distinct inner emerald thread. The white B02 crest is deliberately
+          // placed outside the photo shadow; this narrower inboard lane remains independently
+          // visible without extending beyond the admitted 1.7% photo-width envelope.
           val flankMask = evaluateEmeraldFlankMask(geo, sPx)
-          val rawW = photoW * (0.0030f + 0.0020f * waveA * flankMask + 0.0020f * waveB) * (0.94f + 0.06f * cornerFlare)
-          val veilW = rawW.coerceIn(photoW * 0.0030f, photoW * 0.0080f)
-          val authoredInnerOffsetPx = 0.9f + photoW * 0.0014f * waveB
-          val l1MaximumOuterOffsetPx = 0.5f + photoW * 0.0080f
-          val laneSeparationPx = maxOf(0.75f, photoW * 0.0010f)
-          val innerOffsetPx = maxOf(authoredInnerOffsetPx, l1MaximumOuterOffsetPx + laneSeparationPx)
+          val rawW = photoW * (0.0026f + 0.0008f * waveA * flankMask + 0.0004f * waveB) * (0.94f + 0.06f * cornerFlare)
+          val veilW = rawW.coerceIn(photoW * 0.0025f, photoW * 0.0040f)
+          val innerOffsetPx = photoW * (0.0024f + 0.0004f * waveB)
           innerOffsetPx to (innerOffsetPx + veilW)
         }
         PerimeterRibbonLayer.L3_GOLD_FILAMENT -> {
-          // Tab 2 V2.2 slender champagne-gold filament: strictly <= 0.45% PhotoW
-          val centerOut = photoW * (0.0034f + 0.0024f * waveA)
+          // Keep the independent champagne thread inboard of B02 so its later B18 draw never
+          // masks the primary ice crest. Total width stays within the authored 0.45% ceiling.
+          val centerOut = photoW * (0.0053f + 0.0012f * waveA)
           val halfW = (photoW * 0.00225f).coerceAtMost(photoW * 0.00225f).coerceAtLeast(1.0f)
           val clampedFullW = (halfW * 2.0f).coerceAtMost(photoW * 0.0045f)
           val innerOffsetPx = (centerOut - clampedFullW * 0.5f).coerceAtLeast(0.5f)

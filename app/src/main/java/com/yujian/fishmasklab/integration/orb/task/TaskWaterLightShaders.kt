@@ -695,8 +695,15 @@ void main() {
         }
         if (uUseStage05Material == 1) {
             float coverage = max(stageCoverage, secondaryCoverage * 0.28);
-            float coverageStrength = mix(0.76, 1.0, clamp(coverage, 0.0, 1.0));
-            float flowStrength = mix(0.82, 1.0, clamp(stageFlow.b, 0.0, 1.0));
+            // Keep the admitted B15/B13 fields live without letting their dark source texels
+            // erase the continuous ice body on high-key water. In the native API36 capture,
+            // the 95th-percentile local background is ~226/255; with the frozen 0.38 L1 alpha
+            // cap, the former 0.76*0.82 minimum could add at most ~7 luma there. A +10 luma
+            // crest requires combined attenuation >= 0.91. Preserve the texture inputs while
+            // keeping their combined multiplier above that measured requirement; alpha caps,
+            // geometry width, and propagation gates remain unchanged.
+            float coverageStrength = mix(0.99, 1.0, clamp(coverage, 0.0, 1.0));
+            float flowStrength = mix(0.99, 1.0, clamp(stageFlow.b, 0.0, 1.0));
             col = mix(col, progressLut * vec3(1.12, 1.20, 1.26), 0.20);
             alpha *= coverageStrength * flowStrength;
         }
