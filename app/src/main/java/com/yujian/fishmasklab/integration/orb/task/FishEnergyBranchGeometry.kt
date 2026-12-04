@@ -134,6 +134,15 @@ private val REQUIRED_FISH_BRANCH_LAYERS = setOf(
   "water_trace", "gold_filament", "path_droplets", "arrival_spark",
 )
 
+/** The arrival gate remains accepted while that same branch plays its local retraction. */
+internal fun resolveFishEnergyBranchGateStatus(
+  proposedStatus: String,
+  branchId: String?,
+  acceptedArrivalBranchId: String?,
+): String = if (
+  !branchId.isNullOrBlank() && branchId == acceptedArrivalBranchId
+) "REAL_BRANCH_ARRIVED" else proposedStatus
+
 /** Derives a perimeter-to-mask branch exclusively from a quality-gated closed true contour. */
 object FishEnergyBranchGeometry {
   private data class ActivePerimeterPoint(

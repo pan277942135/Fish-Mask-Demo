@@ -2636,11 +2636,16 @@ class Tab2WaterWorldSceneRenderer(
   }
 
   private fun setBranchGateState(next: String, metrics: Map<String, Any?> = emptyMap()) {
-    if (branchGateState == next) return
-    branchGateState = next
+    val resolvedStatus = resolveFishEnergyBranchGateStatus(
+      proposedStatus = next,
+      branchId = branchBase?.branchId,
+      acceptedArrivalBranchId = lastBranchArrivalId,
+    )
+    if (branchGateState == resolvedStatus) return
+    branchGateState = resolvedStatus
     RuntimeBreadcrumbStore.record(
       event = "FISH_BRANCH_GATE",
-      status = next,
+      status = resolvedStatus,
       module = "FishEnergyBranch",
       hostInstanceId = hostInstanceId,
       sessionId = readLatestSessionId(),

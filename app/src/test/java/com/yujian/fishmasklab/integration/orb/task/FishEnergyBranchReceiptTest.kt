@@ -28,6 +28,36 @@ class FishEnergyBranchReceiptTest {
   }
 
   @Test
+  fun acceptedArrivalGateIsNotOverwrittenByLaterMotionStates() {
+    val branchId = "21:mask:perimeter-right-0.8200"
+
+    assertEquals(
+      "REAL_BRANCH_ARRIVED",
+      resolveFishEnergyBranchGateStatus(
+        proposedStatus = "BRANCH_STARTING_FROM_ACTIVE_PERIMETER",
+        branchId = branchId,
+        acceptedArrivalBranchId = branchId,
+      ),
+    )
+    assertEquals(
+      "REAL_BRANCH_ARRIVED",
+      resolveFishEnergyBranchGateStatus(
+        proposedStatus = "BRANCH_RETRACT_COMPLETED",
+        branchId = branchId,
+        acceptedArrivalBranchId = branchId,
+      ),
+    )
+    assertEquals(
+      "BRANCH_STARTING_FROM_ACTIVE_PERIMETER",
+      resolveFishEnergyBranchGateStatus(
+        proposedStatus = "BRANCH_STARTING_FROM_ACTIVE_PERIMETER",
+        branchId = "21:mask:perimeter-left-0.2400",
+        acceptedArrivalBranchId = branchId,
+      ),
+    )
+  }
+
+  @Test
   fun arrivalRequiresCurrentHostIdentityAndAnActualContourAnchorDraw() {
     val receipt = receipt()
 
