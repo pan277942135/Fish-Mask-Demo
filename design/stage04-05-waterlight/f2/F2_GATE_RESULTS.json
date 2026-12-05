@@ -6,7 +6,7 @@
     {
       "id": "F2-G01",
       "status": "PASS",
-      "evidence": "Exact Main 5a0e011 run 47533788302: Basic/JVM/ARM64 APK, real four-photo classifier, production R1-R4, and native-resolution visual evidence were collected; visual Inspector failed before GPU ablations. Model and inference contracts remain unchanged."
+      "evidence": "Exact Main b75441b run 47537001748: Basic/JVM/ARM64 APK, real four-photo classifier and production R1-R4 passed; native-resolution visual instrumentation failed in Inspector setup before GPU ablations. Model and inference semantics remain unchanged."
     },
     {
       "id": "F2-G02",
@@ -16,7 +16,7 @@
     {
       "id": "F2-G03",
       "status": "PASS",
-      "evidence": "Exact Main 5a0e011 native API36 production draw reports all B02-B10 IDs and nine distinct geometry fingerprints. The native screenshot still shows a faint narrow frame; identity/submission does not prove visible contribution."
+      "evidence": "Exact Main b75441b native API36 production draw contains all B02-B10 mesh IDs and nine distinct geometry fingerprints. Production screenshot remains faint; draw identity/submission does not prove visible contribution."
     },
     {
       "id": "F2-G04",
@@ -27,42 +27,42 @@
     {
       "id": "F2-G05",
       "status": "PARTIAL",
-      "evidence": "F2 shader/material passes remain connected in production. Exact Main 5a0e011 screenshot comparison still shows weak waterlight; no framebuffer ablation completed because the Inspector Wireframe action failed.",
+      "evidence": "F2 production shader/material remain connected. The exact Main b75441b native-resolution screenshot still has weak waterlight, and Inspector failed before framebuffer ablations.",
       "pending": "Capture the current exact-head frame and verify water body, refraction, flow, normal, LUT and highlight by GPU ablation."
     },
     {
       "id": "F2-G06",
       "status": "PARTIAL",
-      "evidence": "Strict coverage/arrival gates remain in source. Exact Main 5a0e011 pixel contribution and event-local independence remain unmeasured because GPU ablations did not start.",
+      "evidence": "Coverage and arrival gates remain wired in production. Exact Main b75441b pixel contribution and event-local independence remain unmeasured because the Inspector failed while scrolling to P01.",
       "pending": "API36 framebuffer ablations for zero B15, B13, B14, B16/B17 and independent assets."
     },
     {
       "id": "F2-G07",
       "status": "PARTIAL",
-      "evidence": "Exact Main 5a0e011 production diagnostics contain all 11 real TaskEnergyController milestones on WaterWorldMotionRuntime scene time with quintic_smootherstep: release 0.2s, contact 0.6s, split 0.7s, bottom corners 0.8/0.9s, sides 0.9/1.0s, top corners 1.3s, join 1.4s, loop 1.5s. The right split-to-bottom interval is about 199ms versus the 100–160ms tuning range; timing remains a single hosted software-GLES sample.",
+      "evidence": "Exact Main b75441b production diagnostics recorded all 11 TaskEnergyController milestones on WaterWorldMotionRuntime/quintic_smootherstep: release 0.2s, contact 0.6s, split 0.7s, bottom corners 0.8/0.9s, sides 0.9/1.0s, top corners 1.289s, join 1.389s, loop 1.489s. Right split-to-bottom remains about 199ms against its 100-160ms tuning range; one hosted software-GLES sample only.",
       "pending": "Record the interval-by-interval analysis in F2_MOTION_TIMELINE_REPORT.md and verify target-bound behavior across repeated hosted runs; keep render cadence separate from scene-clock timing."
     },
     {
       "id": "F2-G08",
       "status": "PASS",
-      "evidence": "Exact Main 5a0e011 API36 production flow passed on session sess_1_1_2 with same-identity real contour, Orb/contact/perimeter, LIVE_CONTOUR_DERIVED branch, classifier snakehead/黑鱼, committed Result Handoff, and verified 34-file diagnostics ZIP. Native visual job independently captured a FULL_FLOW_CHAIN_CAPTURED report; APK/visual evidence is in run 47533788302."
+      "evidence": "Exact Main b75441b API36 production flow passed on same session sess_1_1_2: Orb/contact/perimeter, real contour-derived branch, snakehead/黑鱼 classification, 1.417s accepted contour stability and committed Result Handoff. Its 34-file diagnostics ZIP passed verification (180,578 bytes; SHA256 95527500dfa63c90d4690d7b199adb6a26df9d0e623ebb377f753c5c7b08de52); three-photo/replay/cancellation regression passed."
     },
     {
       "id": "F2-G09",
       "status": "PARTIAL",
-      "evidence": "Exact Main 5a0e011 baseline and B02/P01 round trips passed, but Wireframe remained [· Wireframe] after activation; the failure report places it at (266,42)-(450,126)px and no framebuffer ablations ran. A local test-only repair now requires a central safe-area position, invokes the semantics OnClick action, waits for two UI frames, and saves a failure screenshot with clipped/layout bounds. AndroidTest Kotlin compilation passes; hosted retry pending.",
+      "evidence": "Exact Main b75441b baseline and B02 toggle round-trip passed, then Inspector scrolling failed before the initial P01 round-trip. The target was partly clipped at y=2310-2374px, outside the safe bottom 2332px; Wireframe was not reached and no GPU ablations ran. Local test-only repair switches from stalled ScrollBy semantics to slow bounded root-space drags, uses unclipped target positions, requires full safe-area visibility, and captures scroll-failure screenshot/bounds. AndroidTest Kotlin compile passes; exact-host retry pending.",
       "pending": "Rerun exact-head Inspector on API36, verify bidirectional scroll to header/footer controls, all sliders and all GPU material/mesh framebuffer ablations, then inspect exported images and reports."
     },
     {
       "id": "F2-G10",
       "status": "PARTIAL",
-      "evidence": "Exact Main run 47533788302: Basic/JVM/signed ARM64 APK PASS; API36 four-photo classifier PASS; production R1-R4 flow PASS; native visual Inspector method FAIL before ablations. The local test-only direct semantics-action/screenshot repair compiles but has not yet run on hosted API36.",
+      "evidence": "Exact Main run 47537001748: Basic/JVM/signed ARM64 APK PASS (124 tests, 0 failures/errors/skips); API36 four-photo classifier PASS; production R1-R4 flow PASS; native visual Inspector FAIL before GPU ablations. The revised scroll helper has only local AndroidTest Kotlin compilation evidence.",
       "pending": "Run the exact-head hosted matrix after committing the clipped-target direction fix; then fix all remaining product, Inspector and visual gates."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Exact Main 5a0e011 native comparison remains visibly far below the frozen references: legacy edge support 90.68% (diagnostic only), mean local luma delta 4.1043 and 8.47% of samples at delta 10. Contact sheet shows a faint narrow outline, not the broad layered water body, distinct strands, corner loops and highlights. F2 high fidelity FAIL.",
+      "evidence": "Exact Main b75441b native visual metrics remain weak: coverage 0.906755 (diagnostic only), mean local luma delta 4.1043 and only 8.47% at delta 10. Manual contact sheet shows a faint narrow perimeter, not the reference's broad translucent body, separated ribbons, loops and glints. F2 high fidelity FAIL.",
       "pending": "Complete Inspector ablations on exact-head API36, quantify current geometry/material contributions, and repair the production render until the F2 visual hard gate passes."
     },
     {
@@ -74,12 +74,12 @@
     {
       "id": "F2-G13",
       "status": "PASS",
-      "evidence": "Exact Main 5a0e011 API36 runtime diagnostics ZIP passed all 34 entry checks (172,349 bytes; SHA256 51e13c6d4828be81eb8b0b9fb5d7e526e9daf36e93e139f35b8dd84a47a79353); native visual job ZIP also passed all 34 checks (179,495 bytes; SHA256 e32eb1cd3d646d3a1dacb5a34adc334c5d258e6836453affc6522282c5553a06). Both exact-run evidence sets are uploaded under run 47533788302."
+      "evidence": "Exact Main b75441b production API36 diagnostic ZIP passed all 34 entries (180,578 bytes; SHA256 95527500dfa63c90d4690d7b199adb6a26df9d0e623ebb377f753c5c7b08de52); native visual job also uploaded its independently checksummed runtime/visual evidence under run 47537001748."
     },
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Exact Main 5a0e011 signed ARM64-only Debug APK artifact 15939305089 is 100,002,568 bytes with SHA256 74a758633d33c491cbfdf91ce4b27c04899d51b5b010fc115bb603273c499b32. Signature, source SHA, ABI, model closure and packaging checks passed. It is an intermediate checkpoint before the active Inspector/visual repairs.",
+      "evidence": "Exact Main b75441b signed ARM64-only Debug APK artifact 15940231383 is 100,002,568 bytes, SHA256 45c8115d3df84c07668d9ace9052df3ac6af3c629f036da1545d53855f9605ae; v2 signature, source SHA, ABI, model closure and native dependencies pass. Intermediate checkpoint before Inspector and visual repairs.",
       "pending": "Rebuild and audit the APK from the exact head after the remaining F2 visual and Inspector repairs, then publish it with the final evidence ZIP."
     },
     {
@@ -89,7 +89,7 @@
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Exact Main 5a0e0115a6abcb3304c8055346960c615f9e08d5 run 47533788302 produced verified API36 full-flow receipts and two independently verified 34-file diagnostic ZIPs, a four-photo classifier artifact, and a signed ARM64 APK. The native-resolution screenshot/contact sheet is real and still fails F2 high fidelity. The Inspector test fails on Wireframe state before ablations; a local direct semantics-action repair only has AndroidTest Kotlin compile evidence. No high-fidelity or final visual pass is claimed.",
-  "latestProductSourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
-  "lastHostedRun": "47533788302"
+  "evidenceIntegrity": "Exact Main b75441ba15051325145984a581384c345cba0f78 run 47537001748 has passing basic/JVM/APK, four-photo classifier and same-session production flow; production diagnostic ZIP and native visual evidence were uploaded. The screenshot still fails F2 high fidelity. Inspector stops at P01 safe-area scrolling before any GPU ablation; the physical-drag repair is only locally compiled. No visual or final-delivery PASS is claimed.",
+  "latestProductSourceSha": "b75441ba15051325145984a581384c345cba0f78",
+  "lastHostedRun": "47537001748"
 }

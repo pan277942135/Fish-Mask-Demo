@@ -4,11 +4,11 @@
 
 **Starting Main SHA:** `cb97d468c5e87db262c55b6ea753272c003cb045`
 
-**Latest exact-hosted product SHA:** `5a0e0115a6abcb3304c8055346960c615f9e08d5`
+**Latest exact-hosted product SHA:** `b75441ba15051325145984a581384c345cba0f78`
 
 **Branch:** `main`
 
-**Latest hosted run:** [47533788302](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47533788302)
+**Latest hosted run:** [47537001748](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47537001748)
 
 The latest run produced a valid exact-source ARM64 APK and passed Basic/JVM, the four-photo real model/classifier, and production R1–R4 API36 checks. It did **not** pass the Inspector visual ablation. The Inspector baseline and B02/P01 round trips succeeded, but the Wireframe target remained invisible after 24 root-coordinate swipes. Runtime geometry exposed the root cause: `boundsInRoot` for the fully clipped target was `Rect.Zero`, so direction selection incorrectly treated a below-viewport control as above the viewport. The new local repair uses `positionInRoot + size` for the un-clipped target location and compiles; its hosted retry is pending. The production perimeter also fails the F2 high-fidelity gate: native evidence shows only 8.47% of sampled edge points at luma delta 10 and a mean local luma delta of 4.10. No GPU ablation completed.
 
@@ -66,3 +66,9 @@ Next action: run the existing exact-head KVM/API36 workflow, inspect the new pro
 The exact Main run passed Basic/JVM/ARM64 packaging, four-photo real-model classification, and the production same-session R1–R4 flow. Production and native visual jobs each exported an independently verified 34-file diagnostics ZIP. The production result was snakehead / 黑鱼; the same runtime identity carried Orb readiness/contact, 85 perimeter-flow frames, real contour branch, accepted contour stability, and Result Handoff. The exact-head APK is signed arm64-v8a only, 100,002,568 bytes (artifact 15939305089, SHA256 74a758633d33c491cbfdf91ce4b27c04899d51b5b010fc115bb603273c499b32).
 
 The native visual job still fails in Inspector before GPU ablations: Wireframe remained unselected at visible bounds (266,42)-(450,126)px. The KF02 contact sheet remains a faint narrow perimeter (mean local luma delta 4.1043; 8.47% at delta 10). The generic screenshot analyzer PASS is limited to its layout/background/motion checks and is not F2 high-fidelity acceptance. The local direct-semantics-action, safe-area, screenshot-on-failure test repair passes AndroidTest Kotlin compilation but awaits exact-host validation. F2-G09/G11/G14 remain incomplete, and no overall PASS is claimed.
+
+## Latest exact-head checkpoint — Main b75441b, run 47537001748
+
+The exact-head run passed Basic/JVM/ARM64 packaging, four-photo model classification, and production R1-R4. Its production receipt chain reached snakehead / 黑鱼, accepted 1.417s contour stability, recorded 82 perimeter-flow frames and committed Result Handoff. The 34-entry production diagnostics ZIP is verified. The signed ARM64-only checkpoint APK is 100,002,568 bytes (artifact 15940231383, SHA256 45c8115d3df84c07668d9ace9052df3ac6af3c629f036da1545d53855f9605ae).
+
+The native visual job fails in Inspector setup before framebuffer ablations. B02 toggles successfully; scrolling to P01 stopped at y=2310-2374px, short of the safe area. Wireframe was not reached. The luma metrics and contact sheet still show a faint outline, so F2 high fidelity remains FAIL. The new local slow-drag helper compiles and saves a screenshot on future scroll failure; it needs an exact-head KVM retry. F2-G09/G11/G14 remain incomplete. No overall PASS is claimed.

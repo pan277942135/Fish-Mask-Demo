@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47533788302",
-        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
+        "run": "47537001748",
+        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
         "meshIds": [
           "B02",
           "B03",
@@ -31,7 +31,7 @@
         "geometryFingerprintsCompleteAndDistinct": true,
         "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
       },
-      "evidencePath": "GitHub Actions run 47533788302 exact Main artifacts 15939600150 (native visual) and 15939163135 (production runtime)",
+      "evidencePath": "GitHub Actions run 47537001748, artifacts 15940406905 (native visual) and 15940123629 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -78,8 +78,8 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47533788302",
-        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
+        "run": "47537001748",
+        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
         "resultHandoff": true,
         "diagnosticsZipSha256": "5bf36915a0d3d87c78f15011bf533c07446f2d99f0e5e6ea938962112f46dc8c",
@@ -87,9 +87,12 @@
         "sessionId": "sess_1_1_2",
         "species": "snakehead / 黑鱼",
         "productionDiagnosticsZipSha256": "51e13c6d4828be81eb8b0b9fb5d7e526e9daf36e93e139f35b8dd84a47a79353",
-        "nativeVisualDiagnosticsZipSha256": "e32eb1cd3d646d3a1dacb5a34adc334c5d258e6836453affc6522282c5553a06"
+        "nativeVisualDiagnosticsZipSha256": "e32eb1cd3d646d3a1dacb5a34adc334c5d258e6836453affc6522282c5553a06",
+        "contourStabilityMs": 1416.7,
+        "perimeterFrames": 82,
+        "diagnosticZipSha256": "95527500dfa63c90d4690d7b199adb6a26df9d0e623ebb377f753c5c7b08de52"
       },
-      "evidencePath": "GitHub Actions run 47533788302 exact Main artifacts 15939600150 (native visual) and 15939163135 (production runtime)",
+      "evidencePath": "GitHub Actions run 47537001748, artifacts 15940406905 (native visual) and 15940123629 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -128,8 +131,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47533788302",
-        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
+        "run": "47537001748",
+        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
         "meshIds": [
           "B02",
           "B03",
@@ -144,7 +147,7 @@
         "uniqueFingerprints": true,
         "geometryRevision": "F2.1-reference-derived-v1.1"
       },
-      "evidencePath": "GitHub Actions run 47533788302 exact Main artifacts 15939600150 (native visual) and 15939163135 (production runtime)",
+      "evidencePath": "GitHub Actions run 47537001748, artifacts 15940406905 (native visual) and 15940123629 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -157,17 +160,17 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
-        "run": "47533788302",
+        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
+        "run": "47537001748",
         "perimeterCoverageFraction": 0.9067554709800191,
         "longestUnlitArcFraction": 0.04567078972407231,
         "meanLocalLumaDelta": 4.104306850618459,
         "fractionAtMinimumContrast": 0.08468125594671741,
         "minimumContrastThreshold": 10.0
       },
-      "evidencePath": "GitHub Actions run 47533788302, artifact 15939600150 visual-motion-metrics.json and visual-comparison-contact-sheet.png",
+      "evidencePath": "GitHub Actions run 47537001748, artifact 15940406905 visual-motion-metrics.json and native contact sheet",
       "result": "FAIL",
-      "failureReason": "Manual native comparison still shows a faint narrow perimeter; high-fidelity evidence is not met."
+      "failureReason": "Manual native comparison shows a faint narrow perimeter; F2 high-fidelity visual criteria remain unmet."
     },
     {
       "id": "V09",
@@ -178,16 +181,17 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47533788302",
-        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
-        "failure": "Wireframe text remained [· Wireframe] after activation; bounds were (266,42)-(450,126)px",
-        "baselineAndB02P01": "CAPTURED_AND_TOGGLE_ROUND_TRIPS_PASSED",
-        "localRepair": "Safe-area scroll, direct semantics OnClick, two Compose/UI idle frames, and failure screenshot with clipped/layout bounds",
+        "run": "47537001748",
+        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
+        "failure": "P01 chip could not settle into the safe area; clipped bounds y=2310-2374px, safe bottom=2332px",
+        "baselineAndB02": "CAPTURED_AND_B02_ROUND_TRIP_PASSED",
+        "wireframe": "NOT_REACHED",
+        "localRepair": "Slow bounded root-space drags using unclipped position/size; full safe-area visibility and scroll-failure screenshot",
         "hostedRetry": "PENDING"
       },
-      "evidencePath": "GitHub Actions run 47533788302 artifact 15939600150; local FishMaskF2InspectorInstrumentationTest.kt",
+      "evidencePath": "GitHub Actions run 47537001748, artifact 15940406905; local FishMaskF2InspectorInstrumentationTest.kt",
       "result": "PARTIAL",
-      "failureReason": "The exact-host click diagnostic and all framebuffer ablations are incomplete."
+      "failureReason": "P01 interaction and all GPU framebuffer ablations remain incomplete."
     }
   ],
   "legacyF1CoverageGate": {

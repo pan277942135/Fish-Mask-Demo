@@ -541,3 +541,12 @@ Commit and ordinary-fast-forward push this evidence ledger update on `main`. Run
 - Exact checkpoint APK artifact 15939305089 is signed ARM64-only, 100,002,568 bytes, SHA256 74a758633d33c491cbfdf91ce4b27c04899d51b5b010fc115bb603273c499b32; it predates the active test/visual repair. Keep Issue #2 open and USER_DEVICE_QA_PENDING separate.
 
 Next: push the locally compiling Inspector diagnostic repair through ordinary fast-forward on Main, run the exact-head hosted matrix, capture ablations and use actual framebuffer deltas to repair production geometry/materials. Do not mark F2 complete while the high-fidelity or final APK gates fail.
+
+## Latest F2 checkpoint — exact Main b75441b, run 47537001748
+
+- Basic/JVM/APK, API36 four-photo classifier and production same-session R1-R4 passed; the 124-test JVM suite had zero failures/errors/skips. Production session sess_1_1_2 reached snakehead / 黑鱼 and Result Handoff with 82 perimeter frames, 1.417s accepted contour stability, and a verified 34-file diagnostics ZIP.
+- Native visual job failed before GPU ablations at initial P01 scrolling. B02 round-trip passed; P01 remained clipped at y=2310-2374px. Wireframe was not reached. The native image still has weak edge contrast; F2 high fidelity remains FAIL.
+- Current local test-only repair replaces stalled ScrollBy semantics with slow bounded root-space drags, uses unclipped target coordinates, requires full safe-area visibility, and saves screenshot/bounds on scroll failure. AndroidTest Kotlin compilation passed. Hosted exact-head retry pending.
+- Exact checkpoint APK artifact 15940231383 is signed ARM64-only, 100,002,568 bytes, SHA256 45c8115d3df84c07668d9ace9052df3ac6af3c629f036da1545d53855f9605ae; it predates the active scroll repair. Issue #2 remains open and USER_DEVICE_QA_PENDING is separate.
+
+Next: push the compiled scroll repair with this corrected ledger, run the exact-head hosted matrix, complete Inspector/GPU ablations, and use their framebuffer deltas to repair production geometry and materials. Do not declare visual or final delivery PASS.
