@@ -41,6 +41,7 @@ internal data class F2OpticalProfile(
   val edgeNormalSpecularPower: Float,
   val edgeNormalSpecularGain: Float,
   val edgeHighlightAlphaGain: Float,
+  val edgeSpecularEmissionGain: Float,
   val edgeMaximumContribution: Float,
   val normalMapRefractionGain: Float,
   val flowUvTravelPerSecond: Float,
@@ -53,7 +54,8 @@ internal data class F2OpticalProfile(
     edgeCenterAbsU in 0.5f..0.95f && edgeWidthAbsU in 0.05f..0.4f &&
       edgeViewCosineAtEdge in 0.05f..0.8f && edgeFresnelGain in 0f..8f &&
       edgeNormalSpecularPower in 1f..24f && edgeNormalSpecularGain in 0f..1f &&
-      edgeHighlightAlphaGain in 0f..0.6f && normalMapRefractionGain in 0f..2f &&
+      edgeHighlightAlphaGain in 0f..0.6f && edgeSpecularEmissionGain in 0f..0.5f &&
+      normalMapRefractionGain in 0f..2f &&
       edgeMaximumContribution in 0f..1f && flowUvTravelPerSecond in 0f..0.5f &&
       flowPulseRadiansPerSecond in 0.5f..12f && flowCrestRadiansPerSecond in 0.5f..12f &&
       vertexOscillationScale in 0.5f..3f && displacementPhotoW in 0.001f..0.012f
@@ -90,7 +92,7 @@ internal data class F2RuntimeContracts(
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
       check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.2") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.2") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.3") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("f2DirectDisplayOutput").contains("without applying the legacy HDR shoulder")) {
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
@@ -160,6 +162,7 @@ internal data class F2RuntimeContracts(
         edgeNormalSpecularPower = edge.getDouble("normalSpecularPower").toFloat(),
         edgeNormalSpecularGain = edge.getDouble("normalSpecularGain").toFloat(),
         edgeHighlightAlphaGain = edge.getDouble("highlightAlphaGain").toFloat(),
+        edgeSpecularEmissionGain = edge.getDouble("specularEmissionGain").toFloat(),
         edgeMaximumContribution = edge.getDouble("maximumContribution").toFloat(),
         normalMapRefractionGain = optical.getJSONObject("localRefraction").getDouble("normalOffsetGain").toFloat(),
         flowUvTravelPerSecond = flow.getDouble("uvTravelPerSecond").toFloat(),

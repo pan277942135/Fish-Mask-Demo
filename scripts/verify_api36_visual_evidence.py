@@ -290,6 +290,38 @@ def count_result_actions_gold_pixels(frame: Image.Image, action_rect: list[float
     )
 
 
+def contour_progress_accent_pixels(frame: Image.Image, baseline: Image.Image, photo_rect: list[float]) -> dict:
+    """Count real blue/gold contour pixels in the fixture's fish ROI against the pre-contour frame."""
+    current, before = frame.convert("RGB"), baseline.convert("RGB")
+    require(current.size == before.size, "Contour screenshots do not share native display dimensions")
+    left, top, right, bottom = (float(value) for value in photo_rect)
+    photo_width, photo_height = right - left, bottom - top
+    # The frozen snakehead fixture occupies the central photo area. Excluding the outer 12% on
+    # the left and 35% on the right removes the animated perimeter and UI without cropping any
+    # of the fish silhouette. The baseline is the same live photo before FishContourGlowCanvas
+    # emits its progress receipts, so original photo colors cannot count as contour evidence.
+    x0 = max(0, int(round(left + photo_width * 0.12)))
+    x1 = min(current.width, int(round(left + photo_width * 0.65)))
+    y0 = max(0, int(round(top + photo_height * 0.02)))
+    y1 = min(current.height, int(round(top + photo_height * 0.98)))
+    current_pixels, baseline_pixels = current.load(), before.load()
+    blue_gold = gold = 0
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            red, green, blue = current_pixels[x, y]
+            old_red, old_green, old_blue = baseline_pixels[x, y]
+            delta = max(abs(red - old_red), abs(green - old_green), abs(blue - old_blue))
+            if delta < 32:
+                continue
+            is_gold = red >= 135 and green >= 85 and red >= blue + 20
+            is_blue = blue >= 100 and green >= 85 and blue >= red + 18 and green >= red + 10
+            if is_gold:
+                gold += 1
+            if is_gold or is_blue:
+                blue_gold += 1
+    return {"blueOrGoldPixelsChangedFromPreContour": blue_gold, "goldPixelsChangedFromPreContour": gold}
+
+
 def max_channel_delta(first: tuple[int, int, int], second: tuple[int, int, int]) -> int:
     return max(abs(first[index] - second[index]) for index in range(3))
 
@@ -672,6 +704,47 @@ def main() -> None:
             "Visible perimeter light did not move enough between KF03 samples")
     motion["perimeterPairs"] = perimeter_motion
 
+    contour_progress_pixels = {}
+    previous_drawn_progress = 0.0
+    for milestone, maximum in ((25, 0.45), (50, 0.65), (75, 0.90), (100, 1.0)):
+        stage = f"C{milestone:02d}_DRAW_PROGRESS"
+        row = next(item for item in report["screenshots"] if item["stage"] == stage)
+        capture = row.get("receipt") or {}
+        draw_event = capture.get("contourProgressReceipt") or {}
+        draw_metrics = draw_event.get("metrics") or {}
+        drawn_progress = float(draw_metrics.get("drawnProgress", 0.0))
+        receipt_ns = int(draw_event.get("timestampMonoNs", 0))
+        capture_started_ns = int(capture.get("screenshotCaptureStartedTimestampNs", 0))
+        require(draw_event.get("event") == "CONTOUR_DRAW_PROGRESS_RECEIPT" and
+                draw_event.get("status") == f"DRAWN_{milestone}_PERCENT" and
+                draw_event.get("eventSequence", 0) > 0 and receipt_ns > 0,
+                f"{stage} lacks its actual production contour draw receipt")
+        require(milestone / 100.0 <= drawn_progress <= maximum and drawn_progress > previous_drawn_progress,
+                f"{stage} contour progress is not a distinct visible step: {drawn_progress:.4f}")
+        require(capture.get("screenshotCaptureMethod") == "UiAutomation.takeScreenshot" and
+                capture.get("contourCaptureEvidence") == "REAL_DRAW_RECEIPT_AND_NATIVE_UIAUTOMATION_PIXELS" and
+                capture.get("contourDrawReceiptTimestampNs") == receipt_ns and
+                capture_started_ns >= receipt_ns and
+                capture_started_ns - receipt_ns <= 1_500_000_000,
+                f"{stage} native screenshot is not tied to a fresh contour draw receipt")
+        pixels = contour_progress_accent_pixels(
+            screenshots[stage], baseline_frame, draw_metrics.get("photoRectPx") or perimeter_photo,
+        )
+        require(pixels["blueOrGoldPixelsChangedFromPreContour"] >= 300 and
+                pixels["goldPixelsChangedFromPreContour"] >= 50,
+                f"{stage} native image contains no visible real fish-contour stroke: {pixels}")
+        contour_progress_pixels[stage] = {
+            "receiptDrawnProgress": drawn_progress,
+            **pixels,
+        }
+        previous_drawn_progress = drawn_progress
+    require(
+        contour_progress_pixels["C100_DRAW_PROGRESS"]["blueOrGoldPixelsChangedFromPreContour"] >=
+        contour_progress_pixels["C25_DRAW_PROGRESS"]["blueOrGoldPixelsChangedFromPreContour"] + 500,
+        "Native C100 screenshot does not show a visibly longer contour than C25",
+    )
+    motion["contourProgressPixels"] = contour_progress_pixels
+
     background_path = pathlib.Path("app/src/main/assets/water_world_v2_1/tab2_underwater_bg.png")
     background_metrics = background_match_metrics(screenshots["KF01_ORB_CONTACT"], background_path)
     require(background_metrics["fractionWithin40"] >= 0.60,
@@ -770,6 +843,7 @@ def main() -> None:
         "backgroundMatch": background_metrics,
         "perimeterCoverage": coverage,
         "f2IndependentMeshes": f2_mesh_receipt,
+        "contourProgressPixels": contour_progress_pixels,
         "speciesReveal": {
             "classifierStatus": species_status,
             "displayNameZh": species_name,

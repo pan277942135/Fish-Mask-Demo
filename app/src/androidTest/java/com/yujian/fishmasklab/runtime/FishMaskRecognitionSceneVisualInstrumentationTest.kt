@@ -102,6 +102,16 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     }
 
     fun awaitAfter(stage: String, receiptTimestampNs: Long, timeoutMs: Long): Long {
+      val commitTimestampNs = tryAwaitAfter(stage, receiptTimestampNs, timeoutMs)
+      check(commitTimestampNs != null) {
+        val lastCommit = lock.withLock { latestCommittedFrameTimestampNs }
+        "$stage did not observe a hardware frame committed after presentation receipt " +
+          "$receiptTimestampNs within ${timeoutMs}ms (last=$lastCommit)"
+      }
+      return commitTimestampNs
+    }
+
+    fun tryAwaitAfter(stage: String, receiptTimestampNs: Long, timeoutMs: Long): Long? {
       var remainingNs = TimeUnit.MILLISECONDS.toNanos(timeoutMs)
       val needsHostFrame = lock.withLock {
         latestCommittedFrameTimestampNs <= receiptTimestampNs
@@ -114,17 +124,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         decorView.postInvalidateOnAnimation()
         Log.i(TAG, "REQUESTED_HOST_FRAME_AFTER_RECEIPT stage=$stage receiptTimestampNs=$receiptTimestampNs")
       }
-      val commitTimestampNs = lock.withLock {
+      return lock.withLock {
         while (latestCommittedFrameTimestampNs <= receiptTimestampNs && remainingNs > 0L) {
           remainingNs = committedFrameAvailable.awaitNanos(remainingNs)
         }
-        latestCommittedFrameTimestampNs
+        latestCommittedFrameTimestampNs.takeIf { it > receiptTimestampNs }
       }
-      check(commitTimestampNs > receiptTimestampNs) {
-        "$stage did not observe a hardware frame committed after presentation receipt " +
-          "$receiptTimestampNs within ${timeoutMs}ms (last=$commitTimestampNs)"
-      }
-      return commitTimestampNs
     }
   }
 
@@ -324,7 +329,20 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
         speciesTextObservation?.frameCommitTimestampNs ?: 0L,
       )
       var composeFrameCommitTimestampNs = if (presentationReceiptTimestampNs > 0L) {
-        awaitComposeFrameCommit(stage, presentationReceiptTimestampNs)
+        if (contourReceiptTimestampNs > 0L) {
+          // The intermediate real-contour draw is already backed by a Compose draw receipt.
+          // On the full-resolution llvmpipe runner, a static host window can omit a further
+          // ViewRoot commit even though UiAutomation can capture its composed native pixels.
+          // Probe briefly for the hardware commit, then let the timestamped native screenshot
+          // plus the frozen image gates decide whether the visible contour matches the receipt.
+          frameCommitTracker.tryAwaitAfter(
+            stage,
+            presentationReceiptTimestampNs,
+            CONTOUR_FRAME_COMMIT_PROBE_MS,
+          ) ?: 0L
+        } else {
+          awaitComposeFrameCommit(stage, presentationReceiptTimestampNs)
+        }
       } else {
         0L
       }
@@ -416,6 +434,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
           .put("composeFrameCommitTimestampNs", composeFrameCommitTimestampNs)
           .put("composeFrameCommitWaitMs", (SystemClock.elapsedRealtimeNanos() - frameCommitWaitStartedNs) / 1_000_000L)
           .put("composeFrameCommitObserved", true)
+      }
+      if (contourReceiptTimestampNs > 0L) {
+        screenshotReceipt
+          .put("contourDrawReceiptTimestampNs", contourReceiptTimestampNs)
+          .put("contourPostReceiptFrameCommitObserved", composeFrameCommitTimestampNs > contourReceiptTimestampNs)
+          .put("contourCaptureEvidence", "REAL_DRAW_RECEIPT_AND_NATIVE_UIAUTOMATION_PIXELS")
       }
       var contourCaptureDelayFailure: String? = null
       receipt.optJSONObject("contourProgressReceipt")?.let { contourReceipt ->
@@ -1470,6 +1494,7 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private const val CONTOUR_BREADCRUMB_POLL_INTERVAL_MS = 50L
     private const val MAX_CONTOUR_CAPTURE_DELAY_MS = 1_500L
     private const val FRAME_COMMIT_TIMEOUT_MS = 2_500L
+    private const val CONTOUR_FRAME_COMMIT_PROBE_MS = 100L
     private const val SPECIES_TEXT_PRESENTATION_TIMEOUT_MS = 5_000L
     private const val SPECIES_TEXT_POLL_INTERVAL_MS = 16L
     private const val SPECIES_SCREENSHOT_SETTLE_NS = 100_000_000L

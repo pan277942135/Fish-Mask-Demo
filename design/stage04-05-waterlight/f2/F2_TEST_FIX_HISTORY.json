@@ -138,6 +138,18 @@
       "failure": "Exact Main run 47564300672 completed every GPU framebuffer contribution ablation, then stopped while scrolling to f2_inspector_chip_export_current_profile. At 1080x2400 the chip bottom was y=2337 and safe bottom was y=2332, a 5px mismatch after 24 drags. Source inspection also found the test expected debug-profile v1.1 although production exports v1.2.",
       "fix": "Reduce the full-control safe-area inset from half the target height to one quarter (minimum 16px), preserving whole-chip visibility while allowing the terminal panel control to fit; update the export assertion to the current v1.2 schema.",
       "verification": "Local :app:compileDebugAndroidTestKotlin passed on JDK 21. Exact-head API36 rerun pending. The previous run verified B02-B10 mesh, material, and texture ablations before the export-control failure."
+    },
+    {
+      "id": "API36-CONTOUR-CAPTURE-NATIVE-PIXEL-FALLBACK",
+      "failure": "Run 47567783152 reached a genuine C50 contour draw receipt but no newer DecorView frame commit was observed within 2.5s, so the native screenshot worker never captured the valid production frame.",
+      "fix": "Probe for a post-receipt hardware frame for 100ms, then request UiAutomation.takeScreenshot immediately for contour milestones; preserve the 1.5s freshness bound and require the external visual verifier to find blue/gold fish-contour pixels in every C25/C50/C75/C100 frame.",
+      "verification": "AndroidTest Kotlin compilation passed. The previous real C25 native frame measures 3,445 changed contour-color pixels against KF01 (1,290 gold). New C50/C75/C100 behavior and pixel gates await exact-head API36."
+    },
+    {
+      "id": "INSPECTOR-PROFILE-EXPORT-TEST-USES-CREATE-DOCUMENT",
+      "failure": "Run 47567783152 failed with empty JSON input because the test read clipboard text after Export Current Profile; production uses ActivityResultContracts.CreateDocument and writes through ContentResolver.",
+      "fix": "Register an ACTION_CREATE_DOCUMENT ActivityMonitor for application/json that returns a temporary MediaStore Downloads URI, click the production export control, and assert the written v1.2 profile document contents; remove the row after the assertion.",
+      "verification": "AndroidTest Kotlin compilation passed. Hosted API36 must verify the intent interception, document contents, and final Inspector receipt-isolation checks."
     }
   ]
 }

@@ -1,11 +1,14 @@
 package com.yujian.fishmasklab.runtime
 
 import android.net.Uri
+import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.SystemClock
 import android.app.Instrumentation
 import android.content.ContentValues
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
@@ -198,15 +201,44 @@ class FishMaskF2InspectorInstrumentationTest {
       composeRule.onNodeWithTag("f2_inspector_chip_b02").assertTextContains("✓ B02")
       composeRule.onNodeWithTag("f2_inspector_chip_b03").assertTextContains("✓ B03")
 
-      clickAndAdvance("f2_inspector_chip_export_current_profile")
-      val clipboard = composeRule.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
-        as android.content.ClipboardManager
-      val profileText = clipboard.primaryClip?.getItemAt(0)?.coerceToText(composeRule.activity)?.toString().orEmpty()
-      val profile = JSONObject(profileText)
-      assertEquals("fish-mask-f2-debug-profile-v1.2", profile.getString("schemaVersion"))
-      assertEquals("DEBUG_INSPECTION", profile.getString("debugMode"))
-      assertEquals(BuildConfig.GIT_BUILD_SHA, profile.getString("sourceCommitSha"))
-      assertTrue(profile.getJSONObject("parameterValues").getDouble("mainWidthScale") in 0.3..1.8)
+      val profileUri = requireNotNull(target.contentResolver.insert(
+        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+        ContentValues().apply {
+          put(MediaStore.MediaColumns.DISPLAY_NAME, "f2_profile_test_${SystemClock.elapsedRealtime()}.json")
+          put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+          put(
+            MediaStore.MediaColumns.RELATIVE_PATH,
+            "${Environment.DIRECTORY_DOWNLOADS}/FishMaskApi36",
+          )
+        },
+      )) { "F2_PROFILE_TEST_OUTPUT_URI_UNAVAILABLE" }
+      val createDocumentFilter = IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        addDataType("application/json")
+      }
+      val profileExportMonitor = Instrumentation.ActivityMonitor(
+        createDocumentFilter,
+        Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(profileUri)),
+        true,
+      )
+      instrumentation.addMonitor(profileExportMonitor)
+      try {
+        clickAndAdvance("f2_inspector_chip_export_current_profile")
+        instrumentation.waitForIdleSync()
+        val profileText = target.contentResolver.openInputStream(profileUri)
+          ?.bufferedReader()
+          ?.use { it.readText() }
+          .orEmpty()
+        check(profileText.isNotBlank()) { "F2_PROFILE_EXPORT_WROTE_EMPTY_DOCUMENT" }
+        val profile = JSONObject(profileText)
+        assertEquals("fish-mask-f2-debug-profile-v1.2", profile.getString("schemaVersion"))
+        assertEquals("DEBUG_INSPECTION", profile.getString("debugMode"))
+        assertEquals(BuildConfig.GIT_BUILD_SHA, profile.getString("sourceCommitSha"))
+        assertTrue(profile.getJSONObject("parameterValues").getDouble("mainWidthScale") in 0.3..1.8)
+      } finally {
+        instrumentation.removeMonitor(profileExportMonitor)
+        target.contentResolver.delete(profileUri, null, null)
+      }
 
       clickAndAdvance("f2_inspector_chip_close")
       val after = viewModel.uiState.value
@@ -240,7 +272,7 @@ class FishMaskF2InspectorInstrumentationTest {
         .put("goldAlphaParameterAdjusted", true)
         .put("resetDefault", true)
         .put("wireframeScreenshot", wireframeScreen)
-        .put("profileExportClipboard", true)
+        .put("profileExportDocument", true)
         .put("baselineScreenshot", baselineScreen)
         .put("tunedScreenshot", tunedScreen)
         .put("gpuFramebufferAblations", ablationReport)

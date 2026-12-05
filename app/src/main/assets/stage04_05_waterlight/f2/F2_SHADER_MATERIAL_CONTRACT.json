@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v1.2",
+  "schemaVersion": "fish-mask-f2-shader-material-v1.3",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
   "colorSpace": "existing direct-display sRGB Renderer path",
-  "f2DirectDisplayOutput": "F2 material albedo is already display-referred sRGB; clamp to the display gamut without applying the legacy HDR shoulder a second time",
+  "f2DirectDisplayOutput": "F2 material albedo is already display-referred sRGB; clamp it without applying the legacy HDR shoulder, then add only the B14/B15/P04-gated specular emission before framebuffer blending",
   "opticalProfile": {
     "crossSectionEdge": {
       "centerAbsU": 0.76,
@@ -14,7 +14,8 @@
       "normalSpecularPower": 4.0,
       "normalSpecularGain": 0.34,
       "maximumContribution": 0.82,
-      "highlightAlphaGain": 0.3
+      "highlightAlphaGain": 0.3,
+      "specularEmissionGain": 0.28
     },
     "continuousFlow": {
       "uvTravelPerSecond": 0.08,

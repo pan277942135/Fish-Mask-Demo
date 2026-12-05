@@ -971,6 +971,7 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2EdgeNormalSpecularPower", opticalProfile.edgeNormalSpecularPower)
           rProg.setFloat("uF2EdgeNormalSpecularGain", opticalProfile.edgeNormalSpecularGain)
           rProg.setFloat("uF2EdgeHighlightAlphaGain", opticalProfile.edgeHighlightAlphaGain)
+          rProg.setFloat("uF2EdgeSpecularEmissionGain", opticalProfile.edgeSpecularEmissionGain)
           rProg.setFloat("uF2EdgeMaximumContribution", opticalProfile.edgeMaximumContribution)
           rProg.setFloat("uF2NormalRefractionGain", opticalProfile.normalMapRefractionGain)
           rProg.setFloat("uF2FlowUvTravelPerSecond", opticalProfile.flowUvTravelPerSecond)

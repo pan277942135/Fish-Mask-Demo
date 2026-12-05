@@ -585,3 +585,9 @@ Next: commit and ordinary-fast-forward push on Main, verify artifact persistence
 Local forced `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks` passed with 38 XML reports / 124 tests / 0 failures, errors, or skips. The F2 runtime-contract verifier, JSON parsing, shell syntax, and `git diff --check` passed; no emulator was started in Cloud.
 
 Next: fetch and verify Main, commit/push normally, then rerun exact-head hosted API36. Complete Inspector/Framebuffer ablations and continue repairing production appearance from measured evidence; do not close Issue #2 or mark F2 high fidelity PASS.
+
+## Latest exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 checkpoint — run 47567783152
+
+The exact Main run passed Basic/JVM/ARM64 packaging, the API36 four-photo real-model classifier and production R1-R4. The API36 native-resolution visual/Inspector job failed: the Inspector test treated profile export as clipboard output, while production uses the CreateDocument document URI; the contour screenshot collector also stopped at C50 because a DecorView hardware-frame commit did not follow a real contour draw receipt. The local test now probes briefly for a hardware commit and falls back to receipt-timed UiAutomation pixels, with new C25/C50/C75/C100 fish-contour pixel gates. The Inspector test now intercepts and reads its actual JSON document output. AndroidTest compilation and F2 runtime-contract checks pass; exact-head hosted revalidation is pending.
+
+The 1080x2400 KF02 screenshot still fails the high-fidelity comparison: edge support 0.84158, mean local luma delta 4.29667 and 9.90% of probes at delta 10. Manual review shows a thin low-contrast frame. The P04 specular-emission candidate is local and unverified. Issue #2 remains OPEN; HUAWEI CMS-AL20 acceptance remains separate as `USER_DEVICE_QA_PENDING`.

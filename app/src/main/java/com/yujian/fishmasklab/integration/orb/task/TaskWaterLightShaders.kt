@@ -586,6 +586,7 @@ uniform float uF2EdgeFresnelGain;
 uniform float uF2EdgeNormalSpecularPower;
 uniform float uF2EdgeNormalSpecularGain;
 uniform float uF2EdgeHighlightAlphaGain;
+uniform float uF2EdgeSpecularEmissionGain;
 uniform float uF2EdgeMaximumContribution;
 uniform float uF2NormalRefractionGain;
 uniform float uF2FlowUvTravelPerSecond;
@@ -1007,6 +1008,12 @@ void main() {
             // F2 material colors already use display-referred sRGB. Applying the legacy HDR
             // shoulder here darkens the water against the same display-space photo background.
             outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));
+            // Keep the translucent body alpha capped, but let its coverage-gated Fresnel crest
+            // contribute specular energy above the albedo range before framebuffer blending.
+            // The edge profile is derived from B14 and the mesh cross-section, and is zero when
+            // B15 coverage or P04 is disabled, so this brightens the water reflection rather
+            // than filling the transparent lane gaps.
+            outRgb += vec3(1.0) * f2OpticalHighlight * uF2EdgeSpecularEmissionGain;
         } else {
             // Keep the existing soft display fit for legacy HDR materials.
             outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));

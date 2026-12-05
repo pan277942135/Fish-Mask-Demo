@@ -6,7 +6,7 @@
     {
       "id": "F2-G01",
       "status": "PASS",
-      "evidence": "Exact Main 95aa279836db8deac3fbdcf5a7c30a1929ae4102 run 47558211474: Basic/JVM/ARM64 Debug APK, API36 four-photo real-model classifier, production full-flow runtime, and evidence aggregation all passed. The native visual ablation job failed at B07 localization and therefore does not pass high fidelity. Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672 also passed Basic/JVM/ARM64 packaging, four-photo classifier, production R1-R4 flow and evidence aggregation."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152: Basic/JVM/ARM64 Debug APK, API36 four-photo real-model classifier, production same-session R1-R4 runtime and evidence packaging passed. The separate native visual job failed after capturing production frames and all GPU ablations; that failure does not clear high fidelity."
     },
     {
       "id": "F2-G02",
@@ -16,22 +16,22 @@
     {
       "id": "F2-G03",
       "status": "PASS",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672 visual artifact reported all B02-B10 mesh IDs, distinct geometry fingerprints and independent GPU contributions; see artifact 15952505711."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 visual artifact 15954090695: all B02-B10 production mesh IDs/fingerprints and independent mesh ablations passed."
     },
     {
       "id": "F2-G04",
       "status": "PASS",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672 captured wireframe and source-mapped control-point overlays after all nine independently measured production mesh ablations; B06 v1.2 aligned to B15 gold coverage. Visual artifact 15952505711."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 visual artifact 15954090695: wireframe/control-point capture and B02-B10 source mapping evidence passed; Inspector reached its profile-export assertion after the GPU work."
     },
     {
       "id": "F2-G05",
       "status": "PASS",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672 exercised production transparent water, refraction, flow, Fresnel, emerald/gold filament and event bloom passes through PerimeterWaterLightRenderer. GPU ablations P01-P08 all passed. Visual fidelity remains independently gated by F2-G11."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 visual artifact 15954090695: P01-P08 framebuffer material ablations passed in the production Renderer."
     },
     {
       "id": "F2-G06",
       "status": "PASS",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672: B15 zero-coverage and gap checks passed; B13 flow changed 17.70% of measured edge pixels; B14 normal changed 780/63,838 (1.22%); B17 LUT changed 5,446/63,838 (8.53%); P01-P08 material contribution checks passed. Evidence artifact 15952505711."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 visual artifact 15954090695: B15 zero-coverage/gap checks and B13/B14/B17 texture contribution checks passed, along with P01-P08 material ablations."
     },
     {
       "id": "F2-G07",
@@ -42,63 +42,64 @@
     {
       "id": "F2-G08",
       "status": "PASS",
-      "evidence": "Exact Main 95aa279836db8deac3fbdcf5a7c30a1929ae4102 run 47558211474 production API36 job passed the same-session R1-R4 chain to snakehead / 黑鱼 Result Handoff, three-photo recognition, replay identity, cancellation cleanup, and emulator diagnostics ZIP verification."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 production artifact 15952204841: real same-session R1-R4 result handoff, model/classifier regression, cancellation/replay checks and diagnostics export passed."
     },
     {
       "id": "F2-G09",
       "status": "PARTIAL",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672 opened the Inspector from a real Result screen, completed all GPU ablations and exported wireframe/control-point captures while preserving the Result identity. The UI test then failed scrolling to the profile-export control at the terminal panel boundary; v1.2 export assertion was corrected locally and awaits exact-head API36 rerun.",
-      "pending": "Verify the corrected terminal-control scroll and v1.2 profile export, then complete Inspector close/receipt-isolation assertions.",
-      "localFollowup": "Fresh --rerun-tasks :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin passed; 124 tests, 0 failures/errors/skips; AndroidTest helper compiled."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152: Inspector opened from a real Result and completed mesh/material/texture ablations, then the test failed parsing an empty clipboard value after invoking the production CreateDocument export. The app exports a document, not clipboard text. Local fix now intercepts ACTION_CREATE_DOCUMENT with an app-owned JSON document URI and reads the written profile; local AndroidTest compile passed, exact-head hosted revalidation pending.",
+      "pending": "Run the corrected ACTION_CREATE_DOCUMENT profile export and final Inspector close/receipt-isolation checks on exact-head API36.",
+      "localFollowup": "JDK 21 :app:compileDebugAndroidTestKotlin passed; focused :app:testDebugUnitTest --tests *F2RuntimeContractsTest passed BUILD SUCCESSFUL. Gradle printed the existing missing app/google-services.json warning; no placeholder config was added."
     },
     {
       "id": "F2-G10",
       "status": "PARTIAL",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672 passed Basic/JVM/ARM64 packaging, real four-photo API36 classification and same-session production R1-R4 flow. Native F2 Inspector instrumentation still fails at its final profile-export control after all mesh/material framebuffer ablations; local AndroidTest compilation passes for the scroll/schema repair.",
-      "pending": "Rerun the corrected instrumentation on exact-head API36, then perform the complete regression and final APK build."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152: Basic/JVM/ARM64, real four-photo API36 classifier and production R1-R4 passed. Native Inspector instrumentation stopped at the incorrect clipboard-based profile-export assertion after all GPU ablations. Local test now follows the actual document-export contract; exact-head API36 rerun pending.",
+      "pending": "Rerun corrected instrumentation on exact-head API36, then complete the full source regression and final APK build."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672 produced native KF02 at 1080x2400. Contact sheet still shows a thin, low-contrast perimeter and faint corner loops versus the original high-fidelity reference. Edge probe support=0.8416 (diagnostic only), mean local luma delta=4.2967, and 9.90% of probes reach delta 10. The independent GPU ablations pass, but the image remains visibly weak; no visual pass is claimed.",
-      "pending": "Tune actual production geometry/material from the native KF02/Inspector evidence, rerender and compare again; keep F2-G11 FAIL until the reference gap is closed."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 native KF02 at 1080x2400 remains visibly weak versus the frozen reference. Measured perimeter support=0.84158 (diagnostic only), longest unlit arc=0.06898, mean local luma delta=4.29667, and 9.90% of probes reach delta 10. The screenshot still reads as a thin low-contrast frame without the broad separated water ribbons and readable loops. Local P04 specular-emission candidate is not in this run and has no visual pass.",
+      "pending": "Validate the local bounded P04 edge-specular candidate on exact-head API36, inspect native KF02, then continue correcting geometry/materials until the reference gap is closed."
     },
     {
       "id": "F2-G12",
       "status": "PARTIAL",
-      "evidence": "Run 47558211474 collected emulator/host memory and GL lifecycle evidence. The B02 cold mesh-build sample was 715.9ms on Mesa llvmpipe and is recorded as a one-off, not a stable performance percentile. No hardware-GPU performance claim is made.",
-      "pending": "Measure repeated build/rebuild and frame-time distributions where the hosted software renderer supports them."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 device log showed 201- and 300-frame Choreographer skips during native-resolution software-GLES capture. This is a performance warning, not a hardware-GPU percentile; repeated timing distribution remains unmeasured.",
+      "pending": "Reduce/measure skipped-frame behavior and record repeated hosted software-GLES timing distributions; keep hardware-GPU claims separate."
     },
     {
       "id": "F2-G13",
       "status": "PASS",
-      "evidence": "Exact Main run 47564300672 production API36 full-flow diagnostics ZIP independently verified (34 entries, 170,627 bytes, SHA256 05c06701a786ae1d0c7ac317b63fcfbd52dd942fe616cd1f0417b02834ebfb39); native visual evidence artifact 15952505711 contains API36 screenshots, video, Inspector report, and all framebuffer ablations."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 production API36 full-flow diagnostics ZIP passed verification (artifact 15952204841); native visual artifact 15954090695 retains screenshots, video, Inspector report and framebuffer ablations despite the test failure."
     },
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa checkpoint APK artifact 15951845317 is 100,002,788 bytes, signed ARM64-only, native/model closure verified (SHA256 b07b1e9f4c283a2ba8627ea7a34f9a82b82516e34f3ae16cb3406edb68548f5f). It predates the current Inspector test repair and visual tuning, so it is not final delivery.",
-      "pending": "Rebuild and publish the final ARM64 APK and evidence from the source SHA that passes the corrected native visual run."
+      "evidence": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152 ARM64 Debug APK artifact 15952667609 was built and signed (71,011,494 bytes). It predates the current local Inspector, screenshot-capture and P04 shader edits, so it is an intermediate checkpoint rather than final delivery.",
+      "pending": "Rebuild and publish ARM64 APK plus diagnostics from a source SHA that passes corrected native visual and Inspector gates."
     },
     {
       "id": "F2-G15",
       "status": "USER_DEVICE_QA_PENDING",
-      "evidence": "HUAWEI CMS-AL20 / Android 16 visual acceptance has not been supplied; it remains user-owned and does not block Codex engineering work."
+      "evidence": "HUAWEI CMS-AL20 / Android 16 visual acceptance has not been supplied; it remains user-owned and does not block hosted engineering work."
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Exact Main 0a28a200a610fb16d1d136b9ad4bd44681490eaa run 47564300672: Basic/JVM/ARM64 package, API36 four-photo classifier and production same-session R1-R4 flow passed; production diagnostics ZIP verified. The visual Inspector reached all GPU ablations and source/mesh overlays, which passed, then failed scrolling to the final profile-export control (target bottom 2337px, safe boundary 2332px); local quarter-height inset and v1.2 schema fixes compile. Native KF02 still visibly underperforms the reference (mean local luma delta 4.2967; 9.90% at delta 10), so F2-G11 remains FAIL.",
-  "latestProductSourceSha": "0a28a200a610fb16d1d136b9ad4bd44681490eaa",
-  "lastHostedRun": "47564300672",
+  "evidenceIntegrity": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152: Basic/JVM/ARM64 package, API36 four-photo classifier and production same-session R1-R4 passed. Production diagnostics ZIP verified. Native Inspector GPU ablations passed, then profile-export instrumentation failed because the test read clipboard instead of the ACTION_CREATE_DOCUMENT output. The local test repair now intercepts the real document contract. Native KF02 remains visibly weak (mean local luma delta 4.29667; 9.90% at delta 10); F2-G11 remains FAIL. The P04 emission candidate and contour screenshot fallback are not yet hosted-validated.",
+  "latestProductSourceSha": "4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557",
+  "lastHostedRun": "47567783152",
   "workingTreeRepair": {
-    "basedOnMainSha": "0a28a200a610fb16d1d136b9ad4bd44681490eaa",
-    "localVerification": "JDK 21 :app:compileDebugAndroidTestKotlin PASS for the safe-area and v1.2 profile assertion repair; exact-head API36 rerun pending.",
+    "basedOnMainSha": "4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557",
+    "localVerification": "JDK 21 :app:compileDebugAndroidTestKotlin PASS; focused :app:testDebugUnitTest --tests *F2RuntimeContractsTest PASS; runtime-contract verifier PASS; native C25 pixel probe over prior exact-head evidence found 3,445 changed blue/gold contour pixels (1,290 gold). Gradle warned app/google-services.json is absent; build still succeeded and no placeholder was added.",
     "changes": [
-      "B06 v1.2 B15 gold-lane geometry and production mask-fit regression",
-      "B14 flow-advected tangent-space normal projection and contract-driven local refraction",
-      "B07-B10 ROI-normalized localization gate"
+      "Inspector profile instrumentation returns and reads the actual ACTION_CREATE_DOCUMENT URI instead of clipboard text",
+      "Native contour screenshot test probes for a hardware commit briefly, then captures UiAutomation pixels within the frozen 1.5s window",
+      "Visual evidence verifier now requires fresh receipt-bound C25/C50/C75/C100 screenshots with changed fish-contour pixels",
+      "P04 bounded edge-specular emission gain 0.28 added without raising water-body alpha or filling B15 gaps"
     ],
-    "hostedValidation": "Run 47564300672: Basic/JVM/ARM64, classifier, production full flow, mesh/material ablations and diagnostic ZIP pass; visual Inspector failed at final profile-export scroll; F2-G11 remains FAIL.",
+    "hostedValidation": "Run 47567783152: previous pre-fix screenshot and Inspector tests failed; exact-head rerun of these changes is pending. KF02 high fidelity remains FAIL.",
     "visualClaimsAllowed": false
   }
 }

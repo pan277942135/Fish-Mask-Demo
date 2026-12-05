@@ -174,17 +174,22 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
-        "run": "47558211474",
-        "perimeterCoverageFraction": "NOT_RECOMPUTED",
-        "longestUnlitArcFraction": "NOT_RECOMPUTED",
-        "meanLocalLumaDelta": "NOT_RECOMPUTED",
-        "manualReview": "faint narrow perimeter; no reference-like broad separated water ribbons or readable corner loops",
-        "gpuAblations": "captured; B14 contribution 0.29% changed edge samples"
+        "sourceSha": "4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557",
+        "run": "47567783152",
+        "nativeSizePx": [
+          1080,
+          2400
+        ],
+        "perimeterCoverageFraction": 0.8415794481446242,
+        "longestUnlitArcFraction": 0.06898192197906755,
+        "meanLocalLumaDelta": 4.2966710038058995,
+        "fractionAtLumaDelta10": 0.09895337773549001,
+        "manualReview": "thin low-contrast frame; no reference-like broad separated water ribbons or readable corner loops",
+        "gpuAblations": "B02-B10 and P01-P08 passed; diagnostic coverage/contrast does not clear high fidelity"
       },
-      "evidencePath": "API36 native visual artifact 15949986652; manual contact-sheet review",
+      "evidencePath": "Actions run 47567783152 artifact 15954090695; native KF02 screenshot and baseline KF01",
       "result": "FAIL",
-      "failureReason": "Manual native screenshot review shows a clear high-fidelity gap; diagnostic legacy coverage metrics do not substitute for reference comparison."
+      "failureReason": "Manual native screenshot review shows a clear high-fidelity gap; coverage and contrast remain diagnostic only."
     },
     {
       "id": "V09",
