@@ -14,10 +14,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -886,19 +887,31 @@ class FishMaskF2InspectorInstrumentationTest {
   }
 
   /**
-   * Scroll actions animate inside the Inspector's verticalScroll container. When production
-   * recognition is polled with the Compose test clock paused, performScrollTo waits for a frame
-   * that the test thread cannot advance. Temporarily enable frame advancement only for that
-   * scroll, then restore the production-flow clock policy.
+   * Scroll the Inspector with a real pointer drag instead of performScrollTo's animated
+   * semantics action. Advancing the Compose clock can never settle while the production scene
+   * continues to publish renderer state, so keep the test clock paused throughout inspection.
    */
   private fun scrollToTag(tag: String) {
-    val previousAutoAdvance = composeRule.mainClock.autoAdvance
-    composeRule.mainClock.autoAdvance = true
-    try {
-      composeRule.onNodeWithTag(tag).performScrollTo()
-    } finally {
-      composeRule.mainClock.autoAdvance = previousAutoAdvance
+    val target = composeRule.onNodeWithTag(tag)
+    if (runCatching { target.assertIsDisplayed() }.isSuccess) return
+
+    val inspector = composeRule.onNodeWithTag("f2_renderer_inspector")
+    repeat(24) {
+      val viewport = inspector.fetchSemanticsNode().boundsInRoot
+      val targetBounds = target.fetchSemanticsNode().boundsInRoot
+      if (targetBounds.top >= viewport.top && targetBounds.bottom <= viewport.bottom) return
+      inspector.performTouchInput {
+        val startY = height * 0.84f
+        val endY = height * 0.24f
+        if (targetBounds.top < viewport.top) {
+          swipeDown(startY = endY, endY = startY, durationMillis = 120)
+        } else {
+          swipeUp(startY = startY, endY = endY, durationMillis = 120)
+        }
+      }
+      composeRule.mainClock.advanceTimeByFrame()
     }
+    target.assertIsDisplayed()
   }
 
   private fun publishFileToDownloads(

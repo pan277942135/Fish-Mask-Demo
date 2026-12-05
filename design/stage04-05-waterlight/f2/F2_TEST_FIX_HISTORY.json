@@ -72,6 +72,12 @@
       "failure": "Exact Main a707 full-flow diagnostics lacked a persisted controller TASK_RELEASE_STARTED timestamp, so the configured Orb-to-contact target could not be compared with measured event timing.",
       "fix": "Record each newly emitted TaskEnergyController milestone after full Orb readiness with monotonic RuntimeBreadcrumb timestamp, unified WaterWorld scene time, progress and full session identity; add a cursor that does not allocate on frames without new milestones.",
       "verification": "New event-cursor test, full 124-test JVM/Robolectric suite and AndroidTest Kotlin compilation pass locally. Exact-head API36 milestone collection is pending."
+    },
+    {
+      "id": "F2-INSPECTOR-DRAG-SCROLL-IDLING",
+      "failure": "Exact-head API36 instrumentation opened the real Inspector, but its first Hide Panel action called performScrollTo with automatic Compose clock advancement. The continuously recomposing production scene kept Compose-Espresso busy until its 100-second idling timeout; no framebuffer ablation started.",
+      "fix": "Keep the test clock paused and use physical swipe gestures on the Inspector scroll viewport only when the target control is outside its visible bounds. Visible controls no longer invoke animated scroll-to semantics.",
+      "verification": "The revised instrumentation source compiles with :app:compileDebugAndroidTestKotlin. Exact-head KVM API36 rerun pending."
     }
   ]
 }
