@@ -34,12 +34,23 @@ The API36 native-resolution run `47494006440` captured real 1080×2400 productio
 
 ### RC-07 — Photo-space maps sampled as ribbon UVs
 
+**Status:** SUPERSEDED. The proposed photo-frame UV repair in commit `50aa2e2` was not the correct coordinate interpretation. The post-fix API36 capture still showed no readable perimeter contribution (mean RGB delta across the side bands was below 0.08), so the hypothesis was rejected rather than treated as a pass.
+
 | Item | Evidence | Status |
 |---|---|---|
-| B13 flow, B14 normal and B15 coverage coordinate space | `RESOURCE_MATERIAL_BINDING_MATRIX_V1.0.json` declares `live_photo_frame_normalized_reference_estimate` for all three. | CONFIRMED |
+| Earlier coordinate-space assumption | The then-current F2 shader contract declared B13/B14/B15 as photo-frame normalized maps. | SUPERSEDED; contradicted by the frozen F0.1 generation semantics and F2 V1.1 `s/u` material coordinates |
 | Previous production sampling | The F2 branch passed `(vLoopU, 1-u)` to B13, B14 and B15, treating photo-space images as arc-length/cross-section textures. | CONFIRMED |
 | Resulting B15 support scale | B15 main has a 24/640-pixel high-coverage edge band. Applied to the 14.7px B02 mesh width at 918px photo width, that band maps to about 0.55px and becomes subpixel. | CONFIRMED |
 | Runtime impact | The preceding API36 frame comparison shows near-zero mean RGB changes along most side support despite successful mesh draw receipts. | CONFIRMED |
-| Repair | The production shader now derives top-left photo-frame UVs from `gl_FragCoord`, the live `PhotoFrameGeometry`, and FBO height. B13/B14/B15 select these photo-space UVs from the runtime F2 material contract; B17 remains on perimeter-arc UVs. Coverage is again an exact multiplier, so a zero B15 texel contributes no water-body alpha. | IMPLEMENTED; exact-head API36 render pending |
+| First repair attempt | The production shader derived photo-frame UVs from `gl_FragCoord`; B13/B14/B15 selected those coordinates. | REJECTED by the next API36 pixel comparison; source remains part of history, but its coordinate contract is corrected in RC-08 |
 
-The flat reference images do not reveal an exact refraction coefficient or alpha ground truth. The fix corrects the declared coordinate-space mismatch; post-fix image contribution and visual quality still require a new API36 capture and comparison.
+### RC-08 — B15 authored local coverage sampled in photo coordinates
+
+| Item | Evidence | Status |
+|---|---|---|
+| B15 coordinate semantics | The frozen resource generator builds each 512×640 L8 mask as an authored rounded-rectangle coverage field; F0.1 says to follow live local UV/arc-length, and F2 V1.1 defines `s` as independent curve progress and `u` as cross-section. | CONFIRMED |
+| Why the photo-space sample vanished | The B15 mask has black gutters outside its authored local border. Sampling it with clamped screen/photo UV at the runtime photo edge reads those gutters; strict multiplicative coverage therefore drives the water body to zero along most perimeter geometry. The near-zero side-band pixel deltas on exact Main `17620f8` corroborate this. | CONFIRMED |
+| Correct mapping | F2 carries authored per-mesh curve progress separately from logical perimeter activation progress. B13/B14 sample phase-shifted independent `(s,u)` material UV; B15 samples the same local curve/cross-section coordinates without phase shift so its authored end taper and coverage gaps remain intact. | IMPLEMENTED; exact-head API36 render pending |
+| Compatibility | The shared F1 perimeter mesh keeps its previous logical progress and closed-loop coordinates; it writes the added curve-progress component at the expanded vertex stride. Recognition, models, thresholds and session receipts are unchanged. | SOURCE REVIEWED; hosted regression pending |
+
+The flat reference images do not reveal an exact refraction coefficient or alpha ground truth. Pixel evidence established that the first UV repair still contributed almost nothing; the corrected local-UV implementation requires another exact-head API36 render and visual review before any F2 fidelity claim.

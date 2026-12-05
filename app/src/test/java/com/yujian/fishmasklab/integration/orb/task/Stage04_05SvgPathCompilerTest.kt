@@ -114,6 +114,11 @@ class Stage04_05SvgPathCompilerTest {
       )
       assertTrue(mesh.vertices.isNotEmpty())
       assertTrue(mesh.vertices.all(Float::isFinite))
+      assertEquals(PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX, 8)
+      assertEquals(0f, mesh.vertices[5], 0.0001f)
+      val lastSampleInnerVertex = mesh.vertices.size - 2 * PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX
+      assertEquals(1f, mesh.vertices[lastSampleInnerVertex + 5], 0.0001f)
+      assertEquals(1f, mesh.vertices[lastSampleInnerVertex + PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX + 5], 0.0001f)
       assertTrue(mesh.centerlineSamples.size >= 3)
       mesh
     }

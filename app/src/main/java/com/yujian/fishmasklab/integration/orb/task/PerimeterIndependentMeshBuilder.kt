@@ -127,8 +127,8 @@ internal object PerimeterIndependentMeshBuilder {
       val progress = anchor.progress.coerceIn(0f, 1f)
       val loopU = PerimeterRibbonMeshBuilder.closedLoopU(anchor.side, progress)
 
-      write = putVertex(vertices, write, pInner, progress, 0f, loopU, nx, ny, sw, sh)
-      write = putVertex(vertices, write, pOuter, progress, 1f, loopU, nx, ny, sw, sh)
+      write = putVertex(vertices, write, pInner, progress, 0f, loopU, sourceProgress, nx, ny, sw, sh)
+      write = putVertex(vertices, write, pOuter, progress, 1f, loopU, sourceProgress, nx, ny, sw, sh)
     }
     check(write == vertices.size && vertices.all(Float::isFinite)) { "F2_MESH_VERTEX_DATA_INVALID:${spec.assetId}" }
     val mappedControls = referenceCubics.flatMap { listOf(it.p0, it.p1, it.p2, it.p3) }.map(mapPoint)
@@ -324,6 +324,7 @@ internal object PerimeterIndependentMeshBuilder {
     arc: Float,
     cross: Float,
     loop: Float,
+    curveProgress: Float,
     nx: Float,
     ny: Float,
     width: Float,
@@ -335,6 +336,7 @@ internal object PerimeterIndependentMeshBuilder {
     target[index++] = arc
     target[index++] = cross
     target[index++] = loop
+    target[index++] = curveProgress
     target[index++] = nx
     target[index++] = ny
     return index

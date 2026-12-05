@@ -35,11 +35,11 @@ enum class PerimeterRibbonWidthProfile {
  * arc length `sPx` (ZERO discrete `when (sample.segment)` jumps across rounded corners!).
  *
  * Vertex layout (7 floats per vertex):
- *   aPosNdc.xy (2) | aArcU.xyz = sideProgress, crossU, closedLoopU (3) | aNormalNdc.xy (2)
+ *   aPosNdc.xy (2) | aArcU.xyzw = sideProgress, crossU, closedLoopU, curveProgress (4) | aNormalNdc.xy (2)
  */
 object PerimeterRibbonMeshBuilder {
 
-  const val FLOATS_PER_VERTEX = 7
+  const val FLOATS_PER_VERTEX = 8
 
   /** Closed-route texture coordinate for a bottom-to-top half-path sample. */
   fun closedLoopU(side: PerimeterSide, sideProgress: Float): Float {
@@ -212,6 +212,7 @@ object PerimeterRibbonMeshBuilder {
       verts[cursor++] = sNorm
       verts[cursor++] = 0f
       verts[cursor++] = loopU
+      verts[cursor++] = sNorm
       verts[cursor++] = normNdcX
       verts[cursor++] = normNdcY
 
@@ -221,6 +222,7 @@ object PerimeterRibbonMeshBuilder {
       verts[cursor++] = sNorm
       verts[cursor++] = 1f
       verts[cursor++] = loopU
+      verts[cursor++] = sNorm
       verts[cursor++] = normNdcX
       verts[cursor++] = normNdcY
     }

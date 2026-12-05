@@ -90,6 +90,10 @@ def main() -> None:
     require(all(material_passes.values()), "An F2 material pass is disabled by the production contract")
     require(all(not value["bodyVisibleWhenCoverageZero"] for value in material["materials"].values()),
             "Material contract permits body alpha where its B15 coverage is zero")
+    uv_spaces = material["textureCoordinates"]["spaces"]
+    require(all(uv_spaces.get(resource_id) == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
+                for resource_id in ("B13", "B14", "B15")),
+            "B13/B14/B15 must use the authored independent-curve s/u material coordinate")
     require(composite["runtimeConsumesThisOrder"] is True, "B18 order is not designated for runtime consumption")
     require(set(composite["runtimeConsumptionMapping"]) >= {"B01", "B16", "B02-B10", "B11-B12", "B13-B15", "B17"},
             "B18 runtime mapping is incomplete")
@@ -97,6 +101,7 @@ def main() -> None:
             "Unexpected F2 Orb-to-contact calibration")
 
     runtime_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterWaterLightRenderer.kt").read_text()
+    independent_mesh_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt").read_text()
     scene_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt").read_text()
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
@@ -111,6 +116,11 @@ def main() -> None:
             "F2 material texture contributions are not connected to shader uniforms")
     require("bodyAlpha = uF2BaseAlpha * coverage" in shader_source,
             "B15 zero Coverage does not zero the F2 water body contribution")
+    require("vCurveU = aArcU.w" in shader_source and "curveProgress" in independent_mesh_source,
+            "F2 independent source-curve progress is not passed to the production material shader")
+    require("texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source and
+            "vec2(clamp(vCurveU, 0.0, 1.0), clamp(1.0 - u, 0.0, 1.0))" in shader_source,
+            "B15 coverage is not sampled in the local independent-curve cross-section coordinate")
     require("stageFlow.rg" in shader_source and "stageFlow.b" in shader_source and "flowDirection" in shader_source,
             "B13 direction/strength do not alter F2 UV advection and flow envelope")
     require("stageNormal.xy" in shader_source and "uF2NormalContribution" in shader_source,

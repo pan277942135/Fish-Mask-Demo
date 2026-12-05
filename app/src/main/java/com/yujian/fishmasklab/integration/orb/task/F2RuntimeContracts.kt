@@ -117,7 +117,7 @@ internal data class F2RuntimeContracts(
       val textureSpacesJson = material.getJSONObject("textureCoordinates").getJSONObject("spaces")
       val textureCoordinateSpaces = textureSpacesJson.keys().asSequence().associateWith(textureSpacesJson::getString)
       check(listOf("B13", "B14", "B15").all {
-        textureCoordinateSpaces[it] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE"
+        textureCoordinateSpaces[it] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
       }) { "F2_PHOTO_SPACE_TEXTURE_UV_CONTRACT_INVALID" }
       check(textureCoordinateSpaces["B16"] == "EVENT_LOCAL_RIBBON_UV" &&
         textureCoordinateSpaces["B17"] == "LIVE_PERIMETER_ARC_NORMALIZED"

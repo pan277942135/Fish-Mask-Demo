@@ -442,7 +442,7 @@ void main() {
 precision highp float;
 precision highp int;
 layout(location = 0) in vec2 aPosNdc;
-layout(location = 1) in vec3 aArcU;      // x = side progress, y = crossU, z = closed-loop U
+layout(location = 1) in vec4 aArcU;      // x = logical side progress, y = crossU, z = closed-loop U, w = authored curve progress
 layout(location = 2) in vec2 aNormalNdc; // Outward unit normal scaled into NDC per px
 
 uniform float uFlowTime;
@@ -460,6 +460,7 @@ uniform vec2 uFboSize;
 
 out vec2 vArcU;
 out float vLoopU;
+out float vCurveU;
 out float vWave;
 out vec2 vNormalDir;
 
@@ -468,6 +469,7 @@ void main() {
     float s = aArcU.x;
     float u = aArcU.y;
     vLoopU = aArcU.z;
+    vCurveU = aArcU.w;
 
     // True outward unit normal in OpenGL UV orientation (+X right, +Y up) for P0-4 liquid refraction
     vNormalDir = normalize(aNormalNdc + vec2(1e-5, 0.0));
@@ -513,6 +515,7 @@ precision highp int;
 
 in vec2 vArcU;
 in float vLoopU;
+in float vCurveU;
 in float vWave;
 in vec2 vNormalDir;
 
@@ -566,9 +569,6 @@ uniform float uF2FresnelF0;
 uniform float uF2LutContribution;
 uniform float uF2RefractionScalePx;
 uniform vec4 uPhotoFramePx; // left, top, width, height in top-left-origin surface pixels
-uniform int uF2FlowUvPhotoSpace;
-uniform int uF2NormalUvPhotoSpace;
-uniform int uF2CoverageUvPhotoSpace;
 uniform float uF2EventActivation;
 uniform float uF2FresnelScale;
 uniform float uF2LocalBloomScale;
@@ -607,6 +607,8 @@ void main() {
     float s = vArcU.x;
     float u = vArcU.y;
     vec2 ribbonUv = vec2(fract(vLoopU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
+    vec2 f2MaterialUv = vec2(fract(vCurveU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
+    vec2 f2CoverageUv = vec2(clamp(vCurveU, 0.0, 1.0), clamp(1.0 - u, 0.0, 1.0));
     vec2 photoUv = livePhotoFrameUv();
 
     if (uRevealProgress <= 0.001 && uCoverageComplete < 0.5) discard;
@@ -653,15 +655,12 @@ void main() {
     float f2CoverageForRefraction = 0.0;
     float f2EventForRefraction = 0.0;
     if (uUseF2Material == 1) {
-        vec2 flowUv = uF2FlowUvPhotoSpace == 1 ? photoUv : ribbonUv;
-        vec2 normalUv = uF2NormalUvPhotoSpace == 1 ? photoUv : ribbonUv;
-        vec2 coverageUv = uF2CoverageUvPhotoSpace == 1 ? photoUv : ribbonUv;
-        vec3 stageFlow = texture(uStageFlowTex, flowUv).rgb;
-        vec3 stageNormal = texture(uStageNormalTex, normalUv).rgb * 2.0 - 1.0;
+        vec3 stageFlow = texture(uStageFlowTex, f2MaterialUv).rgb;
+        vec3 stageNormal = texture(uStageNormalTex, f2MaterialUv).rgb * 2.0 - 1.0;
         vec2 flowDirection = (stageFlow.rg * 2.0 - 1.0) * uF2FlowContribution;
         vec2 animatedUv = vec2(
-            fract(ribbonUv.x + flowDirection.x * 0.018 - uFlowTime * 0.012),
-            clamp(ribbonUv.y + flowDirection.y * 0.018, 0.0, 1.0)
+            fract(f2MaterialUv.x + flowDirection.x * 0.018 - uFlowTime * 0.012),
+            clamp(f2MaterialUv.y + flowDirection.y * 0.018, 0.0, 1.0)
         );
         vec4 source = texture(uLayerRgbaTex, animatedUv);
         vec3 sampledNormal = normalize(vec3(stageNormal.xy, max(stageNormal.z, 0.18)));
@@ -669,7 +668,7 @@ void main() {
         float normalLight = max(dot(normal, normalize(vec3(-0.28, 0.42, 0.86))), 0.0);
         float fresnel = uF2FresnelF0 + (1.0 - uF2FresnelF0) * pow(1.0 - max(normal.z, 0.0), 5.0);
         float flowPulse = 0.5 + 0.5 * sin(vLoopU * 43.0 - uFlowTime * 2.4 + flowDirection.x * 6.0);
-        float coverage = clamp(texture(uLayerCoverageTex, coverageUv).r, 0.0, 1.0) * uF2CoverageEnabled;
+        float coverage = clamp(texture(uLayerCoverageTex, f2CoverageUv).r, 0.0, 1.0) * uF2CoverageEnabled;
         f2CoverageForRefraction = coverage;
         vec3 lutColor = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
 
@@ -922,7 +921,7 @@ void main() {
             nDir = normalize(nDir + materialNormal.xy * 0.18);
         }
         if (uUseF2Material == 1) {
-            vec3 materialNormal = texture(uStageNormalTex, vec2(vLoopU, 1.0 - u)).rgb * 2.0 - 1.0;
+            vec3 materialNormal = texture(uStageNormalTex, f2MaterialUv).rgb * 2.0 - 1.0;
             nDir = normalize(nDir + materialNormal.xy * uF2NormalContribution);
         }
         float refractionScale = uUseF2Material == 1 ? uF2RefractionScalePx : uRefractionPx;

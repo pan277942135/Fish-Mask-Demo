@@ -35,7 +35,13 @@
       "id": "EVIDENCE-PARITY-EXPORT-CONCURRENT-MODIFICATION",
       "failure": "Exact-head Actions run 47498138473 failed in EvidenceAndParityExportTest while JSONArray iterated a mutable ArrayList concurrently written by a Dispatchers.Default Flow collector.",
       "fix": "Collect into CopyOnWriteArrayList, wait until the refocus PLAYING event is present, cancelAndJoin the collector, then export an immutable list snapshot.",
-      "verification": "Post-fix full local JVM/Robolectric suite passed 121/121 tests across 37 XML reports; exact-head hosted retry pending."
+      "verification": "Post-fix full local JVM/Robolectric suite passed 121/121 tests across 37 XML reports; exact-head hosted retry passed on Main 17620f8."
+    },
+    {
+      "id": "F2-MATERIAL-UV-SPACE",
+      "failure": "The first UV repair sampled local B15 alpha-coverage assets with clamped photo-frame coordinates. API36 screenshots still showed less than 0.08 mean RGB delta along both side bands despite successful GPU draw receipts.",
+      "fix": "Separate authored per-mesh curve progress from logical activation progress in the vertex stream. Sample B13/B14 with phase-shifted local (s,u) material UV and B15 with unshifted local (s,u) coverage UV; update the runtime contract to match the generated assets and F2 V1.1 coordinate definition.",
+      "verification": "Pending local suite and exact-head API36 production render."
     }
   ]
 }

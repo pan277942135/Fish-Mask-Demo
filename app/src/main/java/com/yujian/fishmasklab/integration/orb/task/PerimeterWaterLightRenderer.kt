@@ -968,9 +968,10 @@ class PerimeterWaterLightRenderer(
             layout.photoFrame.widthPx, layout.photoFrame.heightPx,
           )
           val uvSpaces = contracts.textureCoordinateSpaces
-          rProg.setInt("uF2FlowUvPhotoSpace", if (uvSpaces["B13"] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE") 1 else 0)
-          rProg.setInt("uF2NormalUvPhotoSpace", if (uvSpaces["B14"] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE") 1 else 0)
-          rProg.setInt("uF2CoverageUvPhotoSpace", if (uvSpaces["B15"] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE") 1 else 0)
+          check(uvSpaces["B13"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV" &&
+            uvSpaces["B14"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV" &&
+            uvSpaces["B15"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
+          ) { "F2_MATERIAL_UV_CONTRACT_INVALID" }
           rProg.setInt("uF2DebugPassMask", f2MaterialPassMask(enabledMaterialPasses))
           rProg.setInt("uF2DebugWireframe", if (debugOptions.showF2Wireframe) 1 else 0)
           rProg.setFloat("uBottomContactActivation", snapshot.contactIntensity)
@@ -1662,9 +1663,9 @@ class PerimeterWaterLightRenderer(
         GLES30.glEnableVertexAttribArray(0)
         GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
         GLES30.glEnableVertexAttribArray(1)
-        GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, strideBytes, 8)
+        GLES30.glVertexAttribPointer(1, 4, GLES30.GL_FLOAT, false, strideBytes, 8)
         GLES30.glEnableVertexAttribArray(2)
-        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 20)
+        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 24)
         val elapsedMs = (android.os.SystemClock.elapsedRealtimeNanos() - buildStartNs) / 1_000_000f
         val sourcePath = source.paths.single { it.pathId == mesh.sourcePathId }
         RuntimeBreadcrumbStore.record(
@@ -1763,9 +1764,9 @@ class PerimeterWaterLightRenderer(
         GLES30.glEnableVertexAttribArray(0)
         GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
         GLES30.glEnableVertexAttribArray(1)
-        GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, strideBytes, 8)
+        GLES30.glVertexAttribPointer(1, 4, GLES30.GL_FLOAT, false, strideBytes, 8)
         GLES30.glEnableVertexAttribArray(2)
-        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 20)
+        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 24)
       }
     }
     GLES30.glBindVertexArray(0)

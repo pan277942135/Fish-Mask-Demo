@@ -8,9 +8,9 @@
     "photoFrameUniform": "uPhotoFramePx",
     "photoFrameOrigin": "TOP_LEFT_PIXELS_IN_GL_SURFACE",
     "spaces": {
-      "B13": "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE",
-      "B14": "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE",
-      "B15": "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE",
+      "B13": "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV",
+      "B14": "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV",
+      "B15": "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV",
       "B16": "EVENT_LOCAL_RIBBON_UV",
       "B17": "LIVE_PERIMETER_ARC_NORMALIZED"
     }
@@ -32,7 +32,7 @@
     "P07_DROPLET_SPARKLE": true,
     "P08_EVENT_LOCAL_BLOOM": true
   },
-  "coverageRule": "water-body-alpha *= selected B15 lane coverage; coverage zero yields zero body contribution; local B16 bloom is separately event-gated",
+  "coverageRule": "water-body-alpha *= selected B15 lane coverage sampled at independent authored curve-progress/cross-section UV; coverage zero yields zero body contribution; local B16 bloom is separately event-gated",
   "flowMap": { "assetId": "B13", "channels": { "r": "direction-x", "g": "direction-y", "b": "strength" }, "wrap": "CLAMP_TO_EDGE" },
   "normalMap": { "assetId": "B14", "channels": "tangent-space XYZ remapped to [-1,1]", "wrap": "CLAMP_TO_EDGE" },
   "colorMap": { "assetId": "B17", "channels": "RGB color only; alpha is not coverage", "wrap": "CLAMP_TO_EDGE" },
