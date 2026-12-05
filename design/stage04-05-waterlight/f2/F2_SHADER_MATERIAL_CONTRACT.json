@@ -4,6 +4,7 @@
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
   "colorSpace": "existing direct-display sRGB Renderer path",
+  "f2DirectDisplayOutput": "F2 material albedo is already display-referred sRGB; clamp to the display gamut without applying the legacy HDR shoulder a second time",
   "textureCoordinates": {
     "photoFrameUniform": "uPhotoFramePx",
     "photoFrameOrigin": "TOP_LEFT_PIXELS_IN_GL_SURFACE",
@@ -48,6 +49,8 @@
   "materials": {
     "ICE_WATER_BODY": {
       "layer": 0,
+      "displayAlbedoSrgb": [0.94, 0.99, 1.0],
+      "sourceTextureMix": 0.14,
       "baseAlpha": 0.24,
       "alphaMax": 0.35,
       "coverageTexture": "main_l.png",
@@ -61,6 +64,8 @@
     },
     "SECONDARY_ICE_WATER": {
       "layer": 0,
+      "displayAlbedoSrgb": [0.84, 0.96, 1.0],
+      "sourceTextureMix": 0.18,
       "baseAlpha": 0.2,
       "alphaMax": 0.3,
       "coverageTexture": "secondary_l.png",
@@ -74,6 +79,8 @@
     },
     "EMERALD_FILAMENT": {
       "layer": 1,
+      "displayAlbedoSrgb": [0.1, 0.84, 0.42],
+      "sourceTextureMix": 0.18,
       "baseAlpha": 0.18,
       "alphaMax": 0.24,
       "coverageTexture": "emerald_l.png",
@@ -87,6 +94,8 @@
     },
     "GOLD_FILAMENT": {
       "layer": 2,
+      "displayAlbedoSrgb": [1.0, 0.78, 0.34],
+      "sourceTextureMix": 0.14,
       "baseAlpha": 0.14,
       "alphaMax": 0.22,
       "coverageTexture": "gold_l.png",
@@ -100,6 +109,8 @@
     },
     "CORNER_ICE_WATER": {
       "layer": 0,
+      "displayAlbedoSrgb": [0.9, 0.98, 1.0],
+      "sourceTextureMix": 0.16,
       "baseAlpha": 0.18,
       "alphaMax": 0.28,
       "coverageTexture": "EVENT_ACTIVATED_MESH",

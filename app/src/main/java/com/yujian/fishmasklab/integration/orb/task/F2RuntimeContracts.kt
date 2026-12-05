@@ -21,6 +21,8 @@ internal data class F2MeshSpec(
 internal data class F2MaterialSpec(
   val materialId: String,
   val layer: Int,
+  val displayAlbedoSrgb: List<Float>,
+  val sourceTextureMix: Float,
   val baseAlpha: Float,
   val alphaMax: Float,
   val coverageTexture: String,
@@ -62,6 +64,9 @@ internal data class F2RuntimeContracts(
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
       check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.1") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.1") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("f2DirectDisplayOutput").contains("without applying the legacy HDR shoulder")) {
+        "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
+      }
       check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.1") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.1") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
@@ -101,6 +106,8 @@ internal data class F2RuntimeContracts(
         F2MaterialSpec(
           materialId = id,
           layer = raw.getInt("layer"),
+          displayAlbedoSrgb = raw.getJSONArray("displayAlbedoSrgb").floatList(),
+          sourceTextureMix = raw.getDouble("sourceTextureMix").toFloat(),
           baseAlpha = raw.getDouble("baseAlpha").toFloat(),
           alphaMax = raw.getDouble("alphaMax").toFloat(),
           coverageTexture = raw.getString("coverageTexture"),
@@ -111,6 +118,10 @@ internal data class F2RuntimeContracts(
           lutContribution = raw.getDouble("lutContribution").toFloat(),
         )
       }
+      check(materials.values.all { spec ->
+        spec.displayAlbedoSrgb.size == 3 && spec.displayAlbedoSrgb.all { it.isFinite() && it in 0f..1f } &&
+          spec.sourceTextureMix.isFinite() && spec.sourceTextureMix in 0f..1f
+      }) { "F2_DISPLAY_MATERIAL_COLOR_INVALID" }
       check(specs.all { it.materialId in materials && materials.getValue(it.materialId).layer == it.materialLayer }) {
         "F2_MATERIAL_MESH_BINDING_INVALID"
       }

@@ -89,6 +89,9 @@ class FishMaskF2InspectorInstrumentationTest {
       assertEquals("黑鱼", before.speciesRevealReceipt?.displayNameZh)
 
       composeRule.onNodeWithTag("result_photo_viewport").performTouchInput { longClick() }
+      composeRule.mainClock.advanceTimeByFrame()
+      instrumentation.waitForIdleSync()
+      SystemClock.sleep(120L)
       composeRule.onNodeWithTag("f2_renderer_inspector").assertIsDisplayed()
       val baselineScreen = captureScreen(instrumentation, reportFile.parentFile!!, "f2_inspector_baseline_screen.png")
 
@@ -99,8 +102,8 @@ class FishMaskF2InspectorInstrumentationTest {
       )
       assertToggleRoundTrip(
         tag = "f2_inspector_pass_P01_TRANSPARENT_WATER_BODY",
-        selectedText = "✓ 1 TRANSPARENT WA",
-        unselectedText = "· 1 TRANSPARENT WA",
+        selectedText = "✓ 1 WATER BODY",
+        unselectedText = "· 1 WATER BODY",
       )
 
       val wireframe = composeRule.onNodeWithTag("f2_inspector_chip_wireframe")

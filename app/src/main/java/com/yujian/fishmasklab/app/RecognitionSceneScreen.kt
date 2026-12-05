@@ -980,7 +980,7 @@ private fun F2InspectorPanel(
     passIds.chunked(2).forEach { row ->
       Row(modifier = Modifier.fillMaxWidth()) {
         row.forEach { passId ->
-          val shortName = passId.removePrefix("P0").replace('_', ' ').take(17)
+          val shortName = F2_INSPECTOR_PASS_LABELS.getValue(passId)
           val enabled = passId in options.enabledMaterialPasses
           InspectorChip(shortName, enabled, testTag = "f2_inspector_pass_$passId") {
             onOptionsChanged(options.copy(enabledMaterialPasses = options.enabledMaterialPasses.toggle(passId)))
@@ -1166,6 +1166,17 @@ private fun InspectorChip(
       .padding(horizontal = 7.dp, vertical = 5.dp),
   )
 }
+
+private val F2_INSPECTOR_PASS_LABELS = mapOf(
+  "P01_TRANSPARENT_WATER_BODY" to "1 WATER BODY",
+  "P02_LOCAL_REFRACTION" to "2 REFRACTION",
+  "P03_INTERNAL_FLOW" to "3 FLOW",
+  "P04_FRESNEL_HIGHLIGHT" to "4 FRESNEL",
+  "P05_EMERALD_FILAMENT" to "5 EMERALD",
+  "P06_GOLD_FILAMENT" to "6 GOLD",
+  "P07_DROPLET_SPARKLE" to "7 DROPLETS",
+  "P08_EVENT_LOCAL_BLOOM" to "8 EVENT GLOW",
+)
 
 private fun Set<String>.toggle(value: String): Set<String> =
   if (value in this) this - value else this + value

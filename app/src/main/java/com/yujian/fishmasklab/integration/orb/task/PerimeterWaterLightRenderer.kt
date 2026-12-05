@@ -946,6 +946,8 @@ class PerimeterWaterLightRenderer(
             else -> debugOptions.bodyAlphaScale
           }.coerceIn(0f, 1.5f))
           rProg.setFloat("uF2AlphaMax", materialSpec.alphaMax)
+          rProg.setVec3("uF2DisplayAlbedoSrgb", materialSpec.displayAlbedoSrgb.toFloatArray())
+          rProg.setFloat("uF2SourceTextureMix", materialSpec.sourceTextureMix)
           rProg.setFloat("uF2FlowContribution", if ("B13" in debugOptions.enabledF2TextureAssets) materialSpec.flowContribution else 0f)
           rProg.setFloat("uF2NormalContribution", if ("B14" in debugOptions.enabledF2TextureAssets) materialSpec.normalContribution * debugOptions.normalScale.coerceIn(0f, 2f) else 0f)
           rProg.setFloat("uF2FresnelF0", materialSpec.fresnelF0)
@@ -1030,6 +1032,9 @@ class PerimeterWaterLightRenderer(
                 contextEpoch = assets.contextEpoch,
                 metrics = mapOf(
                   "materialId" to spec.materialId,
+                  "displayAlbedoSrgb" to materialSpec.displayAlbedoSrgb,
+                  "sourceTextureMix" to materialSpec.sourceTextureMix,
+                  "colorOutputPath" to if (material.directDisplayLdr) "F2_DISPLAY_SRGB_CLAMP" else "HDR_FRAMEBUFFER",
                   "textureResourceId" to listOf("B13", "B14", coverageLane, "B17", "B16"),
                   "textureSlot" to listOf(STAGE_FLOW_TEXTURE_UNIT, STAGE_NORMAL_TEXTURE_UNIT, STAGE_COVERAGE_TEXTURE_UNIT,
                     STAGE_COLOR_LUT_TEXTURE_UNIT, STAGE_BLOOM_BOTTOM_CONTACT_TEXTURE_UNIT),

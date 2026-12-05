@@ -133,6 +133,13 @@ def main() -> None:
     require(all(material_passes.values()), "An F2 material pass is disabled by the production contract")
     require(all(not value["bodyVisibleWhenCoverageZero"] for value in material["materials"].values()),
             "Material contract permits body alpha where its B15 coverage is zero")
+    require(all(len(value.get("displayAlbedoSrgb", [])) == 3 and
+                all(0.0 <= channel <= 1.0 for channel in value["displayAlbedoSrgb"]) and
+                0.0 <= value.get("sourceTextureMix", -1.0) <= 1.0
+                for value in material["materials"].values()),
+            "F2 materials must declare display-referred sRGB albedo and bounded source-texture mix")
+    require("without applying the legacy HDR shoulder" in material.get("f2DirectDisplayOutput", ""),
+            "F2 display-referred colors must bypass the legacy HDR shoulder")
     uv_spaces = material["textureCoordinates"]["spaces"]
     require(all(uv_spaces.get(resource_id) == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
                 for resource_id in ("B13", "B14")),
@@ -176,6 +183,13 @@ def main() -> None:
     require("uF2CoverageEnabled" in shader_source and "uF2FlowContribution" in shader_source and
             "uF2NormalContribution" in shader_source and "uF2LutContribution" in shader_source,
             "F2 material texture contributions are not connected to shader uniforms")
+    require("uF2DisplayAlbedoSrgb" in shader_source and "uF2SourceTextureMix" in shader_source and
+            'rProg.setVec3("uF2DisplayAlbedoSrgb", materialSpec.displayAlbedoSrgb.toFloatArray())' in runtime_source and
+            'rProg.setFloat("uF2SourceTextureMix", materialSpec.sourceTextureMix)' in runtime_source,
+            "F2 display-space material colors and texture mix are not bound from the runtime contract")
+    require("outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));" in shader_source and
+            "if (uUseF2Material == 1) {\n            // F2 material colors already use display-referred sRGB." in shader_source,
+            "F2 display-referred sRGB is still passed through the legacy HDR shoulder")
     require("vCurveU = aArcU.w" in shader_source and "curveProgress" in independent_mesh_source,
             "F2 independent source-curve progress is not passed to the production material shader")
     require("texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source and

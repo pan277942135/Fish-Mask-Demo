@@ -563,6 +563,8 @@ uniform sampler2D uBloomBottomContact;
 uniform int uUseF2Material;
 uniform float uF2BaseAlpha;
 uniform float uF2AlphaMax;
+uniform vec3 uF2DisplayAlbedoSrgb;
+uniform float uF2SourceTextureMix;
 uniform float uF2FlowContribution;
 uniform float uF2NormalContribution;
 uniform float uF2FresnelF0;
@@ -688,15 +690,11 @@ void main() {
         f2CoverageForRefraction = bodyCoverage;
         vec3 lutColor = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
 
-        vec3 baseColor;
-        if (uF2ResourceSeed == 5) {
-            baseColor = vec3(0.06, 0.62, 0.36);
-        } else if (uF2ResourceSeed == 6) {
-            baseColor = vec3(0.92, 0.58, 0.16);
-        } else {
-            baseColor = vec3(0.58, 0.88, 0.98);
-        }
-        vec3 texturedColor = mix(baseColor, source.rgb * (0.78 + 0.42 * normalLight), 0.28);
+        vec3 texturedColor = mix(
+            uF2DisplayAlbedoSrgb,
+            source.rgb * (0.78 + 0.42 * normalLight),
+            clamp(uF2SourceTextureMix, 0.0, 1.0)
+        );
         vec3 color = mix(texturedColor, lutColor, clamp(uF2LutContribution, 0.0, 1.0));
         if (f2PassEnabled(2)) {
             float mappedFlowStrength = mix(1.0, clamp(stageFlow.b, 0.0, 1.0), clamp(uF2FlowContribution, 0.0, 1.0));
@@ -955,8 +953,14 @@ void main() {
 
     vec3 outRgb = col * uHdrScale;
     if (uDirectDisplayLdr == 1) {
-        // Soft display-referred highlight fit into [0, 1] sRGB without harsh channel clipping
-        outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
+        if (uUseF2Material == 1) {
+            // F2 material colors already use display-referred sRGB. Applying the legacy HDR
+            // shoulder here darkens the water against the same display-space photo background.
+            outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));
+        } else {
+            // Keep the existing soft display fit for legacy HDR materials.
+            outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
+        }
         if (uLayerKind == 0) {
             // Keep a narrow, moving ice crest legible after the LDR fit. The previous RGB floor
             // was applied before this curve and compressed back toward the bright cyan water;
