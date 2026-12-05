@@ -27,3 +27,19 @@ The ROI atlas uses the two original images unchanged and overlays labeled measur
 Retain `PerimeterPathGeometry` and `PerimeterArcLengthTable` as the causal propagation, corner-arrival, activation-anchor, and Receipt source. Compile the B02–B10 source curves once per source revision, map their local tangent/normal offsets to the live photo frame, sample them adaptively, and build independent variable-width triangle meshes. Only the sampled logical arc coordinate is projected to the analytical route; the visual vertices remain on the mapped source curves.
 
 Coverage is multiplicative for water-body alpha. A completed logical propagation reveals only authored active material support; it does not fill transparent gaps. Flow, normal, LUT, and refraction each affect distinct shader terms. Debug Inspection reuses the production Renderer and carries a debug identity separate from production receipts.
+
+## Native-resolution visual audit — source SHA `076a55b7b6a5d79c33487d108b734a82cf98e093`
+
+The API36 native-resolution run `47494006440` captured real 1080×2400 production frames. B02–B10 had distinct source IDs and geometry fingerprints and were submitted by `PerimeterWaterLightRenderer`, but the completed frame showed only a faint edge and no readable multi-layer waterlight. A pixel comparison between `KF01_ORB_CONTACT.png` and `KF02_PERIMETER_COMPLETE.png` found mean absolute RGB deltas of 0.87 on the left edge, 0.54 on the right, 1.53 on the top and 1.33 on the bottom. The left/right control regions away from the photo changed by 0. These values diagnose weak contribution; they are not a visual pass threshold.
+
+### RC-07 — Photo-space maps sampled as ribbon UVs
+
+| Item | Evidence | Status |
+|---|---|---|
+| B13 flow, B14 normal and B15 coverage coordinate space | `RESOURCE_MATERIAL_BINDING_MATRIX_V1.0.json` declares `live_photo_frame_normalized_reference_estimate` for all three. | CONFIRMED |
+| Previous production sampling | The F2 branch passed `(vLoopU, 1-u)` to B13, B14 and B15, treating photo-space images as arc-length/cross-section textures. | CONFIRMED |
+| Resulting B15 support scale | B15 main has a 24/640-pixel high-coverage edge band. Applied to the 14.7px B02 mesh width at 918px photo width, that band maps to about 0.55px and becomes subpixel. | CONFIRMED |
+| Runtime impact | The preceding API36 frame comparison shows near-zero mean RGB changes along most side support despite successful mesh draw receipts. | CONFIRMED |
+| Repair | The production shader now derives top-left photo-frame UVs from `gl_FragCoord`, the live `PhotoFrameGeometry`, and FBO height. B13/B14/B15 select these photo-space UVs from the runtime F2 material contract; B17 remains on perimeter-arc UVs. Coverage is again an exact multiplier, so a zero B15 texel contributes no water-body alpha. | IMPLEMENTED; exact-head API36 render pending |
+
+The flat reference images do not reveal an exact refraction coefficient or alpha ground truth. The fix corrects the declared coordinate-space mismatch; post-fix image contribution and visual quality still require a new API36 capture and comparison.

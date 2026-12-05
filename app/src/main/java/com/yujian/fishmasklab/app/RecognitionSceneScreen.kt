@@ -121,6 +121,8 @@ fun RecognitionSceneScreen(
   var f2InspectorOpen by remember { mutableStateOf(false) }
   var f2DebugOptions by remember { mutableStateOf(Tab2DebugOptions.Default) }
   var f2DebugCaptureToken by remember { mutableStateOf(0) }
+  var f2DebugCaptureKind by remember { mutableStateOf("SURFACE") }
+  var pendingF2CaptureKind by remember { mutableStateOf("SURFACE") }
   var pendingF2PngBitmap by remember { mutableStateOf<Bitmap?>(null) }
   var pendingF2PngFileName by remember { mutableStateOf("F2_CURRENT_FRAME.png") }
   var pendingF2CaptureMetadata by remember { mutableStateOf("") }
@@ -166,7 +168,7 @@ fun RecognitionSceneScreen(
         )
       }.onSuccess {
         RuntimeBreadcrumbStore.record(
-          event = "F2_INSPECTOR_FRAME_EXPORTED", status = "CURRENT_GLES_SURFACE_PNG",
+          event = "F2_INSPECTOR_FRAME_EXPORTED", status = pendingF2CaptureKind,
           module = "RecognitionSceneScreen", photoGenerationId = uiState.photoGenerationId,
           taskId = uiState.taskId, sessionId = uiState.visualRuntimeStatus?.sessionId ?: "NO_SESSION",
           hostInstanceId = visualHostInstanceId,
@@ -176,7 +178,9 @@ fun RecognitionSceneScreen(
             "sceneTimeSeconds" to (uiState.visualRuntimeStatus?.dynamicTimeSeconds ?: 0.0),
             "gpuVendor" to (uiState.visualRuntimeStatus?.gpuVendor ?: "NOT_QUERIED"),
             "gpuRenderer" to (uiState.visualRuntimeStatus?.gpuRenderer ?: "NOT_QUERIED"),
-            "glesVersion" to (uiState.visualRuntimeStatus?.glesVersion ?: "NOT_QUERIED")), durable = true,
+            "glesVersion" to (uiState.visualRuntimeStatus?.glesVersion ?: "NOT_QUERIED"),
+            "captureKind" to pendingF2CaptureKind,
+            "alphaChannel" to if (pendingF2CaptureKind == "TRANSPARENT_WATERLIGHT_CONTRIBUTION") "PREMULTIPLIED_RGBA8_FBO" else "SURFACE_COMPOSITE"), durable = true,
         )
         f2CaptureMetadataExportLauncher.launch(pendingF2CaptureMetadataName)
       }
@@ -616,6 +620,7 @@ fun RecognitionSceneScreen(
         inspectionProgress = if (f2InspectorOpen) f2DebugOptions.inspectionProgress ?: 0f else null,
       ),
       debugCaptureToken = if (BuildConfig.DEBUG && f2InspectorOpen) f2DebugCaptureToken else 0,
+      debugCaptureKind = f2DebugCaptureKind,
       onDebugFrameCaptured = { captured ->
         if (captured != null && BuildConfig.DEBUG && f2InspectorOpen) {
           pendingF2PngBitmap?.takeIf { it !== captured }?.recycle()
@@ -624,10 +629,10 @@ fun RecognitionSceneScreen(
         } else {
           captured?.recycle()
           RuntimeBreadcrumbStore.record(
-            event = "F2_INSPECTOR_CAPTURE_FAILED", status = "PIXEL_COPY_FAILED", module = "RecognitionSceneScreen",
+            event = "F2_INSPECTOR_CAPTURE_FAILED", status = "DEBUG_CAPTURE_FAILED", module = "RecognitionSceneScreen",
             photoGenerationId = uiState.photoGenerationId, taskId = uiState.taskId,
             sessionId = uiState.visualRuntimeStatus?.sessionId ?: "NO_SESSION", hostInstanceId = visualHostInstanceId,
-            metrics = mapOf("debugInspection" to f2InspectorOpen), durable = true,
+            metrics = mapOf("debugInspection" to f2InspectorOpen, "captureKind" to f2DebugCaptureKind), durable = true,
           )
         }
       },
@@ -754,13 +759,16 @@ fun RecognitionSceneScreen(
           pendingF2ProfileJson = payload
           f2ProfileExportLauncher.launch(fileName)
         },
-        onCapturePng = { fileName ->
+        onCapturePng = { fileName, captureKind ->
           pendingF2PngFileName = fileName
+          pendingF2CaptureKind = captureKind
+          f2DebugCaptureKind = captureKind
           pendingF2CaptureMetadataName = fileName.removeSuffix(".png") + ".metadata.json"
           val captureRequestId = f2DebugCaptureToken + 1
           pendingF2CaptureMetadata = org.json.JSONObject()
             .put("schemaVersion", "fish-mask-f2-inspector-capture-v1.1")
             .put("renderMode", "DEBUG_INSPECTION")
+            .put("captureKind", captureKind)
             .put("captureRequestId", captureRequestId)
             .put("sceneTimeSeconds", runtimeStatus?.dynamicTimeSeconds ?: 0.0)
             .put("gpuVendor", runtimeStatus?.gpuVendor ?: "NOT_QUERIED")
@@ -776,9 +784,13 @@ fun RecognitionSceneScreen(
             .put("inspectionProgress", f2DebugOptions.inspectionProgress ?: 0f)
             .put("enabledMeshes", org.json.JSONArray(f2DebugOptions.enabledF2AssetIds.sorted()))
             .put("enabledMaterialPasses", org.json.JSONArray(f2DebugOptions.enabledMaterialPasses.sorted()))
+            .put("showF2SourceControlPoints", f2DebugOptions.showF2SourceControlPoints)
+            .put("showF2MappedControlPoints", f2DebugOptions.showF2MappedControlPoints)
             .put("captureTimestamp", java.time.Instant.now().toString())
             .put("businessEvidence", false)
             .put("businessEvidenceReason", "DEBUG_INSPECTION_RENDER_ONLY_NO_PRODUCTION_RECEIPT")
+            .put("alphaChannel", if (captureKind == "TRANSPARENT_WATERLIGHT_CONTRIBUTION") "PREMULTIPLIED_RGBA8_FBO_EXPORTED_AS_PNG" else "SURFACE_COMPOSITE")
+            .put("refractionContributionIncluded", captureKind != "TRANSPARENT_WATERLIGHT_CONTRIBUTION")
             .toString(2)
           f2DebugCaptureToken += 1
         },
@@ -806,7 +818,7 @@ private fun F2InspectorPanel(
   onLoadProfile: () -> Unit,
   onExportProfile: (String) -> Unit,
   onExportJson: (String, String) -> Unit,
-  onCapturePng: (String) -> Unit,
+  onCapturePng: (String, String) -> Unit,
 ) {
   var previewProgress by remember(options.inspectionProgress) { mutableStateOf(options.inspectionProgress ?: 0f) }
   var playing by remember { mutableStateOf(false) }
@@ -827,6 +839,12 @@ private fun F2InspectorPanel(
     }
   }
   val passIds = TaskRenderDebugOptions.F2_MATERIAL_PASSES.toList()
+  fun ensureDebugGeometryActive() {
+    if ((options.inspectionProgress ?: 0f) <= 0.001f) {
+      previewProgress = 0.5f
+      onOptionsChanged(options.copy(inspectionProgress = 0.5f))
+    }
+  }
   Column(
     modifier = modifier
       .widthIn(max = 310.dp)
@@ -843,15 +861,35 @@ private fun F2InspectorPanel(
     }
     Text("Render only · long press photo to open", color = Color(0xFFB8DDE5), fontSize = 10.sp)
     Row(modifier = Modifier.fillMaxWidth()) {
-      InspectorChip("Current Frame PNG", false) { onCapturePng("F2_CURRENT_FRAME_${System.currentTimeMillis()}.png") }
+      InspectorChip("Current Frame PNG", false) { onCapturePng("F2_CURRENT_FRAME_${System.currentTimeMillis()}.png", "SURFACE") }
       InspectorChip("Wireframe PNG", false) {
         onOptionsChanged(options.copy(showF2Wireframe = true))
-        onCapturePng("F2_GEOMETRY_WIREFRAME_${System.currentTimeMillis()}.png")
+        onCapturePng("F2_GEOMETRY_WIREFRAME_${System.currentTimeMillis()}.png", "SURFACE")
+      }
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+      InspectorChip("Transparent Contribution PNG", false) {
+        ensureDebugGeometryActive()
+        onCapturePng("F2_WATERLIGHT_CONTRIBUTION_${System.currentTimeMillis()}.png", "TRANSPARENT_WATERLIGHT_CONTRIBUTION")
+      }
+      InspectorChip("Control Point Overlay PNG", false) {
+        ensureDebugGeometryActive()
+        onOptionsChanged(options.copy(showF2SourceControlPoints = true, showF2MappedControlPoints = true))
+        onCapturePng("F2_SOURCE_MAPPED_CONTROLS_${System.currentTimeMillis()}.png", "CONTROL_POINT_OVERLAY")
+      }
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+      InspectorChip("Source Controls", options.showF2SourceControlPoints) {
+        onOptionsChanged(options.copy(showF2SourceControlPoints = !options.showF2SourceControlPoints))
+      }
+      InspectorChip("Mapped Controls", options.showF2MappedControlPoints) {
+        onOptionsChanged(options.copy(showF2MappedControlPoints = !options.showF2MappedControlPoints))
       }
     }
     Text("Isolation capture uses the currently enabled B02–B10 mesh set; disable other IDs first.", color = Color(0xFFB8DDE5), fontSize = 9.sp)
     InspectorChip("Resource Isolation PNG", false) {
-      onCapturePng("F2_RESOURCE_ISOLATION_${System.currentTimeMillis()}.png")
+      ensureDebugGeometryActive()
+      onCapturePng("F2_RESOURCE_ISOLATION_${System.currentTimeMillis()}.png", "SURFACE")
     }
     Text(photoFrameSummary, color = Color.White, fontSize = 9.sp)
     Text(activationSummary, color = Color.White, fontSize = 9.sp)
@@ -871,6 +909,7 @@ private fun F2InspectorPanel(
           .put("sceneTimeSeconds", rendererInfo.optDouble("sceneTimeSeconds", 0.0))
           .put("selectedPropagationProgress", previewProgress)
           .put("playbackSpeed", playbackSpeed)
+          .put("fixedMaterialPhaseSeconds", options.fixedMaterialPhaseSeconds ?: org.json.JSONObject.NULL)
           .put("rendererInfo", rendererInfo)
           .put("productionReceiptMutation", false)
           .put("enabledMeshes", org.json.JSONArray(options.enabledF2AssetIds.sorted()))
@@ -1028,6 +1067,15 @@ private fun F2InspectorPanel(
     InspectorSlider("L/R phase ${options.leftRightPhaseOffsetMs.toInt()}ms", options.leftRightPhaseOffsetMs, 0f..100f) {
       onOptionsChanged(options.copy(leftRightPhaseOffsetMs = it))
     }
+    InspectorChip("Freeze Material Phase", options.fixedMaterialPhaseSeconds != null) {
+      val currentPhase = options.fixedMaterialPhaseSeconds ?: ((options.inspectionProgress ?: previewProgress) * 2f)
+      onOptionsChanged(options.copy(fixedMaterialPhaseSeconds = if (options.fixedMaterialPhaseSeconds == null) currentPhase else null))
+    }
+    InspectorSlider(
+      "Material phase ${"%.2f".format(options.fixedMaterialPhaseSeconds ?: previewProgress * 2f)}s",
+      options.fixedMaterialPhaseSeconds ?: previewProgress * 2f,
+      0f..2f,
+    ) { onOptionsChanged(options.copy(fixedMaterialPhaseSeconds = it)) }
     Row(modifier = Modifier.fillMaxWidth()) {
       InspectorChip("Restore Production Profile", false) {
         playing = false
@@ -1058,6 +1106,9 @@ private fun F2InspectorPanel(
         .put("enabledPasses", org.json.JSONArray(options.enabledMaterialPasses.sorted()))
         .put("shaderMode", options.shaderMode.name)
         .put("wireframe", options.showF2Wireframe)
+        .put("showF2SourceControlPoints", options.showF2SourceControlPoints)
+        .put("showF2MappedControlPoints", options.showF2MappedControlPoints)
+        .put("fixedMaterialPhaseSeconds", options.fixedMaterialPhaseSeconds ?: org.json.JSONObject.NULL)
         .put("inspectionProgress", previewProgress)
         .put("photoGeometry", photoFrameSummary)
         .put("meshRevision", "F2_MESH_GEOMETRY_CONTRACT_V1.1")
@@ -1131,6 +1182,9 @@ private fun importF2DebugProfile(imported: String, fallback: Tab2DebugOptions): 
   val mode = Tab2ShaderDebugMode.valueOf(profile.getString("shaderMode"))
   val rawProgress = profile.getDouble("inspectionProgress").toFloat()
   check(rawProgress.isFinite() && rawProgress in 0f..1f)
+  val fixedMaterialPhaseSeconds = if (!profile.has("fixedMaterialPhaseSeconds") || profile.isNull("fixedMaterialPhaseSeconds")) null else {
+    profile.getDouble("fixedMaterialPhaseSeconds").toFloat().also { check(it.isFinite() && it in 0f..2f) }
+  }
   val tuning = profile.getJSONObject("parameterValues")
   fun number(name: String, range: ClosedFloatingPointRange<Float>): Float {
     val value = tuning.getDouble(name).toFloat()
@@ -1143,8 +1197,11 @@ private fun importF2DebugProfile(imported: String, fallback: Tab2DebugOptions): 
     enabledF2TextureAssets = textures,
     enabledMaterialPasses = passes,
     showF2Wireframe = profile.getBoolean("wireframe"),
+    showF2SourceControlPoints = profile.optBoolean("showF2SourceControlPoints", false),
+    showF2MappedControlPoints = profile.optBoolean("showF2MappedControlPoints", false),
     debugInspection = true,
     inspectionProgress = rawProgress,
+    fixedMaterialPhaseSeconds = fixedMaterialPhaseSeconds,
     mainWidthScale = number("mainWidthScale", 0.3f..1.8f),
     secondaryWidthScale = number("secondaryWidthScale", 0.3f..1.8f),
     bodyAlphaScale = number("bodyAlphaScale", 0f..1.5f),

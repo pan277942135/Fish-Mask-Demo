@@ -2,6 +2,7 @@ package com.yujian.fishmasklab.integration.orb.task
 
 import android.content.Context
 import android.app.ActivityManager
+import android.graphics.Bitmap
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import com.yujian.fishmasklab.integration.orb.gl.GlShaderProgram
@@ -24,6 +25,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import javax.microedition.khronos.egl.EGLConfig
@@ -234,6 +237,7 @@ class Tab2WaterWorldSceneRenderer(
   }
 
   private val liveLayout = AtomicReference<LiveLayoutInput?>(null)
+  private val pendingF2ContributionCapture = AtomicReference<((Bitmap?) -> Unit)?>(null)
   private val fishContourInput = AtomicReference<FishContourInput?>(null)
   private val requestedPhotoGenerationId = AtomicLong(0L)
   private val requestedReplayToken = AtomicLong(0L)
@@ -279,6 +283,19 @@ class Tab2WaterWorldSceneRenderer(
   @Volatile private var glesVersion: String = "NOT_QUERIED"
 
   @Volatile var debugOptions: Tab2DebugOptions = Tab2DebugOptions.Default
+
+  /** Queues a one-shot transparent contribution capture from the same production perimeter renderer. */
+  fun requestDebugWaterlightContributionCapture(onCaptured: (Bitmap?) -> Unit) {
+    if (!debugOptions.debugInspection) {
+      onCaptured(null)
+      return
+    }
+    if (!pendingF2ContributionCapture.compareAndSet(null, onCaptured)) {
+      onCaptured(null)
+      return
+    }
+    requestRenderCallback()
+  }
 
   fun startStagingIfNeeded() {
     if (!stagingStarted.compareAndSet(false, true)) return
@@ -1410,6 +1427,34 @@ class Tab2WaterWorldSceneRenderer(
       perimeterRenderer.lastDrawStats.takeIf { it.drawCalls > 0 }
     }
     val perimeterDrawSucceeded = perimeterDrawStats != null
+    pendingF2ContributionCapture.getAndSet(null)?.let { onCaptured ->
+      val capture = runCatching {
+        captureDebugWaterlightContribution(
+          layout = resolvedLayout,
+          table = table,
+          snapshot = taskEnergySnapshot,
+          widthPx = sw,
+          heightPx = sh,
+          loopStartMs = taskEnergyTimeline.controller.perimeterLoopStartMs,
+        )
+      }.onFailure { failure ->
+        RuntimeBreadcrumbStore.record(
+          event = "F2_WATERLIGHT_CONTRIBUTION_CAPTURE_FAILED",
+          status = "DEBUG_CAPTURE_ONLY_FAILED",
+          module = "PerimeterWaterLightRenderer",
+          hostInstanceId = hostInstanceId,
+          sessionId = readLatestSessionId(),
+          contextEpoch = glContextEpoch.get(),
+          photoGenerationId = currentPhotoGenerationId,
+          taskId = readLatestTaskId(),
+          layoutRevision = resolvedLayout.layoutRevision,
+          replayToken = replayToken,
+          durable = true,
+          metrics = mapOf("failure" to failure.javaClass.simpleName, "reason" to (failure.message ?: "")),
+        )
+      }.getOrNull()
+      runCatching { onCaptured(capture) }
+    }
     val layoutRevision = resolvedLayout.layoutRevision
     perimeterActivationReceipt = if (
       perimeterDrawSucceeded && (taskEnergySnapshot.leftProgress > 0f || taskEnergySnapshot.rightProgress > 0f)
@@ -1882,6 +1927,154 @@ class Tab2WaterWorldSceneRenderer(
       GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, previousFramebuffer[0])
       GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, previousTexture[0])
     }
+  }
+
+  private fun captureDebugWaterlightContribution(
+    layout: TaskSceneLayoutSnapshot,
+    table: PerimeterArcLengthTable,
+    snapshot: TaskEnergySnapshot,
+    widthPx: Int,
+    heightPx: Int,
+    loopStartMs: Double,
+  ): Bitmap {
+    check(debugOptions.debugInspection) { "F2_CONTRIBUTION_CAPTURE_REQUIRES_DEBUG_INSPECTOR" }
+    val width = widthPx.coerceAtLeast(1)
+    val height = heightPx.coerceAtLeast(1)
+    val requiredBytes = width.toLong() * height.toLong() * 4L
+    check(requiredBytes <= 64L * 1024L * 1024L) { "F2_CONTRIBUTION_CAPTURE_SURFACE_TOO_LARGE" }
+
+    val previousDrawFbo = IntArray(1)
+    val previousReadFbo = IntArray(1)
+    val previousViewport = IntArray(4)
+    val previousClearColor = FloatArray(4)
+    val previousActiveTexture = IntArray(1)
+    val previousProgram = IntArray(1)
+    val previousVao = IntArray(1)
+    val previousArrayBuffer = IntArray(1)
+    val previousBlend = GLES30.glIsEnabled(GLES30.GL_BLEND)
+    val previousDepth = GLES30.glIsEnabled(GLES30.GL_DEPTH_TEST)
+    val previousCull = GLES30.glIsEnabled(GLES30.GL_CULL_FACE)
+    val previousScissor = GLES30.glIsEnabled(GLES30.GL_SCISSOR_TEST)
+    val previousDepthMask = BooleanArray(1)
+    val previousBlendFactors = IntArray(4)
+    val previousBlendEquations = IntArray(2)
+    GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, previousDrawFbo, 0)
+    GLES30.glGetIntegerv(GLES30.GL_READ_FRAMEBUFFER_BINDING, previousReadFbo, 0)
+    GLES30.glGetIntegerv(GLES30.GL_VIEWPORT, previousViewport, 0)
+    GLES30.glGetFloatv(GLES30.GL_COLOR_CLEAR_VALUE, previousClearColor, 0)
+    GLES30.glGetIntegerv(GLES30.GL_ACTIVE_TEXTURE, previousActiveTexture, 0)
+    GLES30.glGetIntegerv(GLES30.GL_CURRENT_PROGRAM, previousProgram, 0)
+    GLES30.glGetIntegerv(GLES30.GL_VERTEX_ARRAY_BINDING, previousVao, 0)
+    GLES30.glGetIntegerv(GLES30.GL_ARRAY_BUFFER_BINDING, previousArrayBuffer, 0)
+    GLES30.glGetBooleanv(GLES30.GL_DEPTH_WRITEMASK, previousDepthMask, 0)
+    GLES30.glGetIntegerv(GLES30.GL_BLEND_SRC_RGB, previousBlendFactors, 0)
+    GLES30.glGetIntegerv(GLES30.GL_BLEND_DST_RGB, previousBlendFactors, 1)
+    GLES30.glGetIntegerv(GLES30.GL_BLEND_SRC_ALPHA, previousBlendFactors, 2)
+    GLES30.glGetIntegerv(GLES30.GL_BLEND_DST_ALPHA, previousBlendFactors, 3)
+    GLES30.glGetIntegerv(GLES30.GL_BLEND_EQUATION_RGB, previousBlendEquations, 0)
+    GLES30.glGetIntegerv(GLES30.GL_BLEND_EQUATION_ALPHA, previousBlendEquations, 1)
+    val maxTextureUnits = IntArray(1)
+    GLES30.glGetIntegerv(GLES30.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, maxTextureUnits, 0)
+    val previousTextureBindings = IntArray(maxTextureUnits[0].coerceAtLeast(1))
+    for (unit in previousTextureBindings.indices) {
+      GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
+      GLES30.glGetIntegerv(GLES30.GL_TEXTURE_BINDING_2D, previousTextureBindings, unit)
+    }
+    GLES30.glActiveTexture(previousActiveTexture[0])
+
+    val captureTexture = IntArray(1)
+    val captureFbo = IntArray(1)
+    try {
+      GLES30.glGenTextures(1, captureTexture, 0)
+      check(captureTexture[0] != 0) { "F2_CONTRIBUTION_TEXTURE_ALLOCATION_FAILED" }
+      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, captureTexture[0])
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+      GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+      GLES30.glTexImage2D(
+        GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, width, height, 0,
+        GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null,
+      )
+      GLES30.glGenFramebuffers(1, captureFbo, 0)
+      check(captureFbo[0] != 0) { "F2_CONTRIBUTION_FBO_ALLOCATION_FAILED" }
+      GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, captureFbo[0])
+      GLES30.glFramebufferTexture2D(
+        GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, captureTexture[0], 0,
+      )
+      val status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
+      check(status == GLES30.GL_FRAMEBUFFER_COMPLETE) { "F2_CONTRIBUTION_FBO_INCOMPLETE:0x${status.toString(16)}" }
+      GLES30.glViewport(0, 0, width, height)
+      GLES30.glClearColor(0f, 0f, 0f, 0f)
+      GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+      perimeterRenderer.draw(
+        layout = layout,
+        table = table,
+        productionSnapshot = snapshot,
+        hdrScale = 1f,
+        refractionTexId = 0,
+        fboWidth = width,
+        fboHeight = height,
+        loopStartMs = loopStartMs,
+        debugOptions = debugOptions.toPerimeterDebugOptions().copy(
+          debugInspection = true,
+          debugTransparentOutput = true,
+        ),
+        assetIdentity = null,
+      )
+      val readback = ByteBuffer.allocateDirect(requiredBytes.toInt()).order(ByteOrder.nativeOrder())
+      GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, readback)
+      val readError = GLES30.glGetError()
+      check(readError == GLES30.GL_NO_ERROR) { "F2_CONTRIBUTION_READBACK_FAILED:0x${readError.toString(16)}" }
+      val pixels = rgbaBottomUpToArgbPremultiplied(readback, width, height)
+      RuntimeBreadcrumbStore.record(
+        event = "F2_WATERLIGHT_CONTRIBUTION_CAPTURED",
+        status = "DEBUG_ALPHA_FBO_RENDERED",
+        module = "PerimeterWaterLightRenderer",
+        hostInstanceId = hostInstanceId,
+        sessionId = readLatestSessionId(),
+        contextEpoch = glContextEpoch.get(),
+        photoGenerationId = currentPhotoGenerationId,
+        taskId = readLatestTaskId(),
+        layoutRevision = layout.layoutRevision,
+        replayToken = replayToken,
+        durable = true,
+        metrics = mapOf(
+          "widthPx" to width, "heightPx" to height,
+          "requestedMeshIds" to debugOptions.enabledF2AssetIds.sorted(), "alphaConvention" to "PREMULTIPLIED_RGBA8_FBO",
+          "refractionIncluded" to false, "businessEvidence" to false, "readError" to readError,
+        ),
+      )
+      return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    } finally {
+      GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, previousDrawFbo[0])
+      GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, previousReadFbo[0])
+      GLES30.glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3])
+      GLES30.glClearColor(previousClearColor[0], previousClearColor[1], previousClearColor[2], previousClearColor[3])
+      GLES30.glBlendFuncSeparate(
+        previousBlendFactors[0], previousBlendFactors[1], previousBlendFactors[2], previousBlendFactors[3],
+      )
+      GLES30.glBlendEquationSeparate(previousBlendEquations[0], previousBlendEquations[1])
+      GLES30.glDepthMask(previousDepthMask[0])
+      restoreGlCapability(GLES30.GL_BLEND, previousBlend)
+      restoreGlCapability(GLES30.GL_DEPTH_TEST, previousDepth)
+      restoreGlCapability(GLES30.GL_CULL_FACE, previousCull)
+      restoreGlCapability(GLES30.GL_SCISSOR_TEST, previousScissor)
+      if (captureFbo[0] != 0) GLES30.glDeleteFramebuffers(1, captureFbo, 0)
+      if (captureTexture[0] != 0) GLES30.glDeleteTextures(1, captureTexture, 0)
+      for (unit in previousTextureBindings.indices) {
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, previousTextureBindings[unit])
+      }
+      GLES30.glActiveTexture(previousActiveTexture[0])
+      GLES30.glUseProgram(previousProgram[0])
+      GLES30.glBindVertexArray(previousVao[0])
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, previousArrayBuffer[0])
+    }
+  }
+
+  private fun restoreGlCapability(capability: Int, wasEnabled: Boolean) {
+    if (wasEnabled) GLES30.glEnable(capability) else GLES30.glDisable(capability)
   }
 
   private fun captureRefractionSnapshot(

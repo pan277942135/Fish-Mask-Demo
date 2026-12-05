@@ -7,6 +7,7 @@ import kotlin.math.sin
 
 internal data class PerimeterIndependentMesh(
   val vertices: FloatArray,
+  val sourceControlPoints: List<Vec2>,
   val mappedControlPoints: List<Vec2>,
   val centerlineSamples: List<Vec2>,
   val outwardNormals: List<Vec2>,
@@ -131,10 +132,13 @@ internal object PerimeterIndependentMeshBuilder {
     }
     check(write == vertices.size && vertices.all(Float::isFinite)) { "F2_MESH_VERTEX_DATA_INVALID:${spec.assetId}" }
     val mappedControls = referenceCubics.flatMap { listOf(it.p0, it.p1, it.p2, it.p3) }.map(mapPoint)
+    val sourceControls = referenceCubics.flatMap { listOf(it.p0, it.p1, it.p2, it.p3) }
+    check(sourceControls.all(Vec2::isFinite)) { "F2_SOURCE_CONTROL_POINT_INVALID:${spec.assetId}" }
     check(mappedControls.all(Vec2::isFinite)) { "F2_MAPPED_CONTROL_POINT_INVALID:${spec.assetId}" }
     check(layoutRevision >= 0) { "F2_LAYOUT_REVISION_INVALID" }
     return PerimeterIndependentMesh(
       vertices = vertices,
+      sourceControlPoints = sourceControls,
       mappedControlPoints = mappedControls,
       centerlineSamples = samples,
       outwardNormals = mappedNormals,

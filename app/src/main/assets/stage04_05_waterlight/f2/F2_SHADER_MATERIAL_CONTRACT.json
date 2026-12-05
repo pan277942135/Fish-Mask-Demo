@@ -4,6 +4,17 @@
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
   "colorSpace": "existing direct-display sRGB Renderer path",
+  "textureCoordinates": {
+    "photoFrameUniform": "uPhotoFramePx",
+    "photoFrameOrigin": "TOP_LEFT_PIXELS_IN_GL_SURFACE",
+    "spaces": {
+      "B13": "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE",
+      "B14": "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE",
+      "B15": "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE",
+      "B16": "EVENT_LOCAL_RIBBON_UV",
+      "B17": "LIVE_PERIMETER_ARC_NORMALIZED"
+    }
+  },
   "materials": {
     "ICE_WATER_BODY": { "layer": 0, "baseAlpha": 0.24, "alphaMax": 0.35, "coverageTexture": "main_l.png", "flowContribution": 0.62, "normalContribution": 0.58, "fresnelF0": 0.02, "refractionScalePxAtPhotoW918": 1.4, "lutContribution": 0.18, "bodyVisibleWhenCoverageZero": false },
     "SECONDARY_ICE_WATER": { "layer": 0, "baseAlpha": 0.20, "alphaMax": 0.30, "coverageTexture": "secondary_l.png", "flowContribution": 0.56, "normalContribution": 0.52, "fresnelF0": 0.02, "refractionScalePxAtPhotoW918": 1.0, "lutContribution": 0.12, "bodyVisibleWhenCoverageZero": false },

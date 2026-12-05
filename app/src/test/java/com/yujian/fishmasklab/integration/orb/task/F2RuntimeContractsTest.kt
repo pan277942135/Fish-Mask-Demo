@@ -32,6 +32,13 @@ class F2RuntimeContractsTest {
       contracts.compositeOrder)
     assertEquals(350L, contracts.motion.contactMs)
     assertEquals(45L, contracts.motion.rightSidePhaseOffsetMs)
+    assertEquals("LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE", contracts.textureCoordinateSpaces["B13"])
+    assertEquals("LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE", contracts.textureCoordinateSpaces["B14"])
+    assertEquals("LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE", contracts.textureCoordinateSpaces["B15"])
+    assertEquals("LIVE_PERIMETER_ARC_NORMALIZED", contracts.textureCoordinateSpaces["B17"])
+    val perimeterShader = TaskWaterLightShaders.PERIMETER_RIBBON_FRAG
+    assertTrue(perimeterShader.contains("float androidY = uFboSize.y - gl_FragCoord.y"))
+    assertTrue(perimeterShader.contains("uF2CoverageUvPhotoSpace == 1 ? photoUv : ribbonUv"))
     assertTrue(contracts.motion.isValid())
     assertFalse(contracts.materials.getValue("ICE_WATER_BODY").baseAlpha <= 0f)
   }

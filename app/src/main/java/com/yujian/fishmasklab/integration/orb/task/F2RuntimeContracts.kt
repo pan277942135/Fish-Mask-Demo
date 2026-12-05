@@ -52,6 +52,7 @@ internal data class F2RuntimeContracts(
   val adaptiveErrorTargetPx: Float,
   val maximumSamplesPerPath: Int,
   val materials: Map<String, F2MaterialSpec>,
+  val textureCoordinateSpaces: Map<String, String>,
   val compositeOrder: List<String>,
   val motion: F2MotionCurveProfile,
 ) {
@@ -113,6 +114,14 @@ internal data class F2RuntimeContracts(
       }
       val passMask = material.getJSONObject("passContributions")
       check(passMask.keys().asSequence().all(passMask::getBoolean)) { "F2_MATERIAL_PASS_DISABLED" }
+      val textureSpacesJson = material.getJSONObject("textureCoordinates").getJSONObject("spaces")
+      val textureCoordinateSpaces = textureSpacesJson.keys().asSequence().associateWith(textureSpacesJson::getString)
+      check(listOf("B13", "B14", "B15").all {
+        textureCoordinateSpaces[it] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE"
+      }) { "F2_PHOTO_SPACE_TEXTURE_UV_CONTRACT_INVALID" }
+      check(textureCoordinateSpaces["B16"] == "EVENT_LOCAL_RIBBON_UV" &&
+        textureCoordinateSpaces["B17"] == "LIVE_PERIMETER_ARC_NORMALIZED"
+      ) { "F2_LOCAL_TEXTURE_UV_CONTRACT_INVALID" }
       val drawOrder = composite.getJSONArray("layersBackToFront").stringList()
       check(composite.optBoolean("runtimeConsumesThisOrder", false)) { "F2_COMPOSITE_ORDER_NOT_RUNTIME" }
       val duration = motion.getJSONObject("durationMs")
@@ -139,6 +148,7 @@ internal data class F2RuntimeContracts(
         adaptiveErrorTargetPx = geometry.getDouble("adaptiveErrorTargetPx").toFloat(),
         maximumSamplesPerPath = geometry.getInt("maximumSamplesPerPath"),
         materials = materials,
+        textureCoordinateSpaces = textureCoordinateSpaces,
         compositeOrder = drawOrder,
         motion = profile,
       )

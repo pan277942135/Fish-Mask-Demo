@@ -653,8 +653,10 @@ class PerimeterWaterLightRenderer(
     assetIdentity: Stage04_05FrameIdentity? = null,
   ) {
     val rProg = ribbonProgram
-    if (rProg == null || !debugOptions.isPerimeterEnabled) {
-      lastDrawStats = PerimeterDrawStats(
+    if (rProg == null || !debugOptions.isPerimeterEnabled ||
+      (debugOptions.debugTransparentOutput && !debugOptions.debugInspection)
+    ) {
+      if (!debugOptions.debugTransparentOutput) lastDrawStats = PerimeterDrawStats(
         vertexCount = 0,
         drawCalls = 0,
         shaderLinked = rProg != null,
@@ -667,7 +669,9 @@ class PerimeterWaterLightRenderer(
     }
     val gpuMaterials = v2Textures
     if (useV2Material && gpuMaterials == null) {
-      lastDrawStats = PerimeterDrawStats(shaderLinked = true, usedV2Material = true, debugInspection = debugOptions.debugInspection)
+      if (!debugOptions.debugTransparentOutput) {
+        lastDrawStats = PerimeterDrawStats(shaderLinked = true, usedV2Material = true, debugInspection = debugOptions.debugInspection)
+      }
       return
     }
     val f1Assets = stageAssets
@@ -702,7 +706,14 @@ class PerimeterWaterLightRenderer(
     GLES30.glDepthMask(false)
     GLES30.glDisable(GLES30.GL_CULL_FACE)
     GLES30.glEnable(GLES30.GL_BLEND)
-    GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+    if (debugOptions.debugTransparentOutput) {
+      GLES30.glBlendFuncSeparate(
+        GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+        GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+      )
+    } else {
+      GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+    }
 
     var drawnRibbonVerts = 0
     var drawnRibbonCalls = 0
@@ -725,6 +736,10 @@ class PerimeterWaterLightRenderer(
       }
       rProg.setInt("uHasRefractionTex", if (hasRefraction) 1 else 0)
       rProg.setVec2("uFboSize", fboWidth.coerceAtLeast(1).toFloat(), fboHeight.coerceAtLeast(1).toFloat())
+      rProg.setVec4(
+        "uPhotoFramePx", layout.photoFrame.leftPx, layout.photoFrame.topPx,
+        layout.photoFrame.widthPx, layout.photoFrame.heightPx,
+      )
       rProg.setFloat("uRefractionPx", TaskEnergyRibbonRenderer.DEFAULT_REFRACTION_PX)
       rProg.setFloat("uRefractionStrength", TaskEnergyRibbonRenderer.DEFAULT_REFRACTION_STRENGTH)
       rProg.setInt("uTaskVisualDebug", debugOptions.mode.shaderDebugId)
@@ -787,7 +802,7 @@ class PerimeterWaterLightRenderer(
         PerimeterRibbonLayer.L2_EMERALD_VEIL to "B05",
         PerimeterRibbonLayer.L3_GOLD_FILAMENT to "B06",
       )
-      val orderedStrips = if (useStage05Material) emptyList() else strips
+      val orderedStrips = if (useStage05Material || debugOptions.debugTransparentOutput) emptyList() else strips
       for (strip in orderedStrips) {
         if (strip.vertexCount <= 0 || strip.vao == 0) continue
         val layerEnabled = when (strip.layer) {
@@ -922,8 +937,9 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uGeometryPhase", phase)
           rProg.setFloat("uSideSign", sideSign)
           rProg.setFloat("uRevealProgress", progress)
-          rProg.setFloat("uFlowTime", snapshot.flowTimeSec * debugOptions.flowSpeedScale.coerceIn(0.25f, 2f) +
-            sideSign * debugOptions.leftRightPhaseOffsetMs.coerceIn(0f, 100f) / 1000f)
+          val materialFlowTime = debugOptions.fixedMaterialPhaseSeconds?.coerceIn(0f, 2f)
+            ?: snapshot.flowTimeSec * debugOptions.flowSpeedScale.coerceIn(0.25f, 2f)
+          rProg.setFloat("uFlowTime", materialFlowTime + sideSign * debugOptions.leftRightPhaseOffsetMs.coerceIn(0f, 100f) / 1000f)
           rProg.setFloat("uF2BaseAlpha", materialSpec.baseAlpha * when (spec.materialLayer) {
             1 -> debugOptions.emeraldAlphaScale
             2 -> debugOptions.goldAlphaScale
@@ -947,6 +963,14 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2FresnelScale", debugOptions.fresnelScale.coerceIn(0f, 1.5f))
           rProg.setFloat("uF2LocalBloomScale", debugOptions.localBloomScale.coerceIn(0f, 1.5f))
           rProg.setVec2("uFboSize", fboWidth.coerceAtLeast(1).toFloat(), fboHeight.coerceAtLeast(1).toFloat())
+          rProg.setVec4(
+            "uPhotoFramePx", layout.photoFrame.leftPx, layout.photoFrame.topPx,
+            layout.photoFrame.widthPx, layout.photoFrame.heightPx,
+          )
+          val uvSpaces = contracts.textureCoordinateSpaces
+          rProg.setInt("uF2FlowUvPhotoSpace", if (uvSpaces["B13"] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE") 1 else 0)
+          rProg.setInt("uF2NormalUvPhotoSpace", if (uvSpaces["B14"] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE") 1 else 0)
+          rProg.setInt("uF2CoverageUvPhotoSpace", if (uvSpaces["B15"] == "LIVE_PHOTO_FRAME_NORMALIZED_REFERENCE_ESTIMATE") 1 else 0)
           rProg.setInt("uF2DebugPassMask", f2MaterialPassMask(enabledMaterialPasses))
           rProg.setInt("uF2DebugWireframe", if (debugOptions.showF2Wireframe) 1 else 0)
           rProg.setFloat("uBottomContactActivation", snapshot.contactIntensity)
@@ -1166,8 +1190,16 @@ class PerimeterWaterLightRenderer(
           }
         }
       }
-      if (debugOptions.debugInspection) {
-        debugControlPointCount = drawF2MappedControlPoints(layout, debugOptions.enabledF2AssetIds)
+      if (debugOptions.debugInspection && useStage05Material &&
+        (debugOptions.showF2SourceControlPoints || debugOptions.showF2MappedControlPoints)
+      ) {
+        debugControlPointCount = drawF2ControlPoints(
+          layout = layout,
+          enabledAssetIds = debugOptions.enabledF2AssetIds,
+          referenceFrame = requireNotNull(f1Assets).f2Contracts.referenceFrame,
+          showSource = debugOptions.showF2SourceControlPoints,
+          showMapped = debugOptions.showF2MappedControlPoints,
+        )
       }
       if (useStage05Material && !hasRefraction && assetIdentity != null &&
         "P02_LOCAL_REFRACTION" in enabledMaterialPasses &&
@@ -1416,7 +1448,7 @@ class PerimeterWaterLightRenderer(
       }
     }
 
-    lastDrawStats = PerimeterDrawStats(
+    if (!debugOptions.debugTransparentOutput) lastDrawStats = PerimeterDrawStats(
       vertexCount = drawnRibbonVerts,
       drawCalls = drawnRibbonCalls,
       shaderLinked = true,
@@ -1517,53 +1549,66 @@ class PerimeterWaterLightRenderer(
     "P07_DROPLET_SPARKLE", "P08_EVENT_LOCAL_BLOOM",
   ).foldIndexed(0) { index, mask, pass -> if (pass in enabled) mask or (1 shl index) else mask }
 
-  private fun drawF2MappedControlPoints(
+  private fun drawF2ControlPoints(
     layout: TaskSceneLayoutSnapshot,
     enabledAssetIds: Set<String>,
+    referenceFrame: F2ReferenceFrame,
+    showSource: Boolean,
+    showMapped: Boolean,
   ): Int {
     val activeProgram = sparkleProgram ?: return 0
-    val points = f2Meshes.asSequence()
-      .filter { it.spec.assetId in enabledAssetIds }
+    if (pointVao == 0 || pointVbo == 0) return 0
+    val meshes = f2Meshes.filter { it.spec.assetId in enabledAssetIds }
+    val sourcePoints = if (showSource) meshes.asSequence()
+      .flatMap { it.builtMesh?.sourceControlPoints.orEmpty().asSequence() }
+      .map { point ->
+        Vec2(
+          layout.photoFrame.leftPx + (point.x - referenceFrame.minX) / referenceFrame.width * layout.photoFrame.widthPx,
+          layout.photoFrame.topPx + (point.y - referenceFrame.minY) / referenceFrame.height * layout.photoFrame.heightPx,
+        )
+      }.distinct().take(PerimeterWaterLightParticles.MAX_POINTS).toList() else emptyList()
+    val mappedPoints = if (showMapped) meshes.asSequence()
       .flatMap { it.builtMesh?.mappedControlPoints.orEmpty().asSequence() }
-      .distinct()
-      .take(PerimeterWaterLightParticles.MAX_POINTS)
-      .toList()
-    if (points.isEmpty() || pointVao == 0 || pointVbo == 0) return 0
-    val packed = FloatArray(points.size * PerimeterWaterLightParticles.POINT_STRIDE_FLOATS)
-    points.forEachIndexed { index, point ->
-      val offset = index * PerimeterWaterLightParticles.POINT_STRIDE_FLOATS
-      packed[offset] = (point.x / layout.surfaceWidthPx.coerceAtLeast(1)) * 2f - 1f
-      packed[offset + 1] = 1f - (point.y / layout.surfaceHeightPx.coerceAtLeast(1)) * 2f
-      packed[offset + 2] = 6f
-      packed[offset + 3] = 1f
-      packed[offset + 4] = 1f
-      packed[offset + 5] = -1f
+      .distinct().take(PerimeterWaterLightParticles.MAX_POINTS).toList() else emptyList()
+    fun draw(points: List<Vec2>, debugColor: Int): Int {
+      if (points.isEmpty()) return 0
+      val packed = FloatArray(points.size * PerimeterWaterLightParticles.POINT_STRIDE_FLOATS)
+      points.forEachIndexed { index, point ->
+        val offset = index * PerimeterWaterLightParticles.POINT_STRIDE_FLOATS
+        packed[offset] = (point.x / layout.surfaceWidthPx.coerceAtLeast(1)) * 2f - 1f
+        packed[offset + 1] = 1f - (point.y / layout.surfaceHeightPx.coerceAtLeast(1)) * 2f
+        packed[offset + 2] = 7f
+        packed[offset + 3] = 1f
+        packed[offset + 4] = 1f
+        packed[offset + 5] = -1f
+      }
+      val strideBytes = PerimeterWaterLightParticles.POINT_STRIDE_FLOATS * 4
+      activeProgram.use()
+      activeProgram.setInt("uUseQuad", 0)
+      activeProgram.setInt("uTaskVisualDebug", debugColor)
+      activeProgram.setFloat("uHdrScale", 1f)
+      activeProgram.setInt("uDirectDisplayLdr", if (material.directDisplayLdr) 1 else 0)
+      activeProgram.setInt("uUseDropletAtlas", 0)
+      activeProgram.setInt("uUseSparkleAtlas", 0)
+      activeProgram.setInt("uUsePhotoContactMask", 0)
+      GLES30.glBindVertexArray(pointVao)
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, pointVbo)
+      GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, packed.size * 4, GlBufferUtils.toFloatBuffer(packed))
+      GLES30.glEnableVertexAttribArray(0)
+      GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
+      GLES30.glEnableVertexAttribArray(1)
+      GLES30.glVertexAttribPointer(1, 1, GLES30.GL_FLOAT, false, strideBytes, 8)
+      GLES30.glEnableVertexAttribArray(2)
+      GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, strideBytes, 12)
+      GLES30.glEnableVertexAttribArray(3)
+      GLES30.glVertexAttribPointer(3, 1, GLES30.GL_FLOAT, false, strideBytes, 16)
+      GLES30.glEnableVertexAttribArray(4)
+      GLES30.glVertexAttribPointer(4, 1, GLES30.GL_FLOAT, false, strideBytes, 20)
+      GLES30.glDrawArrays(GLES30.GL_POINTS, 0, points.size)
+      GLES30.glBindVertexArray(0)
+      return points.size
     }
-    val strideBytes = PerimeterWaterLightParticles.POINT_STRIDE_FLOATS * 4
-    activeProgram.use()
-    activeProgram.setInt("uUseQuad", 0)
-    activeProgram.setInt("uTaskVisualDebug", TaskVisualDebugMode.GEOMETRY_MAGENTA.shaderDebugId)
-    activeProgram.setFloat("uHdrScale", 1f)
-    activeProgram.setInt("uDirectDisplayLdr", if (material.directDisplayLdr) 1 else 0)
-    activeProgram.setInt("uUseDropletAtlas", 0)
-    activeProgram.setInt("uUseSparkleAtlas", 0)
-    activeProgram.setInt("uUsePhotoContactMask", 0)
-    GLES30.glBindVertexArray(pointVao)
-    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, pointVbo)
-    GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, packed.size * 4, GlBufferUtils.toFloatBuffer(packed))
-    GLES30.glEnableVertexAttribArray(0)
-    GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
-    GLES30.glEnableVertexAttribArray(1)
-    GLES30.glVertexAttribPointer(1, 1, GLES30.GL_FLOAT, false, strideBytes, 8)
-    GLES30.glEnableVertexAttribArray(2)
-    GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, strideBytes, 12)
-    GLES30.glEnableVertexAttribArray(3)
-    GLES30.glVertexAttribPointer(3, 1, GLES30.GL_FLOAT, false, strideBytes, 16)
-    GLES30.glEnableVertexAttribArray(4)
-    GLES30.glVertexAttribPointer(4, 1, GLES30.GL_FLOAT, false, strideBytes, 20)
-    GLES30.glDrawArrays(GLES30.GL_POINTS, 0, points.size)
-    GLES30.glBindVertexArray(0)
-    return points.size
+    return draw(sourcePoints, 3) + draw(mappedPoints, 4)
   }
 
   private fun rebuildStripsIfNeeded(

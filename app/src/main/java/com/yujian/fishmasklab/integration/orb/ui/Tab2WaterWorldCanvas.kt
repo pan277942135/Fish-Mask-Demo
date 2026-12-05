@@ -66,6 +66,7 @@ fun Tab2WaterWorldCanvas(
   togglePlayPauseToken: Int,
   debugOptions: Tab2DebugOptions,
   debugCaptureToken: Int = 0,
+  debugCaptureKind: String = "SURFACE",
   onDebugFrameCaptured: (Bitmap?) -> Unit = {},
   onStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit,
   onHostCreated: (String, Long) -> Unit,
@@ -136,8 +137,15 @@ fun Tab2WaterWorldCanvas(
     renderer.debugOptions = debugOptions
   }
 
-  LaunchedEffect(debugCaptureToken) {
+  LaunchedEffect(debugCaptureToken, debugCaptureKind) {
     if (debugCaptureToken <= 0) return@LaunchedEffect
+    if (debugCaptureKind == "TRANSPARENT_WATERLIGHT_CONTRIBUTION") {
+      kotlinx.coroutines.delay(120L)
+      renderer.requestDebugWaterlightContributionCapture { captured ->
+        Handler(Looper.getMainLooper()).post { latestOnDebugFrameCaptured(captured) }
+      }
+      return@LaunchedEffect
+    }
     // Allow the render-only Inspector options to reach the continuous production GLES renderer.
     kotlinx.coroutines.delay(120L)
     val view = glViewRef[0]

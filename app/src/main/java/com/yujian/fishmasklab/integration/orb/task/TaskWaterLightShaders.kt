@@ -565,6 +565,10 @@ uniform float uF2NormalContribution;
 uniform float uF2FresnelF0;
 uniform float uF2LutContribution;
 uniform float uF2RefractionScalePx;
+uniform vec4 uPhotoFramePx; // left, top, width, height in top-left-origin surface pixels
+uniform int uF2FlowUvPhotoSpace;
+uniform int uF2NormalUvPhotoSpace;
+uniform int uF2CoverageUvPhotoSpace;
 uniform float uF2EventActivation;
 uniform float uF2FresnelScale;
 uniform float uF2LocalBloomScale;
@@ -590,9 +594,20 @@ bool f2PassEnabled(int passIndex) {
     return mod(floor(float(uF2DebugPassMask) / exp2(float(passIndex))), 2.0) > 0.5;
 }
 
+vec2 livePhotoFrameUv() {
+    vec2 photoSize = max(uPhotoFramePx.zw, vec2(1.0));
+    float androidY = uFboSize.y - gl_FragCoord.y;
+    return clamp(vec2(
+        (gl_FragCoord.x - uPhotoFramePx.x) / photoSize.x,
+        (androidY - uPhotoFramePx.y) / photoSize.y
+    ), vec2(0.0), vec2(1.0));
+}
+
 void main() {
     float s = vArcU.x;
     float u = vArcU.y;
+    vec2 ribbonUv = vec2(fract(vLoopU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
+    vec2 photoUv = livePhotoFrameUv();
 
     if (uRevealProgress <= 0.001 && uCoverageComplete < 0.5) discard;
 
@@ -638,13 +653,15 @@ void main() {
     float f2CoverageForRefraction = 0.0;
     float f2EventForRefraction = 0.0;
     if (uUseF2Material == 1) {
-        vec2 materialUv = vec2(fract(vLoopU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
-        vec3 stageFlow = texture(uStageFlowTex, materialUv).rgb;
-        vec3 stageNormal = texture(uStageNormalTex, materialUv).rgb * 2.0 - 1.0;
+        vec2 flowUv = uF2FlowUvPhotoSpace == 1 ? photoUv : ribbonUv;
+        vec2 normalUv = uF2NormalUvPhotoSpace == 1 ? photoUv : ribbonUv;
+        vec2 coverageUv = uF2CoverageUvPhotoSpace == 1 ? photoUv : ribbonUv;
+        vec3 stageFlow = texture(uStageFlowTex, flowUv).rgb;
+        vec3 stageNormal = texture(uStageNormalTex, normalUv).rgb * 2.0 - 1.0;
         vec2 flowDirection = (stageFlow.rg * 2.0 - 1.0) * uF2FlowContribution;
         vec2 animatedUv = vec2(
-            fract(materialUv.x + flowDirection.x * 0.018 - uFlowTime * 0.012),
-            clamp(materialUv.y + flowDirection.y * 0.018, 0.0, 1.0)
+            fract(ribbonUv.x + flowDirection.x * 0.018 - uFlowTime * 0.012),
+            clamp(ribbonUv.y + flowDirection.y * 0.018, 0.0, 1.0)
         );
         vec4 source = texture(uLayerRgbaTex, animatedUv);
         vec3 sampledNormal = normalize(vec3(stageNormal.xy, max(stageNormal.z, 0.18)));
@@ -652,7 +669,7 @@ void main() {
         float normalLight = max(dot(normal, normalize(vec3(-0.28, 0.42, 0.86))), 0.0);
         float fresnel = uF2FresnelF0 + (1.0 - uF2FresnelF0) * pow(1.0 - max(normal.z, 0.0), 5.0);
         float flowPulse = 0.5 + 0.5 * sin(vLoopU * 43.0 - uFlowTime * 2.4 + flowDirection.x * 6.0);
-        float coverage = clamp(texture(uLayerCoverageTex, materialUv).r, 0.0, 1.0) * uF2CoverageEnabled;
+        float coverage = clamp(texture(uLayerCoverageTex, coverageUv).r, 0.0, 1.0) * uF2CoverageEnabled;
         f2CoverageForRefraction = coverage;
         vec3 lutColor = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
 
@@ -716,9 +733,8 @@ void main() {
         vec3 stageFlow = vec3(0.5, 0.5, 0.5);
         vec3 stageNormal = vec3(0.5, 0.5, 1.0);
         if (uUseStage05Material == 1 && uUseF2Material == 0) {
-            vec2 stageUv = vec2(vLoopU, 1.0 - u);
-            stageFlow = texture(uStageFlowTex, stageUv).rgb;
-            stageNormal = texture(uStageNormalTex, stageUv).rgb;
+            stageFlow = texture(uStageFlowTex, photoUv).rgb;
+            stageNormal = texture(uStageNormalTex, photoUv).rgb;
         }
         vec2 flowVector = texture(uLayerFlowTex, baseUv).rg * 2.0 - 1.0;
         flowVector += (stageFlow.rg * 2.0 - 1.0) * 0.34;
@@ -736,9 +752,8 @@ void main() {
         float secondaryCoverage = 0.0;
         if (uUseStage05Material == 1) {
             progressLut = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
-            vec2 coverageUv = vec2(vLoopU, 1.0 - u);
-            stageCoverage = texture(uLayerCoverageTex, coverageUv).r;
-            secondaryCoverage = texture(uSecondaryCoverageTex, coverageUv).r;
+            stageCoverage = texture(uLayerCoverageTex, photoUv).r;
+            secondaryCoverage = texture(uSecondaryCoverageTex, photoUv).r;
         }
         vec3 lightDir = normalize(vec3(-0.32, 0.48, 0.82));
         float normalLight = max(dot(normalVector, lightDir), 0.0);
@@ -811,15 +826,7 @@ void main() {
             col += vec3(3.60, 0.92, 0.14) * (specular * 0.25 + loopPulse * 0.11 + frontBoost * 0.08);
         }
         if (uUseStage05Material == 1) {
-            float coverage = max(stageCoverage, secondaryCoverage * 0.28);
-            // Keep the admitted B15/B13 fields live without letting their dark source texels
-            // erase the continuous ice body on high-key water. In the native API36 capture,
-            // the 95th-percentile local background is ~226/255; with the frozen 0.38 L1 alpha
-            // cap, the former 0.76*0.82 minimum could add at most ~7 luma there. A +10 luma
-            // crest requires combined attenuation >= 0.91. Preserve the texture inputs while
-            // keeping their combined multiplier above that measured requirement; alpha caps,
-            // geometry width, and propagation gates remain unchanged.
-            float coverageStrength = mix(0.99, 1.0, clamp(coverage, 0.0, 1.0));
+            float coverageStrength = clamp(stageCoverage, 0.0, 1.0);
             float flowStrength = mix(0.99, 1.0, clamp(stageFlow.b, 0.0, 1.0));
             col = mix(col, progressLut * vec3(1.12, 1.20, 1.26), 0.20);
             alpha *= coverageStrength * flowStrength;
@@ -1019,6 +1026,15 @@ void main() {
     vec2 p = uv * 2.0 - 1.0;
     float r = length(p);
     if (r > 1.0) discard;
+
+    if (uTaskVisualDebug == 3) {
+        fragColor = vec4(1.0, 0.18, 0.12, 1.0); // authored/source controls
+        return;
+    }
+    if (uTaskVisualDebug == 4) {
+        fragColor = vec4(0.12, 0.92, 1.0, 1.0); // mapped runtime controls
+        return;
+    }
 
     if (uTaskVisualDebug == 1) {
         fragColor = vec4(vec3(1.0, 0.0, 1.0) * uHdrScale, 1.0);
