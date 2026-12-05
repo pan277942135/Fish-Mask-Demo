@@ -38,40 +38,47 @@
     {
       "id": "P04-EDGE-SPECULAR-EMISSION-CANDIDATE",
       "change": "A B14/B15/P04-gated, profile-bounded edge specular emission gain adds narrow Fresnel energy after direct-display albedo clamp while leaving water-body alpha and authored gaps unchanged; hosted visual effect is not yet verified."
+    },
+    {
+      "id": "V1.3-API36-GEOMETRY-CANDIDATE",
+      "change": "Preserve v1.1/v1.2 history and add v1.3 active curves for B02/B03/B04/B07-B10. B02 has larger asymmetric edge excursions, side ribbons use non-mirrored bend rhythms, corner curls have distinct spans, and bounded mesh widths are contract-backed. The source-only preview is not runtime evidence; exact-head API36 validation is pending."
+    },
+    {
+      "id": "INSPECTOR-HIDDEN-FRAME-CAPTURE",
+      "change": "GPU ablation capture now requires Inspector semantics removal and an Android post-hide frame-commit callback before native screenshot, preventing a stale translucent overlay from contaminating the comparator."
     }
   ],
   "localSoftwareVerification": {
-    "jvmRobolectric": "Focused F2RuntimeContractsTest passed with --rerun-tasks; full suite is covered by the exact-head hosted Basic/JVM job and awaits rerun for the current diff.",
+    "jvmRobolectric": "JDK21 full forced :app:testDebugUnitTest rerun passed on the current local v1.3 geometry/test diff: 38 XML reports, 125 tests, 0 failures, 0 errors, 0 skipped.",
     "api36PythonVerifierRegression": "7 tests passed; latest run",
     "apkInventory": "local ARM64-only APK signature/ZIP/ABI/native dependency/model/geometry inventory passed; pre-commit artifact is not an exact-source deliverable",
-    "androidTestCompilation": "JDK 21 :app:compileDebugAndroidTestKotlin passed after the document-export and contour-capture repairs.",
-    "runtimeContracts": "scripts/verify_f2_runtime_contracts.py passed; design and packaged v1.3 shader-material contract JSON match.",
-    "nativeContourPixelProbe": "Prior exact-head C25 native screenshot: 3,445 changed blue/gold pixels and 1,290 gold pixels versus pre-contour KF01 in the fish ROI."
+    "androidTestCompilation": "JDK21 :app:compileDebugAndroidTestKotlin passed with panel-hidden semantics and post-hide Android frame-commit capture.",
+    "runtimeContracts": "scripts/verify_f2_runtime_contracts.py passed; design/runtime mesh contract bytes match and all active B02-B10 geometry paths resolve from the manifest.",
+    "nativeContourPixelProbe": "Prior exact-head C25 native screenshot: 3,445 changed blue/gold pixels and 1,290 gold pixels versus pre-contour KF01 in the fish ROI.",
+    "geometryRegression": "Targeted Stage04_05SvgPathCompilerTest and F2RuntimeContractsTest passed; v1.3 XML/JSON source records parse and independent geometry compiles."
   },
   "latestEditsRequireRerun": [
-    "Run the corrected profile document export, native contour capture fallback/pixel verifier and P04 specular candidate on exact-head hosted API36; review C25-C100 and KF02, then continue production geometry/material corrections until the high-fidelity gate passes."
+    "Run exact-head API36 with B02-B10 v1.3 active source geometry and the panel-hidden frame-commit capture; inspect KF02 and individual resource/pass ablations.",
+    "Complete ACTION_CREATE_DOCUMENT profile export, Inspector close/receipt isolation, full classifier/runtime jobs and exact-HEAD ARM64 APK/Evidence packaging."
   ],
   "knownUnverified": [
-    "Corrected Inspector terminal-control scroll and v1.2 profile export on exact-head API36",
-    "native reference-to-runtime visual comparison and production material/geometry iteration",
-    "repeatable hosted software-GLES timing distributions and hardware-GPU lifecycle/performance",
-    "real hardware visual acceptance",
-    "new C50/C75/C100 receipt-bound native screenshot freshness and fish-contour pixel gates",
-    "ACTION_CREATE_DOCUMENT ActivityMonitor returning and validating the profile JSON on API36",
-    "P04 edge-specular emission visual improvement on native KF02"
+    "Exact-head API36 production visualization for v1.3 B02/B03/B04/B07-B10 and native KF02 comparison",
+    "Panel-hidden Android frame-commit capture, all B08-B10 and P01-P08 ablations, ACTION_CREATE_DOCUMENT profile export and Inspector receipt isolation",
+    "Repeated hosted software-GLES timing distributions and hardware-GPU lifecycle/performance",
+    "HUAWEI CMS-AL20 real hardware visual acceptance"
   ],
   "latestHostedRun": {
-    "runId": "47567783152",
-    "sourceSha": "4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557",
+    "runId": "47573060594",
+    "sourceSha": "d648da7312caccf80d0bb567828aa98bddae69d2",
     "basicJvmArm64": "PASS",
     "api36FourPhotoClassifier": "PASS",
     "api36ProductionR1R4": "PASS",
-    "independentMeshesAndFramebufferAblations": "PASS",
-    "visualInspectorInstrumentation": "FAIL_AT_EMPTY_CLIPBOARD_PROFILE_ASSERTION",
-    "nativeContourCapture": "FAIL_AT_C50_DECORVIEW_FRAME_COMMIT_GATE_BEFORE_LOCAL_FALLBACK",
+    "independentMeshesAndPartialFramebufferAblations": "PASS_THROUGH_B07; B08_CAPTURE_COMPARATOR_INVALID",
+    "visualInspectorInstrumentation": "FAIL_AT_B08_UNMATCHED_INSPECTOR_PANEL_STATE",
+    "nativeContourCapture": "PASS_C25_C50_C75_C100_RECEIPT_PIXEL_GATES",
     "kf02HighFidelity": "FAIL",
-    "evidenceArtifact": "15954090695",
-    "apkArtifact": "15952667609",
-    "productionRuntimeArtifact": "15952204841"
+    "evidenceArtifact": "15955252839",
+    "apkArtifact": "15955101636",
+    "productionRuntimeArtifact": "15955901237"
   }
 }

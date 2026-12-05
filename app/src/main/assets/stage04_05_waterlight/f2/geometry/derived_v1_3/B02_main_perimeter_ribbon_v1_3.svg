@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Organic Main Water Ribbon v1.3</title>
+  <desc>Reference-reviewed continuation of the independent B02 path. Uneven lobes lift the ribbon away from the analytic photo edge without replacing the live photo anchor or coverage mask.</desc>
+  <path id="B02" d="M 100 22 C 164 0 226 54 292 26 C 356 -2 418 52 486 28 C 550 6 617 55 681 25 C 747 -7 812 48 877 24 C 919 9 958 30 978 63 C 995 94 963 132 981 178 C 999 224 962 271 978 320 C 994 368 960 417 979 466 C 997 516 961 565 980 615 C 998 667 961 716 978 766 C 994 815 963 864 979 914 C 994 965 962 1015 978 1063 C 992 1108 959 1156 920 1170 C 876 1185 820 1152 757 1174 C 696 1192 641 1151 576 1172 C 512 1190 450 1151 386 1172 C 323 1189 262 1152 199 1172 C 153 1186 111 1166 80 1175 C 41 1171 13 1137 22 1095 C 8 1050 42 1005 21 954 C 5 904 41 858 22 806 C 5 754 43 704 21 654 C 6 604 43 553 21 501 C 7 450 41 404 22 354 C 7 304 42 254 21 206 C 6 160 41 127 22 105 C 21 61 57 24 100 22 Z" fill="none" stroke="#91F4FF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

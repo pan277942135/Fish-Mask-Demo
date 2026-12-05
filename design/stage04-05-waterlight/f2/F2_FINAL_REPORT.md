@@ -118,3 +118,12 @@ The native visual job fails in Inspector setup before framebuffer ablations. B02
 - Native KF02 remains visibly below reference: support `0.84158` (diagnostic), longest gap `0.06898`, mean local luma delta `4.29667`, and `9.90%` at delta 10. Manual review rejects high fidelity.
 - Local repairs use a 100ms hardware-frame probe then a receipt-timed native screenshot, validate contour pixels at C25/C50/C75/C100, and test the real CreateDocument output. A bounded P04 specular-emission candidate is also in the local diff and has not been rendered by Actions. AndroidTest compilation and runtime-contract verification pass. A forced focused `F2RuntimeContractsTest` rerun passed; Gradle printed its existing missing `app/google-services.json` warning, and no placeholder was added.
 - APK artifact `15952667609` is an intermediate 71,011,494-byte ARM64 build from `4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557` and predates the current local changes. No final APK or F2 high-fidelity pass is claimed. Issue #2 remains OPEN; `USER_DEVICE_QA_PENDING` remains separate.
+
+
+## Current status — exact hosted checkpoint d648da7 and local v1.3 candidate
+
+F2 remains PARTIAL. Exact Main run 47573060594 passed the Android/JVM test, classifier, production R1-R4 and diagnostic gates, and the receipt-bound contour screenshot pixel checks. Its Inspector fails at an invalid B08 screenshot comparison because the Inspector overlay was present in the disabled image but absent from the baseline. The 1080×2400 KF02 still shows a narrow, regular frame instead of the separated, organic reference ribbons, so F2-G11 is FAIL.
+
+The local follow-up adds source-preserving v1.3 active geometry for B02/B03/B04/B07-B10 and a panel-hidden frame-commit assertion. Targeted geometry/contract tests and AndroidTest compilation pass; the full suite and hosted visual/Inspector rerun are pending. The d648 APK is intermediate and is not the final F2 deliverable. F2-G15 remains `USER_DEVICE_QA_PENDING` for Huawei and is user-owned.
+
+Local F2 v1.3 source and test verification now passes: 125 JVM/Robolectric tests / 38 XML reports / zero failures, errors or skips; targeted geometry/contract tests, AndroidTest Kotlin compilation, runtime-contract/source-to-manifest verification and JSON/SVG checks pass. This verifies the editable source and instrumentation only. The v1.3 production frame, B08 hidden-panel pixel comparison, remaining Inspector ablations and final hosted APK are unverified; F2-G11 remains FAIL.

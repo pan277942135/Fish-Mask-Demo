@@ -71,6 +71,16 @@ def main() -> None:
             set(derivations_v12) == {"B06"} and
             delta_v12["sourceGeometryPreservation"].get("v1_1HistoryIsUnchanged") is True,
             "v1.2 must be a single-path override with immutable v1.1 history")
+    delta_v13_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+    require(delta_v13_path.is_file(), "Missing API36-evidence-driven v1.3 geometry revision")
+    delta_v13 = json.loads(delta_v13_path.read_text(encoding="utf-8"))
+    derivations_v13 = {row["assetId"]: row for row in delta_v13["derivations"]}
+    expected_v13_ids = {"B02", "B03", "B04", "B07", "B08", "B09", "B10"}
+    require(delta_v13.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.2.json" and
+            set(derivations_v13) == expected_v13_ids and
+            delta_v13["sourceGeometryPreservation"].get("v1_1HistoryIsUnchanged") is True and
+            delta_v13["sourceGeometryPreservation"].get("v1_2HistoryIsUnchanged") is True,
+            "v1.3 must preserve prior geometry history and override only its declared seven paths")
     require(mesh["mapping"]["visualVerticesProjectedBackToLogicalPath"] is False,
             "Independent F2 visual vertices were projected back onto the shared logical path")
     require(mesh["mapping"]["logicalProjectionPurpose"] == "activation_arc_only",
@@ -108,6 +118,11 @@ def main() -> None:
             require(spec["assetId"] == "B06" and spec["sourceRevision"] == "F2.1-reference-derived-v1.2",
                     f"{spec['assetId']} is not a valid v1.2 B06 override")
             derivation = derivations_v12[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.3.json":
+            require(spec["assetId"] in expected_v13_ids and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v1.3",
+                    f"{spec['assetId']} is not a declared v1.3 geometry override")
+            derivation = derivations_v13[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -130,11 +145,17 @@ def main() -> None:
             require(correspondence and all(len(row["original"]) == 2 and len(row["derived"]) == 2
                                            for row in correspondence),
                     f"{spec['assetId']} is missing v1.1 source/control-point correspondence")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.2.json":
             require(len(correspondence) == 13 and
                     all(len(row["parentV1_1"]) == 2 and len(row["derivedV1_2"]) == 2
                         for row in correspondence),
                     "B06 v1.2 is missing parent-to-derived cubic control-point correspondence")
+        else:
+            require(correspondence and all(len(row["original"]) == 2 and
+                                           len(row["parentV1_1"]) == 2 and
+                                           len(row["derivedV1_3"]) == 2
+                                           for row in correspondence),
+                    f"{spec['assetId']} v1.3 is missing three-revision control-point correspondence")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")

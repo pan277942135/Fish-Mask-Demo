@@ -169,7 +169,7 @@ class Stage04_05SvgPathCompilerTest {
     val spec = specs.first { it.assetId == "B03" }
     val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
     val original = path.readText()
-    val changed = original.replace("M 43 126", "M 45 127")
+    val changed = original.replace("M 45 129", "M 47 130")
     assertNotEquals(original, changed)
     val originalMesh = PerimeterIndependentMeshBuilder.build(
       Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,

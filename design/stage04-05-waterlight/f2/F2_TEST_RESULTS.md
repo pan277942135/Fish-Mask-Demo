@@ -120,3 +120,12 @@ Run `47508853297` reached the render-only Inspector after a successful real resu
 - Native KF02 remains visibly below reference: support `0.84158` (diagnostic), longest gap `0.06898`, mean local luma delta `4.29667`, and `9.90%` at delta 10. Manual review rejects high fidelity.
 - Local repairs use a 100ms hardware-frame probe then a receipt-timed native screenshot, validate contour pixels at C25/C50/C75/C100, and test the real CreateDocument output. A bounded P04 specular-emission candidate is also in the local diff and has not been rendered by Actions. AndroidTest compilation and runtime-contract verification pass. A forced focused `F2RuntimeContractsTest` rerun passed; Gradle printed its existing missing `app/google-services.json` warning, and no placeholder was added.
 - APK artifact `15952667609` is an intermediate 71,011,494-byte ARM64 build from `4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557` and predates the current local changes. No final APK or F2 high-fidelity pass is claimed. Issue #2 remains OPEN; `USER_DEVICE_QA_PENDING` remains separate.
+
+
+## d648da7 exact-head hosted checkpoint and local v1.3 follow-up
+
+Run [47573060594](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47573060594) passed Basic/JVM/ARM64 packaging, API36 four-photo classifier, production R1-R4 runtime, diagnostics ZIP verification, native contour checkpoint pixel gates C25-C100, and source mesh identities. The native Inspector test stopped at B08 because its screenshot contained the panel while the baseline did not; B08 localization and later ablations are invalid/unreached. Native KF02 remains visibly below high fidelity (diagnostic mean luma delta 4.93141; 13.56% at delta 10).
+
+Local v1.3 geometry contract/resource checks pass. Targeted `Stage04_05SvgPathCompilerTest` and `F2RuntimeContractsTest` plus `:app:compileDebugAndroidTestKotlin` pass after updating the path-edit test to use active B03 v1.3. The full JVM/Robolectric rerun is in progress. Exact-head API36 must validate the source paths and post-hide frame-commit assertion before these changes have runtime evidence.
+
+Local validation complete for the v1.3 source geometry and Inspector frame-capture repair: `:app:testDebugUnitTest --rerun-tasks` passed 125 tests across 38 reports with 0 failures/errors/skips; targeted Stage04_05SvgPathCompilerTest/F2RuntimeContractsTest and `:app:compileDebugAndroidTestKotlin` passed. `scripts/verify_f2_runtime_contracts.py`, all F2 JSON/SVG parsing, and `git diff --check` passed. Hosted exact-head API36 validation is the next gate.

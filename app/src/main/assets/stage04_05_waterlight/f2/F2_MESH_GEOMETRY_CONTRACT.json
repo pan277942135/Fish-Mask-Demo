@@ -45,51 +45,51 @@
   "paths": [
     {
       "assetId": "B02",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B02_main_perimeter_ribbon_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B02_main_perimeter_ribbon_v1_3.svg",
       "sourcePathId": "B02",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "logicalSide": "BOTH",
       "materialId": "ICE_WATER_BODY",
       "materialLayer": 0,
       "coverageTexture": "main_l.png",
-      "baseWidthPhotoW": 0.028,
+      "baseWidthPhotoW": 0.032,
       "widthVariation": 0.25,
       "endTaper": 0.0,
       "motionProfileId": "PERIMETER_MAIN",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
     },
     {
       "assetId": "B03",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B03_secondary_ribbon_left_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B03_secondary_ribbon_left_v1_3.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "logicalSide": "LEFT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.014,
+      "baseWidthPhotoW": 0.017,
       "widthVariation": 0.32,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
     },
     {
       "assetId": "B04",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B04_secondary_ribbon_right_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B04_secondary_ribbon_right_v1_3.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "logicalSide": "RIGHT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.013,
+      "baseWidthPhotoW": 0.017,
       "widthVariation": 0.35,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
     },
     {
       "assetId": "B05",
@@ -125,75 +125,80 @@
     },
     {
       "assetId": "B07",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B07_corner_loop_top_left_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B07_corner_loop_top_left_v1_3.svg",
       "sourcePathId": "B07",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "logicalSide": "LEFT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
-      "baseWidthPhotoW": 0.009,
+      "baseWidthPhotoW": 0.011,
       "widthVariation": 0.34,
       "endTaper": 0.2,
       "motionProfileId": "CORNER_TOP_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
     },
     {
       "assetId": "B08",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B08_corner_loop_top_right_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B08_corner_loop_top_right_v1_3.svg",
       "sourcePathId": "B08",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "logicalSide": "RIGHT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
-      "baseWidthPhotoW": 0.009,
+      "baseWidthPhotoW": 0.012,
       "widthVariation": 0.34,
       "endTaper": 0.2,
       "motionProfileId": "CORNER_TOP_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
     },
     {
       "assetId": "B09",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B09_corner_loop_bottom_left_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B09_corner_loop_bottom_left_v1_3.svg",
       "sourcePathId": "B09",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "logicalSide": "LEFT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
-      "baseWidthPhotoW": 0.009,
+      "baseWidthPhotoW": 0.013,
       "widthVariation": 0.36,
       "endTaper": 0.2,
       "motionProfileId": "CORNER_BOTTOM_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
     },
     {
       "assetId": "B10",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B10_corner_loop_bottom_right_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B10_corner_loop_bottom_right_v1_3.svg",
       "sourcePathId": "B10",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "logicalSide": "RIGHT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
-      "baseWidthPhotoW": 0.009,
+      "baseWidthPhotoW": 0.011,
       "widthVariation": 0.36,
       "endTaper": 0.2,
       "motionProfileId": "CORNER_BOTTOM_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v1.2",
+    "version": "F2.1-reference-derived-v1.3",
     "originalsPreserved": true,
-    "archive": "design/stage04-05-waterlight/source/photo-perimeter/geometry/ and F0.2_REVISED_CANDIDATES",
-    "runtimeDirectory": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/ plus derived_v1_2/B06",
-    "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json + F2_DERIVED_GEOMETRY_DELTA_V1.2.json (B06 override)",
-    "purpose": "Preserve all F2.1 v1.1 paths and activate the v1.2 B06 gold-lane correction; B02-B05 and B07-B10 remain the original v1.1 derivatives."
+    "v1_1HistoryPreserved": true,
+    "v1_2HistoryPreserved": true,
+    "runtimeDirectory": "derived_v1_3 for B02-B04/B07-B10; derived_v1_1 B05; derived_v1_2 B06",
+    "activeDerivationRecords": [
+      "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+    ],
+    "purpose": "Use exact-head native KF02 evidence to separate the main band, flank ribbons, and asymmetric corner curls while preserving F0/F0.2 sources and the live logical activation path."
   }
 }

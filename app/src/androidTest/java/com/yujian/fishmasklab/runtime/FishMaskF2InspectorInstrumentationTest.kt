@@ -10,10 +10,12 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Environment
+import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -33,6 +35,9 @@ import com.yujian.fishmasklab.domain.PipelineState
 import com.yujian.fishmasklab.integration.orb.task.PhotoFrameGeometry
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -661,14 +666,46 @@ class FishMaskF2InspectorInstrumentationTest {
   ): JSONObject {
     settleInspectorRenderer(instrumentation)
     clickAndAdvance("f2_inspector_chip_hide_panel")
+    // GPU ablation screenshots are compared pixel-for-pixel. A missed hide action leaves a
+    // translucent Inspector over the photo and makes every out-of-target ROI look changed.
+    // Require the Compose overlay to be removed before asking UiAutomation for the framebuffer.
+    repeat(2) {
+      composeRule.mainClock.advanceTimeByFrame()
+      instrumentation.waitForIdleSync()
+    }
+    val overlayPresent = composeRule.onAllNodesWithTag("f2_renderer_inspector").fetchSemanticsNodes().isNotEmpty()
+    if (overlayPresent) {
+      val failureFrame = captureScreen(instrumentation, outputDirectory, "f2_inspector_hide_state_failure.png")
+      throw AssertionError("Inspector overlay remained in the ablation framebuffer: $failureFrame")
+    }
+    val hiddenFrameCommitNs = awaitHardwareFrameCommit(instrumentation, "$filename-hidden")
     instrumentation.waitForIdleSync()
     SystemClock.sleep(80L)
     val screenshot = captureScreen(instrumentation, outputDirectory, filename)
+      .put("inspectorPanelHidden", true)
+      .put("hiddenStateFrameCommitTimestampNs", hiddenFrameCommitNs)
     composeRule.onNodeWithTag("result_photo_viewport").performTouchInput { longClick() }
     composeRule.mainClock.advanceTimeByFrame()
     instrumentation.waitForIdleSync()
     composeRule.onNodeWithTag("f2_renderer_inspector").assertIsDisplayed()
     return screenshot
+  }
+
+  /** Wait until Android has committed a frame after the panel-removal state reached Compose. */
+  private fun awaitHardwareFrameCommit(instrumentation: Instrumentation, stage: String): Long {
+    check(Build.VERSION.SDK_INT >= 29) { "Inspector framebuffer evidence requires API 29 frame-commit callbacks" }
+    val latch = CountDownLatch(1)
+    val committedAtNs = AtomicLong(0L)
+    instrumentation.runOnMainSync {
+      val decorView = composeRule.activity.window.decorView
+      decorView.viewTreeObserver.registerFrameCommitCallback {
+        committedAtNs.set(SystemClock.elapsedRealtimeNanos())
+        latch.countDown()
+      }
+      decorView.postInvalidateOnAnimation()
+    }
+    check(latch.await(5, TimeUnit.SECONDS)) { "$stage did not produce a committed hidden-Inspector frame" }
+    return committedAtNs.get().also { check(it > 0L) { "$stage returned an invalid frame-commit timestamp" } }
   }
 
   private fun photoLeftEdgeDelta(beforeFile: File, afterFile: File, photoFrame: PhotoFrameGeometry): JSONObject =

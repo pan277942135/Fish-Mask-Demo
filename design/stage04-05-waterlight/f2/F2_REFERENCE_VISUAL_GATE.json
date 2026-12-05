@@ -174,22 +174,22 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557",
-        "run": "47567783152",
+        "sourceSha": "d648da7312caccf80d0bb567828aa98bddae69d2",
+        "run": "47573060594",
         "nativeSizePx": [
           1080,
           2400
         ],
-        "perimeterCoverageFraction": 0.8415794481446242,
-        "longestUnlitArcFraction": 0.06898192197906755,
-        "meanLocalLumaDelta": 4.2966710038058995,
-        "fractionAtLumaDelta10": 0.09895337773549001,
-        "manualReview": "thin low-contrast frame; no reference-like broad separated water ribbons or readable corner loops",
-        "gpuAblations": "B02-B10 and P01-P08 passed; diagnostic coverage/contrast does not clear high fidelity"
+        "perimeterCoverageFraction": 0.8639391056137012,
+        "longestUnlitArcFraction": 0.071360608943863,
+        "meanLocalLumaDelta": 4.931405542340629,
+        "fractionAtLumaDelta10": 0.13558515699333967,
+        "manualReview": "thin low-contrast perimeter with regular silhouette and delicate corner loops; separated broad water ribbons remain absent",
+        "gpuAblations": "B15 zero/gap, B12/B13/B14/B17 and B02-B07 passed; B08 comparison has an Inspector overlay mismatch; later ablations were not reached"
       },
-      "evidencePath": "Actions run 47567783152 artifact 15954090695; native KF02 screenshot and baseline KF01",
+      "evidencePath": "Actions run 47573060594 artifact 15955252839; KF02_PERIMETER_COMPLETE.png and visual-motion-metrics.json",
       "result": "FAIL",
-      "failureReason": "Manual native screenshot review shows a clear high-fidelity gap; coverage and contrast remain diagnostic only."
+      "failureReason": "Manual native screenshot review still shows a clear geometry/material gap against both frozen references; metrics remain diagnostic."
     },
     {
       "id": "V09",
@@ -200,16 +200,16 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47558211474",
-        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
-        "visualTestFailure": "B07 area-localization assertion used raw changed-pixel counts across unequal ROIs",
-        "inspectorCapture": "PASS through B07 ablation",
-        "gpuFramebufferAblations": "B15/B13/B14/B17/B12 and B02-B07 captured; B08-B10 and overlays not reached",
-        "localFix": "Normalize changed-pixel ratios by per-ROI sample count; target >=0.5% and >=2x other-region density, while retaining 24-pixel floor"
+        "run": "47573060594",
+        "sourceSha": "d648da7312caccf80d0bb567828aa98bddae69d2",
+        "visualTestFailure": "B08 OFF screenshot was captured with the Inspector panel visible while the baseline screenshot had it hidden; the out-of-target ROI therefore includes UI overlay change.",
+        "inspectorCapture": "PASS through real Result, baseline/tuned/wireframe images, P01 and B02 toggles, then test stopped at B08.",
+        "gpuFramebufferAblations": "B15 zero/gap and B12/B13/B14/B17 passed; B02-B07 pixel ablations passed; B08-B10, full passes, profile export and close/isolation gates not reached.",
+        "localFix": "Assert Inspector semantics removal, capture a diagnostic if the panel remains, and await a post-hide Android frame-commit callback before UiAutomation screenshot."
       },
-      "evidencePath": "Actions run 47558211474 artifact 15949986652 and local compile/tests",
+      "evidencePath": "Actions run 47573060594 artifact 15955252839 and local AndroidTest compile",
       "result": "PARTIAL",
-      "failureReason": "Exact-head API36 has not yet exercised the normalized B07 gate and newly repaired optical shader."
+      "failureReason": "A valid B08 ablation, complete pass ablations and profile/close/receipt isolation evidence are still required on exact-head API36."
     }
   ],
   "legacyF1CoverageGate": {

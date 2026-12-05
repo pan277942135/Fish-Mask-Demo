@@ -30,11 +30,14 @@ class F2RuntimeContractsTest {
 
     assertEquals((2..10).map { "B" + it.toString().padStart(2, '0') }.toSet(),
       contracts.meshSpecs.map { it.assetId }.toSet())
+    assertEquals("B02_main_perimeter_ribbon_v1_3.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.3", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
+    assertEquals("B08_corner_loop_top_right_v1_3.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
     assertEquals("B06_gold_perimeter_lane_v1_2.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
     assertEquals("F2.1-reference-derived-v1.2", contracts.meshSpecs.single { it.assetId == "B06" }.sourceRevision)
     assertEquals("EVENT_ACTIVATED_MESH", contracts.meshSpecs.single { it.assetId == "B10" }.coverageTexture)
-    assertEquals(0.028f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
-    assertEquals(0.014f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
+    assertEquals(0.032f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
+    assertEquals(0.017f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
     assertEquals(0.005f, contracts.meshSpecs.single { it.assetId == "B06" }.baseWidthPhotoW, 0.000001f)
     assertEquals(listOf("B01", "B16", "B03", "B04", "B02", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B17"),
       contracts.compositeOrder)

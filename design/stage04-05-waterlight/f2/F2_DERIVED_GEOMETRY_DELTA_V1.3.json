@@ -1,0 +1,489 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.3",
+  "sourceRevision": "F2.1-reference-derived-v1.3",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
+  "referenceEvidence": {
+    "sourceSha": "d648da7312caccf80d0bb567828aa98bddae69d2",
+    "api36Run": "47573060594",
+    "capture": "native 1080x2400 production KF02"
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "changeScope": [
+      "B02",
+      "B03",
+      "B04",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/",
+    "controlPointStorage": "Each listed photo-local landmark pairs the original source, v1.1 parent, and v1.3 candidate coordinate; intermediate cubic controls are retained in the paired SVG path data."
+  },
+  "derivations": [
+    {
+      "assetId": "B02",
+      "sourcePathId": "B02",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B02_main_perimeter_ribbon_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B02_main_perimeter_ribbon_v1_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B02_main_perimeter_ribbon_v1_3.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "The exact-head API36 KF02 on d648da7 still reads as a near-uniform rounded frame. Increase asymmetric, non-periodic photo-edge departures while preserving the original live PhotoFrameGeometry activation anchor and B15 coverage gate.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-left tangent start",
+          "original": [
+            95,
+            18
+          ],
+          "parentV1_1": [
+            100,
+            28
+          ],
+          "derivedV1_3": [
+            100,
+            22
+          ]
+        },
+        {
+          "landmark": "top-right tangent end",
+          "original": [
+            905,
+            18
+          ],
+          "parentV1_1": [
+            900,
+            28
+          ],
+          "derivedV1_3": [
+            877,
+            24
+          ]
+        },
+        {
+          "landmark": "right-side midpoint",
+          "original": [
+            987,
+            600
+          ],
+          "parentV1_1": [
+            978,
+            600
+          ],
+          "derivedV1_3": [
+            978,
+            615
+          ]
+        },
+        {
+          "landmark": "bottom-right tangent end",
+          "original": [
+            905,
+            1182
+          ],
+          "parentV1_1": [
+            900,
+            1172
+          ],
+          "derivedV1_3": [
+            920,
+            1170
+          ]
+        },
+        {
+          "landmark": "bottom-left tangent start",
+          "original": [
+            95,
+            1182
+          ],
+          "parentV1_1": [
+            100,
+            1172
+          ],
+          "derivedV1_3": [
+            80,
+            1175
+          ]
+        },
+        {
+          "landmark": "left-side midpoint",
+          "original": [
+            13,
+            600
+          ],
+          "parentV1_1": [
+            22,
+            600
+          ],
+          "derivedV1_3": [
+            21,
+            654
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 pixel validation pending"
+    },
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B03_secondary_ribbon_left_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B03_secondary_ribbon_left_v1_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B03_secondary_ribbon_left_v1_3.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP",
+        "R04_LEFT_SIDE"
+      ],
+      "reason": "The d648da7 capture shows the left secondary lane remaining visually merged with the main frame. Retain its authored B15-compatible inner offset while giving it a wider, irregular bend rhythm.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper-side start",
+          "original": [
+            54,
+            88
+          ],
+          "parentV1_1": [
+            43,
+            126
+          ],
+          "derivedV1_3": [
+            45,
+            129
+          ]
+        },
+        {
+          "landmark": "lower-side end",
+          "original": [
+            69,
+            1095
+          ],
+          "parentV1_1": [
+            43,
+            1078
+          ],
+          "derivedV1_3": [
+            43,
+            1068
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 pixel validation pending"
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B04_secondary_ribbon_right_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B04_secondary_ribbon_right_v1_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B04_secondary_ribbon_right_v1_3.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The d648da7 capture shows the right secondary lane remaining visually merged with the main frame. Use a distinct, non-mirrored bend rhythm while retaining the authored right-side support lane.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper-side start",
+          "original": [
+            946,
+            93
+          ],
+          "parentV1_1": [
+            957,
+            126
+          ],
+          "derivedV1_3": [
+            955,
+            128
+          ]
+        },
+        {
+          "landmark": "lower-side end",
+          "original": [
+            929,
+            1108
+          ],
+          "parentV1_1": [
+            957,
+            1078
+          ],
+          "derivedV1_3": [
+            956,
+            1070
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 pixel validation pending"
+    },
+    {
+      "assetId": "B07",
+      "sourcePathId": "B07",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B07_corner_loop_top_left_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B07_corner_loop_top_left_v1_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B07_corner_loop_top_left_v1_3.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN"
+      ],
+      "reason": "The d648da7 capture shows the top curls as thin and overly mirror-like. Increase the top-left curl span and make its return stroke asymmetric.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-left outer arrival",
+          "original": [
+            3,
+            181
+          ],
+          "parentV1_1": [
+            18,
+            145
+          ],
+          "derivedV1_3": [
+            8,
+            151
+          ]
+        },
+        {
+          "landmark": "inner return curl",
+          "original": [
+            113,
+            164
+          ],
+          "parentV1_1": [
+            170,
+            115
+          ],
+          "derivedV1_3": [
+            207,
+            124
+          ]
+        },
+        {
+          "landmark": "top-edge return",
+          "original": [
+            188,
+            6
+          ],
+          "parentV1_1": [
+            203,
+            17
+          ],
+          "derivedV1_3": [
+            199,
+            20
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 pixel validation pending"
+    },
+    {
+      "assetId": "B08",
+      "sourcePathId": "B08",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B08_corner_loop_top_right_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B08_corner_loop_top_right_v1_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B08_corner_loop_top_right_v1_3.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN"
+      ],
+      "reason": "The d648da7 capture shows the top curls as thin and overly mirror-like. Give the top-right curl a different depth and return direction from B07.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-right outer arrival",
+          "original": [
+            997,
+            184
+          ],
+          "parentV1_1": [
+            982,
+            161
+          ],
+          "derivedV1_3": [
+            990,
+            174
+          ]
+        },
+        {
+          "landmark": "inner return curl",
+          "original": [
+            886,
+            104
+          ],
+          "parentV1_1": [
+            830,
+            114
+          ],
+          "derivedV1_3": [
+            865,
+            117
+          ]
+        },
+        {
+          "landmark": "top-edge return",
+          "original": [
+            812,
+            6
+          ],
+          "parentV1_1": [
+            797,
+            16
+          ],
+          "derivedV1_3": [
+            838,
+            21
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 pixel validation pending"
+    },
+    {
+      "assetId": "B09",
+      "sourcePathId": "B09",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B09_corner_loop_bottom_left_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B09_corner_loop_bottom_left_v1_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B09_corner_loop_bottom_left_v1_3.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R02_PHOTO_CONTACT",
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "The d648da7 capture shows lower loops with little visual spread. Expand the bottom-left contact curl and add a distinct inward return.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "bottom-left side arrival",
+          "original": [
+            4,
+            1018
+          ],
+          "parentV1_1": [
+            16,
+            1038
+          ],
+          "derivedV1_3": [
+            13,
+            1034
+          ]
+        },
+        {
+          "landmark": "outer bottom tangent",
+          "original": [
+            185,
+            1194
+          ],
+          "parentV1_1": [
+            96,
+            1181
+          ],
+          "derivedV1_3": [
+            180,
+            1186
+          ]
+        },
+        {
+          "landmark": "inner curl",
+          "original": [
+            112,
+            1048
+          ],
+          "parentV1_1": [
+            163,
+            1108
+          ],
+          "derivedV1_3": [
+            138,
+            1117
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 pixel validation pending"
+    },
+    {
+      "assetId": "B10",
+      "sourcePathId": "B10",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B10_corner_loop_bottom_right_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B10_corner_loop_bottom_right_v1_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B10_corner_loop_bottom_right_v1_3.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R02_PHOTO_CONTACT",
+        "R05_RIGHT_SIDE"
+      ],
+      "reason": "The d648da7 capture shows lower loops with little visual spread. Keep the bottom-right curl smaller and higher than B09 instead of mirroring it.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "bottom-right side arrival",
+          "original": [
+            997,
+            1019
+          ],
+          "parentV1_1": [
+            983,
+            1035
+          ],
+          "derivedV1_3": [
+            987,
+            1038
+          ]
+        },
+        {
+          "landmark": "outer bottom tangent",
+          "original": [
+            814,
+            1194
+          ],
+          "parentV1_1": [
+            903,
+            1183
+          ],
+          "derivedV1_3": [
+            842,
+            1176
+          ]
+        },
+        {
+          "landmark": "inner curl",
+          "original": [
+            887,
+            1084
+          ],
+          "parentV1_1": [
+            837,
+            1108
+          ],
+          "derivedV1_3": [
+            886,
+            1114
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 pixel validation pending"
+    }
+  ],
+  "visualStatus": "UNVERIFIED_CANDIDATE; no high-fidelity pass claimed until the exact-head API36 production frame and framebuffer ablations are reviewed."
+}

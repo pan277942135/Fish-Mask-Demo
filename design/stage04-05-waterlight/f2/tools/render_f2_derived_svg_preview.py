@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import math
+import json
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -12,7 +13,8 @@ from PIL import Image, ImageDraw
 
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1"
+ASSETS = ROOT / "app/src/main/assets"
+CONTRACT = ROOT / "design/stage04-05-waterlight/f2/F2_MESH_GEOMETRY_CONTRACT.json"
 OUTPUT = ROOT / "design/stage04-05-waterlight/f2/F2_DERIVED_GEOMETRY_SOURCE_ONLY_PREVIEW.png"
 SCALE = 1
 WIDTH, HEIGHT = 1000, 1200
@@ -70,10 +72,11 @@ def main() -> None:
     image = Image.new("RGBA", (WIDTH, HEIGHT), (170, 240, 246, 255))
     draw = ImageDraw.Draw(image, "RGBA")
     draw.rounded_rectangle((22, 28, 978, 1172), radius=78, outline=(255, 255, 255, 210), width=2)
-    files = sorted(SOURCE.glob("*.svg"))
-    if len(files) != 9:
-        raise SystemExit(f"expected nine derived SVGs, got {len(files)}")
-    for path in files:
+    mesh_contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    paths = [ASSETS / spec["sourcePath"] for spec in mesh_contract["paths"]]
+    if len(paths) != 9:
+        raise SystemExit(f"expected nine contract-selected SVGs, got {len(paths)}")
+    for path in paths:
         root = ET.parse(path).getroot()
         path_element = next(element for element in root.iter() if element.tag.rsplit("}", 1)[-1] == "path")
         asset_id = path_element.attrib["id"]

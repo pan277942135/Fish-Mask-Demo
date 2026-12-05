@@ -35,9 +35,9 @@
   "meshes": [
     {
       "assetId": "B02",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B02_main_perimeter_ribbon_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/B02_main_perimeter_ribbon_v1_3.svg",
       "sourcePathId": "B02",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -49,7 +49,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -60,9 +60,9 @@
     },
     {
       "assetId": "B03",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B03_secondary_ribbon_left_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/B03_secondary_ribbon_left_v1_3.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -74,7 +74,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -85,9 +85,9 @@
     },
     {
       "assetId": "B04",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B04_secondary_ribbon_right_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/B04_secondary_ribbon_right_v1_3.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -99,7 +99,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -160,9 +160,9 @@
     },
     {
       "assetId": "B07",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B07_corner_loop_top_left_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/B07_corner_loop_top_left_v1_3.svg",
       "sourcePathId": "B07",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -174,7 +174,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -185,9 +185,9 @@
     },
     {
       "assetId": "B08",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B08_corner_loop_top_right_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/B08_corner_loop_top_right_v1_3.svg",
       "sourcePathId": "B08",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -199,7 +199,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -210,9 +210,9 @@
     },
     {
       "assetId": "B09",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B09_corner_loop_bottom_left_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/B09_corner_loop_bottom_left_v1_3.svg",
       "sourcePathId": "B09",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -224,7 +224,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -235,9 +235,9 @@
     },
     {
       "assetId": "B10",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B10_corner_loop_bottom_right_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_3/B10_corner_loop_bottom_right_v1_3.svg",
       "sourcePathId": "B10",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.3",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -249,7 +249,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -267,5 +267,6 @@
     "runtimeFlow": "PASS",
     "currentDerivedGeometry": "NOT_INCLUDED_IN_THIS_RUN",
     "inspector": "FAIL_STALE_SELECTED_STATE_ASSERTION"
-  }
+  },
+  "activeGeometryRevision": "F2.1-reference-derived-v1.3 for B02-B04/B07-B10; B05 v1.1; B06 v1.2"
 }

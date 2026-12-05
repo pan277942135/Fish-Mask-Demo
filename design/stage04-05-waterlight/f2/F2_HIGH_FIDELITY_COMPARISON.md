@@ -64,3 +64,12 @@ The capture reached a genuine C50 contour-progress receipt but the host decor-wi
 - Native KF02 remains visibly below reference: support `0.84158` (diagnostic), longest gap `0.06898`, mean local luma delta `4.29667`, and `9.90%` at delta 10. Manual review rejects high fidelity.
 - Local repairs use a 100ms hardware-frame probe then a receipt-timed native screenshot, validate contour pixels at C25/C50/C75/C100, and test the real CreateDocument output. A bounded P04 specular-emission candidate is also in the local diff and has not been rendered by Actions. AndroidTest compilation and runtime-contract verification pass. A forced focused `F2RuntimeContractsTest` rerun passed; Gradle printed its existing missing `app/google-services.json` warning, and no placeholder was added.
 - APK artifact `15952667609` is an intermediate 71,011,494-byte ARM64 build from `4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557` and predates the current local changes. No final APK or F2 high-fidelity pass is claimed. Issue #2 remains OPEN; `USER_DEVICE_QA_PENDING` remains separate.
+
+
+## Exact Main `d648da7312caccf80d0bb567828aa98bddae69d2` hosted checkpoint — run 47573060594
+
+The Basic/JVM/ARM64 build, 125-test JVM/Robolectric suite, API36 four-photo classifier, production R1-R4 flow and diagnostic ZIP verification passed. The native 1080×2400 visual job captured receipt-gated C25/C50/C75/C100 fish-contour pixels, but the Inspector failed at B08 mesh localization. Its B08-off screenshot visibly contains the translucent Inspector while the no-panel baseline does not, so the out-of-region delta is invalid evidence for B08 production contribution.
+
+The native KF02 shows a faint narrow perimeter and corner curls that remain too regular and delicate compared with the frozen reference. Diagnostic support was 0.86394, longest unlit arc 0.07136, mean local luma delta 4.93141, and 13.56% of samples at delta 10. These values are not a high-fidelity pass. The P04 edge-emission candidate changed these diagnostics modestly but did not close the shape/material gap.
+
+A local v1.3 source revision now changes B02/B03/B04 and B07-B10 using seven independently authored paths while preserving the v1.1/v1.2 SVGs and records. Its source-only preview demonstrates curve layout only. The v1.3 runtime frame, B08-B10 pixels, P01-P08 ablations and full Inspector export/isolation behavior are pending exact-head API36; F2-G11 remains FAIL.

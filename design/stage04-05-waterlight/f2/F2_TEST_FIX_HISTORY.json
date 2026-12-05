@@ -150,6 +150,19 @@
       "failure": "Run 47567783152 failed with empty JSON input because the test read clipboard text after Export Current Profile; production uses ActivityResultContracts.CreateDocument and writes through ContentResolver.",
       "fix": "Register an ACTION_CREATE_DOCUMENT ActivityMonitor for application/json that returns a temporary MediaStore Downloads URI, click the production export control, and assert the written v1.2 profile document contents; remove the row after the assertion.",
       "verification": "AndroidTest Kotlin compilation passed. Hosted API36 must verify the intent interception, document contents, and final Inspector receipt-isolation checks."
+    },
+    {
+      "id": "F2-V11-B08-INSPECTOR-PANEL-CONTAMINATED-ABLATION",
+      "failure": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2 run 47573060594 compared a no-panel B02-B10 baseline with f2_ablation_B08_OFF.png captured under the translucent Inspector. The changed-pixel count outside B08 covered the UI overlay, making the localization ratio invalid; this is a screenshot-state mismatch, not a production B08 pixel result.",
+      "evidence": "API36 native visual artifact 15955252839: B08 OFF screenshot visibly contains the open panel; baseline screenshot does not. The run failed at the B08 localization assertion before later ablations.",
+      "fix": "Require f2_renderer_inspector to disappear from Compose semantics, save a diagnostic screenshot if it remains, and await a post-hide ViewTreeObserver frame-commit callback before taking each ablation screenshot. Reopen the Inspector only after the native screenshot returns.",
+      "verification": "JDK21 AndroidTest Kotlin compilation passed. The helper now waits for an Android post-hide frame-commit callback before native screenshot. Hosted API36 verification of the B08 localization ratio remains pending."
+    },
+    {
+      "id": "F2-V13-REFERENCE-SHAPE-REVISION",
+      "failure": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2 native KF02 remains a thin, low-contrast regular frame despite distinct B02-B10 draw identities. The screenshot shows corner curls that are too delicate and too mirror-like relative to the frozen references.",
+      "fix": "Add source-preserving v1.3 derivatives for B02/B03/B04/B07-B10 with stronger asymmetric edge departures, non-mirrored flank bend rhythms, distinct corner curl geometry, and contract-backed width updates. Keep v1.1 and v1.2 files/history unchanged; switch runtime manifest, mesh contract, mapping and source-only preview to active v1.3 paths.",
+      "verification": "F2 runtime-contract verifier, v1.3 SVG/XML/JSON checks, git diff --check, targeted Stage04_05SvgPathCompilerTest/F2RuntimeContractsTest, JDK21 AndroidTest compilation and full JVM/Robolectric suite passed. Full suite: 38 reports, 125 tests, 0 failures/errors/skips. Production API36 image/ablation validation is pending."
     }
   ]
 }

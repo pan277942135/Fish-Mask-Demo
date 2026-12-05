@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Left Secondary Water Ribbon v1.3</title>
+  <desc>Independent left flank strand with uneven inward and outward bends, measured against the reference left-side water ribbons.</desc>
+  <path id="B03" d="M 45 129 C 27 179 55 224 41 279 C 24 335 57 386 43 439 C 30 491 60 544 40 598 C 22 651 57 704 42 758 C 29 811 58 861 39 914 C 22 968 50 1016 43 1068" fill="none" stroke="#34D9EC" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>
