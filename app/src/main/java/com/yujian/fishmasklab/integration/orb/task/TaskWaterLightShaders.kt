@@ -455,6 +455,8 @@ uniform float uF2MotionRadius;
 uniform float uF2NormalDisplacement;
 uniform float uF2WidthScale;
 uniform float uF2BaseWidthPhotoW;
+uniform float uF2FlowOscillationScale;
+uniform float uF2AmbientDisplacementPhotoW;
 uniform int uUseF2Material;
 uniform vec2 uFboSize;
 
@@ -475,8 +477,9 @@ void main() {
     vNormalDir = normalize(aNormalNdc + vec2(1e-5, 0.0));
 
     // Continuous organic liquid undulation strictly OUTWARD (u == 0 inner edge stays locked on boundary!)
-    float w1 = sin(s * 24.0 - uFlowTime * 2.35 + uSideSign * 0.85);
-    float w2 = cos(s * 41.0 - uFlowTime * 3.40 - uSideSign * 1.40);
+    float flowClock = uFlowTime * (uUseF2Material == 1 ? uF2FlowOscillationScale : 1.0);
+    float w1 = sin(s * 24.0 - flowClock * 2.35 + uSideSign * 0.85);
+    float w2 = cos(s * 41.0 - flowClock * 3.40 - uSideSign * 1.40);
     float organicWave = 0.5 + 0.5 * (0.65 * w1 + 0.35 * w2);
     vWave = organicWave;
 
@@ -487,6 +490,9 @@ void main() {
         flutterPx = u * uPhotoWidthPx * 0.0072 * (w1 * 0.72 + w2 * 0.28);
     } else {
         flutterPx = u * uPhotoWidthPx * 0.0024 * w2;
+    }
+    if (uUseF2Material == 1) {
+        flutterPx = u * uPhotoWidthPx * uF2AmbientDisplacementPhotoW * (w1 * 0.65 + w2 * 0.35);
     }
 
     // Never push inward past the photo boundary (clamp negative outward flutter tightly)
@@ -573,6 +579,16 @@ uniform float uF2RefractionScalePx;
 uniform vec4 uPhotoFramePx; // left, top, width, height in top-left-origin surface pixels
 uniform float uF2EventActivation;
 uniform float uF2FresnelScale;
+uniform float uF2EdgeCenterAbsU;
+uniform float uF2EdgeWidthAbsU;
+uniform float uF2EdgeViewCosineAtEdge;
+uniform float uF2EdgeFresnelGain;
+uniform float uF2EdgeNormalSpecularPower;
+uniform float uF2EdgeNormalSpecularGain;
+uniform float uF2EdgeMaximumContribution;
+uniform float uF2FlowUvTravelPerSecond;
+uniform float uF2FlowPulseRadiansPerSecond;
+uniform float uF2FlowCrestRadiansPerSecond;
 uniform float uF2LocalBloomScale;
 uniform float uBottomContactActivation;
 uniform float uTopJoinActivation;
@@ -658,7 +674,10 @@ void main() {
     float flowA = 0.5 + 0.5 * sin(s * 36.0 - uFlowTime * 3.1 + uSideSign * 0.5 + u * 3.8);
     float flowB = 0.5 + 0.5 * sin(s * 62.0 - uFlowTime * 4.6 - u * 4.5);
     float shimmer = 0.45 * flowA + 0.55 * flowB;
-    float crestU = 0.42 + 0.14 * sin(s * 18.0 - uFlowTime * 2.1 + uSideSign * 0.9);
+    float crestCoordinate = uUseF2Material == 1 ? vLoopU : s;
+    float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;
+    float crestPhase = uUseF2Material == 1 ? uGeometryPhase : uSideSign * 0.9;
+    float crestU = 0.42 + 0.14 * sin(crestCoordinate * 18.0 - uFlowTime * crestRate + crestPhase);
     float liquidCrest = exp(-pow((u - crestU) / 0.14, 2.0)) * bodyEnv;
 
     vec3 col;
@@ -667,20 +686,26 @@ void main() {
     float f2WireAlpha = 0.0;
     float f2CoverageForRefraction = 0.0;
     float f2EventForRefraction = 0.0;
+    float f2OpticalHighlight = 0.0;
     if (uUseF2Material == 1) {
         vec3 stageFlow = texture(uStageFlowTex, f2MaterialUv).rgb;
         vec3 stageNormal = texture(uStageNormalTex, f2MaterialUv).rgb * 2.0 - 1.0;
-        vec2 flowDirection = (stageFlow.rg * 2.0 - 1.0) * uF2FlowContribution;
+        bool flowPassEnabled = f2PassEnabled(2);
+        vec2 flowDirection = flowPassEnabled ? (stageFlow.rg * 2.0 - 1.0) * uF2FlowContribution : vec2(0.0);
         vec2 animatedUv = vec2(
-            fract(f2MaterialUv.x + flowDirection.x * 0.018 - uFlowTime * 0.012),
+            fract(f2MaterialUv.x + flowDirection.x * 0.018 - uFlowTime * uF2FlowUvTravelPerSecond),
             clamp(f2MaterialUv.y + flowDirection.y * 0.018, 0.0, 1.0)
         );
+        if (!flowPassEnabled) animatedUv = f2MaterialUv;
         vec4 source = texture(uLayerRgbaTex, animatedUv);
         vec3 sampledNormal = normalize(vec3(stageNormal.xy, max(stageNormal.z, 0.18)));
         vec3 normal = normalize(mix(vec3(0.0, 0.0, 1.0), sampledNormal, clamp(uF2NormalContribution, 0.0, 1.0)));
         float normalLight = max(dot(normal, normalize(vec3(-0.28, 0.42, 0.86))), 0.0);
         float fresnel = uF2FresnelF0 + (1.0 - uF2FresnelF0) * pow(1.0 - max(normal.z, 0.0), 5.0);
-        float flowPulse = 0.5 + 0.5 * sin(vLoopU * 43.0 - uFlowTime * 2.4 + flowDirection.x * 6.0);
+        float flowPulse = flowPassEnabled
+            ? 0.5 + 0.5 * sin(vLoopU * 43.0 - uFlowTime * uF2FlowPulseRadiansPerSecond +
+                flowDirection.x * 6.0 + uGeometryPhase)
+            : 0.5;
         float coverage = clamp(texture(uLayerCoverageTex, f2CoverageUv).r, 0.0, 1.0) * uF2CoverageEnabled;
         bool isCornerLoop = uF2ResourceSeed >= 7 && uF2ResourceSeed <= 10;
         // B02-B06 are strictly gated by their authored B15 lane. B07-B10 own bounded
@@ -698,10 +723,24 @@ void main() {
         vec3 color = mix(texturedColor, lutColor, clamp(uF2LutContribution, 0.0, 1.0));
         if (f2PassEnabled(2)) {
             float mappedFlowStrength = mix(1.0, clamp(stageFlow.b, 0.0, 1.0), clamp(uF2FlowContribution, 0.0, 1.0));
-            color *= 0.82 + 0.32 * flowPulse * mappedFlowStrength;
+            color *= 0.78 + 0.46 * flowPulse * mappedFlowStrength;
         }
         if (f2PassEnabled(3)) {
             color += vec3(0.42, 0.70, 0.82) * fresnel * 0.38 * uF2FresnelScale;
+        }
+
+        float crossEdgeDistance = abs(u * 2.0 - 1.0);
+        float crossSectionEdge = exp(-pow((crossEdgeDistance - uF2EdgeCenterAbsU) / max(uF2EdgeWidthAbsU, 0.01), 2.0));
+        float edgeFacing = smoothstep(0.32, 0.98, crossEdgeDistance);
+        float crossSectionViewCosine = mix(0.96, uF2EdgeViewCosineAtEdge, edgeFacing);
+        float crossSectionFresnel = uF2FresnelF0 + (1.0 - uF2FresnelF0) *
+            pow(1.0 - clamp(crossSectionViewCosine, 0.0, 1.0), 5.0);
+        float normalSpecular = pow(max(normalLight, 0.0), uF2EdgeNormalSpecularPower) * uF2EdgeNormalSpecularGain;
+        float edgeEnergy = 0.58 + 0.42 * flowPulse;
+        if (f2PassEnabled(3)) {
+            float edgeProfile = (crossSectionFresnel * uF2EdgeFresnelGain + normalSpecular) *
+                crossSectionEdge * bodyEnv * bodyCoverage * edgeEnergy * uF2FresnelScale;
+            f2OpticalHighlight = clamp(edgeProfile, 0.0, uF2EdgeMaximumContribution);
         }
 
         float bodyAlpha = 0.0;
@@ -710,6 +749,9 @@ void main() {
             // B15 is an authored alpha/coverage field. A zero texel must leave a clear gap.
             bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv);
         }
+        float opticalHighlightAlpha = f2PassEnabled(3)
+            ? bodyCoverage * bodyEnv * f2OpticalHighlight * 0.22
+            : 0.0;
         float eventBloom = 0.0;
         if (f2PassEnabled(7) && uF2EventActivation > 0.0) {
             vec2 cornerUv = vec2(u, clamp(vLoopU, 0.0, 1.0));
@@ -729,7 +771,7 @@ void main() {
             color += vec3(0.78, 0.90, 1.0) * contactBloom * 0.48;
             color += vec3(1.0, 0.82, 0.54) * joinBloom * 0.42;
         }
-        alpha = bodyAlpha + eventBloom * 0.085;
+        alpha = bodyAlpha + opticalHighlightAlpha + eventBloom * 0.085;
         alphaCap = min(uF2AlphaMax, uLayerAlphaCapOverride > 0.0 ? uLayerAlphaCapOverride : uF2AlphaMax);
         col = color;
         if (uF2DebugWireframe == 1) {
@@ -961,7 +1003,12 @@ void main() {
             // Keep the existing soft display fit for legacy HDR materials.
             outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
         }
-        if (uLayerKind == 0) {
+        if (uUseF2Material == 1) {
+            // P04's cross-section meniscus highlight has its own B15/event-supported coverage
+            // gate and stays independent from P01. Keep it after display conversion so the
+            // optical contribution remains legible against the photo without changing alpha.
+            outRgb = mix(outRgb, vec3(1.0), f2OpticalHighlight);
+        } else if (uLayerKind == 0) {
             // Keep a narrow, moving ice crest legible after the LDR fit. The previous RGB floor
             // was applied before this curve and compressed back toward the bright cyan water;
             // exact API36 captures measured only +8.37 local luma on average. Reuse the existing

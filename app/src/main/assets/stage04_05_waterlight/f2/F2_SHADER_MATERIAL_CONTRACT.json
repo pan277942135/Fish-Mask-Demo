@@ -5,6 +5,24 @@
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
   "colorSpace": "existing direct-display sRGB Renderer path",
   "f2DirectDisplayOutput": "F2 material albedo is already display-referred sRGB; clamp to the display gamut without applying the legacy HDR shoulder a second time",
+  "opticalProfile": {
+    "crossSectionEdge": {
+      "centerAbsU": 0.76,
+      "widthAbsU": 0.2,
+      "viewCosineAtEdge": 0.12,
+      "fresnelGain": 5.2,
+      "normalSpecularPower": 6.0,
+      "normalSpecularGain": 0.18,
+      "maximumContribution": 0.82
+    },
+    "continuousFlow": {
+      "uvTravelPerSecond": 0.08,
+      "pulseRadiansPerSecond": 5.4,
+      "crestRadiansPerSecond": 4.2,
+      "vertexOscillationScale": 1.45,
+      "displacementPhotoW": 0.0052
+    }
+  },
   "textureCoordinates": {
     "photoFrameUniform": "uPhotoFramePx",
     "photoFrameOrigin": "TOP_LEFT_PIXELS_IN_GL_SURFACE",

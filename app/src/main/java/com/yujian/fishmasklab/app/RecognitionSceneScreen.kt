@@ -119,6 +119,7 @@ fun RecognitionSceneScreen(
   var sceneBounds by remember { mutableStateOf<RecognitionSceneWindowBounds?>(null) }
   var surfaceBounds by remember { mutableStateOf<RecognitionSceneWindowBounds?>(null) }
   var f2InspectorOpen by remember { mutableStateOf(false) }
+  var f2InspectorPanelVisible by remember { mutableStateOf(false) }
   var f2DebugOptions by remember { mutableStateOf(Tab2DebugOptions.Default) }
   var f2DebugCaptureToken by remember { mutableStateOf(0) }
   var f2DebugCaptureKind by remember { mutableStateOf("SURFACE") }
@@ -658,7 +659,16 @@ fun RecognitionSceneScreen(
             if (uiState.isResultVisible && mapper != null) {
               detectTapGestures(
                 onTap = { offset -> onTapViewport(offset.x, offset.y, photoSlot.widthPx, photoSlot.heightPx) },
-                onLongPress = { if (BuildConfig.DEBUG) f2InspectorOpen = !f2InspectorOpen },
+                onLongPress = {
+                  if (BuildConfig.DEBUG) {
+                    if (f2InspectorOpen) {
+                      f2InspectorPanelVisible = !f2InspectorPanelVisible
+                    } else {
+                      f2InspectorOpen = true
+                      f2InspectorPanelVisible = true
+                    }
+                  }
+                },
               )
             }
           },
@@ -708,7 +718,7 @@ fun RecognitionSceneScreen(
       onBackHome = onBackHome,
       modifier = Modifier.fillMaxSize(),
     )
-    if (BuildConfig.DEBUG && f2InspectorOpen) {
+    if (BuildConfig.DEBUG && f2InspectorOpen && f2InspectorPanelVisible) {
       val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
       F2InspectorPanel(
         modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
@@ -742,8 +752,10 @@ fun RecognitionSceneScreen(
         materialBindings = runtimeStatus?.f2MaterialBindings.orEmpty(),
         debugControlPointCount = runtimeStatus?.f2DebugControlPointCount ?: 0,
         onOptionsChanged = { f2DebugOptions = it },
+        onHideOverlay = { f2InspectorPanelVisible = false },
         onClose = {
           f2InspectorOpen = false
+          f2InspectorPanelVisible = false
           f2DebugOptions = Tab2DebugOptions.Default
         },
         onLoadProfile = {
@@ -814,6 +826,7 @@ private fun F2InspectorPanel(
   materialBindings: Map<String, String>,
   debugControlPointCount: Int,
   onOptionsChanged: (Tab2DebugOptions) -> Unit,
+  onHideOverlay: () -> Unit,
   onClose: () -> Unit,
   onLoadProfile: () -> Unit,
   onExportProfile: (String) -> Unit,
@@ -856,6 +869,7 @@ private fun F2InspectorPanel(
   ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
       Text("F2 Renderer Inspector", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+      InspectorChip("Hide Panel", false, testTag = "f2_inspector_chip_hide_panel") { onHideOverlay() }
       InspectorChip("Close", true) { onClose() }
       InspectorChip("Reset Default", false) { playing = false; previewProgress = 0f; onOptionsChanged(Tab2DebugOptions.Default.copy(inspectionProgress = 0f)) }
     }

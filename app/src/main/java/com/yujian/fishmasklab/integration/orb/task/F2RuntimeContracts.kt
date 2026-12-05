@@ -33,6 +33,29 @@ internal data class F2MaterialSpec(
   val lutContribution: Float,
 )
 
+internal data class F2OpticalProfile(
+  val edgeCenterAbsU: Float,
+  val edgeWidthAbsU: Float,
+  val edgeViewCosineAtEdge: Float,
+  val edgeFresnelGain: Float,
+  val edgeNormalSpecularPower: Float,
+  val edgeNormalSpecularGain: Float,
+  val edgeMaximumContribution: Float,
+  val flowUvTravelPerSecond: Float,
+  val flowPulseRadiansPerSecond: Float,
+  val flowCrestRadiansPerSecond: Float,
+  val vertexOscillationScale: Float,
+  val displacementPhotoW: Float,
+) {
+  fun isValid(): Boolean =
+    edgeCenterAbsU in 0.5f..0.95f && edgeWidthAbsU in 0.05f..0.4f &&
+      edgeViewCosineAtEdge in 0.05f..0.8f && edgeFresnelGain in 0f..8f &&
+      edgeNormalSpecularPower in 1f..24f && edgeNormalSpecularGain in 0f..1f &&
+      edgeMaximumContribution in 0f..1f && flowUvTravelPerSecond in 0f..0.5f &&
+      flowPulseRadiansPerSecond in 0.5f..12f && flowCrestRadiansPerSecond in 0.5f..12f &&
+      vertexOscillationScale in 0.5f..3f && displacementPhotoW in 0.001f..0.012f
+}
+
 internal data class F2ReferenceFrame(
   val minX: Float,
   val minY: Float,
@@ -54,6 +77,7 @@ internal data class F2RuntimeContracts(
   val adaptiveErrorTargetPx: Float,
   val maximumSamplesPerPath: Int,
   val materials: Map<String, F2MaterialSpec>,
+  val opticalProfile: F2OpticalProfile,
   val textureCoordinateSpaces: Map<String, String>,
   val coverageFrameScaleX: Float,
   val coverageFrameScaleY: Float,
@@ -122,6 +146,24 @@ internal data class F2RuntimeContracts(
         spec.displayAlbedoSrgb.size == 3 && spec.displayAlbedoSrgb.all { it.isFinite() && it in 0f..1f } &&
           spec.sourceTextureMix.isFinite() && spec.sourceTextureMix in 0f..1f
       }) { "F2_DISPLAY_MATERIAL_COLOR_INVALID" }
+      val optical = material.getJSONObject("opticalProfile")
+      val edge = optical.getJSONObject("crossSectionEdge")
+      val flow = optical.getJSONObject("continuousFlow")
+      val opticalProfile = F2OpticalProfile(
+        edgeCenterAbsU = edge.getDouble("centerAbsU").toFloat(),
+        edgeWidthAbsU = edge.getDouble("widthAbsU").toFloat(),
+        edgeViewCosineAtEdge = edge.getDouble("viewCosineAtEdge").toFloat(),
+        edgeFresnelGain = edge.getDouble("fresnelGain").toFloat(),
+        edgeNormalSpecularPower = edge.getDouble("normalSpecularPower").toFloat(),
+        edgeNormalSpecularGain = edge.getDouble("normalSpecularGain").toFloat(),
+        edgeMaximumContribution = edge.getDouble("maximumContribution").toFloat(),
+        flowUvTravelPerSecond = flow.getDouble("uvTravelPerSecond").toFloat(),
+        flowPulseRadiansPerSecond = flow.getDouble("pulseRadiansPerSecond").toFloat(),
+        flowCrestRadiansPerSecond = flow.getDouble("crestRadiansPerSecond").toFloat(),
+        vertexOscillationScale = flow.getDouble("vertexOscillationScale").toFloat(),
+        displacementPhotoW = flow.getDouble("displacementPhotoW").toFloat(),
+      )
+      check(opticalProfile.isValid()) { "F2_OPTICAL_PROFILE_INVALID" }
       check(specs.all { it.materialId in materials && materials.getValue(it.materialId).layer == it.materialLayer }) {
         "F2_MATERIAL_MESH_BINDING_INVALID"
       }
@@ -172,6 +214,7 @@ internal data class F2RuntimeContracts(
         adaptiveErrorTargetPx = geometry.getDouble("adaptiveErrorTargetPx").toFloat(),
         maximumSamplesPerPath = geometry.getInt("maximumSamplesPerPath"),
         materials = materials,
+        opticalProfile = opticalProfile,
         textureCoordinateSpaces = textureCoordinateSpaces,
         coverageFrameScaleX = coverageScale[0],
         coverageFrameScaleY = coverageScale[1],

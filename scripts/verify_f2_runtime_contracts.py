@@ -151,6 +151,17 @@ def main() -> None:
             coverage.get("outsidePhotoClamp") == "NONE_BEFORE_TEXTURE_LOOKUP" and
             coverage.get("photoFrameScale") == [0.857421875, 0.8859375],
             "B15 source mask must map the live photo frame to its authored centerline without pre-clamping")
+    optics = material.get("opticalProfile", {})
+    edge = optics.get("crossSectionEdge", {})
+    flow = optics.get("continuousFlow", {})
+    require(edge.get("centerAbsU") == 0.76 and edge.get("maximumContribution") == 0.82 and
+            0.5 <= edge.get("fresnelGain", 0.0) <= 8.0,
+            "F2 P04 cross-section highlight profile is missing or outside its bounded calibration")
+    require(flow.get("uvTravelPerSecond") == 0.08 and
+            flow.get("pulseRadiansPerSecond") == 5.4 and
+            flow.get("vertexOscillationScale") == 1.45 and
+            0.001 <= flow.get("displacementPhotoW", 0.0) <= 0.012,
+            "F2 P03 continuous-flow profile is missing or outside its bounded calibration")
     require(composite["runtimeConsumesThisOrder"] is True, "B18 order is not designated for runtime consumption")
     require(set(composite["runtimeConsumptionMapping"]) >= {"B01", "B16", "B02-B10", "B11-B12", "B13-B15", "B17"},
             "B18 runtime mapping is incomplete")
@@ -206,6 +217,25 @@ def main() -> None:
             "B16 local optical contribution is missing event gates")
     require("f2PassEnabled(1)" in shader_source and "f2RefractionCoverage" in shader_source,
             "F2 refraction does not have an independently gated, coverage-local contribution")
+    require('val opticalProfile = contracts.opticalProfile' in runtime_source and
+            'rProg.setFloat("uF2FlowUvTravelPerSecond", opticalProfile.flowUvTravelPerSecond)' in runtime_source and
+            'rProg.setFloat("uF2EdgeFresnelGain", opticalProfile.edgeFresnelGain)' in runtime_source and
+            'rProg.setFloat("uF2AmbientDisplacementPhotoW", opticalProfile.displacementPhotoW)' in runtime_source,
+            "F2 optical profile is not consumed by the production Renderer uniforms")
+    require("float opticalHighlightAlpha = f2PassEnabled(3)" in shader_source and
+            "crossSectionFresnel" in shader_source and "uF2FlowPulseRadiansPerSecond" in shader_source,
+            "F2 P03/P04 do not produce their independently gated flow and cross-section optics")
+    require("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;" in shader_source and
+            "float crestU = 0.42 + 0.14 * sin(crestCoordinate * 18.0 - uFlowTime * crestRate + crestPhase);" in shader_source,
+            "F2 continuous crest motion is not driven by its authoritative optical profile")
+    legacy_material_branch = shader_source.split("} else if (uUseV2Material == 1) {", 1)[1].split(
+        "} else if (uLayerKind == 0) {", 1
+    )[0]
+    require("f2OpticalHighlight" not in legacy_material_branch,
+            "F2 P04 highlight leaked into the legacy V2 material branch")
+    ldr_output = shader_source.split("vec3 outRgb = col * uHdrScale;", 1)[1]
+    require("outRgb = mix(outRgb, vec3(1.0), f2OpticalHighlight);" in ldr_output,
+            "F2 P04 highlight is not applied in the final display-referred output")
 
     print("PASS: F2 contracts match packaged runtime assets; B02-B10 source paths and production consumers are connected")
 

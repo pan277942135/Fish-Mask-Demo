@@ -420,15 +420,20 @@ run_instrumentation_method() {
   local method="$1"
   local method_result_dir="$report_dir/instrumentation-results/$method"
   local method_status=0
+  local method_timeout_seconds="$instrumentation_timeout_seconds"
   local gradle_heap="2g"
   local gradle_max_workers=2
   if [ "$run_mode" = full_flow ] || [ "$run_mode" = visual_full_resolution ]; then
     gradle_heap="1g"
     gradle_max_workers=1
   fi
+  if [ "$run_mode" = visual_full_resolution ] &&
+    [ "$method" = "realResultOpensInspectorAndDebugControlsLeaveProductionHandoffUnchanged" ]; then
+    method_timeout_seconds="${API36_INSPECTOR_TIMEOUT_SECONDS:-900}"
+  fi
   mkdir -p "$method_result_dir"
-  echo "Running API36 instrumentation method with ${instrumentation_timeout_seconds}s timeout: $method"
-  timeout --signal=TERM --kill-after=30s "${instrumentation_timeout_seconds}s" \
+  echo "Running API36 instrumentation method with ${method_timeout_seconds}s timeout: $method"
+  timeout --signal=TERM --kill-after=30s "${method_timeout_seconds}s" \
     ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx${gradle_heap} -Dfile.encoding=UTF-8" --max-workers="$gradle_max_workers" \
     :app:connectedDebugAndroidTest \
     "-Pandroid.testInstrumentationRunnerArguments.class=${instrumentation_class}#${method}"
@@ -484,6 +489,100 @@ if [ "$run_mode" = visual_full_resolution ]; then
     "$report_dir/f2_inspector_tuned_screen.png" png ||
     capture_app_file files/api36_f2_inspector/f2_inspector_tuned_screen.png \
       "$report_dir/f2_inspector_tuned_screen.png" png || true
+  pull_download_file /sdcard/Download/FishMaskApi36/f2-gpu-framebuffer-ablation-report.json \
+    "$report_dir/f2_gpu_framebuffer_ablation_report.json" json ||
+    capture_app_file files/api36_f2_inspector/f2_gpu_framebuffer_ablation_report.json \
+      "$report_dir/f2_gpu_framebuffer_ablation_report.json" json || true
+  for ablation_image in \
+    f2_ablation_B02_BASELINE.png f2_ablation_B15_ZERO.png f2_ablation_P01_ZERO.png \
+    f2_ablation_P01_OFF.png \
+    f2_ablation_B13_OFF.png f2_ablation_B14_OFF.png f2_ablation_B17_OFF.png \
+    f2_ablation_B12_ON.png f2_ablation_B12_OFF.png \
+    f2_ablation_B02_B10_BASELINE.png \
+    f2_ablation_B02_OFF.png f2_ablation_B03_OFF.png f2_ablation_B04_OFF.png \
+    f2_ablation_B05_OFF.png f2_ablation_B06_OFF.png f2_ablation_B07_OFF.png \
+    f2_ablation_B08_OFF.png f2_ablation_B09_OFF.png f2_ablation_B10_OFF.png \
+    f2_ablation_ALL_MESH_WIREFRAME.png f2_ablation_SOURCE_MAPPED_CONTROL_POINTS.png \
+    f2_ablation_ALL_PASSES_BASELINE.png \
+    f2_ablation_01_OFF.png f2_ablation_02_OFF.png f2_ablation_03_OFF.png f2_ablation_04_OFF.png \
+    f2_ablation_05_OFF.png f2_ablation_06_OFF.png f2_ablation_07_OFF.png f2_ablation_08_OFF.png \
+    f2_ablation_B11_OFF_ALL_PASSES.png f2_ablation_B12_OFF_ALL_PASSES.png \
+    f2_ablation_B16_OFF_ALL_PASSES.png; do
+    pull_download_file "/sdcard/Download/FishMaskApi36/$ablation_image" "$report_dir/$ablation_image" png ||
+      capture_app_file "files/api36_f2_inspector/$ablation_image" "$report_dir/$ablation_image" png || true
+  done
+  if ! python3 - "$report_dir/f2_gpu_framebuffer_ablation_report.json" "$report_dir" <<'PY'
+import json
+import pathlib
+import sys
+
+report_path = pathlib.Path(sys.argv[1])
+output_dir = pathlib.Path(sys.argv[2])
+required = {
+    "V06_B15_zero_coverage", "V10_completed_lane_gaps",
+    "V07_B13_flow_ablation", "V08_B14_normal_ablation", "V09_B17_color_lut_ablation",
+    "V11_droplet_resource_ablation", "V12_independent_mesh_ablation",
+    "wireframeEvidence", "controlPointEvidence",
+    "passContributionAblations", "eventTextureAblations",
+}
+if not report_path.is_file():
+    raise SystemExit("F2 GPU framebuffer ablation report missing")
+report = json.loads(report_path.read_text(encoding="utf-8"))
+if report.get("status") != "PASS" or not required.issubset(report):
+    raise SystemExit("F2 GPU framebuffer ablation gates are incomplete or failed")
+for key in sorted(required):
+    if key == "V12_independent_mesh_ablation":
+        meshes = report[key] or {}
+        expected = {f"B{index:02d}" for index in range(2, 11)}
+        if set(meshes) != expected or any((meshes[name] or {}).get("result") != "PASS" for name in expected):
+            raise SystemExit("F2 independent mesh framebuffer ablation is incomplete or failed")
+        continue
+    if key in {"wireframeEvidence", "controlPointEvidence"}:
+        if (report[key] or {}).get("result") != "CAPTURED":
+            raise SystemExit(f"F2 Inspector evidence missing: {key}")
+        continue
+    if key == "passContributionAblations":
+        passes = report[key] or {}
+        expected = {f"P{index:02d}_{name}" for index, name in [
+            (1, "TRANSPARENT_WATER_BODY"), (2, "LOCAL_REFRACTION"), (3, "INTERNAL_FLOW"),
+            (4, "FRESNEL_HIGHLIGHT"), (5, "EMERALD_FILAMENT"), (6, "GOLD_FILAMENT"),
+            (7, "DROPLET_SPARKLE"), (8, "EVENT_LOCAL_BLOOM"),
+        ]}
+        if set(passes) != expected or any((passes[name] or {}).get("result") != "PASS" for name in expected):
+            raise SystemExit("F2 independent P01-P08 framebuffer ablations are incomplete or failed")
+        continue
+    if key == "eventTextureAblations":
+        textures = report[key] or {}
+        expected = {"B11", "B12", "B16"}
+        if set(textures) != expected or any((textures[name] or {}).get("result") != "PASS" for name in expected):
+            raise SystemExit("F2 B11/B12/B16 framebuffer ablations are incomplete or failed")
+        continue
+    if (report[key] or {}).get("result") != "PASS":
+        raise SystemExit(f"F2 GPU framebuffer ablation failed: {key}")
+images = [
+    "f2_ablation_B02_BASELINE.png", "f2_ablation_B15_ZERO.png", "f2_ablation_P01_ZERO.png",
+    "f2_ablation_P01_OFF.png",
+    "f2_ablation_B13_OFF.png", "f2_ablation_B14_OFF.png", "f2_ablation_B17_OFF.png",
+    "f2_ablation_B12_ON.png", "f2_ablation_B12_OFF.png",
+    "f2_ablation_B02_B10_BASELINE.png",
+    "f2_ablation_B02_OFF.png", "f2_ablation_B03_OFF.png", "f2_ablation_B04_OFF.png",
+    "f2_ablation_B05_OFF.png", "f2_ablation_B06_OFF.png", "f2_ablation_B07_OFF.png",
+    "f2_ablation_B08_OFF.png", "f2_ablation_B09_OFF.png", "f2_ablation_B10_OFF.png",
+    "f2_ablation_ALL_MESH_WIREFRAME.png", "f2_ablation_SOURCE_MAPPED_CONTROL_POINTS.png",
+    "f2_ablation_ALL_PASSES_BASELINE.png",
+    "f2_ablation_01_OFF.png", "f2_ablation_02_OFF.png", "f2_ablation_03_OFF.png", "f2_ablation_04_OFF.png",
+    "f2_ablation_05_OFF.png", "f2_ablation_06_OFF.png", "f2_ablation_07_OFF.png", "f2_ablation_08_OFF.png",
+    "f2_ablation_B11_OFF_ALL_PASSES.png", "f2_ablation_B12_OFF_ALL_PASSES.png",
+    "f2_ablation_B16_OFF_ALL_PASSES.png",
+]
+missing = [name for name in images if not (output_dir / name).is_file()]
+if missing:
+    raise SystemExit("F2 GPU ablation screenshots missing: " + ", ".join(missing))
+print(f"PASS: F2 framebuffer ablation report and all {len(images)} captured frames are present")
+PY
+  then
+    test_status=1
+  fi
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip \
     "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_visual_full_resolution/full_flow_diagnostics.zip \
