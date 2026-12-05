@@ -777,13 +777,23 @@ class FishMaskF2InspectorInstrumentationTest {
         region("leftSide", left - band, top + radius, left + band, bottom - radius),
         region("rightSide", right - band, top + radius, right + band, bottom - radius),
         region("topSide", left + radius, top - band, right - radius, top + band),
-        region("bottomSide", left + radius, bottom - band, right - radius, bottom + band),
       )
-      val all = sides + corners
+      // The lower accent meshes start from opposite halves of the bottom edge. Keep
+      // these ROIs separate so pixels from the unrelated half cannot satisfy a lane gate.
+      val centerX = (left + right) / 2
+      val bottomLanes = listOf(
+        region("bottomSideLeft", left + radius, bottom - band, centerX, bottom + band),
+        region("bottomSideRight", centerX, bottom - band, right - radius, bottom + band),
+      )
+      val all = sides + bottomLanes + corners
       val targetNames = when (assetId) {
         "B02" -> all.map { it.name }.toSet()
-        "B03", "B05" -> setOf("leftSide", "bottomLeft")
-        "B04", "B06" -> setOf("rightSide", "bottomRight")
+        // B05/B06 are admitted lower-half accent lanes, with a source segment on their
+        // corresponding half of the bottom edge.
+        "B03" -> setOf("leftSide", "bottomLeft")
+        "B04" -> setOf("rightSide", "bottomRight")
+        "B05" -> setOf("leftSide", "bottomLeft", "bottomSideLeft")
+        "B06" -> setOf("rightSide", "bottomRight", "bottomSideRight")
         "B07" -> setOf("topLeft")
         "B08" -> setOf("topRight")
         "B09" -> setOf("bottomLeft")
