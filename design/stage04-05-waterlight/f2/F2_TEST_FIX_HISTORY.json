@@ -126,6 +126,12 @@
       "failure": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af API36 run 47546597850 wrote the Inspector screenshot into MediaStore but the Downloads shell-copy route returned no useful output; content URI and later run-as collection also failed, stopping before Inspector controls or framebuffer ablations. The precise scoped-storage denial was not surfaced in the captured command output.",
       "fix": "Copy each app-private Inspector artifact through run-as directly to shell-owned /data/local/tmp/FishMaskApi36/f2-evidence while instrumentation is alive. The Actions collector now reads this staging path before trying the legacy Download mirror, and removes the staging directory after collection.",
       "verification": "The revised AndroidTest source compiles locally and the 124-test JVM/Robolectric suite passes with zero failures/errors/skips. Exact-head hosted evidence collection is pending."
+    },
+    {
+      "id": "F2-V12-B06-B15-GOLD-LANE-AND-TANGENT-NORMAL",
+      "failure": "Exact Main 95aa279 API36 ablation reported B06 target 1,604/209,037 changed pixels (0.768%) and other perimeter 645/366,095 (0.176%), but the prior B06 centerline mapped outside the authored B15 gold lane (mean alpha about 4.5/255, 0% at alpha>=128). B14 changed only 185/63,838 edge samples (0.29%, mean luma delta 0.0534); shader source applied tangent-space normal XY as screen-space XY and sampled B14 before B13 flow advection. B07 also failed because the test compared raw changed-pixel counts across unequal target/other ROI areas.",
+      "fix": "Add a preserved v1.2 B06-only derivative fitted against the actual B15 gold mask; project flow-advected B14 tangent X/Y through each independent mesh tangent/outward screen basis and use contract-driven local refraction/specular gains. Normalize B07-B10 localization by each ROI sample count, retaining an absolute 24-pixel minimum, a 0.5% target density floor, and a 2x target/other density ratio.",
+      "verification": "Full local :app:testDebugUnitTest passed 125 tests across 38 XML reports, with 0 failures/errors/skips; :app:compileDebugAndroidTestKotlin passed. F2 runtime-contract verifier and git diff --check passed. The B06 test samples the production-built curve against the packaged B15 gold mask and requires mean alpha >=215/255 with >=95% of points >=128. Exact-head API36 renderer shader compilation, GPU ablations and reference visual review are pending; no visual PASS is claimed."
     }
   ]
 }

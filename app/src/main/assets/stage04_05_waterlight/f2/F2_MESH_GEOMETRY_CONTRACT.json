@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.1",
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.2",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v1.1",
+  "sourceRevision": "F2.1-reference-derived-v1.2",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -109,9 +109,9 @@
     },
     {
       "assetId": "B06",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B06_gold_perimeter_lane_v1_1.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_2/B06_gold_perimeter_lane_v1_2.svg",
       "sourcePathId": "B06",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.2",
       "logicalSide": "RIGHT",
       "materialId": "GOLD_FILAMENT",
       "materialLayer": 2,
@@ -121,7 +121,7 @@
       "endTaper": 0.18,
       "motionProfileId": "GOLD_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json"
     },
     {
       "assetId": "B07",
@@ -189,11 +189,11 @@
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v1.1",
+    "version": "F2.1-reference-derived-v1.2",
     "originalsPreserved": true,
     "archive": "design/stage04-05-waterlight/source/photo-perimeter/geometry/ and F0.2_REVISED_CANDIDATES",
-    "runtimeDirectory": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/",
-    "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
-    "purpose": "Preserve the frozen F0/F0.2 source paths and use the versioned F2.1 derivatives as independent production curves: B02 carries bounded asymmetric edge variation; B03/B04 remain distinct side flows; B05/B06 are localized lower-perimeter accents rather than a second complete frame; B07-B10 retain independent corner loops. Current-derivative API36 GPU/visual validation is pending."
+    "runtimeDirectory": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/ plus derived_v1_2/B06",
+    "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json + F2_DERIVED_GEOMETRY_DELTA_V1.2.json (B06 override)",
+    "purpose": "Preserve all F2.1 v1.1 paths and activate the v1.2 B06 gold-lane correction; B02-B05 and B07-B10 remain the original v1.1 derivatives."
   }
 }

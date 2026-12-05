@@ -1,0 +1,192 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.2",
+  "sourceRevision": "F2.1-reference-derived-v1.2",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "changeScope": [
+      "B06 only"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_2/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_2/",
+    "controlPointStorage": "Every B06 v1.2 cubic control point is paired with its parent v1.1 value; original F0.2 source and v1.1 derivative remain unchanged."
+  },
+  "derivations": [
+    {
+      "assetId": "B06",
+      "sourcePathId": "B06",
+      "sourceRevision": "F2.1-reference-derived-v1.2",
+      "originalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B06_gold_perimeter_lane_v1_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_2/B06_gold_perimeter_lane_v1_2.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_2/B06_gold_perimeter_lane_v1_2.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "roiIds": [
+        "R02_BOTTOM_CONTACT",
+        "R05_RIGHT_SIDE",
+        "R08_GOLD_FILAMENT"
+      ],
+      "reason": "The v1.1 centerline sampled outside B15 gold coverage after the live-frame-to-authored-mask transform (mean alpha 4.5/255; 0% samples >=128). Move the lower-right independent strand onto the measured authored gold lane without extending it into a full outline.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "cubic_control_00",
+          "parentV1_1": [
+            610,
+            1158
+          ],
+          "derivedV1_2": [
+            610,
+            1142
+          ]
+        },
+        {
+          "landmark": "cubic_control_01",
+          "parentV1_1": [
+            714,
+            1156
+          ],
+          "derivedV1_2": [
+            714,
+            1140
+          ]
+        },
+        {
+          "landmark": "cubic_control_02",
+          "parentV1_1": [
+            811,
+            1161
+          ],
+          "derivedV1_2": [
+            811,
+            1143
+          ]
+        },
+        {
+          "landmark": "cubic_control_03",
+          "parentV1_1": [
+            884,
+            1158
+          ],
+          "derivedV1_2": [
+            884,
+            1142
+          ]
+        },
+        {
+          "landmark": "cubic_control_04",
+          "parentV1_1": [
+            929,
+            1156
+          ],
+          "derivedV1_2": [
+            922,
+            1141
+          ]
+        },
+        {
+          "landmark": "cubic_control_05",
+          "parentV1_1": [
+            958,
+            1122
+          ],
+          "derivedV1_2": [
+            943,
+            1120
+          ]
+        },
+        {
+          "landmark": "cubic_control_06",
+          "parentV1_1": [
+            962,
+            1094
+          ],
+          "derivedV1_2": [
+            950,
+            1090
+          ]
+        },
+        {
+          "landmark": "cubic_control_07",
+          "parentV1_1": [
+            957,
+            1022
+          ],
+          "derivedV1_2": [
+            946,
+            1015
+          ]
+        },
+        {
+          "landmark": "cubic_control_08",
+          "parentV1_1": [
+            967,
+            966
+          ],
+          "derivedV1_2": [
+            954,
+            950
+          ]
+        },
+        {
+          "landmark": "cubic_control_09",
+          "parentV1_1": [
+            963,
+            906
+          ],
+          "derivedV1_2": [
+            950,
+            885
+          ]
+        },
+        {
+          "landmark": "cubic_control_10",
+          "parentV1_1": [
+            960,
+            880
+          ],
+          "derivedV1_2": [
+            948,
+            864
+          ]
+        },
+        {
+          "landmark": "cubic_control_11",
+          "parentV1_1": [
+            963,
+            854
+          ],
+          "derivedV1_2": [
+            950,
+            846
+          ]
+        },
+        {
+          "landmark": "cubic_control_12",
+          "parentV1_1": [
+            966,
+            830
+          ],
+          "derivedV1_2": [
+            950,
+            830
+          ]
+        }
+      ],
+      "maskFitEvidence": {
+        "sourceMask": "app/src/main/assets/stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_gold_l.png",
+        "sourceTextureSizePx": [
+          512,
+          640
+        ],
+        "mappingFormula": "0.5 + ((photoPoint - [22,28]) / [956,1144] - 0.5) * [0.857421875,0.8859375]",
+        "samples": 801,
+        "meanAlpha8Bit": 236.25,
+        "fractionAlphaAtLeast128": 1.0,
+        "confidence": "HIGH; measured on the frozen B15 gold mask and reference photo frame"
+      },
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer F2 B06 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "runtimeConsumptionEvidence": "PENDING_EXACT_HEAD_API36_V1_2"
+    }
+  ]
+}

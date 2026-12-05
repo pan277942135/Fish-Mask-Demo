@@ -331,8 +331,8 @@
     },
     {
       "resourceId": "B06",
-      "sourcePath": "f2/geometry/derived_v1_1/B06_gold_perimeter_lane_v1_1.svg",
-      "assetPath": "f2/geometry/derived_v1_1/B06_gold_perimeter_lane_v1_1.svg",
+      "sourcePath": "f2/geometry/derived_v1_2/B06_gold_perimeter_lane_v1_2.svg",
+      "assetPath": "f2/geometry/derived_v1_2/B06_gold_perimeter_lane_v1_2.svg",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
       "resourceType": "SVG_GEOMETRY",

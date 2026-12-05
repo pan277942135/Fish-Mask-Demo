@@ -57,12 +57,20 @@ def main() -> None:
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     delta_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
-    require(delta_path.is_file(), "Missing versioned source-to-derived control-point correspondence record")
+    require(delta_path.is_file(), "Missing v1.1 source-to-derived control-point correspondence record")
     delta = json.loads(delta_path.read_text(encoding="utf-8"))
     derivations = {row["assetId"]: row for row in delta["derivations"]}
-    require(set(derivations) == expected_ids, "Derived-geometry record must cover exactly B02-B10")
+    require(set(derivations) == expected_ids, "v1.1 derived-geometry record must cover exactly B02-B10")
     require(delta["sourceGeometryPreservation"]["originalsAreUnchanged"] is True,
-            "Derived geometry record must preserve the frozen F0/F0.2 originals")
+            "v1.1 geometry record must preserve the frozen F0/F0.2 originals")
+    delta_v12_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.2.json"
+    require(delta_v12_path.is_file(), "Missing active v1.2 geometry override record")
+    delta_v12 = json.loads(delta_v12_path.read_text(encoding="utf-8"))
+    derivations_v12 = {row["assetId"]: row for row in delta_v12["derivations"]}
+    require(delta_v12.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.1.json" and
+            set(derivations_v12) == {"B06"} and
+            delta_v12["sourceGeometryPreservation"].get("v1_1HistoryIsUnchanged") is True,
+            "v1.2 must be a single-path override with immutable v1.1 history")
     require(mesh["mapping"]["visualVerticesProjectedBackToLogicalPath"] is False,
             "Independent F2 visual vertices were projected back onto the shared logical path")
     require(mesh["mapping"]["logicalProjectionPurpose"] == "activation_arc_only",
@@ -91,12 +99,19 @@ def main() -> None:
         }
         require(spec["sourcePathId"] in path_ids,
                 f"{spec['assetId']} sourcePathId missing from SVG")
-        require(spec["sourceRevision"] == "F2.1-reference-derived-v1.1" and
-                spec.get("derivationRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
-                f"{spec['assetId']} does not identify its versioned F2 geometry derivation")
+        derivation_record = spec.get("derivationRecord")
+        if derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.1.json":
+            require(spec["sourceRevision"] == "F2.1-reference-derived-v1.1",
+                    f"{spec['assetId']} v1.1 source revision is inconsistent")
+            derivation = derivations[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.2.json":
+            require(spec["assetId"] == "B06" and spec["sourceRevision"] == "F2.1-reference-derived-v1.2",
+                    f"{spec['assetId']} is not a valid v1.2 B06 override")
+            derivation = derivations_v12[spec["assetId"]]
+        else:
+            raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
         require(original_path.is_file(), f"{spec['assetId']} original SVG is not preserved: {original_path}")
-        derivation = derivations[spec["assetId"]]
         mapped = source_map[spec["assetId"]]
         require(mapped["sourceAssetPath"] == "app/src/main/assets/" + path and
                 mapped["sourceRevision"] == spec["sourceRevision"] and
@@ -110,10 +125,16 @@ def main() -> None:
                 pathlib.Path(derivation["originalSourcePath"]).as_posix() ==
                 pathlib.Path(spec["derivedFromOriginalSourcePath"]).as_posix(),
                 f"{spec['assetId']} source/runtime/derivation paths do not correspond")
-        require(derivation["controlPointCorrespondence"] and
-                all(len(row["original"]) == 2 and len(row["derived"]) == 2
-                    for row in derivation["controlPointCorrespondence"]),
-                f"{spec['assetId']} is missing coordinate-level source/control-point correspondence")
+        correspondence = derivation["controlPointCorrespondence"]
+        if derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.1.json":
+            require(correspondence and all(len(row["original"]) == 2 and len(row["derived"]) == 2
+                                           for row in correspondence),
+                    f"{spec['assetId']} is missing v1.1 source/control-point correspondence")
+        else:
+            require(len(correspondence) == 13 and
+                    all(len(row["parentV1_1"]) == 2 and len(row["derivedV1_2"]) == 2
+                        for row in correspondence),
+                    "B06 v1.2 is missing parent-to-derived cubic control-point correspondence")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
@@ -157,6 +178,11 @@ def main() -> None:
     require(edge.get("centerAbsU") == 0.76 and edge.get("maximumContribution") == 0.82 and
             0.5 <= edge.get("fresnelGain", 0.0) <= 8.0,
             "F2 P04 cross-section highlight profile is missing or outside its bounded calibration")
+    local_refraction = optics.get("localRefraction", {})
+    require(local_refraction.get("normalMapSpace") == "TANGENT_ARC_AND_OUTWARD_CROSS_SECTION" and
+            local_refraction.get("normalMapUv") == "B13_FLOW_ADVECTED_RIBBON_UV" and
+            0.0 < local_refraction.get("normalOffsetGain", 0.0) <= 2.0,
+            "B14 must be advected with flow and projected through the ribbon's tangent/outward frame")
     require(flow.get("uvTravelPerSecond") == 0.08 and
             flow.get("pulseRadiansPerSecond") == 5.4 and
             flow.get("vertexOscillationScale") == 1.45 and
@@ -208,8 +234,10 @@ def main() -> None:
             "B15 coverage is not sampled in the authored live-photo frame mapping")
     require("stageFlow.rg" in shader_source and "stageFlow.b" in shader_source and "flowDirection" in shader_source,
             "B13 direction/strength do not alter F2 UV advection and flow envelope")
-    require("stageNormal.xy" in shader_source and "uF2NormalContribution" in shader_source,
-            "B14 does not affect the F2 optical normal/refraction direction")
+    require("texture(uStageNormalTex, animatedUv)" in shader_source and
+            "tangentDirection * stageNormal.x + outwardDirection * stageNormal.y" in shader_source and
+            "uF2NormalRefractionGain" in shader_source and "uF2NormalContribution" in shader_source,
+            "B14 must flow-advect and project its tangent-space normal through the ribbon basis")
     require("lutColor" in shader_source and "uF2LutContribution" in shader_source,
             "B17 does not affect the F2 material color")
     require("uF2EventActivation" in shader_source and "uTopJoinActivation" in shader_source and
@@ -220,6 +248,8 @@ def main() -> None:
     require('val opticalProfile = contracts.opticalProfile' in runtime_source and
             'rProg.setFloat("uF2FlowUvTravelPerSecond", opticalProfile.flowUvTravelPerSecond)' in runtime_source and
             'rProg.setFloat("uF2EdgeFresnelGain", opticalProfile.edgeFresnelGain)' in runtime_source and
+            'rProg.setFloat("uF2EdgeHighlightAlphaGain", opticalProfile.edgeHighlightAlphaGain)' in runtime_source and
+            'rProg.setFloat("uF2NormalRefractionGain", opticalProfile.normalMapRefractionGain)' in runtime_source and
             'rProg.setFloat("uF2AmbientDisplacementPhotoW", opticalProfile.displacementPhotoW)' in runtime_source,
             "F2 optical profile is not consumed by the production Renderer uniforms")
     require("float opticalHighlightAlpha = f2PassEnabled(3)" in shader_source and

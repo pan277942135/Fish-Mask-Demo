@@ -318,6 +318,8 @@ class FishMaskF2InspectorInstrumentationTest {
     private const val FLOW_TIMEOUT_MS = 3 * 60 * 1000L
     private const val POLL_INTERVAL_MS = 16L
     private const val MIN_ABLATION_CHANGED_PIXELS = 24
+    private const val MIN_MESH_TARGET_CHANGED_FRACTION = 0.005
+    private const val MIN_MESH_LOCALIZATION_RATIO = 2.0
     private const val MAX_ZERO_BODY_CHANGED_PIXELS = 6
     private const val MIN_ABLATION_LUMA_DELTA = 2.0
     private const val MIN_COVERAGE_GAP_SAMPLES = 24
@@ -530,7 +532,9 @@ class FishMaskF2InspectorInstrumentationTest {
         assetId,
       )
       val passed = delta.getInt("targetChangedPixels") >= MIN_ABLATION_CHANGED_PIXELS &&
-        delta.getInt("targetChangedPixels") > delta.getInt("otherPerimeterChangedPixels")
+        delta.getDouble("targetChangedFraction") >= MIN_MESH_TARGET_CHANGED_FRACTION &&
+        delta.getDouble("targetChangedFraction") >
+        delta.getDouble("otherPerimeterChangedFraction") * MIN_MESH_LOCALIZATION_RATIO
       meshReport.put(assetId, JSONObject()
         .put("baseline", allMeshBaselineName)
         .put("ablation", ablationName)
@@ -839,6 +843,8 @@ class FishMaskF2InspectorInstrumentationTest {
         .put("targetMeanAbsoluteLumaDelta", targetDelta.sum / targetDelta.samples.coerceAtLeast(1))
         .put("targetMaxLumaDelta", targetDelta.maximum)
         .put("otherPerimeterChangedPixels", otherDelta.changed)
+        .put("otherPerimeterSamples", otherDelta.samples)
+        .put("otherPerimeterChangedFraction", otherDelta.changed.toDouble() / otherDelta.samples.coerceAtLeast(1))
         .put("otherPerimeterMeanAbsoluteLumaDelta", otherDelta.sum / otherDelta.samples.coerceAtLeast(1))
         .put("changedPixelLumaThreshold", MIN_ABLATION_LUMA_DELTA)
     } finally {

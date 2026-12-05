@@ -1,6 +1,19 @@
 # F2 Test Results
 
-## Latest exact Main `3dc41a2` hosted checkpoint — run 47546597850
+## Current repair — based on Main `95aa279836db8deac3fbdcf5a7c30a1929ae4102`
+
+- `./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`: **PASS**, 125 tests across 38 JUnit XML files; 0 failures, errors, or skipped tests.
+- `python3 scripts/verify_f2_runtime_contracts.py`: **PASS**; active design/runtime contracts, B02–B10 source identities and production consumers agree.
+- JSON parsing for the v1.2 mesh/material contracts and B06 derivation record: **PASS**.
+- `git diff --check`: **PASS**.
+- B06 actual production-mesh-to-B15 mask test: **PASS**, mean alpha >=215/255 and at least 95% of centerline samples alpha>=128.
+- Hosted API36 shader compile, GPU framebuffer ablations, native-resolution screenshot review and final ARM64 APK: **PENDING**. F2 high fidelity remains **FAIL** until these captures pass.
+
+The initial full local attempt caught a wrong asset root in the new test and a generic signed-distance gate that conflicted with the measured B15 gold lane. Both were corrected from the emitted file path and exact signed-distance result; focused tests and the full suite now pass.
+
+## Historical test results
+
+### Latest exact Main `3dc41a2` hosted checkpoint — run 47546597850
 
 - Basic/JVM/ARM64 Debug APK and API36 four-photo classifier passed. APK artifact `15944171111` is signed ARM64-only, 100,002,568 bytes; SHA256 `07933a4ced6f25a1bcee9852f42ea39e3e0dff1872c97da2c54e53f8bd05614b`. This is an intermediate checkpoint.
 - Native visual artifact `15944498089` contains eight production screenshot stages and a real `C25_DRAW_PROGRESS` capture. The next actual C50 receipt was emitted, but the Android window-commit observer did not report a commit after its timestamp `298669233817`; its last observed commit was `298551143212`. The test timed out after 2.5 seconds. The application continued through real contour stability, snakehead / 黑鱼 reveal and Result Handoff in the device log. The mismatch is isolated to the screenshot host-frame gate; no business event was fabricated.

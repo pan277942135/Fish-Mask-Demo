@@ -585,7 +585,9 @@ uniform float uF2EdgeViewCosineAtEdge;
 uniform float uF2EdgeFresnelGain;
 uniform float uF2EdgeNormalSpecularPower;
 uniform float uF2EdgeNormalSpecularGain;
+uniform float uF2EdgeHighlightAlphaGain;
 uniform float uF2EdgeMaximumContribution;
+uniform float uF2NormalRefractionGain;
 uniform float uF2FlowUvTravelPerSecond;
 uniform float uF2FlowPulseRadiansPerSecond;
 uniform float uF2FlowCrestRadiansPerSecond;
@@ -687,9 +689,9 @@ void main() {
     float f2CoverageForRefraction = 0.0;
     float f2EventForRefraction = 0.0;
     float f2OpticalHighlight = 0.0;
+    vec2 f2RefractionNormalOffset = vec2(0.0);
     if (uUseF2Material == 1) {
         vec3 stageFlow = texture(uStageFlowTex, f2MaterialUv).rgb;
-        vec3 stageNormal = texture(uStageNormalTex, f2MaterialUv).rgb * 2.0 - 1.0;
         bool flowPassEnabled = f2PassEnabled(2);
         vec2 flowDirection = flowPassEnabled ? (stageFlow.rg * 2.0 - 1.0) * uF2FlowContribution : vec2(0.0);
         vec2 animatedUv = vec2(
@@ -697,6 +699,12 @@ void main() {
             clamp(f2MaterialUv.y + flowDirection.y * 0.018, 0.0, 1.0)
         );
         if (!flowPassEnabled) animatedUv = f2MaterialUv;
+        // B14 shares B13's independent arc/cross-section coordinates, so its relief travels
+        // with the water. Project tangent-space axes through this mesh's screen-space frame.
+        vec3 stageNormal = texture(uStageNormalTex, animatedUv).rgb * 2.0 - 1.0;
+        vec2 tangentDirection = normalize(vec2(-vNormalDir.y, vNormalDir.x));
+        vec2 outwardDirection = normalize(vNormalDir);
+        f2RefractionNormalOffset = tangentDirection * stageNormal.x + outwardDirection * stageNormal.y;
         vec4 source = texture(uLayerRgbaTex, animatedUv);
         vec3 sampledNormal = normalize(vec3(stageNormal.xy, max(stageNormal.z, 0.18)));
         vec3 normal = normalize(mix(vec3(0.0, 0.0, 1.0), sampledNormal, clamp(uF2NormalContribution, 0.0, 1.0)));
@@ -750,7 +758,7 @@ void main() {
             bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv);
         }
         float opticalHighlightAlpha = f2PassEnabled(3)
-            ? bodyCoverage * bodyEnv * f2OpticalHighlight * 0.22
+            ? bodyCoverage * bodyEnv * f2OpticalHighlight * uF2EdgeHighlightAlphaGain
             : 0.0;
         float eventBloom = 0.0;
         if (f2PassEnabled(7) && uF2EventActivation > 0.0) {
@@ -977,8 +985,8 @@ void main() {
             nDir = normalize(nDir + materialNormal.xy * 0.18);
         }
         if (uUseF2Material == 1) {
-            vec3 materialNormal = texture(uStageNormalTex, f2MaterialUv).rgb * 2.0 - 1.0;
-            nDir = normalize(nDir + materialNormal.xy * uF2NormalContribution);
+            nDir = normalize(nDir + f2RefractionNormalOffset *
+                uF2NormalContribution * uF2NormalRefractionGain);
         }
         float refractionScale = uUseF2Material == 1 ? uF2RefractionScalePx : uRefractionPx;
         float f2RefractionCoverage = uUseF2Material == 1

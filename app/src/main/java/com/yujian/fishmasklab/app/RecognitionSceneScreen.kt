@@ -1103,8 +1103,8 @@ private fun F2InspectorPanel(
     InspectorChip("Apply Preview Profile", true) { onOptionsChanged(options.copy(inspectionProgress = previewProgress)) }
     InspectorChip("Export Current Profile", false) {
       val settings = org.json.JSONObject()
-        .put("schemaVersion", "fish-mask-f2-debug-profile-v1.1")
-        .put("profileVersion", "1.1")
+        .put("schemaVersion", "fish-mask-f2-debug-profile-v1.2")
+        .put("profileVersion", "1.2")
         .put("captureTimestamp", java.time.Instant.now().toString())
         .put("deviceInfo", org.json.JSONObject()
           .put("manufacturer", android.os.Build.MANUFACTURER)
@@ -1127,8 +1127,8 @@ private fun F2InspectorPanel(
         .put("fixedMaterialPhaseSeconds", options.fixedMaterialPhaseSeconds ?: org.json.JSONObject.NULL)
         .put("inspectionProgress", previewProgress)
         .put("photoGeometry", photoFrameSummary)
-        .put("meshRevision", "F2_MESH_GEOMETRY_CONTRACT_V1.1")
-        .put("materialRevision", "F2_SHADER_MATERIAL_CONTRACT_V1.1")
+        .put("meshRevision", "F2_MESH_GEOMETRY_CONTRACT_V1.2")
+        .put("materialRevision", "F2_SHADER_MATERIAL_CONTRACT_V1.2")
         .put("motionRevision", "F2_MOTION_CURVE_CONTRACT_V1.1")
         .put("parameterValues", org.json.JSONObject()
           .put("mainWidthScale", options.mainWidthScale)
@@ -1199,11 +1199,11 @@ private fun Set<String>.toggle(value: String): Set<String> =
 
 internal fun importF2DebugProfile(imported: String, fallback: Tab2DebugOptions): Tab2DebugOptions? = runCatching {
   val profile = org.json.JSONObject(imported)
-  check(profile.getString("schemaVersion") == "fish-mask-f2-debug-profile-v1.1")
-  check(profile.getString("profileVersion") == "1.1")
+  check(profile.getString("schemaVersion") in setOf("fish-mask-f2-debug-profile-v1.1", "fish-mask-f2-debug-profile-v1.2"))
+  check(profile.getString("profileVersion") in setOf("1.1", "1.2"))
   check(profile.getString("debugMode") == "DEBUG_INSPECTION")
-  check(profile.getString("meshRevision") == "F2_MESH_GEOMETRY_CONTRACT_V1.1")
-  check(profile.getString("materialRevision") == "F2_SHADER_MATERIAL_CONTRACT_V1.1")
+  check(profile.getString("meshRevision") in setOf("F2_MESH_GEOMETRY_CONTRACT_V1.1", "F2_MESH_GEOMETRY_CONTRACT_V1.2"))
+  check(profile.getString("materialRevision") in setOf("F2_SHADER_MATERIAL_CONTRACT_V1.1", "F2_SHADER_MATERIAL_CONTRACT_V1.2"))
   check(profile.getString("motionRevision") == "F2_MOTION_CURVE_CONTRACT_V1.1")
   check(profile.getString("sourceCommitSha").matches(Regex("[0-9a-fA-F]{40}")))
   val meshes = profile.getJSONArray("enabledMeshes").strings().toSet()

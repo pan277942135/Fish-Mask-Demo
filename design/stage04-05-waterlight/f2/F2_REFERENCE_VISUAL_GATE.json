@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47546597850",
-        "sourceSha": "3dc41a265b6630b6fdd2f1d42631ac8d6409a5af",
+        "run": "47558211474",
+        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
         "meshIds": [
           "B02",
           "B03",
@@ -29,7 +29,7 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "evidencePath": "API36 native visual artifact 15944498089"
+        "evidencePath": "API36 native visual artifact 15949986652"
       },
       "evidencePath": "GitHub Actions run 47542884285, artifacts 15942218355 (native visual) and 15941769969 (production runtime)",
       "result": "PASS",
@@ -44,9 +44,9 @@
       "expectedRange": "source cubic flatten error <=0.5 target pixels; no shared centerline substitution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "currentSourceRevision": "F2.1-reference-derived-v1.1",
+        "currentSourceRevision": "F2.1-reference-derived-v1.1 on exact Main 95aa279; B06 local candidate F2.1-reference-derived-v1.2",
         "svgIdentity": "9 distinct paths",
-        "localGeometryTests": "PASS",
+        "localGeometryAndB06MaskTests": "PASS",
         "mappedOverlay": "NOT_CAPTURED"
       },
       "evidencePath": "local Stage04_05SvgPathCompilerTest and F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
@@ -62,12 +62,30 @@
       "expectedRange": "zero B15 coverage gives zero water-body alpha; authored gaps remain clear; each resource ablation changes only its dependent contribution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "shaderTerms": "B15/B13/B14/B17/event-local B16 wired",
-        "framebufferAblations": "NOT_RUN"
+        "run": "47558211474",
+        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
+        "B15ZeroChangedFraction": 0.23009806071618785,
+        "B15ZeroEquivalentToBodyOff": true,
+        "B13ChangedFraction": 0.18030013471599987,
+        "B14ChangedFraction": 0.002897960462420502,
+        "B17ChangedFraction": 0.034336915316895894,
+        "B12ChangedFraction": 0.002639394086922654,
+        "meshAblationsReached": [
+          "B02",
+          "B03",
+          "B04",
+          "B05",
+          "B06",
+          "B07"
+        ],
+        "B07TargetFraction": 0.04618723866066584,
+        "B07OtherFraction": 0.007054025078934835,
+        "B07TargetToOtherDensityRatio": 6.55,
+        "B07Outcome": "FALSE_FAIL_FROM_RAW_COUNT_COMPARISON"
       },
-      "evidencePath": "production shader source and F2 material contract",
+      "evidencePath": "API36 native visual artifact 15949986652: f2_gpu_framebuffer_ablation_report.json",
       "result": "PARTIAL",
-      "failureReason": "No current-revision GPU ablation proves isolated visual contribution."
+      "failureReason": "B14 optical contribution is too weak on v1.1 (0.29% changed edge samples); B07 test compared unequal ROI raw counts. The corrected normal-map and area-normalized gates are pending exact-head API36."
     },
     {
       "id": "V04",
@@ -78,17 +96,17 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47542884285",
-        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
+        "run": "47558211474",
+        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
         "resultHandoff": true,
         "sessionId": "sess_1_1_2",
         "species": "snakehead / 黑鱼",
-        "productionDiagnosticsZipSha256": "0c929dc78c18f5789601876b9801bb0f97518f54cba30ef3c61681add30c99b0",
-        "diagnosticZipBytes": 173872,
+        "diagnosticZipBytes": 170768,
+        "productionDiagnosticsZipSha256": "c4bed31b35e0ac20bbf1717604ddc93a8e7f95f005fea00f150ba780e733b70a",
         "threePhotoReplayCancellationRegression": "PASS"
       },
-      "evidencePath": "GitHub Actions run 47542884285, artifacts 15941769969 (production runtime) and 15942218355 (native visual)",
+      "evidencePath": "Actions run 47558211474 artifact 15948902800",
       "result": "PASS",
       "failureReason": null
     },
@@ -127,8 +145,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47542884285",
-        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
+        "run": "47558211474",
+        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
         "meshIds": [
           "B02",
           "B03",
@@ -141,9 +159,9 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
+        "derivative": "v1.1; B06 v1.2 pending hosted"
       },
-      "evidencePath": "GitHub Actions run 47542884285, artifacts 15942218355 (native visual) and 15941769969 (production runtime)",
+      "evidencePath": "Actions run 47558211474 artifact 15949986652",
       "result": "PASS",
       "failureReason": null
     },
@@ -156,19 +174,17 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "3dc41a265b6630b6fdd2f1d42631ac8d6409a5af",
-        "run": "47546597850",
-        "perimeterCoverageFraction": 0.9067554709800191,
-        "longestUnlitArcFraction": 0.04567078972407231,
-        "meanLocalLumaDelta": 4.104306850618459,
-        "fractionAtMinimumContrast": 0.08468125594671741,
-        "minimumContrastThreshold": 10.0,
-        "manualReview": "faint narrow regular perimeter; no reference-like broad separated water ribbons or readable corner loops",
-        "gpuAblations": "NOT_RUN"
+        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
+        "run": "47558211474",
+        "perimeterCoverageFraction": "NOT_RECOMPUTED",
+        "longestUnlitArcFraction": "NOT_RECOMPUTED",
+        "meanLocalLumaDelta": "NOT_RECOMPUTED",
+        "manualReview": "faint narrow perimeter; no reference-like broad separated water ribbons or readable corner loops",
+        "gpuAblations": "captured; B14 contribution 0.29% changed edge samples"
       },
-      "evidencePath": "API36 native visual artifact 15944498089; KF01/KF02 screenshots remeasured with scripts/verify_api36_visual_evidence.py::perimeter_coverage",
+      "evidencePath": "API36 native visual artifact 15949986652; manual contact-sheet review",
       "result": "FAIL",
-      "failureReason": "Mean local contrast and visible shape remain far below the high-fidelity goal; coverage metrics are diagnostic only."
+      "failureReason": "Manual native screenshot review shows a clear high-fidelity gap; diagnostic legacy coverage metrics do not substitute for reference comparison."
     },
     {
       "id": "V09",
@@ -179,17 +195,16 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47546597850",
-        "sourceSha": "3dc41a265b6630b6fdd2f1d42631ac8d6409a5af",
-        "visualTestFailure": "C50_DRAW_PROGRESS window frame-commit timeout 2.5s after a genuine contour progress draw receipt",
-        "inspectorFailure": "F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED:f2_inspector_baseline_screen.png",
-        "controlsReached": false,
-        "gpuFramebufferAblations": "NOT_RUN",
-        "currentFix": "request a real host DecorView frame after the existing draw receipt; mirror evidence to shell-owned /data/local/tmp/FishMaskApi36/f2-evidence"
+        "run": "47558211474",
+        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
+        "visualTestFailure": "B07 area-localization assertion used raw changed-pixel counts across unequal ROIs",
+        "inspectorCapture": "PASS through B07 ablation",
+        "gpuFramebufferAblations": "B15/B13/B14/B17/B12 and B02-B07 captured; B08-B10 and overlays not reached",
+        "localFix": "Normalize changed-pixel ratios by per-ROI sample count; target >=0.5% and >=2x other-region density, while retaining 24-pixel floor"
       },
-      "evidencePath": "GitHub Actions run 47546597850 artifact 15944498089, device Logcat and instrumentation-method-results.txt",
+      "evidencePath": "Actions run 47558211474 artifact 15949986652 and local compile/tests",
       "result": "PARTIAL",
-      "failureReason": "The host-frame and Inspector artifact-staging repairs have not yet run on exact-head API36."
+      "failureReason": "Exact-head API36 has not yet exercised the normalized B07 gate and newly repaired optical shader."
     }
   ],
   "legacyF1CoverageGate": {

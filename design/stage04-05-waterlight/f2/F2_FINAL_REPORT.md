@@ -1,3 +1,11 @@
+# F2 Final Report
+
+## Current exact-parent repair status — Main `95aa279836db8deac3fbdcf5a7c30a1929ae4102`
+
+A new v1.2 B06 gold-lane derivative now fits the packaged B15 coverage mask. The production F2 shader flow-advects B14 and projects its tangent-space normal through each mesh's real screen-space tangent/outward frame. Contract parameters control local refraction and edge-highlight response. The Inspector ablation gate now compares normalized ROI densities, preserving absolute and relative locality thresholds.
+
+Local verification passes: 125 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 resource-contract validation and diff whitespace checks. The updated production renderer has not yet run on Hosted API36; no current visual, APK-delivery, or complete F2 pass is claimed. The B06 GPU ablation and full native visual comparison are the next exact-HEAD gates.
+
 # F2 V1.1 Final Report — Active Visual Gate Repair
 
 **Status:** `F2_V11_PARTIAL_WITH_CHECKPOINT_APK` (not a visual or final-delivery pass).

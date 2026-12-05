@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v1.1",
+  "schemaVersion": "fish-mask-f2-shader-material-v1.2",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
@@ -11,9 +11,10 @@
       "widthAbsU": 0.2,
       "viewCosineAtEdge": 0.12,
       "fresnelGain": 5.2,
-      "normalSpecularPower": 6.0,
-      "normalSpecularGain": 0.18,
-      "maximumContribution": 0.82
+      "normalSpecularPower": 4.0,
+      "normalSpecularGain": 0.34,
+      "maximumContribution": 0.82,
+      "highlightAlphaGain": 0.3
     },
     "continuousFlow": {
       "uvTravelPerSecond": 0.08,
@@ -21,6 +22,13 @@
       "crestRadiansPerSecond": 4.2,
       "vertexOscillationScale": 1.45,
       "displacementPhotoW": 0.0052
+    },
+    "localRefraction": {
+      "normalMapSpace": "TANGENT_ARC_AND_OUTWARD_CROSS_SECTION",
+      "normalMapUv": "B13_FLOW_ADVECTED_RIBBON_UV",
+      "normalOffsetGain": 1.6,
+      "screenSampling": "LOCAL_PHOTO_AND_SCENE_FRAMEBUFFER",
+      "flattenedReferenceIor": "NOT_DIRECTLY_OBSERVABLE"
     }
   },
   "textureCoordinates": {
@@ -67,76 +75,96 @@
   "materials": {
     "ICE_WATER_BODY": {
       "layer": 0,
-      "displayAlbedoSrgb": [0.94, 0.99, 1.0],
+      "displayAlbedoSrgb": [
+        0.94,
+        0.99,
+        1.0
+      ],
       "sourceTextureMix": 0.14,
       "baseAlpha": 0.24,
       "alphaMax": 0.35,
       "coverageTexture": "main_l.png",
       "flowContribution": 0.62,
-      "normalContribution": 0.58,
+      "normalContribution": 0.72,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 1.4,
-      "lutContribution": 0.18,
+      "refractionScalePxAtPhotoW918": 4.8,
+      "lutContribution": 0.28,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
     },
     "SECONDARY_ICE_WATER": {
       "layer": 0,
-      "displayAlbedoSrgb": [0.84, 0.96, 1.0],
+      "displayAlbedoSrgb": [
+        0.84,
+        0.96,
+        1.0
+      ],
       "sourceTextureMix": 0.18,
       "baseAlpha": 0.2,
       "alphaMax": 0.3,
       "coverageTexture": "secondary_l.png",
       "flowContribution": 0.56,
-      "normalContribution": 0.52,
+      "normalContribution": 0.64,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 1.0,
-      "lutContribution": 0.12,
+      "refractionScalePxAtPhotoW918": 3.6,
+      "lutContribution": 0.2,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
     },
     "EMERALD_FILAMENT": {
       "layer": 1,
-      "displayAlbedoSrgb": [0.1, 0.84, 0.42],
+      "displayAlbedoSrgb": [
+        0.1,
+        0.84,
+        0.42
+      ],
       "sourceTextureMix": 0.18,
       "baseAlpha": 0.18,
       "alphaMax": 0.24,
       "coverageTexture": "emerald_l.png",
       "flowContribution": 0.7,
-      "normalContribution": 0.44,
+      "normalContribution": 0.52,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 0.8,
-      "lutContribution": 0.1,
+      "refractionScalePxAtPhotoW918": 2.8,
+      "lutContribution": 0.14,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
     },
     "GOLD_FILAMENT": {
       "layer": 2,
-      "displayAlbedoSrgb": [1.0, 0.78, 0.34],
+      "displayAlbedoSrgb": [
+        1.0,
+        0.78,
+        0.34
+      ],
       "sourceTextureMix": 0.14,
       "baseAlpha": 0.14,
       "alphaMax": 0.22,
       "coverageTexture": "gold_l.png",
       "flowContribution": 0.48,
-      "normalContribution": 0.38,
+      "normalContribution": 0.46,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 0.6,
-      "lutContribution": 0.08,
+      "refractionScalePxAtPhotoW918": 2.4,
+      "lutContribution": 0.12,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
     },
     "CORNER_ICE_WATER": {
       "layer": 0,
-      "displayAlbedoSrgb": [0.9, 0.98, 1.0],
+      "displayAlbedoSrgb": [
+        0.9,
+        0.98,
+        1.0
+      ],
       "sourceTextureMix": 0.16,
       "baseAlpha": 0.18,
       "alphaMax": 0.28,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
       "flowContribution": 0.64,
-      "normalContribution": 0.58,
+      "normalContribution": 0.68,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 1.2,
-      "lutContribution": 0.14,
+      "refractionScalePxAtPhotoW918": 4.0,
+      "lutContribution": 0.22,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "CORNER_EVENT_ACTIVATED_MESH"
     }
@@ -164,7 +192,8 @@
   "normalMap": {
     "assetId": "B14",
     "channels": "tangent-space XYZ remapped to [-1,1]",
-    "wrap": "CLAMP_TO_EDGE"
+    "wrap": "CLAMP_TO_EDGE",
+    "application": "B14 tangent X maps along the independent SVG arc; tangent Y maps across the ribbon; the result is projected through runtime tangent/outward vectors before screen-space refraction."
   },
   "colorMap": {
     "assetId": "B17",
@@ -172,5 +201,5 @@
     "wrap": "CLAMP_TO_EDGE"
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
-  "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references"
+  "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation."
 }

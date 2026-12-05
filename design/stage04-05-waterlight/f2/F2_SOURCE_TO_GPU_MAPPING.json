@@ -135,9 +135,9 @@
     },
     {
       "assetId": "B06",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B06_gold_perimeter_lane_v1_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_2/B06_gold_perimeter_lane_v1_2.svg",
       "sourcePathId": "B06",
-      "sourceRevision": "F2.1-reference-derived-v1.1",
+      "sourceRevision": "F2.1-reference-derived-v1.2",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -149,7 +149,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",

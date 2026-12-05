@@ -1,9 +1,12 @@
 package com.yujian.fishmasklab.integration.orb.task
 
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,8 +30,8 @@ class F2RuntimeContractsTest {
 
     assertEquals((2..10).map { "B" + it.toString().padStart(2, '0') }.toSet(),
       contracts.meshSpecs.map { it.assetId }.toSet())
-    assertEquals("B06_gold_perimeter_lane_v1_1.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v1.1", contracts.meshSpecs.single { it.assetId == "B06" }.sourceRevision)
+    assertEquals("B06_gold_perimeter_lane_v1_2.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.2", contracts.meshSpecs.single { it.assetId == "B06" }.sourceRevision)
     assertEquals("EVENT_ACTIVATED_MESH", contracts.meshSpecs.single { it.assetId == "B10" }.coverageTexture)
     assertEquals(0.028f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
     assertEquals(0.014f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
@@ -46,6 +49,8 @@ class F2RuntimeContractsTest {
     assertEquals(0.76f, contracts.opticalProfile.edgeCenterAbsU, 0.000001f)
     assertEquals(0.08f, contracts.opticalProfile.flowUvTravelPerSecond, 0.000001f)
     assertEquals(1.45f, contracts.opticalProfile.vertexOscillationScale, 0.000001f)
+    assertEquals(1.6f, contracts.opticalProfile.normalMapRefractionGain, 0.000001f)
+    assertEquals(0.30f, contracts.opticalProfile.edgeHighlightAlphaGain, 0.000001f)
     val ice = contracts.materials.getValue("ICE_WATER_BODY")
     assertEquals(listOf(0.94f, 0.99f, 1.0f), ice.displayAlbedoSrgb)
     assertEquals(0.14f, ice.sourceTextureMix, 0.000001f)
@@ -60,6 +65,9 @@ class F2RuntimeContractsTest {
     assertTrue(perimeterShader.contains("clamp(uF2SourceTextureMix, 0.0, 1.0)"))
     assertTrue(perimeterShader.contains("uF2EdgeFresnelGain"))
     assertTrue(perimeterShader.contains("float opticalHighlightAlpha = f2PassEnabled(3)"))
+    assertTrue(perimeterShader.contains("texture(uStageNormalTex, animatedUv)"))
+    assertTrue(perimeterShader.contains("tangentDirection * stageNormal.x + outwardDirection * stageNormal.y"))
+    assertTrue(perimeterShader.contains("uF2NormalRefractionGain"))
     assertTrue(perimeterShader.contains("uF2FlowPulseRadiansPerSecond"))
     assertTrue(perimeterShader.contains("uF2FlowUvTravelPerSecond"))
     assertTrue(perimeterShader.contains("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;"))
@@ -75,5 +83,54 @@ class F2RuntimeContractsTest {
     assertTrue(contracts.motion.isValid())
     assertTrue(contracts.opticalProfile.isValid())
     assertFalse(contracts.materials.getValue("ICE_WATER_BODY").baseAlpha <= 0f)
+  }
+
+  @Test
+  fun `B06 v1_2 centerline follows the authored B15 gold coverage lane`() {
+    val cwd = File(".").canonicalFile
+    val root = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile
+    val assetRoot = File(root, "app/src/main/assets")
+    val contractDir = File(assetRoot, "stage04_05_waterlight/f2")
+    fun json(name: String) = JSONObject(File(contractDir, name).readText())
+    val contracts = F2RuntimeContracts.parse(
+      mesh = json("F2_MESH_GEOMETRY_CONTRACT.json"),
+      material = json("F2_SHADER_MATERIAL_CONTRACT.json"),
+      composite = json("F2_LAYER_COMPOSITE_CONTRACT.json"),
+      motion = json("F2_MOTION_CURVE_CONTRACT.json"),
+    )
+    val spec = contracts.meshSpecs.single { it.assetId == "B06" }
+    val svg = File(assetRoot, spec.sourcePath).readText()
+    val geometry = Stage04_05SvgPathCompiler.compile(svg)
+    val frame = contracts.referenceFrame
+    val table = PerimeterArcLengthTable(
+      PerimeterPathGeometry(PhotoFrameGeometry(frame.minX, frame.minY, frame.maxX, frame.maxY, frame.cornerRadius)),
+      512,
+    )
+    val mesh = PerimeterIndependentMeshBuilder.build(
+      geometry, spec, frame, table, 1000, 1200,
+      contracts.adaptiveErrorTargetPx, contracts.maximumSamplesPerPath, 1L,
+    )
+    val coverage = BitmapFactory.decodeFile(
+      File(assetRoot, "stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_gold_l.png").absolutePath,
+    )
+    assertNotNull("B15 gold alpha mask must decode", coverage)
+    coverage!!
+    try {
+      val alpha = mesh.centerlineSamples.map { point ->
+        val photoU = (point.x - frame.minX) / frame.width
+        val photoV = (point.y - frame.minY) / frame.height
+        val u = 0.5f + (photoU - 0.5f) * contracts.coverageFrameScaleX
+        val v = 0.5f + (photoV - 0.5f) * contracts.coverageFrameScaleY
+        val x = (u * coverage.width).toInt().coerceIn(0, coverage.width - 1)
+        val y = (v * coverage.height).toInt().coerceIn(0, coverage.height - 1)
+        Color.red(coverage.getPixel(x, y))
+      }
+      val mean = alpha.average()
+      val supportedFraction = alpha.count { it >= 128 }.toDouble() / alpha.size
+      assertTrue("B06 should stay within its authored gold lane: mean=$mean supported=$supportedFraction", mean >= 215.0)
+      assertTrue("B06 should retain alpha>=128 along >=95% of its curve: $supportedFraction", supportedFraction >= 0.95)
+    } finally {
+      coverage.recycle()
+    }
   }
 }
