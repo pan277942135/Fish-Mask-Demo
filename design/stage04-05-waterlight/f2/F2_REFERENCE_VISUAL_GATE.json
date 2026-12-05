@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47537001748",
-        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
+        "run": "47539370678",
+        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
         "meshIds": [
           "B02",
           "B03",
@@ -31,7 +31,7 @@
         "geometryFingerprintsCompleteAndDistinct": true,
         "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
       },
-      "evidencePath": "GitHub Actions run 47537001748, artifacts 15940406905 (native visual) and 15940123629 (production runtime)",
+      "evidencePath": "GitHub Actions run 47539370678, artifacts 15940564643 (native visual) and 15940903692 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -78,21 +78,17 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47537001748",
-        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
+        "run": "47539370678",
+        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
         "resultHandoff": true,
-        "diagnosticsZipSha256": "5bf36915a0d3d87c78f15011bf533c07446f2d99f0e5e6ea938962112f46dc8c",
-        "threePhotoSessionRegression": "PASS",
         "sessionId": "sess_1_1_2",
         "species": "snakehead / 黑鱼",
-        "productionDiagnosticsZipSha256": "51e13c6d4828be81eb8b0b9fb5d7e526e9daf36e93e139f35b8dd84a47a79353",
-        "nativeVisualDiagnosticsZipSha256": "e32eb1cd3d646d3a1dacb5a34adc334c5d258e6836453affc6522282c5553a06",
-        "contourStabilityMs": 1416.7,
-        "perimeterFrames": 82,
-        "diagnosticZipSha256": "95527500dfa63c90d4690d7b199adb6a26df9d0e623ebb377f753c5c7b08de52"
+        "productionDiagnosticsZipSha256": "9dcaafb17df7a06dbd101439996953e8227905d0e9dac1690c000ef4f17aea17",
+        "diagnosticZipBytes": 169601,
+        "threePhotoReplayCancellationRegression": "PASS"
       },
-      "evidencePath": "GitHub Actions run 47537001748, artifacts 15940406905 (native visual) and 15940123629 (production runtime)",
+      "evidencePath": "GitHub Actions run 47539370678, artifacts 15940903692 (production runtime) and 15940564643 (native visual)",
       "result": "PASS",
       "failureReason": null
     },
@@ -131,8 +127,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47537001748",
-        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
+        "run": "47539370678",
+        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
         "meshIds": [
           "B02",
           "B03",
@@ -144,10 +140,10 @@
           "B09",
           "B10"
         ],
-        "uniqueFingerprints": true,
-        "geometryRevision": "F2.1-reference-derived-v1.1"
+        "geometryFingerprintsCompleteAndDistinct": true,
+        "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
       },
-      "evidencePath": "GitHub Actions run 47537001748, artifacts 15940406905 (native visual) and 15940123629 (production runtime)",
+      "evidencePath": "GitHub Actions run 47539370678, artifacts 15940564643 (native visual) and 15940903692 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -160,17 +156,17 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
-        "run": "47537001748",
-        "perimeterCoverageFraction": 0.9067554709800191,
+        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
+        "run": "47539370678",
+        "perimeterCoverageFraction": 0.9062797335870599,
         "longestUnlitArcFraction": 0.04567078972407231,
         "meanLocalLumaDelta": 4.104306850618459,
         "fractionAtMinimumContrast": 0.08468125594671741,
         "minimumContrastThreshold": 10.0
       },
-      "evidencePath": "GitHub Actions run 47537001748, artifact 15940406905 visual-motion-metrics.json and native contact sheet",
+      "evidencePath": "GitHub Actions run 47539370678, artifact 15940564643 visual-motion-metrics.json and native contact sheet",
       "result": "FAIL",
-      "failureReason": "Manual native comparison shows a faint narrow perimeter; F2 high-fidelity visual criteria remain unmet."
+      "failureReason": "Manual native comparison still shows a faint narrow perimeter; F2 high-fidelity visual criteria remain unmet."
     },
     {
       "id": "V09",
@@ -181,17 +177,19 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47537001748",
-        "sourceSha": "b75441ba15051325145984a581384c345cba0f78",
-        "failure": "P01 chip could not settle into the safe area; clipped bounds y=2310-2374px, safe bottom=2332px",
+        "run": "47539370678",
+        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
+        "failure": "B02/P01 toggles and Wireframe selection passed; Complete motion preset is horizontally clipped at x=1028 with zero visible width because seven presets share one overflowing Row.",
         "baselineAndB02": "CAPTURED_AND_B02_ROUND_TRIP_PASSED",
-        "wireframe": "NOT_REACHED",
-        "localRepair": "Slow bounded root-space drags using unclipped position/size; full safe-area visibility and scroll-failure screenshot",
+        "p01RoundTrip": "PASS",
+        "wireframe": "TOGGLE_PASSED",
+        "gpuFramebufferAblations": "NOT_RUN",
+        "localRepair": "One Compose Row per chunk of motion presets; mirror Inspector outputs through run-as to shell-owned Download path before app uninstall.",
         "hostedRetry": "PENDING"
       },
-      "evidencePath": "GitHub Actions run 47537001748, artifact 15940406905; local FishMaskF2InspectorInstrumentationTest.kt",
+      "evidencePath": "GitHub Actions run 47539370678, artifact 15940564643; local RecognitionSceneScreen.kt and FishMaskF2InspectorInstrumentationTest.kt",
       "result": "PARTIAL",
-      "failureReason": "P01 interaction and all GPU framebuffer ablations remain incomplete."
+      "failureReason": "The actual Inspector progress-chip row overflow prevents access to Complete; evidence collection also loses app-owned files during test-runner uninstall. Local repairs require exact-head API36 validation."
     }
   ],
   "legacyF1CoverageGate": {

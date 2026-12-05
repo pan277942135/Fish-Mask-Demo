@@ -3,6 +3,7 @@ package com.yujian.fishmasklab.runtime
 import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.app.Instrumentation
 import android.content.ContentValues
@@ -1019,10 +1020,35 @@ class FishMaskF2InspectorInstrumentationTest {
       output.use { stream -> source.inputStream().use { it.copyTo(stream) } }
       val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
       check(context.contentResolver.update(uri, published, null, null) == 1)
+      check(mirrorForHostCollection(context, source, displayName)) {
+        "F2_HOST_EVIDENCE_COPY_FAILED:$displayName"
+      }
       uri
     } catch (_: Throwable) {
       context.contentResolver.delete(uri, null, null)
       null
     }
   }
+
+  /**
+   * connectedDebugAndroidTest uninstalls the target app before the host collector runs. Files
+   * inserted into MediaStore as app-owned Downloads are removed with that package, so copy each
+   * Inspector result through run-as to a shell-owned public path while instrumentation is alive.
+   */
+  private fun mirrorForHostCollection(
+    context: android.content.Context,
+    source: File,
+    displayName: String,
+  ): Boolean = runCatching {
+    require(displayName.matches(Regex("[A-Za-z0-9_.-]+"))) { "Unsafe F2 evidence filename" }
+    val outputDirectory = "/sdcard/Download/FishMaskApi36/f2-evidence"
+    val outputPath = "$outputDirectory/$displayName"
+    fun quote(value: String) = "'${value.replace("'", "'\\''")}'"
+    val command = "mkdir -p ${quote(outputDirectory)} && " +
+      "run-as ${context.packageName} cat ${quote(source.absolutePath)} > ${quote(outputPath)} && " +
+      "test -s ${quote(outputPath)} && printf F2_EVIDENCE_COPY_OK || printf F2_EVIDENCE_COPY_FAILED"
+    val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+    val output = ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+    output.contains("F2_EVIDENCE_COPY_OK")
+  }.getOrDefault(false)
 }

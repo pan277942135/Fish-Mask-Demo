@@ -550,3 +550,16 @@ Next: push the locally compiling Inspector diagnostic repair through ordinary fa
 - Exact checkpoint APK artifact 15940231383 is signed ARM64-only, 100,002,568 bytes, SHA256 45c8115d3df84c07668d9ace9052df3ac6af3c629f036da1545d53855f9605ae; it predates the active scroll repair. Issue #2 remains open and USER_DEVICE_QA_PENDING is separate.
 
 Next: push the compiled scroll repair with this corrected ledger, run the exact-head hosted matrix, complete Inspector/GPU ablations, and use their framebuffer deltas to repair production geometry and materials. Do not declare visual or final delivery PASS.
+
+## Exact Main `63e96fb` hosted checkpoint — run 47539370678
+
+- Basic/JVM/ARM64 APK, API36 four-photo classifier, production R1–R4 full flow and evidence package passed. Real-model regression detected all four fixtures and completed four classification calls with locked TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`; `preset_fish` is correctly returned as UNKNOWN at 0.187.
+- Production session `sess_1_1_2` reached same-session `snakehead` / `黑鱼` Result Handoff with `FULL_FLOW_CHAIN_CAPTURED`. Three photo sessions, replay identity, cancellation reset, and runtime diagnostic export passed. Diagnostic ZIP: 169,601 bytes, SHA256 `9dcaafb17df7a06dbd101439996953e8227905d0e9dac1690c000ef4f17aea17`; all listed entries verified.
+- Native API36 capture confirms B02–B10 mesh submissions and nine distinct geometry fingerprints, but the perimeter is still faint: mean local luma delta `4.104307`, only `8.47%` of edge probes reach delta 10. Coverage `0.906280` is retained only as diagnostic evidence. Manual contact-sheet review fails the F2 high-fidelity objective.
+- Inspector B02/P01 toggle round trips and Wireframe selection passed. It then failed when scrolling to `Complete`: semantics reported x=1028 and zero visible width. Source audit found all seven `chunked(4)` motion presets were placed in a single horizontal Row. The current working-tree fix creates a separate Row per chunk. The API36 runner also uninstalls the app before collecting MediaStore-owned test outputs; the current working-tree test/script fix mirrors files through `run-as` into a shell-owned Download path and collects the failure screenshot.
+- No GPU framebuffer ablations ran. Local `:app:testDebugUnitTest` and `:app:compileDebugAndroidTestKotlin` pass: 124 JVM/Robolectric tests, zero failures/errors/skips. F2 contract verification, JSON validation, shell syntax, and `git diff --check` pass. Exact source APK artifact `15940927489` is signed ARM64-only, 100,002,568 bytes, SHA256 `656e19563c90b0fa1088b2714940803d8ecb9365b9e10516fb570ff0640c438a`; it predates the active Inspector repair and is not final delivery.
+- Issue #2 remains OPEN. F2-G11 remains FAIL and `USER_DEVICE_QA_PENDING` remains separate.
+
+## Next implementation action
+
+Compile the current Inspector layout/output-retention repair, push it to `main` by ordinary fast-forward, and rerun the exact-head hosted matrix. Verify the failure screenshot/artifact collector first; then complete all GPU ablations and use their framebuffer deltas to repair production geometry and water optics. Keep Issue #2 open and do not report F2 visual or final APK completion while high-fidelity gates remain unmet.

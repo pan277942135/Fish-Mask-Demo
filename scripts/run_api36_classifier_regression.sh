@@ -479,21 +479,31 @@ fi
 if [ "$run_mode" = visual_full_resolution ]; then
   pull_download_file /sdcard/Download/FishMaskApi36/f2-inspector-runtime-report.json \
     "$report_dir/f2_inspector_runtime_report.json" json ||
+    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2_inspector_runtime_report.json \
+    "$report_dir/f2_inspector_runtime_report.json" json ||
     capture_app_file files/api36_f2_inspector/f2_inspector_runtime_report.json \
       "$report_dir/f2_inspector_runtime_report.json" json || true
   pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_baseline_screen.png \
+    "$report_dir/f2_inspector_baseline_screen.png" png ||
+    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2_inspector_baseline_screen.png \
     "$report_dir/f2_inspector_baseline_screen.png" png ||
     capture_app_file files/api36_f2_inspector/f2_inspector_baseline_screen.png \
       "$report_dir/f2_inspector_baseline_screen.png" png || true
   pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_tuned_screen.png \
     "$report_dir/f2_inspector_tuned_screen.png" png ||
+    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2_inspector_tuned_screen.png \
+    "$report_dir/f2_inspector_tuned_screen.png" png ||
     capture_app_file files/api36_f2_inspector/f2_inspector_tuned_screen.png \
       "$report_dir/f2_inspector_tuned_screen.png" png || true
   pull_download_file /sdcard/Download/FishMaskApi36/f2-gpu-framebuffer-ablation-report.json \
     "$report_dir/f2_gpu_framebuffer_ablation_report.json" json ||
+    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2-gpu-framebuffer-ablation-report.json \
+    "$report_dir/f2_gpu_framebuffer_ablation_report.json" json ||
     capture_app_file files/api36_f2_inspector/f2_gpu_framebuffer_ablation_report.json \
       "$report_dir/f2_gpu_framebuffer_ablation_report.json" json || true
   for ablation_image in \
+    f2_inspector_scroll_failure.png f2_inspector_wireframe_click_failure.png \
+    f2_inspector_wireframe_selected.png \
     f2_ablation_B02_BASELINE.png f2_ablation_B15_ZERO.png f2_ablation_P01_ZERO.png \
     f2_ablation_P01_OFF.png \
     f2_ablation_B13_OFF.png f2_ablation_B14_OFF.png f2_ablation_B17_OFF.png \
@@ -509,6 +519,7 @@ if [ "$run_mode" = visual_full_resolution ]; then
     f2_ablation_B11_OFF_ALL_PASSES.png f2_ablation_B12_OFF_ALL_PASSES.png \
     f2_ablation_B16_OFF_ALL_PASSES.png; do
     pull_download_file "/sdcard/Download/FishMaskApi36/$ablation_image" "$report_dir/$ablation_image" png ||
+      pull_download_file "/sdcard/Download/FishMaskApi36/f2-evidence/$ablation_image" "$report_dir/$ablation_image" png ||
       capture_app_file "files/api36_f2_inspector/$ablation_image" "$report_dir/$ablation_image" png || true
   done
   if ! python3 - "$report_dir/f2_gpu_framebuffer_ablation_report.json" "$report_dir" <<'PY'

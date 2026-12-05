@@ -1024,14 +1024,16 @@ private fun F2InspectorPanel(
       previewProgress = value
       onOptionsChanged(options.copy(inspectionProgress = value))
     }
-    Row(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
       listOf("Release" to 0f, "Contact" to 0.18f, "Split" to 0.25f, "Corners" to 0.36f,
         "Ascend" to 0.70f, "Top join" to 0.91f, "Complete" to 1f).chunked(4).forEach { row ->
-        row.forEach { (label, progress) ->
-          InspectorChip(label, previewProgress == progress) {
-            playing = false
-            previewProgress = progress
-            onOptionsChanged(options.copy(inspectionProgress = progress))
+        Row(modifier = Modifier.fillMaxWidth()) {
+          row.forEach { (label, progress) ->
+            InspectorChip(label, previewProgress == progress) {
+              playing = false
+              previewProgress = progress
+              onOptionsChanged(options.copy(inspectionProgress = progress))
+            }
           }
         }
       }

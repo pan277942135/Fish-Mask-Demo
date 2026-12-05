@@ -102,6 +102,12 @@
       "failure": "Exact Main b75441b API36 Inspector P01 target stopped at y=2310-2374px after ScrollBy semantics deltas; viewport safe bottom was 2332px. The control never reached a safe interaction position, so P01 round-trip and GPU ablations did not run.",
       "fix": "Replace ScrollBy semantics with slow bounded root-coordinate drags. Compute direction from SemanticsNode.positionInRoot+size, place the full control inside a central safe area, settle the paused test clock after each drag, and capture a screenshot with clipped/layout bounds if scrolling does not settle.",
       "verification": "Local :app:compileDebugAndroidTestKotlin passes. Exact-head KVM API36 retry is pending."
+    },
+    {
+      "id": "F2-INSPECTOR-PROGRESS-ROW-OVERFLOW-AND-ARTIFACT-RETENTION",
+      "failure": "Exact Main 63e96fb868906b09f23e1edf3913ff5331363091 API36 run 47539370678 passed B02/P01 and Wireframe interactions but could not bring the Complete preset into view. Semantics showed target x=1028 with zero visible width; source inspection found the seven progress presets were iterated from chunked lists inside one Row. The same run could not recover Inspector files after connectedDebugAndroidTest uninstalled the app.",
+      "fix": "Render each chunk as its own Row inside a Column. While instrumentation is still alive, mirror each Inspector report/screenshot via run-as to a shell-owned Download/FishMaskApi36/f2-evidence path and teach the host collector to retrieve it, including failure screenshots.",
+      "verification": "Local :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin both pass (complete JVM/Robolectric suite; zero test failures). F2 runtime-contract verifier, JSON validation, shell syntax, and git diff --check pass. Shell-owned evidence copying and the row layout still require exact-head API36 Actions verification; no Cloud emulator is used."
     }
   ]
 }

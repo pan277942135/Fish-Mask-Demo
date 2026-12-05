@@ -1,6 +1,16 @@
 # F2 Test Results
 
-## Current Main `e91d59e` hosted checkpoint
+## Exact Main `63e96fb` hosted checkpoint — run 47539370678
+
+- Exact-head Basic/JVM/ARM64 Debug APK PASS; API36 four-photo real-model classifier PASS (4/4 detections/classification calls; TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`); production R1–R4 full flow PASS; evidence package job PASS.
+- Production session `sess_1_1_2` reached `snakehead` / `黑鱼` Result Handoff. Three-photo recognition, replay identity, and cancellation cleanup passed. Its 169,601-byte diagnostics ZIP passed all listed entry checks (SHA256 `9dcaafb17df7a06dbd101439996953e8227905d0e9dac1690c000ef4f17aea17`).
+- Native visual job: B02 and P01 toggle round trips and Wireframe selection passed; scrolling to the `Complete` motion preset failed. The actual source had iterated `chunked(4)` values inside one `Row` instead of creating a Row per chunk; the later progress presets overflowed the Inspector horizontally. No GPU framebuffer ablations ran.
+- The same native production capture remains weak: coverage `0.906280` (diagnostic only), longest unlit arc `0.045671`, mean local luma delta `4.104307`, and `8.47%` at delta 10. Contact-sheet review shows a faint narrow outline, not the reference's layered water ribbons and glints. F2-G11 remains FAIL.
+- The artifact collector ran after Android test cleanup had uninstalled the target app, so app-owned Inspector files could not be recovered through `run-as`. The local repair now lays progress presets out in separate Rows, mirrors evidence through `run-as` to a shell-owned Download path, and includes Inspector failure screenshots in collection. `:app:testDebugUnitTest` and `:app:compileDebugAndroidTestKotlin` pass locally (124 tests; zero failures/errors/skips); exact-head API36 verification is pending.
+- Exact-source ARM64 APK artifact `15940927489`: 100,002,568 bytes, signed v2, ARM64-only, model/native closure verified; SHA256 `656e19563c90b0fa1088b2714940803d8ecb9365b9e10516fb570ff0640c438a`. This checkpoint predates the active repair and is intermediate only.
+- F2 visual gate remains FAIL; API36 user-device acceptance remains `USER_DEVICE_QA_PENDING`.
+
+## Historical Main `e91d59e` hosted checkpoint
 
 - Exact-head run [`47530462353`](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47530462353): Basic/JVM/ARM64 APK PASS; API36 four-photo classifier PASS; API36 production R1–R4 flow PASS; API36 native-resolution visual/Inspector test FAIL.
 - Classifier artifact verified 4 detections / 4 classifications against locked TFLite SHA `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`. The production runtime exported and verified a 34-file diagnostic ZIP (SHA256 `5bf36915a0d3d87c78f15011bf533c07446f2d99f0e5e6ea938962112f46dc8c`), reached `snakehead` / `黑鱼` and committed Result Actions. Three real-photo sessions, replay identity and cancellation cleanup passed.
@@ -10,7 +20,7 @@
 - The workflow generated an exact-`e91d59e` signed ARM64 APK. This is a checkpoint artifact and will be superseded after visual repairs.
 - APK manifest: 100,002,568 bytes, supported ABI `arm64-v8a` only, SHA256 `5c13832ac7ccea9cf8f471d80eee5ef823b6e02464aa5be1a52fd5d08d1a6c88`; APK signature, source SHA, locked models and native dependencies passed. This is an intermediate checkpoint build.
 
-## Current Main `bb53d82` hosted checkpoint
+## Historical Main `bb53d82` hosted checkpoint
 
 - Exact-head Actions run [`47527735187`](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47527735187): Basic compile/unit/ARM64 APK PASS; API36 four-photo classifier PASS; API36 real production R1–R4 flow PASS; native-resolution visual test FAIL in the Inspector scrolling helper.
 - The visual job captured the Inspector baseline and passed B02 and P01 toggle round trips. It failed when the `Wireframe` control remained offscreen after 24 swipes against the tagged scrollable Column; no GPU framebuffer ablations ran. The same run's visual contact sheet confirms the production perimeter is still a faint narrow outline, far from the source reference's separated water ribbons and corner loops.
