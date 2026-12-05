@@ -17,8 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -896,22 +896,51 @@ class FishMaskF2InspectorInstrumentationTest {
     if (runCatching { target.assertIsDisplayed() }.isSuccess) return
 
     val inspector = composeRule.onNodeWithTag("f2_renderer_inspector")
+    val sceneRoot = composeRule.onNodeWithTag("recognition_scene_root")
+    var lastBounds = "unavailable"
     repeat(24) {
+      if (runCatching { target.assertIsDisplayed() }.isSuccess) return
+
+      // A scrollable Column can expose its full content bounds through the tagged semantics
+      // node. Injecting a gesture relative to that node can therefore place the touch outside
+      // the actual display viewport. Use the full-screen scene as the input coordinate space,
+      // then place the gesture inside the visible intersection of the panel and scene.
+      val rootBounds = sceneRoot.fetchSemanticsNode().boundsInRoot
       val viewport = inspector.fetchSemanticsNode().boundsInRoot
       val targetBounds = target.fetchSemanticsNode().boundsInRoot
-      if (targetBounds.top >= viewport.top && targetBounds.bottom <= viewport.bottom) return
-      inspector.performTouchInput {
-        val startY = height * 0.84f
-        val endY = height * 0.24f
-        if (targetBounds.top < viewport.top) {
-          swipeDown(startY = endY, endY = startY, durationMillis = 120)
+      val visibleTop = maxOf(rootBounds.top, viewport.top)
+      val visibleBottom = minOf(rootBounds.bottom, viewport.bottom)
+      val visibleCenter = (visibleTop + visibleBottom) / 2f
+      val targetCenter = (targetBounds.top + targetBounds.bottom) / 2f
+      val scrollTowardEarlierContent = targetCenter < visibleCenter
+      lastBounds = "attempt=$it root=$rootBounds viewport=$viewport target=$targetBounds"
+
+      val panelCenterX = ((viewport.left + viewport.right) / 2f - rootBounds.left)
+      val localViewportTop = (visibleTop - rootBounds.top).coerceAtLeast(0f)
+      val localViewportBottom = (visibleBottom - rootBounds.top).coerceAtMost(rootBounds.height)
+      val localViewportHeight = (localViewportBottom - localViewportTop).coerceAtLeast(1f)
+      sceneRoot.performTouchInput {
+        val startY = localViewportTop + localViewportHeight * 0.78f
+        val endY = localViewportTop + localViewportHeight * 0.22f
+        if (scrollTowardEarlierContent) {
+          swipe(
+            start = Offset(panelCenterX, endY),
+            end = Offset(panelCenterX, startY),
+            durationMillis = 180L,
+          )
         } else {
-          swipeUp(startY = startY, endY = endY, durationMillis = 120)
+          swipe(
+            start = Offset(panelCenterX, startY),
+            end = Offset(panelCenterX, endY),
+            durationMillis = 180L,
+          )
         }
       }
-      composeRule.mainClock.advanceTimeByFrame()
+      composeRule.mainClock.advanceTimeBy(200L)
     }
-    target.assertIsDisplayed()
+    if (runCatching { target.assertIsDisplayed() }.isFailure) {
+      throw AssertionError("Inspector control '$tag' remained offscreen after 24 viewport swipes; $lastBounds")
+    }
   }
 
   private fun publishFileToDownloads(

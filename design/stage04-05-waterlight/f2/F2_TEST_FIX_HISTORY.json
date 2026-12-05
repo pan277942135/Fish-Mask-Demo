@@ -78,6 +78,12 @@
       "failure": "Exact-head API36 instrumentation opened the real Inspector, but its first Hide Panel action called performScrollTo with automatic Compose clock advancement. The continuously recomposing production scene kept Compose-Espresso busy until its 100-second idling timeout; no framebuffer ablation started.",
       "fix": "Keep the test clock paused and use physical swipe gestures on the Inspector scroll viewport only when the target control is outside its visible bounds. Visible controls no longer invoke animated scroll-to semantics.",
       "verification": "The revised instrumentation source compiles with :app:compileDebugAndroidTestKotlin. Exact-head KVM API36 rerun pending."
+    },
+    {
+      "id": "F2-INSPECTOR-ROOT-COORDINATE-SCROLL",
+      "failure": "On exact-head API36, 24 swipes dispatched relative to the tagged scrollable Column did not bring its clipped Wireframe control into view. The captured screen shows that the content extends below the display viewport; the tagged node's bounds are not a reliable hit-tested viewport.",
+      "fix": "Dispatch swipes in the full-screen RecognitionScene coordinate space, constrain touch points to the visible panel/root intersection, choose direction from target and viewport centers, and include bounds in any failure report.",
+      "verification": "Local :app:compileDebugAndroidTestKotlin passes with the root-coordinate gesture implementation. Exact-head KVM API36 retry pending."
     }
   ]
 }

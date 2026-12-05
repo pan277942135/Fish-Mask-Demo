@@ -1,5 +1,13 @@
 # F2 Test Results
 
+## Current Main `bb53d82` hosted checkpoint
+
+- Exact-head Actions run [`47527735187`](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47527735187): Basic compile/unit/ARM64 APK PASS; API36 four-photo classifier PASS; API36 real production R1–R4 flow PASS; native-resolution visual test FAIL in the Inspector scrolling helper.
+- The visual job captured the Inspector baseline and passed B02 and P01 toggle round trips. It failed when the `Wireframe` control remained offscreen after 24 swipes against the tagged scrollable Column; no GPU framebuffer ablations ran. The same run's visual contact sheet confirms the production perimeter is still a faint narrow outline, far from the source reference's separated water ribbons and corner loops.
+- Exact `bb53d82` ARM64 APK: 100,002,568 bytes, signed and ARM64-only; manifest SHA256 `7c447b843b9c4b85f6a3638401cd68795c8008aab76d61eb0bfd994344e33ac3`. This is a checkpoint artifact, not the final post-repair build.
+- Local retry repair switches to full-screen `recognition_scene_root` input coordinates, positions touch events in the visible panel/root intersection, advances the paused Compose clock, and reports root/viewport/target bounds on failure. `./gradlew --no-daemon --no-configuration-cache :app:compileDebugAndroidTestKotlin` — BUILD SUCCESSFUL. Fix-history JSON and `git diff --check` pass. Exact-head hosted retry pending.
+- F2 visual Gate G11 remains FAIL. API36 visual acceptance is not claimed.
+
 ## Current Main `a707a5f` checkpoint
 
 - Exact-head Actions run `47508853297`: basic compile/unit/ARM64 APK PASS; API36 four-photo real classifier PASS; API36 real production R1–R4 flow PASS; F2 evidence package PASS. Native-resolution visual job failed in the Inspector test on the stale initial B02 selection assertion.

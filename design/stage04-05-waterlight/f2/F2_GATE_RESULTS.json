@@ -51,20 +51,20 @@
     {
       "id": "F2-G09",
       "status": "PARTIAL",
-      "evidence": "Inspector is wired to the production Renderer. API36 run 47508853297 failed at the stale assertion expecting B02 initially unselected; the actual inspector semantics showed B02 selected. Local round-trip interaction repair and MediaStore evidence export compile.",
-      "pending": "Run repaired Inspector on exact-head API36 and inspect exported baseline/tuned images and report."
+      "evidence": "Inspector is wired to the production Renderer. Exact Main run 47527735187 captured the baseline and passed B02/P01 round trips, then failed to scroll the Wireframe control into view after 24 gestures on the tagged Column. The new full-screen root-coordinate gesture repair compiles locally.",
+      "pending": "Rerun exact-head Inspector on API36, verify Wireframe/sliders and all material/mesh framebuffer ablations, then inspect exported images and report."
     },
     {
       "id": "F2-G10",
       "status": "PARTIAL",
-      "evidence": "On a707, compile/unit/APK, four-photo model regression, production full-flow and evidence packaging passed; the native visual job failed only in the stale Inspector selection assertion. Current source passes the full local JVM suite and AndroidTest Kotlin compilation.",
-      "pending": "Exact-head hosted retry after committing the Inspector and geometry changes."
+      "evidence": "Exact Main run 47527735187 passed Basic compile/JVM suite/ARM64 APK, four-photo API36 classifier, and production R1-R4 full flow with diagnostics. Native-resolution visual instrumentation failed in the Inspector scroll helper. Current root-coordinate repair passes local AndroidTest Kotlin compilation.",
+      "pending": "Run the full exact-head hosted matrix after committing the Inspector scroll repair; then fix any product or visual gates the run exposes."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Run 47508853297 captured the pre-derivative frame: coverage 1.0, mean local luma delta 8.702, and only 29.02% of edge samples at delta 10. Manual review shows a thin pale-cyan rounded frame. F2.1-derived geometry is not yet rendered.",
-      "pending": "Review the exact-head current-derivative frame; repair geometry/material causes and perform per-mesh/material GPU ablations until reference-local gaps are resolved."
+      "evidence": "Run 47508853297 measured coverage 1.0, mean local luma delta 8.702, and only 29.02% of edge samples at delta 10. Manual review of the exact Main bb53d82 native-resolution contact sheet still shows only a faint narrow perimeter outline, without the source references' broad separated ribbons and loops. Inspector failure prevented GPU ablations.",
+      "pending": "Complete Inspector ablations on exact-head API36, quantify the current geometry/material deltas, and repair the confirmed production-render differences until the frozen high-fidelity gate passes."
     },
     {
       "id": "F2-G12",
@@ -80,8 +80,8 @@
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Run 47508853297 produced a signed ARM64 Debug APK for exact Main a707. Current local Inspector/derived geometry changes still need an exact-head rebuild and delivery artifact.",
-      "pending": "Rebuild and audit the APK from the exact head after hosted regression passes."
+      "evidence": "Run 47527735187 produced a signed ARM64-only Debug APK from exact Main bb53d82 (100002568 bytes, SHA256 7c447b843b9c4b85f6a3638401cd68795c8008aab76d61eb0bfd994344e33ac3). The root-coordinate Inspector repair is local and needs a new exact-head APK build.",
+      "pending": "Rebuild and audit the APK from the exact head after the remaining F2 repairs and hosted regression pass."
     },
     {
       "id": "F2-G15",
@@ -90,7 +90,7 @@
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Hosted API36 runtime frames and receipts are real. The hosted a707 frame predates the current derived-geometry work and remains visibly deficient. The Inspector job failed on a stale test assertion. No current-derivative GPU visual pass or user-device acceptance is claimed.",
-  "latestProductSourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
-  "lastHostedRun": "47508853297"
+  "evidenceIntegrity": "Hosted API36 runtime frames and receipts are real. Exact Main bb53d82 production screenshots remain visibly deficient; its Inspector test failed while scrolling to Wireframe, before framebuffer ablation. The local root-coordinate scroll repair has only passed Kotlin compilation. No high-fidelity visual pass or user-device acceptance is claimed.",
+  "latestProductSourceSha": "bb53d82b66908f1bde11dd80af097877d05e0bf2",
+  "lastHostedRun": "47527735187"
 }
