@@ -970,8 +970,9 @@ class PerimeterWaterLightRenderer(
           val uvSpaces = contracts.textureCoordinateSpaces
           check(uvSpaces["B13"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV" &&
             uvSpaces["B14"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV" &&
-            uvSpaces["B15"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
+            uvSpaces["B15"] == "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV"
           ) { "F2_MATERIAL_UV_CONTRACT_INVALID" }
+          rProg.setVec2("uF2CoverageFrameScale", contracts.coverageFrameScaleX, contracts.coverageFrameScaleY)
           rProg.setInt("uF2DebugPassMask", f2MaterialPassMask(enabledMaterialPasses))
           rProg.setInt("uF2DebugWireframe", if (debugOptions.showF2Wireframe) 1 else 0)
           rProg.setFloat("uBottomContactActivation", snapshot.contactIntensity)

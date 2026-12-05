@@ -53,4 +53,14 @@ The API36 native-resolution run `47494006440` captured real 1080×2400 productio
 | Correct mapping | F2 carries authored per-mesh curve progress separately from logical perimeter activation progress. B13/B14 sample phase-shifted independent `(s,u)` material UV; B15 samples the same local curve/cross-section coordinates without phase shift so its authored end taper and coverage gaps remain intact. | IMPLEMENTED; exact-head API36 render pending |
 | Compatibility | The shared F1 perimeter mesh keeps its previous logical progress and closed-loop coordinates; it writes the added curve-progress component at the expanded vertex stride. Recognition, models, thresholds and session receipts are unchanged. | SOURCE REVIEWED; hosted regression pending |
 
-The flat reference images do not reveal an exact refraction coefficient or alpha ground truth. Pixel evidence established that the first UV repair still contributed almost nothing; the corrected local-UV implementation requires another exact-head API36 render and visual review before any F2 fidelity claim.
+### RC-09 — B15 rounded-photo mask collapsed into ribbon cross-section UV
+
+| Item | Evidence | Status |
+|---|---|---|
+| Authored B15 shape | The reproducible generator creates each B15 map as a full 512×640 rounded-rectangle outline; its four lanes use insets 0/10/16/22px and outline widths 24/12/11/7px. | CONFIRMED |
+| Exact-head outcome | API36 run `47501767816` captured 1080×2400 production frames at exact Main `b4aaee76280d42c3ab25d5ed2669f0cc0776baa2`. The KF02 image still had only a faint edge; perimeter coverage measured 12.46%, mean local luma delta 1.44, and 3.09% of sampled edge points reached the 10-level contrast floor. | CONFIRMED VISUAL FAILURE |
+| Failed mapping | Sampling the full photo-frame outline as direct `(independentCurveProgress, ribbonCrossSection)` UV places its narrow white border on only the ribbon cross-section extremes and curve endpoints. Geometry submission and receipt completion did not prove visible contribution. | CONFIRMED |
+| Corrected mapping | B15 now uses unclamped live photo-frame UV remapped to the authored main-mask centerline with scale `[439/512, 567/640]`; lane source masks retain their nested authored insets. B13/B14 keep independent local `(s,u)` flow/normal coordinates. Zero B15 texels remain a strict zero body-alpha gate. | IMPLEMENTED; API36 RERENDER PENDING |
+| Boundary handling | UVs are not clamped before the coverage lookup. The source mask remains `CLAMP_TO_EDGE`, so sufficiently distant fragments sample the black gutter; the photo edge itself maps to the authored white centerline. | SOURCE REVIEWED |
+
+The flat reference images do not reveal an exact refraction coefficient or alpha ground truth. The B15 photo-frame remapping is a source-geometry interpretation that must be judged on the next exact-head API36 image; no F2 visual pass is claimed until that capture is manually reviewed.

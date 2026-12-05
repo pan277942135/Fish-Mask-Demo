@@ -53,6 +53,8 @@ internal data class F2RuntimeContracts(
   val maximumSamplesPerPath: Int,
   val materials: Map<String, F2MaterialSpec>,
   val textureCoordinateSpaces: Map<String, String>,
+  val coverageFrameScaleX: Float,
+  val coverageFrameScaleY: Float,
   val compositeOrder: List<String>,
   val motion: F2MotionCurveProfile,
 ) {
@@ -116,12 +118,23 @@ internal data class F2RuntimeContracts(
       check(passMask.keys().asSequence().all(passMask::getBoolean)) { "F2_MATERIAL_PASS_DISABLED" }
       val textureSpacesJson = material.getJSONObject("textureCoordinates").getJSONObject("spaces")
       val textureCoordinateSpaces = textureSpacesJson.keys().asSequence().associateWith(textureSpacesJson::getString)
-      check(listOf("B13", "B14", "B15").all {
+      check(listOf("B13", "B14").all {
         textureCoordinateSpaces[it] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
-      }) { "F2_PHOTO_SPACE_TEXTURE_UV_CONTRACT_INVALID" }
+      }) { "F2_FLOW_NORMAL_TEXTURE_UV_CONTRACT_INVALID" }
+      check(textureCoordinateSpaces["B15"] == "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV") {
+        "F2_COVERAGE_TEXTURE_UV_CONTRACT_INVALID"
+      }
       check(textureCoordinateSpaces["B16"] == "EVENT_LOCAL_RIBBON_UV" &&
         textureCoordinateSpaces["B17"] == "LIVE_PERIMETER_ARC_NORMALIZED"
       ) { "F2_LOCAL_TEXTURE_UV_CONTRACT_INVALID" }
+      val coverageSampling = material.getJSONObject("textureCoordinates").getJSONObject("coverageSampling")
+      check(coverageSampling.optString("inputSpace") == "UNCLAMPED_LIVE_PHOTO_FRAME_NORMALIZED" &&
+        coverageSampling.optString("outsidePhotoClamp") == "NONE_BEFORE_TEXTURE_LOOKUP"
+      ) { "F2_COVERAGE_MAPPING_INPUT_INVALID" }
+      val coverageScale = coverageSampling.getJSONArray("photoFrameScale").floatList()
+      check(coverageScale.size == 2 && coverageScale.all { it.isFinite() && it in 0f..1f }) {
+        "F2_COVERAGE_MAPPING_SCALE_INVALID"
+      }
       val drawOrder = composite.getJSONArray("layersBackToFront").stringList()
       check(composite.optBoolean("runtimeConsumesThisOrder", false)) { "F2_COMPOSITE_ORDER_NOT_RUNTIME" }
       val duration = motion.getJSONObject("durationMs")
@@ -149,6 +162,8 @@ internal data class F2RuntimeContracts(
         maximumSamplesPerPath = geometry.getInt("maximumSamplesPerPath"),
         materials = materials,
         textureCoordinateSpaces = textureCoordinateSpaces,
+        coverageFrameScaleX = coverageScale[0],
+        coverageFrameScaleY = coverageScale[1],
         compositeOrder = drawOrder,
         motion = profile,
       )

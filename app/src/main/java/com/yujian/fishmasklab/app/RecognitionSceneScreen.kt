@@ -982,7 +982,7 @@ private fun F2InspectorPanel(
         row.forEach { passId ->
           val shortName = passId.removePrefix("P0").replace('_', ' ').take(17)
           val enabled = passId in options.enabledMaterialPasses
-          InspectorChip(shortName, enabled) {
+          InspectorChip(shortName, enabled, testTag = "f2_inspector_pass_$passId") {
             onOptionsChanged(options.copy(enabledMaterialPasses = options.enabledMaterialPasses.toggle(passId)))
           }
         }
@@ -1147,7 +1147,12 @@ private fun InspectorSlider(label: String, value: Float, range: ClosedFloatingPo
 }
 
 @Composable
-private fun InspectorChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun InspectorChip(
+  label: String,
+  selected: Boolean,
+  testTag: String = "f2_inspector_chip_${label.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')}",
+  onClick: () -> Unit,
+) {
   Text(
     text = (if (selected) "✓ " else "· ") + label,
     color = if (selected) Color.White else Color(0xFFB8DDE5),
@@ -1157,6 +1162,7 @@ private fun InspectorChip(label: String, selected: Boolean, onClick: () -> Unit)
       .clip(RoundedCornerShape(8.dp))
       .background(if (selected) Color(0xFF087E91) else Color(0xFF16444F))
       .clickable(onClick = onClick)
+      .testTag(testTag)
       .padding(horizontal = 7.dp, vertical = 5.dp),
   )
 }
@@ -1164,7 +1170,7 @@ private fun InspectorChip(label: String, selected: Boolean, onClick: () -> Unit)
 private fun Set<String>.toggle(value: String): Set<String> =
   if (value in this) this - value else this + value
 
-private fun importF2DebugProfile(imported: String, fallback: Tab2DebugOptions): Tab2DebugOptions? = runCatching {
+internal fun importF2DebugProfile(imported: String, fallback: Tab2DebugOptions): Tab2DebugOptions? = runCatching {
   val profile = org.json.JSONObject(imported)
   check(profile.getString("schemaVersion") == "fish-mask-f2-debug-profile-v1.1")
   check(profile.getString("profileVersion") == "1.1")

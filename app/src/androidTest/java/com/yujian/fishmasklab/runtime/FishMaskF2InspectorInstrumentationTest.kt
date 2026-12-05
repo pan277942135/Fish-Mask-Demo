@@ -1,0 +1,199 @@
+package com.yujian.fishmasklab.runtime
+
+import android.net.Uri
+import android.os.SystemClock
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.BuildConfig
+import com.example.MainActivity
+import com.yujian.fishmasklab.app.FishMaskUiState
+import com.yujian.fishmasklab.app.FishMaskViewModel
+import com.yujian.fishmasklab.domain.PipelineState
+import java.io.File
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Exercises the Debug Inspector over the real MainActivity result and production renderer. */
+@RunWith(AndroidJUnit4::class)
+class FishMaskF2InspectorInstrumentationTest {
+  @get:Rule
+  val composeRule = createAndroidComposeRule<MainActivity>()
+
+  @Test
+  fun realResultOpensInspectorAndDebugControlsLeaveProductionHandoffUnchanged() {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val target = instrumentation.targetContext
+    val fixtureBytes = instrumentation.context.assets.open(FIXTURE_NAME).use { it.readBytes() }
+    val fixture = File(target.cacheDir, "fishmask_f2_inspector_$FIXTURE_NAME").apply { writeBytes(fixtureBytes) }
+    val reportFile = File(target.filesDir, "api36_f2_inspector/f2_inspector_runtime_report.json")
+    reportFile.parentFile?.mkdirs()
+    reportFile.delete()
+    val viewModel = ViewModelProvider(composeRule.activity)[FishMaskViewModel::class.java]
+    val startedAtMs = SystemClock.elapsedRealtime()
+    var actions: JSONObject? = null
+    var handoffReport: JSONObject? = null
+
+    try {
+      instrumentation.runOnMainSync { viewModel.onPhotoPicked(Uri.fromFile(fixture)) }
+      val deadlineMs = startedAtMs + FLOW_TIMEOUT_MS
+      var resultState: FishMaskUiState? = null
+      while (SystemClock.elapsedRealtime() < deadlineMs) {
+        val state = viewModel.uiState.value
+        if (state.pipelineState == PipelineState.ERROR) {
+          throw AssertionError("Real fixture recognition failed: ${state.errorReason} ${state.diagnosticDetail}")
+        }
+        if (state.pipelineState == PipelineState.RESULT && state.resultHandoffReceipt != null &&
+          state.resultActionsPresentationReceipt != null
+        ) {
+          resultState = state
+          break
+        }
+        Thread.sleep(POLL_INTERVAL_MS)
+      }
+      val before = requireNotNull(resultState) {
+        "Production recognition did not reach a hardware-presented Result Handoff within ${FLOW_TIMEOUT_MS}ms; " +
+          "lastState=${viewModel.uiState.value.pipelineState}"
+      }
+      assertEquals(PipelineState.RESULT, before.pipelineState)
+      val handoffBefore = requireNotNull(before.resultHandoffReceipt)
+      assertNotNull(before.resultActionsPresentationReceipt)
+      assertEquals("snakehead", before.speciesRevealReceipt?.speciesKey)
+      assertEquals("黑鱼", before.speciesRevealReceipt?.displayNameZh)
+
+      // Freeze Compose's inspection clock after the real production flow. GLES rendering remains owned by
+      // the same live host; this only keeps the deterministic Inspector controls stationary in the test.
+      composeRule.mainClock.autoAdvance = false
+      composeRule.onNodeWithTag("result_photo_viewport").performTouchInput { longClick() }
+      composeRule.onNodeWithTag("f2_renderer_inspector").assertIsDisplayed()
+
+      val b02 = composeRule.onNodeWithTag("f2_inspector_chip_b02")
+      b02.performScrollTo().performClick()
+      b02.assertTextContains("· B02")
+      b02.performClick()
+      b02.assertTextContains("✓ B02")
+
+      val p01 = composeRule.onNodeWithTag("f2_inspector_pass_P01_TRANSPARENT_WATER_BODY")
+      p01.performScrollTo().performClick()
+      p01.assertTextContains("· 1 TRANSPARENT WA")
+      p01.performClick()
+      p01.assertTextContains("✓ 1 TRANSPARENT WA")
+
+      val wireframe = composeRule.onNodeWithTag("f2_inspector_chip_wireframe")
+      wireframe.performScrollTo().performClick()
+      wireframe.assertTextContains("✓ Wireframe")
+
+      val complete = composeRule.onNodeWithTag("f2_inspector_chip_complete")
+      complete.performScrollTo().performClick()
+      complete.assertTextContains("✓ Complete")
+      composeRule.onNodeWithTag("f2_inspector_slider_Propagation").assertIsDisplayed()
+
+      val mainWidth = composeRule.onNodeWithTag("f2_inspector_slider_Main")
+      mainWidth.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+        assertTrue("Inspector must apply an in-range width adjustment", setProgress(1.25f))
+      }
+      composeRule.onNodeWithText("Main width 1.25×").assertIsDisplayed()
+
+      val reset = composeRule.onNodeWithTag("f2_inspector_chip_reset_default")
+      reset.performScrollTo().performClick()
+      composeRule.onNodeWithTag("f2_inspector_chip_b02").assertTextContains("✓ B02")
+      composeRule.onNodeWithTag("f2_inspector_chip_wireframe").assertTextContains("· Wireframe")
+
+      val export = composeRule.onNodeWithTag("f2_inspector_chip_export_current_profile")
+      export.performScrollTo().performClick()
+      val clipboard = composeRule.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+        as android.content.ClipboardManager
+      val profileText = clipboard.primaryClip?.getItemAt(0)?.coerceToText(composeRule.activity)?.toString().orEmpty()
+      val profile = JSONObject(profileText)
+      assertEquals("fish-mask-f2-debug-profile-v1.1", profile.getString("schemaVersion"))
+      assertEquals("DEBUG_INSPECTION", profile.getString("debugMode"))
+      assertEquals(BuildConfig.GIT_BUILD_SHA, profile.getString("sourceCommitSha"))
+      assertTrue(profile.getJSONObject("parameterValues").getDouble("mainWidthScale") in 0.3..1.8)
+
+      val close = composeRule.onNodeWithTag("f2_inspector_chip_close")
+      close.performScrollTo().performClick()
+      val after = viewModel.uiState.value
+      assertEquals(PipelineState.RESULT, after.pipelineState)
+      assertEquals("Closing the render-only Inspector must not mutate Result Handoff", handoffBefore,
+        after.resultHandoffReceipt)
+      assertEquals(before.activeContourGateIdentity, after.activeContourGateIdentity)
+      assertTrue("Production result identity must survive Inspector use",
+        after.resultHandoffReceipt?.identity == handoffBefore.identity)
+      handoffReport = JSONObject()
+        .put("frameTimestampNs", handoffBefore.frameTimestampNs)
+        .put("sessionId", handoffBefore.identity.sessionId)
+        .put("hostInstanceId", handoffBefore.identity.hostInstanceId)
+        .put("contextEpoch", handoffBefore.identity.contextEpoch)
+        .put("photoGenerationId", handoffBefore.identity.photoGenerationId)
+        .put("taskId", handoffBefore.identity.taskId)
+        .put("replayToken", handoffBefore.identity.replayToken)
+        .put("layoutRevision", handoffBefore.identity.layoutRevision)
+
+      actions = JSONObject()
+        .put("openedFromRealResultPhoto", true)
+        .put("renderer", "PerimeterWaterLightRenderer")
+        .put("glesHost", "Tab2WaterWorldCanvas")
+        .put("independentMeshToggleB02", true)
+        .put("independentMaterialToggleP01", true)
+        .put("wireframeToggle", true)
+        .put("deterministicCompletePhase", true)
+        .put("mainWidthParameterAdjusted", true)
+        .put("resetDefault", true)
+        .put("profileExportClipboard", true)
+        .put("formalResultHandoffUnchanged", after.resultHandoffReceipt == handoffBefore)
+        .put("productionReceiptMutation", false)
+        .put("businessEvidence", false)
+    } catch (failure: Throwable) {
+      reportFile.writeText(
+        JSONObject()
+          .put("status", "FAIL")
+          .put("executionMode", "DEBUG_INSPECTION_ON_REAL_PRODUCTION_RESULT")
+          .put("sourceCommitSha", BuildConfig.GIT_BUILD_SHA)
+          .put("failureType", failure.javaClass.name)
+          .put("failureMessage", failure.message ?: "")
+          .put("elapsedMs", SystemClock.elapsedRealtime() - startedAtMs)
+          .toString(2) + "\n",
+      )
+      throw failure
+    } finally {
+      fixture.delete()
+    }
+
+    val result = requireNotNull(actions)
+    reportFile.writeText(
+      JSONObject()
+        .put("status", "PASS")
+        .put("executionMode", "DEBUG_INSPECTION_ON_REAL_PRODUCTION_RESULT")
+        .put("sourceCommitSha", BuildConfig.GIT_BUILD_SHA)
+        .put("androidApi", android.os.Build.VERSION.SDK_INT)
+        .put("deviceModel", android.os.Build.MODEL)
+        .put("fixture", FIXTURE_NAME)
+        .put("productionFlowElapsedMs", SystemClock.elapsedRealtime() - startedAtMs)
+        .put("resultHandoff", requireNotNull(handoffReport))
+        .put("inspectorActions", result)
+        .toString(2) + "\n",
+    )
+  }
+
+  companion object {
+    private const val FIXTURE_NAME = "preset_snakehead.jpg"
+    private const val FLOW_TIMEOUT_MS = 15 * 60 * 1000L
+    private const val POLL_INTERVAL_MS = 100L
+  }
+}

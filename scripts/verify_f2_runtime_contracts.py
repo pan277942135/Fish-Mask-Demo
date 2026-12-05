@@ -92,8 +92,15 @@ def main() -> None:
             "Material contract permits body alpha where its B15 coverage is zero")
     uv_spaces = material["textureCoordinates"]["spaces"]
     require(all(uv_spaces.get(resource_id) == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
-                for resource_id in ("B13", "B14", "B15")),
-            "B13/B14/B15 must use the authored independent-curve s/u material coordinate")
+                for resource_id in ("B13", "B14")),
+            "B13/B14 must use the authored independent-curve s/u material coordinate")
+    require(uv_spaces.get("B15") == "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV",
+            "B15 must retain the authored photo-frame coverage mask space")
+    coverage = material["textureCoordinates"].get("coverageSampling", {})
+    require(coverage.get("inputSpace") == "UNCLAMPED_LIVE_PHOTO_FRAME_NORMALIZED" and
+            coverage.get("outsidePhotoClamp") == "NONE_BEFORE_TEXTURE_LOOKUP" and
+            coverage.get("photoFrameScale") == [0.857421875, 0.8859375],
+            "B15 source mask must map the live photo frame to its authored centerline without pre-clamping")
     require(composite["runtimeConsumesThisOrder"] is True, "B18 order is not designated for runtime consumption")
     require(set(composite["runtimeConsumptionMapping"]) >= {"B01", "B16", "B02-B10", "B11-B12", "B13-B15", "B17"},
             "B18 runtime mapping is incomplete")
@@ -105,6 +112,13 @@ def main() -> None:
     scene_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt").read_text()
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
+    require('contracts.coverageFrameScaleX' in runtime_source and
+            'contracts.coverageFrameScaleY' in runtime_source,
+            "Production Renderer does not consume the B15 photo-frame coverage mapping")
+    require("livePhotoFrameUvUnclamped()" in shader_source and
+            "uF2CoverageFrameScale" in shader_source and
+            "texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source,
+            "Production shader does not use the unclamped source-defined B15 coverage mapping")
     require("contracts.compositeOrder.indexOf(mesh.spec.assetId)" in runtime_source,
             "Production Renderer does not consume B18 mesh order")
     require("taskEnergyTimeline.controller.applyMotionProfile(profile)" in scene_source,
@@ -119,8 +133,8 @@ def main() -> None:
     require("vCurveU = aArcU.w" in shader_source and "curveProgress" in independent_mesh_source,
             "F2 independent source-curve progress is not passed to the production material shader")
     require("texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source and
-            "vec2(clamp(vCurveU, 0.0, 1.0), clamp(1.0 - u, 0.0, 1.0))" in shader_source,
-            "B15 coverage is not sampled in the local independent-curve cross-section coordinate")
+            "(f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale" in shader_source,
+            "B15 coverage is not sampled in the authored live-photo frame mapping")
     require("stageFlow.rg" in shader_source and "stageFlow.b" in shader_source and "flowDirection" in shader_source,
             "B13 direction/strength do not alter F2 UV advection and flow envelope")
     require("stageNormal.xy" in shader_source and "uF2NormalContribution" in shader_source,

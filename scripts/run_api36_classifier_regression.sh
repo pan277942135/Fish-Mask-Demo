@@ -444,6 +444,8 @@ if [ "$run_mode" = visual_full_resolution ]; then
   start_visual_screenshot_capture
   run_instrumentation_method productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames
   stop_visual_screenshot_capture
+  instrumentation_class="com.yujian.fishmasklab.runtime.FishMaskF2InspectorInstrumentationTest"
+  run_instrumentation_method realResultOpensInspectorAndDebugControlsLeaveProductionHandoffUnchanged
 elif [ "$run_mode" != classifier ]; then
   run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
 fi
@@ -456,6 +458,8 @@ if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
     capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
 fi
 if [ "$run_mode" = visual_full_resolution ]; then
+  capture_app_file files/api36_f2_inspector/f2_inspector_runtime_report.json \
+    "$report_dir/f2_inspector_runtime_report.json" json || true
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip \
     "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_visual_full_resolution/full_flow_diagnostics.zip \

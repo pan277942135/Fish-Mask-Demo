@@ -41,7 +41,13 @@
       "id": "F2-MATERIAL-UV-SPACE",
       "failure": "The first UV repair sampled local B15 alpha-coverage assets with clamped photo-frame coordinates. API36 screenshots still showed less than 0.08 mean RGB delta along both side bands despite successful GPU draw receipts.",
       "fix": "Separate authored per-mesh curve progress from logical activation progress in the vertex stream. Sample B13/B14 with phase-shifted local (s,u) material UV and B15 with unshifted local (s,u) coverage UV; update the runtime contract to match the generated assets and F2 V1.1 coordinate definition.",
-      "verification": "Pending local suite and exact-head API36 production render."
+      "verification": "This attempt passed the local 121-test suite and exact-head API36 flow on Main b4aaee7, but its 1080x2400 KF02 still showed weak output: 12.46% perimeter coverage and 1.44 mean local luma delta. The visual hypothesis was rejected from the captured pixels."
+    },
+    {
+      "id": "F2-B15-PHOTOFRAME-COVERAGE-UV",
+      "failure": "The B15 sources are full rounded-photo-frame masks, not strip-local coverage textures. Sampling them directly with curve progress and ribbon cross-section collapsed their narrow frame outlines to faint strip-edge pixels.",
+      "fix": "Use unclamped live photo-frame UV for B15, remapped so the photo frame aligns with the authored main-mask centerline. Keep the four B15 lane insets and strict zero-coverage alpha gate; keep B13/B14 on independent local (s,u) material coordinates.",
+      "verification": "Source and runtime contract checks pass; local JVM and AndroidTest compilation and exact-head API36 rerender are pending."
     }
   ]
 }
