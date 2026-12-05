@@ -23,6 +23,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -30,6 +31,8 @@ import kotlin.math.min
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -734,7 +737,10 @@ class EvidenceAndParityExportTest {
           )
         }
 
-        val recordedEvents = mutableListOf<JSONObject>()
+        // The pipeline publishes from Default while the Robolectric test writes evidence on
+        // the runBlocking thread. Keep collection safe and wait for the final refocus receipt
+        // before freezing the event list below.
+        val recordedEvents = CopyOnWriteArrayList<JSONObject>()
         val collectJob = launch(Dispatchers.Default) {
           coordinator.events.collect { ev ->
             if (ev is PipelineProgressEvent.StateChanged && ev.photoGenerationId == (200L + i)) {
@@ -1102,8 +1108,18 @@ class EvidenceAndParityExportTest {
             }.toString(2),
           )
 
-          // 9. pipeline_events.json
-          File(photoDir, "pipeline_events.json").writeText(JSONArray(recordedEvents).toString(2))
+          // 9. pipeline_events.json. The independent collector may receive this SharedFlow
+          // event after the assertion collector, so wait for it before cancelling and export.
+          withTimeout(5_000L) {
+            while (recordedEvents.none {
+                it.optLong("taskId") == taskRefocus && it.optString("state") == PipelineState.PLAYING.name
+              }
+            ) {
+              delay(10L)
+            }
+          }
+          collectJob.cancelAndJoin()
+          File(photoDir, "pipeline_events.json").writeText(JSONArray(recordedEvents.toList()).toString(2))
 
           photoSummaries.put(
             JSONObject().apply {

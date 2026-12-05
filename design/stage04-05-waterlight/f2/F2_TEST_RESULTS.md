@@ -11,3 +11,10 @@
 ## Not run in Cloud
 
 API36 emulator, production GLES runtime, framebuffer ablation and reference-to-render visual comparison have not run in Cloud. Hosted Actions is the allowed API36 gate.
+
+## Exact-head failure diagnosis and repair
+
+- Exact-head Actions run `47498138473` compiled the production app and F2 contracts, then exposed a race in the existing `EvidenceAndParityExportTest`: a `Dispatchers.Default` collector appended to a mutable `ArrayList` while `JSONArray(Collection)` iterated it. The hosted run reported `ConcurrentModificationException` at `pipeline_events.json` export; API36 dependent jobs were skipped because the JVM gate failed.
+- The test now uses `CopyOnWriteArrayList`, waits for the final refocus `PLAYING` event to be recorded, joins the collector, and serializes a stable snapshot. Product model, inference and rendering code are unchanged by this test-only repair.
+- Post-repair local `./gradlew --no-daemon :app:testDebugUnitTest --rerun-tasks`: BUILD SUCCESSFUL; 37 XML reports, 121 tests, 0 failures/errors/skips. `EvidenceAndParityExportTest` passed in 27.125 seconds.
+- The exact-head hosted retry, API36 model/full-flow/visual runs, and their APK/evidence artifacts remain pending until the test repair is committed and pushed.

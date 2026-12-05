@@ -30,6 +30,12 @@
       "failure": "Initial aapt package metadata parser matched `versionName` as an application ID field.",
       "fix": "Use word-boundary parsing for `name`, `versionCode` and `versionName`.",
       "verification": "Local APK manifest verifier returned applicationId `com.yujian.fishmasklab`."
+    },
+    {
+      "id": "EVIDENCE-PARITY-EXPORT-CONCURRENT-MODIFICATION",
+      "failure": "Exact-head Actions run 47498138473 failed in EvidenceAndParityExportTest while JSONArray iterated a mutable ArrayList concurrently written by a Dispatchers.Default Flow collector.",
+      "fix": "Collect into CopyOnWriteArrayList, wait until the refocus PLAYING event is present, cancelAndJoin the collector, then export an immutable list snapshot.",
+      "verification": "Post-fix full local JVM/Robolectric suite passed 121/121 tests across 37 XML reports; exact-head hosted retry pending."
     }
   ]
 }
