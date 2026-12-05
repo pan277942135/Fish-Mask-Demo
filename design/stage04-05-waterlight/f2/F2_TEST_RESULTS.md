@@ -1,5 +1,15 @@
 # F2 Test Results
 
+## Latest exact Main `3dc41a2` hosted checkpoint — run 47546597850
+
+- Basic/JVM/ARM64 Debug APK and API36 four-photo classifier passed. APK artifact `15944171111` is signed ARM64-only, 100,002,568 bytes; SHA256 `07933a4ced6f25a1bcee9852f42ea39e3e0dff1872c97da2c54e53f8bd05614b`. This is an intermediate checkpoint.
+- Native visual artifact `15944498089` contains eight production screenshot stages and a real `C25_DRAW_PROGRESS` capture. The next actual C50 receipt was emitted, but the Android window-commit observer did not report a commit after its timestamp `298669233817`; its last observed commit was `298551143212`. The test timed out after 2.5 seconds. The application continued through real contour stability, snakehead / 黑鱼 reveal and Result Handoff in the device log. The mismatch is isolated to the screenshot host-frame gate; no business event was fabricated.
+- The same API36 job's Inspector test wrote the baseline PNG to MediaStore, then failed at `F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED:f2_inspector_baseline_screen.png`. The shell-owned Downloads mirror returned no usable output. The test stopped before controls and framebuffer ablations.
+- Recomputed native KF02 metrics: perimeter support `0.906755` (diagnostic only), longest gap `0.045671`, mean local luma delta `4.104307`, and `8.47%` at the diagnostic delta 10. Manual inspection still shows a faint regular line rather than the reference's broad, separated waterlight and corner loops. `F2-G11` remains FAIL.
+- The working-tree repair requests a real DecorView frame after a current production draw receipt and stages Inspector artifacts in `/data/local/tmp/FishMaskApi36/f2-evidence` for collection before cleanup. Local forced `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks` passed: 38 XML reports / 124 tests / 0 failures, errors, or skips. F2 contract verification, JSON parsing, shell syntax, and `git diff --check` also pass. Exact-head KVM API36 revalidation is required.
+- At this ledger snapshot the separate production R1-R4 Actions job was still running. Do not infer its result from the native visual partial report.
+
+
 ## Latest exact Main `4668c7c` hosted checkpoint — run 47542884285
 
 - Exact-head Basic/JVM/ARM64 Debug APK PASS; API36 four-photo real-model classifier PASS (4/4 detections and 4/4 inference calls; locked TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`); production R1–R4 full flow PASS; evidence packaging PASS.

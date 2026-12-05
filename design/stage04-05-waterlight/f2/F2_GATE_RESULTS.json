@@ -6,7 +6,7 @@
     {
       "id": "F2-G01",
       "status": "PASS",
-      "evidence": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb run 47542884285: exact-head Basic/JVM/ARM64 Debug APK, API36 four-photo real classifier, and production R1-R4 API36 flow pass. The visual Inspector gate is separate and partial."
+      "evidence": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af run 47546597850: exact-head Basic/JVM/ARM64 Debug APK and API36 four-photo real-model classifier passed. Native screenshot/Inspector work remains partial; production full-flow job had not completed at this ledger update."
     },
     {
       "id": "F2-G02",
@@ -16,7 +16,7 @@
     {
       "id": "F2-G03",
       "status": "PASS",
-      "evidence": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb native API36 receipt confirms B02-B10 mesh IDs and nine distinct geometry fingerprints. Submission/identity does not prove visible contribution."
+      "evidence": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af API36 visual evidence artifact 15944498089 contains the same-session production draw receipt with B02-B10 IDs and nine distinct geometry fingerprints. Draw identity is not proof of independent visible contribution."
     },
     {
       "id": "F2-G04",
@@ -27,8 +27,8 @@
     {
       "id": "F2-G05",
       "status": "PARTIAL",
-      "evidence": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb production photo perimeter remains weak: mean local luma delta 4.1043 and 8.47% of probes reach delta 10. No current GPU material ablations ran.",
-      "pending": "Complete exact-head GPU ablations and calibrate water body/refraction/flow/normal/LUT/highlight from measured contributions."
+      "evidence": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af run 47546597850 native KF02: mean local luma delta 4.104307 and 8.47% of probes reach the diagnostic delta 10. The screenshot remains a faint regular frame; GPU framebuffer ablations were not reached.",
+      "pending": "Fix screenshot receipt gating and artifact staging, complete exact-head API36 framebuffer ablations, then calibrate production geometry and optical passes from the captured per-resource deltas."
     },
     {
       "id": "F2-G06",
@@ -50,21 +50,21 @@
     {
       "id": "F2-G09",
       "status": "PARTIAL",
-      "evidence": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb run 47542884285 reached the Inspector but failed at baseline screenshot export with F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED. MediaStore confirms the image was written; the shell-owned mirror returned failure, so B02/P01/Wireframe controls and ablations were not reached. The previous run had isolated the seven-preset horizontal overflow; current Main has the one-Row-per-chunk layout but it remains unvalidated.",
-      "pending": "Run exact-host API36 against the cp → MediaStore content-URI → run-as mirror; confirm baseline and failure screenshots persist, then validate the two-row presets and complete every ablation.",
+      "evidence": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af run 47546597850: the C25 screenshot was captured, then C50 timed out waiting for a host-window commit newer than the real draw receipt. The Inspector test then failed exporting its first baseline screen; no controls or GPU ablations ran.",
+      "pending": "Locally request a host DecorView commit after the existing production receipt; stage Inspector artifacts under /data/local/tmp/FishMaskApi36/f2-evidence and verify both repairs on exact-head hosted API36.",
       "localFollowup": "Fresh --rerun-tasks :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin passed; 124 tests, 0 failures/errors/skips; AndroidTest helper compiled."
     },
     {
       "id": "F2-G10",
       "status": "PARTIAL",
-      "evidence": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb run 47542884285: Basic/JVM/ARM64 packaging, four-photo API36 classifier, production R1-R4, diagnostics ZIP and evidence packaging pass. Native Inspector stops at initial evidence export before GPU ablations. Local forced rerun also passed all 124 JVM/Robolectric tests and recompiled the revised AndroidTest helper; exact-host behavior remains pending.",
-      "pending": "Verify the evidence mirror on exact KVM/API36, complete GPU ablations, and repair measured visual differences."
+      "evidence": "The exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af native capture reached C50 but failed host-frame freshness. Inspector evidence copy failed before framebuffer ablations. Recomputed KF02 still fails the high-fidelity contrast diagnostic (mean 4.104307, 8.47% at delta 10).",
+      "pending": "Rerun host-frame capture and shell staging fixes; validate Inspector actions and GPU contribution ablations before changing production appearance."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb native run 47542884285: perimeter coverage 0.906280 (diagnostic only), longest unlit arc 0.045671, mean local luma delta 4.104307 and 8.47% at delta 10. The contact sheet still shows a faint narrow line instead of broad water, independent ribbons/loops and bright glints.",
-      "pending": "Complete GPU ablations, repair production geometry/material/motion from measured pixel evidence, and repeat native API36 comparison until the F2 visual gate passes."
+      "evidence": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af run 47546597850 captured a real native KF02 frame. Measurements: perimeter support 0.906755 (diagnostic only), longest gap 0.045671, mean local luma delta 4.104307, and 0.084681 fraction at delta 10. Manual review remains a faint regular outline; no GPU ablation ran.",
+      "pending": "Recover exact-head Inspector evidence, measure each geometry/material contribution on API36, and repair the production waterlight appearance from measured differences. Keep this gate FAIL until reference comparison passes."
     },
     {
       "id": "F2-G12",
@@ -80,8 +80,8 @@
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb ARM64-only APK artifact 15942064334 is 100,002,568 bytes; v2 signature, exact source SHA, ABI, model closure and native dependencies pass. APK SHA256 3ac300bdd3b129356989cca3d28c93c4a5c947a105dd9a4e10bcdc4238dc690a. It predates the active evidence-copy repair and F2 visual tuning.",
-      "pending": "Rebuild from exact Main after Inspector and high-fidelity visual gates pass."
+      "evidence": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af Basic job artifact 15944171111 is signed ARM64-only, 100,002,568 bytes; APK SHA256 07933a4ced6f25a1bcee9852f42ea39e3e0dff1872c97da2c54e53f8bd05614b. It is a verified intermediate checkpoint and predates the active visual/evidence repair.",
+      "pending": "Rebuild from exact Main after current screenshot collection, GPU ablation, and high-fidelity gates pass."
     },
     {
       "id": "F2-G15",
@@ -91,6 +91,6 @@
   ],
   "visualClaimsAllowed": false,
   "evidenceIntegrity": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb run 47542884285: Basic/JVM/ARM64 APK, four-photo API36 classifier, production R1-R4 full flow, and evidence package pass. Production diagnostic ZIP verifies. The visual native flow and F2 mesh identity evidence pass, but Inspector stops at baseline screenshot export: MediaStore write succeeds and the shell-owned mirror fails before the progress-chip controls or any GPU ablations run. Local collector repair is compiled and requires another exact-host KVM/API36 run. Native edge contrast remains far below the high-fidelity reference; no visual/final-delivery PASS is claimed. The current local evidence-copy follow-up passed a forced AndroidTest Kotlin compile and the full 124-test JVM/Robolectric suite; its exact-host API36 run is pending.",
-  "latestProductSourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
-  "lastHostedRun": "47542884285"
+  "latestProductSourceSha": "3dc41a265b6630b6fdd2f1d42631ac8d6409a5af",
+  "lastHostedRun": "47546597850"
 }

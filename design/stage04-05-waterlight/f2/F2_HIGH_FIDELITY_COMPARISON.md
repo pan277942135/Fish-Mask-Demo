@@ -48,3 +48,10 @@ Actions run `47530462353` rendered the current F2.1-derived B02–B10 assets on 
 The KF02 diagnostic probe measured 90.68% edge support, a 4.57% longest unlit arc, mean local luma delta 4.104, and only 8.47% of probes at the legacy luma-delta-10 threshold. These F1-style support/contrast metrics are diagnostic only. Manual review of the current native contact sheet still shows a faint narrow perimeter line, without the reference's broad separated water ribbons, corner loops, emerald threads and local sparkle. F2 high fidelity remains **FAIL**.
 
 The Inspector scroll failure provided a separate test-driving root cause. The 1080×2400 root and `Rect(240,26,1054,2374)` panel viewport were correct, but a fully clipped Wireframe semantics node reported `boundsInRoot=Rect.Zero`. The helper treated its zero center as a control above the viewport and swiped downward. The local retry now uses `SemanticsNode.positionInRoot` plus `size` to derive the un-clipped target center; it has compiled locally but has not yet run on API36.
+
+
+## Exact-head API36 recheck — Main `3dc41a2`, run 47546597850
+
+The new native KF02 frame is on the current F2.1-derived B02–B10 source set. Re-running the existing probe against KF01/KF02 yields support `0.906755`, longest unlit arc `0.045671`, mean local luma delta `4.104307`, and `0.084681` fraction at diagnostic delta 10. These are diagnostic values, not a high-fidelity gate pass. Manual review of the 1080×2400 KF02 shows a thin, low-contrast rounded frame, without reference-like separated bands or readable loop geometry.
+
+The capture reached a genuine C50 contour-progress receipt but the host decor-window commit tracker stalled on an otherwise static window; the test then stopped after 2.5s. The same native job's Inspector evidence transfer failed before any framebuffer ablation. Artifact `15944498089` retains the partial frames and Logcat. Production path/material changes are not inferred from this failed Inspector; the next exact-head run must validate the host-frame request and shell-owned staging, then capture actual resource/pass contribution pixels. F2 high fidelity remains **FAIL**.

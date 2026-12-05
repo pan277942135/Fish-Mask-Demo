@@ -573,3 +573,15 @@ Compile the current Inspector layout/output-retention repair, push it to `main` 
 - Issue #2 remains OPEN. `USER_DEVICE_QA_PENDING` remains separate from engineering work.
 
 Next: commit and ordinary-fast-forward push on Main, verify artifact persistence on the hosted API36 runner, then reach all independent geometry/material ablations. Use measured framebuffer contributions to repair production appearance; keep the Goal open until F2 high fidelity and the final APK gates pass.
+
+
+## Current F2 V1.1 execution update — exact Main `3dc41a2`, run 47546597850
+
+- Exact Main `3dc41a265b6630b6fdd2f1d42631ac8d6409a5af` passed the Basic/JVM/ARM64 Debug APK and API36 four-photo classifier jobs. Native-resolution visual evidence artifact `15944498089` failed at C50: a real contour progress receipt had no newer host-window frame-commit callback within 2.5 seconds. Device logs show the actual production flow later reached contour stability, snakehead / 黑鱼 reveal, and Result Handoff. The visual test then failed separately during the first Inspector evidence mirror, before GPU ablations.
+- Recomputed KF02 remains visibly weak: support `0.906755` (diagnostic only), longest gap `0.045671`, mean local luma delta `4.104307`, and `8.47%` at diagnostic delta 10. Manual review confirms a faint regular frame; F2-G11 remains FAIL.
+- The local repair requests one real DecorView hardware frame after a current production receipt and stages Inspector files in shell-owned `/data/local/tmp/FishMaskApi36/f2-evidence`. The separate production full-flow Actions job was still running at this update.
+- Main is `3dc41a265b6630b6fdd2f1d42631ac8d6409a5af`; these fixes and ledger changes are local. Issue #2 remains OPEN, the Persistent Goal remains active, and `USER_DEVICE_QA_PENDING` is separate.
+
+Local forced `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks` passed with 38 XML reports / 124 tests / 0 failures, errors, or skips. The F2 runtime-contract verifier, JSON parsing, shell syntax, and `git diff --check` passed; no emulator was started in Cloud.
+
+Next: fetch and verify Main, commit/push normally, then rerun exact-head hosted API36. Complete Inspector/Framebuffer ablations and continue repairing production appearance from measured evidence; do not close Issue #2 or mark F2 high fidelity PASS.

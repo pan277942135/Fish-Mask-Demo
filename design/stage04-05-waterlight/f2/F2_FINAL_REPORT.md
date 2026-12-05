@@ -4,11 +4,11 @@
 
 **Starting Main SHA:** `cb97d468c5e87db262c55b6ea753272c003cb045`
 
-**Latest exact-hosted product SHA:** `4668c7c94e27e3f669fdae9c9bac3a10c8319bdb`
+**Latest exact-hosted product SHA:** `3dc41a265b6630b6fdd2f1d42631ac8d6409a5af`
 
 **Branch:** `main`
 
-**Latest hosted run:** [47542884285](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47542884285)
+**Latest hosted run:** [47546597850](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47546597850)
 
 The exact-head Basic/JVM/ARM64 build, API36 four-photo classifier, production R1–R4 full flow, and evidence packaging passed. The classifier verified 4/4 real detections and inference calls against TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`. Production session `sess_1_1_2` reached `snakehead` / `黑鱼` Result Handoff; its 173,872-byte diagnostics ZIP passed entry verification (SHA256 `0c929dc78c18f5789601876b9801bb0f97518f54cba30ef3c61681add30c99b0`).
 
@@ -17,6 +17,15 @@ The native visual job reached its Inspector but failed while exporting the first
 The production perimeter remains visually weak: native KF02 mean local luma delta `4.104307`, only `8.47%` of edge probes reach delta `10`, and the contact sheet shows a faint narrow line rather than the reference's broad layered water, independent ribbons, corner loops, and glints. GPU framebuffer ablations have not run. `F2-G11` remains `FAIL`; no overall PASS is claimed.
 
 The exact `4668c7c` checkpoint ARM64 APK is signed and model-verified (artifact `15942064334`, 100,002,568 bytes, SHA256 `3ac300bdd3b129356989cca3d28c93c4a5c947a105dd9a4e10bcdc4238dc690a`). It predates the current evidence-copy repair and any visual tuning; it is not the final user delivery build. Native visual evidence is artifact `15942218355`; the assembled evidence ZIP is artifact `15942981464`.
+
+
+## Latest exact Main checkpoint — `3dc41a2`, run 47546597850
+
+The exact-head Basic/JVM/ARM64 Debug APK and four-photo API36 classifier passed. APK artifact `15944171111` is ARM64-only and signature/model verified; it is an intermediate checkpoint. Native evidence artifact `15944498089` captured eight production stages and failed at C50 because the host-window frame observer did not produce a commit after a genuine C50 contour draw receipt within 2.5 seconds. Device logs show the production pipeline later completed contour stability, snakehead / 黑鱼 reveal, and Result Handoff. This is a screenshot freshness gate failure; the production receipt was not synthesized.
+
+The following Inspector test failed during its first screenshot export, after the MediaStore write and before controls or GPU ablations. The current working-tree repair requests a real DecorView frame after a current production draw receipt and stages output in shell-owned `/data/local/tmp/FishMaskApi36/f2-evidence`. Local forced `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks` passed (124 tests, 0 failures/errors/skips), as did F2 contract verification, JSON parsing, shell syntax, and `git diff --check`.
+
+Native KF02 is still a visual failure: support `0.906755` (diagnostic), longest gap `0.045671`, mean local luma delta `4.104307`, and `8.47%` at the diagnostic delta 10. The screenshot remains a faint regular outline. No framebuffer ablations ran; `F2-G11` remains **FAIL**. The separate production full-flow Actions job was still running at this update.
 
 ## Stage status
 

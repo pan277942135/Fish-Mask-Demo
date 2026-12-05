@@ -114,6 +114,18 @@
       "failure": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb API36 run 47542884285 successfully wrote the Inspector baseline PNG to MediaStore, then failed with F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED because the run-as-to-shell-owned-copy returned failure. The Android test stopped before B02/P01/Wireframe controls or GPU ablations; app-owned output collection after app uninstall still failed.",
       "fix": "Copy the published Download file with shell cp first, fall back to reading the published MediaStore URI with the Android content command, then fall back to run-as reading the app-internal file. Capture failure stderr and output byte count in logcat; host collection checks both shell-owned and MediaStore paths.",
       "verification": "Fresh forced :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin passed (124 JVM/Robolectric tests; 0 failures/errors/skips; AndroidTest helper recompiled). Exact-host API36 retry is pending; F2 high-fidelity remains FAIL."
+    },
+    {
+      "id": "F2-VISUAL-C50-HOST-FRAME-COMMIT",
+      "failure": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af API36 run 47546597850 reached a real C50 contour draw receipt at monotonic timestamp 298669233817, but the window commit observer remained at 298551143212 and timed out after 2500ms. The app continued through contour stability, species reveal and Result Handoff, so the observed failure is in the screenshot host-frame freshness gate rather than the production business chain.",
+      "fix": "When a receipt-gated capture has no host-window commit newer than its real production draw receipt, request one decor-view frame with postInvalidateOnAnimation, then wait for the hardware frame-commit callback before requesting UiAutomation screenshot. This requests presentation of the existing state and does not inject contour progress, GL receipts, or business events.",
+      "verification": "Local :app:compileDebugAndroidTestKotlin passes; the 124-test JVM/Robolectric suite is 0 failures/errors/skips. Exact-head hosted API36 verification is pending."
+    },
+    {
+      "id": "F2-INSPECTOR-ANDROID-36-SHELL-STAGING",
+      "failure": "Exact Main 3dc41a265b6630b6fdd2f1d42631ac8d6409a5af API36 run 47546597850 wrote the Inspector screenshot into MediaStore but the Downloads shell-copy route returned no useful output; content URI and later run-as collection also failed, stopping before Inspector controls or framebuffer ablations. The precise scoped-storage denial was not surfaced in the captured command output.",
+      "fix": "Copy each app-private Inspector artifact through run-as directly to shell-owned /data/local/tmp/FishMaskApi36/f2-evidence while instrumentation is alive. The Actions collector now reads this staging path before trying the legacy Download mirror, and removes the staging directory after collection.",
+      "verification": "The revised AndroidTest source compiles locally and the 124-test JVM/Robolectric suite passes with zero failures/errors/skips. Exact-head hosted evidence collection is pending."
     }
   ]
 }

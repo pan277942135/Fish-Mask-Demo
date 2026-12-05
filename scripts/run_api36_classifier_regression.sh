@@ -322,6 +322,16 @@ pull_download_file() {
   return 1
 }
 
+pull_f2_inspector_evidence() {
+  local remote_name="$1"
+  local local_path="$2"
+  local format="$3"
+  local staging_path="/data/local/tmp/FishMaskApi36/f2-evidence/$remote_name"
+  local downloads_path="/sdcard/Download/FishMaskApi36/f2-evidence/$remote_name"
+  pull_download_file "$staging_path" "$local_path" "$format" ||
+    pull_download_file "$downloads_path" "$local_path" "$format"
+}
+
 memory_monitor_stopfile="$report_dir/.stop-memory-monitor"
 memory_monitor_log="$report_dir/emulator-memory-samples.txt"
 (
@@ -463,6 +473,7 @@ if [ "$run_mode" = visual_full_resolution ]; then
   start_visual_screenshot_capture
   run_instrumentation_method productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames
   stop_visual_screenshot_capture
+  adb_bounded shell rm -rf /data/local/tmp/FishMaskApi36/f2-evidence
   instrumentation_class="com.yujian.fishmasklab.runtime.FishMaskF2InspectorInstrumentationTest"
   run_instrumentation_method realResultOpensInspectorAndDebugControlsLeaveProductionHandoffUnchanged
 elif [ "$run_mode" != classifier ]; then
@@ -477,28 +488,28 @@ if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
     capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
 fi
 if [ "$run_mode" = visual_full_resolution ]; then
-  pull_download_file /sdcard/Download/FishMaskApi36/f2-inspector-runtime-report.json \
+  pull_f2_inspector_evidence f2-inspector-runtime-report.json \
     "$report_dir/f2_inspector_runtime_report.json" json ||
-    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2_inspector_runtime_report.json \
+    pull_f2_inspector_evidence f2_inspector_runtime_report.json \
     "$report_dir/f2_inspector_runtime_report.json" json ||
     capture_app_file files/api36_f2_inspector/f2_inspector_runtime_report.json \
       "$report_dir/f2_inspector_runtime_report.json" json || true
-  pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_baseline_screen.png \
+  pull_f2_inspector_evidence f2_inspector_baseline_screen.png \
     "$report_dir/f2_inspector_baseline_screen.png" png ||
-    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2_inspector_baseline_screen.png \
-    "$report_dir/f2_inspector_baseline_screen.png" png ||
+    pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_baseline_screen.png \
+      "$report_dir/f2_inspector_baseline_screen.png" png ||
     capture_app_file files/api36_f2_inspector/f2_inspector_baseline_screen.png \
       "$report_dir/f2_inspector_baseline_screen.png" png || true
-  pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_tuned_screen.png \
+  pull_f2_inspector_evidence f2_inspector_tuned_screen.png \
     "$report_dir/f2_inspector_tuned_screen.png" png ||
-    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2_inspector_tuned_screen.png \
-    "$report_dir/f2_inspector_tuned_screen.png" png ||
+    pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_tuned_screen.png \
+      "$report_dir/f2_inspector_tuned_screen.png" png ||
     capture_app_file files/api36_f2_inspector/f2_inspector_tuned_screen.png \
       "$report_dir/f2_inspector_tuned_screen.png" png || true
-  pull_download_file /sdcard/Download/FishMaskApi36/f2-gpu-framebuffer-ablation-report.json \
+  pull_f2_inspector_evidence f2-gpu-framebuffer-ablation-report.json \
     "$report_dir/f2_gpu_framebuffer_ablation_report.json" json ||
-    pull_download_file /sdcard/Download/FishMaskApi36/f2-evidence/f2-gpu-framebuffer-ablation-report.json \
-    "$report_dir/f2_gpu_framebuffer_ablation_report.json" json ||
+    pull_download_file /sdcard/Download/FishMaskApi36/f2-gpu-framebuffer-ablation-report.json \
+      "$report_dir/f2_gpu_framebuffer_ablation_report.json" json ||
     capture_app_file files/api36_f2_inspector/f2_gpu_framebuffer_ablation_report.json \
       "$report_dir/f2_gpu_framebuffer_ablation_report.json" json || true
   for ablation_image in \
@@ -518,8 +529,8 @@ if [ "$run_mode" = visual_full_resolution ]; then
     f2_ablation_05_OFF.png f2_ablation_06_OFF.png f2_ablation_07_OFF.png f2_ablation_08_OFF.png \
     f2_ablation_B11_OFF_ALL_PASSES.png f2_ablation_B12_OFF_ALL_PASSES.png \
     f2_ablation_B16_OFF_ALL_PASSES.png; do
-    pull_download_file "/sdcard/Download/FishMaskApi36/$ablation_image" "$report_dir/$ablation_image" png ||
-      pull_download_file "/sdcard/Download/FishMaskApi36/f2-evidence/$ablation_image" "$report_dir/$ablation_image" png ||
+    pull_f2_inspector_evidence "$ablation_image" "$report_dir/$ablation_image" png ||
+      pull_download_file "/sdcard/Download/FishMaskApi36/$ablation_image" "$report_dir/$ablation_image" png ||
       capture_app_file "files/api36_f2_inspector/$ablation_image" "$report_dir/$ablation_image" png || true
   done
   if ! python3 - "$report_dir/f2_gpu_framebuffer_ablation_report.json" "$report_dir" <<'PY'
@@ -623,6 +634,7 @@ PY
     printf 'wm_size_after:\n%s\n' "$final_display_size"
     printf 'wm_density_after:\n%s\n' "$final_display_density"
   } >> "$display_info_file"
+  adb_bounded shell rm -rf /data/local/tmp/FishMaskApi36/f2-evidence 2>/dev/null || true
 elif [ "$run_mode" != classifier ]; then
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip

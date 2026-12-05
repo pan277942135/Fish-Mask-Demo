@@ -79,10 +79,12 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     private val lock = ReentrantLock()
     private val committedFrameAvailable = lock.newCondition()
     private var latestCommittedFrameTimestampNs = 0L
+    @Volatile private var hostDecorView: View? = null
 
     fun attach(decorView: View) {
       check(Build.VERSION.SDK_INT >= 29) { "Native visual evidence requires API 29+ frame-commit callbacks" }
       check(decorView.isHardwareAccelerated) { "RecognitionScene window is not hardware accelerated" }
+      hostDecorView = decorView
       val initialObserver = decorView.viewTreeObserver
       check(initialObserver.isAlive) { "RecognitionScene ViewTreeObserver is not alive" }
       initialObserver.addOnDrawListener {
@@ -101,6 +103,17 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
 
     fun awaitAfter(stage: String, receiptTimestampNs: Long, timeoutMs: Long): Long {
       var remainingNs = TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+      val needsHostFrame = lock.withLock {
+        latestCommittedFrameTimestampNs <= receiptTimestampNs
+      }
+      if (needsHostFrame) {
+        val decorView = checkNotNull(hostDecorView) { "$stage hardware frame tracker is not attached" }
+        // A GL contour receipt can be newer than the last Compose/window commit when the window
+        // contents are otherwise static. Request one host frame so the native screenshot gate
+        // observes a real post-receipt commit; this does not advance or synthesize GL/business state.
+        decorView.postInvalidateOnAnimation()
+        Log.i(TAG, "REQUESTED_HOST_FRAME_AFTER_RECEIPT stage=$stage receiptTimestampNs=$receiptTimestampNs")
+      }
       val commitTimestampNs = lock.withLock {
         while (latestCommittedFrameTimestampNs <= receiptTimestampNs && remainingNs > 0L) {
           remainingNs = committedFrameAvailable.awaitNanos(remainingNs)

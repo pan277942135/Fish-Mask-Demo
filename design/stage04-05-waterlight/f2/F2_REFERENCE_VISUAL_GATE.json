@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47542884285",
-        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
+        "run": "47546597850",
+        "sourceSha": "3dc41a265b6630b6fdd2f1d42631ac8d6409a5af",
         "meshIds": [
           "B02",
           "B03",
@@ -29,7 +29,7 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
+        "evidencePath": "API36 native visual artifact 15944498089"
       },
       "evidencePath": "GitHub Actions run 47542884285, artifacts 15942218355 (native visual) and 15941769969 (production runtime)",
       "result": "PASS",
@@ -156,17 +156,19 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
-        "run": "47542884285",
-        "perimeterCoverageFraction": 0.9062797335870599,
+        "sourceSha": "3dc41a265b6630b6fdd2f1d42631ac8d6409a5af",
+        "run": "47546597850",
+        "perimeterCoverageFraction": 0.9067554709800191,
         "longestUnlitArcFraction": 0.04567078972407231,
         "meanLocalLumaDelta": 4.104306850618459,
         "fractionAtMinimumContrast": 0.08468125594671741,
-        "minimumContrastThreshold": 10.0
+        "minimumContrastThreshold": 10.0,
+        "manualReview": "faint narrow regular perimeter; no reference-like broad separated water ribbons or readable corner loops",
+        "gpuAblations": "NOT_RUN"
       },
-      "evidencePath": "GitHub Actions run 47542884285, artifact 15942218355 visual-motion-metrics.json and native contact sheet",
+      "evidencePath": "API36 native visual artifact 15944498089; KF01/KF02 screenshots remeasured with scripts/verify_api36_visual_evidence.py::perimeter_coverage",
       "result": "FAIL",
-      "failureReason": "Native comparison remains a faint narrow perimeter; F2 high-fidelity appearance criteria remain unmet."
+      "failureReason": "Mean local contrast and visible shape remain far below the high-fidelity goal; coverage metrics are diagnostic only."
     },
     {
       "id": "V09",
@@ -177,16 +179,17 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47542884285",
-        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
-        "failure": "Inspector baseline screenshot was written to MediaStore but shell-owned mirror failed, raising F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED before B02/P01/Wireframe controls. No GPU ablations ran.",
-        "inspectorLayoutRepair": "One Compose Row per chunk of motion presets, pushed in Main 4668c7c; exact-head layout validation was not reached.",
-        "artifactCollectionRepair": "Current working-tree fallback copies the published Download item via shell cp, then run-as internal-file fallback; logs shell failure details.",
-        "hostedRetry": "PENDING"
+        "run": "47546597850",
+        "sourceSha": "3dc41a265b6630b6fdd2f1d42631ac8d6409a5af",
+        "visualTestFailure": "C50_DRAW_PROGRESS window frame-commit timeout 2.5s after a genuine contour progress draw receipt",
+        "inspectorFailure": "F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED:f2_inspector_baseline_screen.png",
+        "controlsReached": false,
+        "gpuFramebufferAblations": "NOT_RUN",
+        "currentFix": "request a real host DecorView frame after the existing draw receipt; mirror evidence to shell-owned /data/local/tmp/FishMaskApi36/f2-evidence"
       },
-      "evidencePath": "GitHub Actions run 47542884285, artifact 15942218355 and device Logcat; local FishMaskF2InspectorInstrumentationTest.kt and run_api36_classifier_regression.sh",
+      "evidencePath": "GitHub Actions run 47546597850 artifact 15944498089, device Logcat and instrumentation-method-results.txt",
       "result": "PARTIAL",
-      "failureReason": "Inspector test stopped at screenshot export before layout control validation or GPU ablations. Current shell copy fallback is locally compiled and needs exact-host verification."
+      "failureReason": "The host-frame and Inspector artifact-staging repairs have not yet run on exact-head API36."
     }
   ],
   "legacyF1CoverageGate": {
