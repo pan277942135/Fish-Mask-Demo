@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Top-Left Water Loop</title>
+  <desc>Versioned derivative of original B07; local curl and return strand are anchored to the live top-left corner and activated by its real perimeter arrival.</desc>
+  <path id="B07" d="M 18 145 C 14 94 43 42 92 23 C 135 6 184 24 202 59 C 220 92 199 123 170 115 C 145 108 145 80 164 71 C 182 63 197 77 188 94 C 216 72 223 44 203 17" fill="none" stroke="#91F4FF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

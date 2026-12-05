@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Bottom-Left Water Loop</title>
+  <desc>Versioned derivative of original B09; its lower curl dips beyond the live photo frame and returns in a separate water strand after the left front reaches the bottom corner.</desc>
+  <path id="B09" d="M 16 1038 C 7 1094 43 1157 96 1181 C 145 1204 194 1184 204 1152 C 214 1121 190 1097 163 1108 C 139 1119 144 1148 168 1153 C 186 1157 194 1139 183 1126 C 216 1149 220 1183 198 1204" fill="none" stroke="#91F4FF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

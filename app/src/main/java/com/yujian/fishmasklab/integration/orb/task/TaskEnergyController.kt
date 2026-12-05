@@ -108,7 +108,15 @@ class TaskEnergyController {
 
   val isPaused: Boolean get() = paused
   val events: List<TaskEnergyEvent> get() = emittedEvents.toList()
+  internal val eventCount: Int get() = emittedEvents.size
   val perimeterLoopStartMs: Double get() = loopStartMs
+
+  /** Returns only newly appended milestones; the steady-state no-event path allocates nothing. */
+  internal fun eventsSince(index: Int): List<TaskEnergyEvent> {
+    val start = index.coerceIn(0, emittedEvents.size)
+    if (start == emittedEvents.size) return emptyList()
+    return emittedEvents.subList(start, emittedEvents.size).toList()
+  }
 
   /** Applies F2 timing to the existing authoritative scene timeline. */
   internal fun applyMotionProfile(profile: F2MotionCurveProfile) {

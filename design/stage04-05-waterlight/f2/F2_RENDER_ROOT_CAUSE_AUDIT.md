@@ -80,3 +80,16 @@ The flat reference images do not reveal an exact refraction coefficient or alpha
 |---|---|---|
 | Test-time failure | Exact Main `7e8571e...` Inspector test remained in PLAYING for 900,000 ms. Logcat showed detection, classifier, SlimSAM, mask and contour work completing; Compose test-clock advancement was absent while the test polled with `Thread.sleep`. | CONFIRMED TEST-HARNESS FAILURE; NOT A PRODUCTION CRASH |
 | Repair | The local instrumentation test now advances the Compose test clock once per state poll and captures baseline/tuned frames. Local compile and 123-test JVM/Robolectric suite pass. | IMPLEMENTED LOCALLY; API36 VERIFICATION PENDING |
+
+
+### RC-12 — a707 exact-head rerun and F2.1 derivative boundary
+
+Exact Main `a707a5f0623a533080c727e9370c35435964e7e7`, Actions run `47508853297`: the production real-model R1–R4 flow, four-photo classifier, APK, and evidence packaging passed. The native-resolution visual job reached its Inspector case and failed at the old assertion that expected B02 to start unselected; the actual production-backed Inspector correctly reported `[✓ B02]`. This is a UI test expectation failure, not a renderer/runtime crash.
+
+The captured KF02 still predates the current F2.1 path set and measures 100% perimeter support, mean local luma delta 8.702, and 29.02% of samples at delta 10. Manual inspection still rejects the result as a pale, regular frame. The current source revision now contains preserved-source, versioned B02–B10 derivatives; localized B05/B06 paths; an explicit source/control-point correspondence record; and stricter local B05/B06 legal-region tests. The targeted geometry test and full JVM/Robolectric + AndroidTest Kotlin compile pass locally. These derivatives have not yet run on API36, so the hosted frame cannot be used to judge them.
+
+Next: commit and push the repaired Inspector test, source mapping, derived SVGs and contracts to Main; rerun the exact-head hosted workflow; inspect the resulting production KF02 and Inspector exports. Keep F2-G11 FAIL until the new image and framebuffer contribution evidence pass.
+
+### RC-13 — motion contract values lacked persisted start/end milestone timestamps
+
+The `F2_MOTION_CURVE_CONTRACT.json` values were applied to the existing controller, but the a707 diagnostics did not persist a `TASK_RELEASE_STARTED` timestamp in the controller's scene-clock timeline. The available Orb-output and contact draw receipts were not sufficient to assert the configured 350ms event duration. The current work adds bounded, once-per-milestone `TASK_ENERGY_MILESTONE` breadcrumbs with the controller elapsed time, unified WaterWorld runtime time, progress and full session identity. A cursor API avoids copying the event list on steady-state frames. The targeted event-cursor unit test, complete JVM/Robolectric suite (124 tests) and AndroidTest Kotlin compilation pass locally. Hosted event-timestamp verification is pending; no propagation timing PASS is claimed.

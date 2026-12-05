@@ -212,6 +212,8 @@ class Tab2WaterWorldSceneRenderer(
   private val perimeterFlowSequenceReceiptLatch = PerimeterFlowSequenceReceiptLatch()
   private var taskEnergyIdentity: OrbReceiptIdentity? = null
   private var taskEnergyStartedAfterOrbReady = false
+  private var taskEnergyLoggedEventCount = 0
+  private var taskEnergyLastLoggedElapsedMs: Long? = null
   private var perimeterFlowDrawMilestoneRecorded = false
   private var perimeterFlowMilestoneRecorded = false
   @Volatile private var branchGateState: String = "WAITING_FOR_ACTIVE_PERIMETER"
@@ -2449,12 +2451,14 @@ class Tab2WaterWorldSceneRenderer(
       taskEnergyTimeline.restartAt(runtimeTimeSeconds)
       taskEnergyIdentity = identity
       taskEnergyStartedAfterOrbReady = false
+      resetTaskEnergyMilestoneLog()
       clearEnergyFlowReceipts()
     }
     if (!orbReadinessFor(identity).fullOrbReady) {
       if (taskEnergyStartedAfterOrbReady) {
         taskEnergyTimeline.restartAt(runtimeTimeSeconds)
         taskEnergyStartedAfterOrbReady = false
+        resetTaskEnergyMilestoneLog()
         clearEnergyFlowReceipts()
       }
       return taskEnergyTimeline.snapshot()
@@ -2462,13 +2466,82 @@ class Tab2WaterWorldSceneRenderer(
     if (!taskEnergyStartedAfterOrbReady) {
       taskEnergyTimeline.restartAt(runtimeTimeSeconds)
       taskEnergyStartedAfterOrbReady = true
+      resetTaskEnergyMilestoneLog()
       clearEnergyFlowReceipts()
     }
-    return taskEnergyTimeline.advanceAt(
+    val snapshot = taskEnergyTimeline.advanceAt(
       runtimeTimeSeconds = runtimeTimeSeconds,
       isPlaying = isPlaying,
       perimeter = perimeter,
     )
+    recordTaskEnergyMilestones(identity, runtimeTimeSeconds, snapshot)
+    return snapshot
+  }
+
+  private fun resetTaskEnergyMilestoneLog() {
+    taskEnergyLoggedEventCount = 0
+    taskEnergyLastLoggedElapsedMs = null
+  }
+
+  /**
+   * Persists real controller milestones on the existing scene clock. This records timing only;
+   * the controller remains the sole source of progress and event causality.
+   */
+  private fun recordTaskEnergyMilestones(
+    identity: OrbReceiptIdentity,
+    runtimeTimeSeconds: Double,
+    snapshot: TaskEnergySnapshot,
+  ) {
+    val controller = taskEnergyTimeline.controller
+    if (controller.eventCount < taskEnergyLoggedEventCount ||
+      taskEnergyLastLoggedElapsedMs?.let { snapshot.elapsedMs < it } == true
+    ) {
+      resetTaskEnergyMilestoneLog()
+    }
+    controller.eventsSince(taskEnergyLoggedEventCount).forEach { milestone ->
+      val eventAlias = when (milestone) {
+        TaskEnergyEvent.TASK_RELEASE_STARTED -> "ORB_RELEASE_STARTED"
+        TaskEnergyEvent.BOTTOM_CONTACT_REACHED -> "PHOTO_CONTACT_REACHED"
+        TaskEnergyEvent.BOTTOM_SPLIT_STARTED -> "PERIMETER_SPLIT_STARTED"
+        TaskEnergyEvent.LEFT_BOTTOM_CORNER_PASSED -> "LEFT_BOTTOM_CORNER_PASSED"
+        TaskEnergyEvent.RIGHT_BOTTOM_CORNER_PASSED -> "RIGHT_BOTTOM_CORNER_PASSED"
+        TaskEnergyEvent.LEFT_SIDE_ASCENDING -> "LEFT_SIDE_ASCENDING"
+        TaskEnergyEvent.RIGHT_SIDE_ASCENDING -> "RIGHT_SIDE_ASCENDING"
+        TaskEnergyEvent.LEFT_TOP_CORNER_PASSED -> "LEFT_TOP_CORNER_PASSED"
+        TaskEnergyEvent.RIGHT_TOP_CORNER_PASSED -> "RIGHT_TOP_CORNER_PASSED"
+        TaskEnergyEvent.TOP_JOIN_COMPLETED -> "TOP_JOIN_COMPLETED"
+        TaskEnergyEvent.PERIMETER_LOOP_ENTERED -> "PERIMETER_LOOP_ENTERED"
+      }
+      RuntimeBreadcrumbStore.record(
+        event = "TASK_ENERGY_MILESTONE",
+        status = eventAlias,
+        module = "TaskEnergyController",
+        hostInstanceId = identity.hostInstanceId,
+        contextEpoch = identity.contextEpoch,
+        photoGenerationId = identity.photoGenerationId,
+        taskId = identity.taskId,
+        sessionId = identity.sessionId,
+        layoutRevision = identity.layoutRevision,
+        replayToken = identity.replayToken,
+        durable = true,
+        metrics = mapOf(
+          "milestone" to milestone.name,
+          "eventAlias" to eventAlias,
+          "sceneClockElapsedMs" to snapshot.elapsedMs,
+          "sceneRuntimeTimeSeconds" to runtimeTimeSeconds,
+          "stage" to snapshot.stage.name,
+          "releaseProgress" to snapshot.releaseProgress,
+          "leftProgress" to snapshot.leftProgress,
+          "rightProgress" to snapshot.rightProgress,
+          "joinIntensity" to snapshot.joinIntensity,
+          "coverageComplete" to snapshot.coverageComplete,
+          "easing" to "quintic_smootherstep",
+          "clockOwner" to "WaterWorldMotionRuntime",
+        ),
+      )
+    }
+    taskEnergyLoggedEventCount = controller.eventCount
+    taskEnergyLastLoggedElapsedMs = snapshot.elapsedMs
   }
 
   private fun resolveEffectiveLayout(sw: Int, sh: Int): TaskSceneLayoutSnapshot? {
@@ -2916,6 +2989,7 @@ class Tab2WaterWorldSceneRenderer(
   private fun resetEnergyFlowGate() {
     taskEnergyIdentity = null
     taskEnergyStartedAfterOrbReady = false
+    resetTaskEnergyMilestoneLog()
     clearEnergyFlowReceipts()
   }
 

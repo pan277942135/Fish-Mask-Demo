@@ -680,7 +680,12 @@ void main() {
         float fresnel = uF2FresnelF0 + (1.0 - uF2FresnelF0) * pow(1.0 - max(normal.z, 0.0), 5.0);
         float flowPulse = 0.5 + 0.5 * sin(vLoopU * 43.0 - uFlowTime * 2.4 + flowDirection.x * 6.0);
         float coverage = clamp(texture(uLayerCoverageTex, f2CoverageUv).r, 0.0, 1.0) * uF2CoverageEnabled;
-        f2CoverageForRefraction = coverage;
+        bool isCornerLoop = uF2ResourceSeed >= 7 && uF2ResourceSeed <= 10;
+        // B02-B06 are strictly gated by their authored B15 lane. B07-B10 own bounded
+        // event-activated mesh geometry; applying the photo-frame B15 band to those loops
+        // cuts away the authored curl outside that narrow frame lane.
+        float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;
+        f2CoverageForRefraction = bodyCoverage;
         vec3 lutColor = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
 
         vec3 baseColor;
@@ -705,7 +710,7 @@ void main() {
         if (f2PassEnabled(0) && !(uF2ResourceSeed == 5 && !f2PassEnabled(4)) &&
             !(uF2ResourceSeed == 6 && !f2PassEnabled(5))) {
             // B15 is an authored alpha/coverage field. A zero texel must leave a clear gap.
-            bodyAlpha = uF2BaseAlpha * coverage * (0.40 + 0.60 * bodyEnv);
+            bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv);
         }
         float eventBloom = 0.0;
         if (f2PassEnabled(7) && uF2EventActivation > 0.0) {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Top-Right Water Loop</title>
+  <desc>Versioned derivative of original B08; the right curl uses a distinct orientation and control sequence, activated by the right-side top-corner arrival.</desc>
+  <path id="B08" d="M 982 161 C 987 103 954 45 907 23 C 863 3 814 21 796 56 C 778 90 799 122 830 114 C 855 107 855 79 836 69 C 817 60 802 76 813 94 C 784 71 777 42 797 16" fill="none" stroke="#91F4FF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

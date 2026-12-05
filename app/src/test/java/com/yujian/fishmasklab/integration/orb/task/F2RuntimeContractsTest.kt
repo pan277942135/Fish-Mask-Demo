@@ -27,7 +27,12 @@ class F2RuntimeContractsTest {
 
     assertEquals((2..10).map { "B" + it.toString().padStart(2, '0') }.toSet(),
       contracts.meshSpecs.map { it.assetId }.toSet())
-    assertEquals("B06_perimeter_lane_candidate_v1.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
+    assertEquals("B06_gold_perimeter_lane_v1_1.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.1", contracts.meshSpecs.single { it.assetId == "B06" }.sourceRevision)
+    assertEquals("EVENT_ACTIVATED_MESH", contracts.meshSpecs.single { it.assetId == "B10" }.coverageTexture)
+    assertEquals(0.028f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
+    assertEquals(0.014f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
+    assertEquals(0.005f, contracts.meshSpecs.single { it.assetId == "B06" }.baseWidthPhotoW, 0.000001f)
     assertEquals(listOf("B01", "B16", "B03", "B04", "B02", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B17"),
       contracts.compositeOrder)
     assertEquals(350L, contracts.motion.contactMs)
@@ -43,6 +48,7 @@ class F2RuntimeContractsTest {
     assertTrue(perimeterShader.contains("vec2 f2CoveragePhotoUv = livePhotoFrameUvUnclamped()"))
     assertTrue(perimeterShader.contains("(f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale"))
     assertTrue(perimeterShader.contains("texture(uLayerCoverageTex, f2CoverageUv).r"))
+    assertTrue(perimeterShader.contains("float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;"))
     assertTrue(perimeterShader.contains("float coverage = clamp(texture(uLayerCoverageTex, f2CoverageUv).r, 0.0, 1.0) * uF2CoverageEnabled"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("vCurveU = aArcU.w"))
     assertTrue(contracts.motion.isValid())

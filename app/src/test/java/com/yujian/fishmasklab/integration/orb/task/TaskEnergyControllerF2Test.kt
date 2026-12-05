@@ -23,6 +23,18 @@ class TaskEnergyControllerF2Test {
   }
 
   @Test
+  fun `event cursor exposes each new milestone once without steady-state copies`() {
+    val controller = f2Controller()
+    assertEquals(listOf(TaskEnergyEvent.TASK_RELEASE_STARTED), controller.eventsSince(0))
+    assertTrue(controller.eventsSince(controller.eventCount).isEmpty())
+
+    advance(controller, 351L, 0.01)
+    val contactIndex = 1
+    assertEquals(listOf(TaskEnergyEvent.BOTTOM_CONTACT_REACHED), controller.eventsSince(contactIndex))
+    assertTrue(controller.eventsSince(controller.eventCount).isEmpty())
+  }
+
+  @Test
   fun `F2 split corners ascent join and loop follow one monotonic logical path`() {
     val controller = f2Controller()
     advance(controller, 430L, 0.01)

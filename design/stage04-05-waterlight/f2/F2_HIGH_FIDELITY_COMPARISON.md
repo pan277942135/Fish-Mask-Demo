@@ -31,3 +31,12 @@ The source generator confirms B15 is a full rounded-photo-frame mask with nested
 - The run's full-flow chain, real species result, final action frame and diagnostics ZIP passed, but the Inspector UI case timed out because its Compose test clock did not advance. A local test-clock repair now compiles and the local 123-test suite passes; hosted verification is pending.
 
 `F2-G15` remains `USER_DEVICE_QA_PENDING` for HUAWEI CMS-AL20 / Android 16. Refraction strength, per-resource framebuffer contribution, mapped-geometry error, GPU-specific memory and per-frame GPU timings remain unmeasured. The visual-only Main 7e result is retained as a diagnostic and is not called high fidelity.
+
+
+## Latest hosted checkpoint — Main `a707a5f`
+
+Run `47508853297` exact Main API36 native-resolution output is the same diagnosed pre-derivative appearance: 100% sampled perimeter support, zero unlit arc, mean local luma delta `8.7020`, and `29.02%` of samples reaching the legacy delta-10 threshold. It remains a thin pale-cyan regular frame and fails the F2 visual hard gate. The run passed real classifier and full-flow runtime jobs, but its Inspector test failed because it expected B02 unselected at initial entry while production semantics show B02 selected.
+
+The current source revision `F2.1-reference-derived-v1.1` has distinct, editable B02–B10 curves, localized B05/B06, and explicit source-landmark correspondence. Local geometry tests and full JVM/AndroidTest compilation pass. The a707 screenshot does not include these derivatives; no claim is made about their runtime visual result until the exact-head API36 rerun.
+
+The current source revision also records controller-generated motion milestones with monotonic scene-clock values so the next hosted run can measure event timing instead of treating contract defaults as measurements. The a707 metrics above remain the last real hosted visual evidence and are unchanged by this instrumentation.

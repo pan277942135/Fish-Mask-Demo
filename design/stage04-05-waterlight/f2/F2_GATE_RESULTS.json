@@ -6,90 +6,91 @@
     {
       "id": "F2-G01",
       "status": "PASS",
-      "evidence": "Exact Main API36 classifier and production full-flow runs passed; model assets and inference source were unchanged."
+      "evidence": "Exact Main a707 API36 classifier and production full-flow jobs passed; F2 source changes do not touch model assets or inference semantics."
     },
     {
       "id": "F2-G02",
       "status": "PASS",
-      "evidence": "Both original 941x1672 PNG references decode; frozen F0/F0.2/F1 sources and contracts were inspected."
+      "evidence": "Both original 941x1672 references decode; F0/F0.2/F1 sources and contracts are preserved. No reference SHA check was performed."
     },
     {
       "id": "F2-G03",
-      "status": "PASS",
-      "evidence": "API36 KF02 receipt includes all B02-B10 with nine distinct source geometry fingerprints. This proves independent identity and submission, not sufficient visual fidelity."
+      "status": "PARTIAL",
+      "evidence": "Historical run 47508853297 submitted nine distinct B02-B10 mesh IDs/fingerprints. Current F2.1-derived SVGs are independently compiled and covered by local tests, but have not yet run on API36.",
+      "pending": "Exact-head API36 draw receipt for F2.1-reference-derived-v1.1."
     },
     {
       "id": "F2-G04",
       "status": "PARTIAL",
-      "evidence": "Source control points map to nine production vertex ranges and all are submitted in the native-resolution run.",
-      "pending": "Source-to-mapped control-point overlay, wireframe screenshots, per-path geometry error and independent ablation images."
+      "evidence": "Current derivatives preserve original sources and coordinate-level landmark correspondence. Local SVG/path and B05/B06 legal-region tests pass.",
+      "pending": "Hosted wireframe/control-point overlay, mapped geometry error and current-revision independent ablations."
     },
     {
       "id": "F2-G05",
       "status": "PARTIAL",
-      "evidence": "Production F2 GLES shader compiled and rendered at 1080x2400; material output is measurable but the current frame remains weak and lacks readable optical layers.",
-      "pending": "Validate transparent water body, refraction, flow, normal, LUT and local highlight contributions by GPU ablation."
+      "evidence": "Production GLES F2 shader and material parameters remain connected. The exact a707 frame had weak local contribution and the current derived geometry has not been rendered.",
+      "pending": "Capture the current exact-head frame and verify water body, refraction, flow, normal, LUT and highlight by GPU ablation."
     },
     {
       "id": "F2-G06",
       "status": "PARTIAL",
-      "evidence": "Shader has separate Coverage, Flow, Normal, LUT and event-local bloom terms; B15 mapping yields 100% measured edge support.",
-      "pending": "Prove each input changes the production framebuffer and that zero B15 coverage removes the perimeter body without suppressing legal corner events."
+      "evidence": "Shader source strictly multiplies B02-B06 water-body alpha by B15 coverage and gates corner meshes by real arrival. Current-revision pixel contribution is unmeasured.",
+      "pending": "API36 framebuffer ablations for zero B15, B13, B14, B16/B17 and independent assets."
     },
     {
       "id": "F2-G07",
       "status": "PARTIAL",
-      "evidence": "Real event-driven full flow and changing perimeter pixels are present on API36.",
-      "pending": "Record contact/split/corner/join event intervals and show the required nonlinear timing improvement against measured baseline."
+      "evidence": "Real event-driven F1 flow reached the result handoff in run 47508853297; F2 uses the existing scene clock and motion profile. The a707 runtime artifact observed 24 continuous frames in 3.661s and 80 frames in 17.313s on Mesa llvmpipe; ORB output-to-contact receipt gap was 1.415s, but no ORB_RELEASE_START timestamp exists, so this is not a valid contact-duration measurement. The current worktree adds durable TASK_ENERGY_MILESTONE timestamps from the existing scene clock and session identity; the new 124-test suite and AndroidTest Kotlin compile pass locally, but API36 collection of these records is pending.",
+      "pending": "Record F2 contact/split/corner/join intervals and compare measured propagation against the recorded baseline."
     },
     {
       "id": "F2-G08",
       "status": "PASS",
-      "evidence": "API36 full flow verified real SlimSAM Mask, contour-derived branch and Chinese species reveal in a complete R1-R4 Result handoff."
+      "evidence": "Run 47508853297 exact Main API36 full-flow job verified real SlimSAM mask, contour-derived branch, Chinese result and same-session Result Handoff."
     },
     {
       "id": "F2-G09",
       "status": "PARTIAL",
-      "evidence": "Debug Inspector is connected to the production Renderer. Its exact-host UI case timed out because the Compose test clock was frozen; local clock-advance repair now compiles and all 123 JVM/Robolectric tests pass.",
-      "pending": "Rerun the Inspector UI on hosted API36; obtain baseline/tuned screenshots, per-asset/material isolation evidence and receipt-preservation report."
+      "evidence": "Inspector is wired to the production Renderer. API36 run 47508853297 failed at the stale assertion expecting B02 initially unselected; the actual inspector semantics showed B02 selected. Local round-trip interaction repair and MediaStore evidence export compile.",
+      "pending": "Run repaired Inspector on exact-head API36 and inspect exported baseline/tuned images and report."
     },
     {
       "id": "F2-G10",
       "status": "PARTIAL",
-      "evidence": "Exact Main 7e API36 classifier and production full flow passed; hosted basic CI had 123 JVM tests and ARM64 package pass. Visual job failed only in the Inspector test harness. Local repair compiles.",
-      "pending": "Exact-head hosted retry of the repaired Inspector and complete regression."
+      "evidence": "On a707, compile/unit/APK, four-photo model regression, production full-flow and evidence packaging passed; the native visual job failed only in the stale Inspector selection assertion. Current source passes the full local JVM suite and AndroidTest Kotlin compilation.",
+      "pending": "Exact-head hosted retry after committing the Inspector and geometry changes."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Native KF02 has 100% edge support but mean local luma delta is 8.702; only 29.02% of samples reach delta 10. Manual review shows a thin pale-cyan rounded frame rather than broad separated strands, visible loops and distinct jade/gold traces.",
-      "pending": "Versioned derived geometry, legal corner support, shader calibration and per-mesh/material framebuffer ablations."
+      "evidence": "Run 47508853297 captured the pre-derivative frame: coverage 1.0, mean local luma delta 8.702, and only 29.02% of edge samples at delta 10. Manual review shows a thin pale-cyan rounded frame. F2.1-derived geometry is not yet rendered.",
+      "pending": "Review the exact-head current-derivative frame; repair geometry/material causes and perform per-mesh/material GPU ablations until reference-local gaps are resolved."
     },
     {
       "id": "F2-G12",
       "status": "PARTIAL",
-      "evidence": "Full-flow artifact contains 31 runtime memory samples; PSS peak 1213672 KB and native-heap peak 1747896 KB were observed. GPU memory was not captured; current native heap snapshot is not a peak substitute.",
-      "pending": "Capture usable frame-time percentiles, GL allocation/release and GPU-specific memory counters on a supported host/device."
+      "evidence": "Existing run records PSS/native heap samples and GL lifecycle receipts. No reliable GPU time/memory or current F2 mesh build/frame-time percentiles are captured. The 1080x2400 API36 run uses Mesa llvmpipe; observed frame cadence is infrastructure evidence only.",
+      "pending": "Capture supported frame-time percentiles, mesh build/rebuild, GL allocation/release and GPU memory where available."
     },
     {
       "id": "F2-G13",
       "status": "PASS",
-      "evidence": "API36 production flow exported and Actions collected the 34-entry runtime diagnostics ZIP plus Logcat/runtime/recognition/memory reports."
+      "evidence": "Run 47508853297 exported the real production diagnostics ZIP and Actions collected runtime, recognition, memory and Logcat reports."
     },
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Exact Main 7e ARM64 Debug APK artifact 15926720377 passed inventory/signature/identity and APK checksum validation.",
-      "pending": "Rebuild and publish an exact-head APK after the pending Inspector and geometry/material changes."
+      "evidence": "Run 47508853297 produced a signed ARM64 Debug APK for exact Main a707. Current local Inspector/derived geometry changes still need an exact-head rebuild and delivery artifact.",
+      "pending": "Rebuild and audit the APK from the exact head after hosted regression passes."
     },
     {
       "id": "F2-G15",
       "status": "USER_DEVICE_QA_PENDING",
-      "evidence": "Target device is HUAWEI CMS-AL20 / Android 16; user visual acceptance has not been supplied."
+      "evidence": "HUAWEI CMS-AL20 / Android 16 visual acceptance has not been supplied."
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Hosted API36 frames and receipts are real. Thin-frame contrast metrics do not establish high fidelity. No GPU contribution or user-device acceptance is fabricated.",
-  "latestProductSourceSha": "7e8571e72a6bc9b16016c65dba793bcd621779ea",
-  "lastHostedRun": "47504895700"
+  "evidenceIntegrity": "Hosted API36 runtime frames and receipts are real. The hosted a707 frame predates the current derived-geometry work and remains visibly deficient. The Inspector job failed on a stale test assertion. No current-derivative GPU visual pass or user-device acceptance is claimed.",
+  "latestProductSourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
+  "lastHostedRun": "47508853297"
 }

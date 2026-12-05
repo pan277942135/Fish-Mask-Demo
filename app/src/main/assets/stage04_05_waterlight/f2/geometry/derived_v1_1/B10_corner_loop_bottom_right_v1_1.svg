@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Bottom-Right Gold Loop</title>
+  <desc>Versioned derivative of original B10; the lower-right return curl has an independent orientation and activates only after the right front reaches the bottom corner.</desc>
+  <path id="B10" d="M 983 1035 C 991 1094 954 1157 903 1183 C 854 1207 806 1184 795 1151 C 784 1118 809 1095 837 1108 C 861 1119 855 1148 831 1154 C 814 1158 805 1140 817 1126 C 784 1150 779 1182 801 1204" fill="none" stroke="#FFE5A0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

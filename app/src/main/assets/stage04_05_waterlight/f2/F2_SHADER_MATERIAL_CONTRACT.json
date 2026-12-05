@@ -36,12 +36,13 @@
       ],
       "outsidePhotoClamp": "NONE_BEFORE_TEXTURE_LOOKUP",
       "samplerWrap": "CLAMP_TO_EDGE",
-      "laneInsetPx": {
-        "main": 0,
-        "emerald": 10,
-        "secondary": 16,
-        "gold": 22
-      }
+      "laneCenterlineOffsetFromMainMaskPx": {
+        "main": 0.0,
+        "secondary": 9.5,
+        "emerald": 4.0,
+        "gold": 13.5
+      },
+      "alignmentMethod": "alpha>=128 run midpoint at the central horizontal/vertical cross; photo-space geometry offset is derived from centerline offset divided by photoFrameScale and scaled to the live photo dimensions"
     }
   },
   "materials": {
@@ -55,7 +56,8 @@
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 1.4,
       "lutContribution": 0.18,
-      "bodyVisibleWhenCoverageZero": false
+      "bodyVisibleWhenCoverageZero": false,
+      "coverageMode": "B15_MULTIPLICATIVE"
     },
     "SECONDARY_ICE_WATER": {
       "layer": 0,
@@ -67,7 +69,8 @@
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 1.0,
       "lutContribution": 0.12,
-      "bodyVisibleWhenCoverageZero": false
+      "bodyVisibleWhenCoverageZero": false,
+      "coverageMode": "B15_MULTIPLICATIVE"
     },
     "EMERALD_FILAMENT": {
       "layer": 1,
@@ -79,7 +82,8 @@
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 0.8,
       "lutContribution": 0.1,
-      "bodyVisibleWhenCoverageZero": false
+      "bodyVisibleWhenCoverageZero": false,
+      "coverageMode": "B15_MULTIPLICATIVE"
     },
     "GOLD_FILAMENT": {
       "layer": 2,
@@ -91,19 +95,21 @@
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 0.6,
       "lutContribution": 0.08,
-      "bodyVisibleWhenCoverageZero": false
+      "bodyVisibleWhenCoverageZero": false,
+      "coverageMode": "B15_MULTIPLICATIVE"
     },
     "CORNER_ICE_WATER": {
       "layer": 0,
       "baseAlpha": 0.18,
       "alphaMax": 0.28,
-      "coverageTexture": "main_l.png",
+      "coverageTexture": "EVENT_ACTIVATED_MESH",
       "flowContribution": 0.64,
       "normalContribution": 0.58,
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 1.2,
       "lutContribution": 0.14,
-      "bodyVisibleWhenCoverageZero": false
+      "bodyVisibleWhenCoverageZero": false,
+      "coverageMode": "CORNER_EVENT_ACTIVATED_MESH"
     }
   },
   "passContributions": {
@@ -116,7 +122,7 @@
     "P07_DROPLET_SPARKLE": true,
     "P08_EVENT_LOCAL_BLOOM": true
   },
-  "coverageRule": "water-body-alpha *= selected B15 lane coverage sampled from unclamped live photo-frame UV; the photo frame maps to the authored main-mask centerline and each B15 lane retains its authored inset; coverage zero yields zero body contribution; local B16 bloom is separately event-gated",
+  "coverageRule": "B02-B06 water-body alpha is multiplied by the selected B15 lane mask sampled from unclamped live photo-frame UV; the live photo edge maps to the main-mask centerline and each derived ribbon center aligns to its measured authored lane centerline; zero B15 coverage yields zero B02-B06 body contribution. B07-B10 use their bounded independent mesh geometry multiplied by the real corner-arrival activation; B16 bloom remains a separate event-gated highlight.",
   "flowMap": {
     "assetId": "B13",
     "channels": {

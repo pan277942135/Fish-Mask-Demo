@@ -56,10 +56,21 @@ def main() -> None:
     path_specs = mesh["paths"]
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
+    delta_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+    require(delta_path.is_file(), "Missing versioned source-to-derived control-point correspondence record")
+    delta = json.loads(delta_path.read_text(encoding="utf-8"))
+    derivations = {row["assetId"]: row for row in delta["derivations"]}
+    require(set(derivations) == expected_ids, "Derived-geometry record must cover exactly B02-B10")
+    require(delta["sourceGeometryPreservation"]["originalsAreUnchanged"] is True,
+            "Derived geometry record must preserve the frozen F0/F0.2 originals")
     require(mesh["mapping"]["visualVerticesProjectedBackToLogicalPath"] is False,
             "Independent F2 visual vertices were projected back onto the shared logical path")
     require(mesh["mapping"]["logicalProjectionPurpose"] == "activation_arc_only",
             "Logical path is not restricted to activation/causality")
+
+    source_to_gpu = json.loads((DESIGN / "F2_SOURCE_TO_GPU_MAPPING.json").read_text(encoding="utf-8"))
+    source_map = {row["assetId"]: row for row in source_to_gpu["meshes"]}
+    require(set(source_map) == expected_ids, "Source-to-GPU mapping must cover exactly B02-B10")
 
     source_fingerprints: dict[str, bytes] = {}
     for spec in path_specs:
@@ -80,11 +91,43 @@ def main() -> None:
         }
         require(spec["sourcePathId"] in path_ids,
                 f"{spec['assetId']} sourcePathId missing from SVG")
+        require(spec["sourceRevision"] == "F2.1-reference-derived-v1.1" and
+                spec.get("derivationRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+                f"{spec['assetId']} does not identify its versioned F2 geometry derivation")
+        original_path = ROOT / spec["derivedFromOriginalSourcePath"]
+        require(original_path.is_file(), f"{spec['assetId']} original SVG is not preserved: {original_path}")
+        derivation = derivations[spec["assetId"]]
+        mapped = source_map[spec["assetId"]]
+        require(mapped["sourceAssetPath"] == "app/src/main/assets/" + path and
+                mapped["sourceRevision"] == spec["sourceRevision"] and
+                mapped.get("derivedFromOriginalSourcePath") == spec["derivedFromOriginalSourcePath"] and
+                mapped.get("derivationRecord") == spec["derivationRecord"],
+                f"{spec['assetId']} source-to-GPU mapping is stale against the runtime mesh contract")
+        design_relative = pathlib.Path("design/stage04-05-waterlight/f2") / pathlib.Path(path).relative_to("stage04_05_waterlight/f2")
+        require(derivation["sourcePathId"] == spec["sourcePathId"] and
+                derivation["derivedSourcePath"] == design_relative.as_posix() and
+                derivation["runtimeSourcePath"] == path and
+                pathlib.Path(derivation["originalSourcePath"]).as_posix() ==
+                pathlib.Path(spec["derivedFromOriginalSourcePath"]).as_posix(),
+                f"{spec['assetId']} source/runtime/derivation paths do not correspond")
+        require(derivation["controlPointCorrespondence"] and
+                all(len(row["original"]) == 2 and len(row["derived"]) == 2
+                    for row in derivation["controlPointCorrespondence"]),
+                f"{spec['assetId']} is missing coordinate-level source/control-point correspondence")
+        design_svg = ROOT / derivation["derivedSourcePath"]
+        require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
+                f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
         source_fingerprints[spec["assetId"]] = local_path.read_bytes()
     require(source_fingerprints["B03"] != source_fingerprints["B04"], "B03 and B04 share one source geometry")
-    require({pathlib.Path(spec["sourcePath"]).name for spec in path_specs if spec["assetId"] in {"B05", "B06"}} == {
+    require({pathlib.Path(spec["derivedFromOriginalSourcePath"]).name for spec in path_specs if spec["assetId"] in {"B05", "B06"}} == {
         "B05_perimeter_lane_candidate_v1.svg", "B06_perimeter_lane_candidate_v1.svg"
-    }, "B05/B06 are not the admitted F0.2 perimeter candidates")
+    }, "B05/B06 derived geometry does not preserve the admitted F0.2 perimeter candidates")
+    corners = {spec["assetId"]: spec for spec in path_specs if spec["assetId"] in {"B07", "B08", "B09", "B10"}}
+    require(all(spec["coverageTexture"] == "EVENT_ACTIVATED_MESH" for spec in corners.values()),
+            "B07-B10 corner loop coverage must be tied to their activated mesh geometry, not the B15 photo-frame lane")
+    lane_offsets = material["textureCoordinates"]["coverageSampling"]["laneCenterlineOffsetFromMainMaskPx"]
+    require(lane_offsets == {"main": 0.0, "secondary": 9.5, "emerald": 4.0, "gold": 13.5},
+            "B15 lane offsets do not match the alpha-thresholded source mask centerlines")
 
     material_passes = material["passContributions"]
     require(all(material_passes.values()), "An F2 material pass is disabled by the production contract")
@@ -108,8 +151,8 @@ def main() -> None:
             "Unexpected F2 Orb-to-contact calibration")
 
     runtime_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterWaterLightRenderer.kt").read_text()
-    independent_mesh_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt").read_text()
     scene_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt").read_text()
+    independent_mesh_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt").read_text()
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
     require('contracts.coverageFrameScaleX' in runtime_source and
@@ -123,13 +166,16 @@ def main() -> None:
             "Production Renderer does not consume B18 mesh order")
     require("taskEnergyTimeline.controller.applyMotionProfile(profile)" in scene_source,
             "F2 motion contract is not applied to the existing authoritative controller")
-    require("bodyAlpha = uF2BaseAlpha * coverage" in shader_source,
-            "F2 water body does not multiply actual B15 coverage")
+    require('event = "TASK_ENERGY_MILESTONE"' in scene_source and
+            '"clockOwner" to "WaterWorldMotionRuntime"' in scene_source and
+            '"sceneClockElapsedMs" to snapshot.elapsedMs' in scene_source,
+            "F2 controller milestones are not persisted with the unified monotonic scene clock")
+    require("float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;" in shader_source and
+            "bodyAlpha = uF2BaseAlpha * bodyCoverage" in shader_source,
+            "F2 body must use B15 for perimeter lanes and real event-activated mesh support for corner loops")
     require("uF2CoverageEnabled" in shader_source and "uF2FlowContribution" in shader_source and
             "uF2NormalContribution" in shader_source and "uF2LutContribution" in shader_source,
             "F2 material texture contributions are not connected to shader uniforms")
-    require("bodyAlpha = uF2BaseAlpha * coverage" in shader_source,
-            "B15 zero Coverage does not zero the F2 water body contribution")
     require("vCurveU = aArcU.w" in shader_source and "curveProgress" in independent_mesh_source,
             "F2 independent source-curve progress is not passed to the production material shader")
     require("texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source and

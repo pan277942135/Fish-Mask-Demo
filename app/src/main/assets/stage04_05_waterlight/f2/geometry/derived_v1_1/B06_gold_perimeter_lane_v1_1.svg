@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Gold Perimeter Filament</title>
+  <desc>Versioned derivative of the admitted F0.2 B06 perimeter candidate. The gold filament is an open bottom-right segment, so it remains a local strand rather than a complete second outline.</desc>
+  <path id="B06" d="M 610 1158 C 714 1156 811 1161 884 1158 C 929 1156 958 1122 962 1094 C 957 1022 967 966 963 906 C 960 880 963 854 966 830" fill="none" stroke="#FFE5A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
+</svg>

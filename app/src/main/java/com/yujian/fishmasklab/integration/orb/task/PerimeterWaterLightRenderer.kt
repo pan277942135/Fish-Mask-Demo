@@ -989,15 +989,17 @@ class PerimeterWaterLightRenderer(
             GLES30.glActiveTexture(GLES30.GL_TEXTURE3); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textures.flow)
             rProg.setFloat("uLayerSpeed", gpuMaterials.relativeSpeeds.getValue(layer))
           }
-          bindStageTexture(STAGE_COVERAGE_TEXTURE_UNIT, assets.texture("B15", spec.coverageTexture))
-          val coverageLane = when (spec.coverageTexture) {
+          val isCornerMesh = spec.assetId in setOf("B07", "B08", "B09", "B10")
+          val coverageLane = if (isCornerMesh) "EVENT_ACTIVATED_MESH" else when (spec.coverageTexture) {
             "main_l.png" -> "B15_MAIN"
             "secondary_l.png" -> "B15_SECONDARY"
             "emerald_l.png" -> "B15_EMERALD"
             "gold_l.png" -> "B15_GOLD"
             else -> error("F2_COVERAGE_LANE_UNSUPPORTED:${spec.coverageTexture}")
           }
-          val coverageEnabled = coverageLane in debugOptions.enabledF2TextureAssets
+          val coverageTexturePath = if (isCornerMesh) "main_l.png" else spec.coverageTexture
+          bindStageTexture(STAGE_COVERAGE_TEXTURE_UNIT, assets.texture("B15", coverageTexturePath))
+          val coverageEnabled = !isCornerMesh && coverageLane in debugOptions.enabledF2TextureAssets
           rProg.setFloat("uF2CoverageEnabled", if (coverageEnabled) 1f else 0f)
           rProg.setInt("uLayerCoverageTex", STAGE_COVERAGE_TEXTURE_UNIT)
           rProg.setInt("uUseStage05Material", 1)
@@ -1033,7 +1035,8 @@ class PerimeterWaterLightRenderer(
                     STAGE_COLOR_LUT_TEXTURE_UNIT, STAGE_BLOOM_BOTTOM_CONTACT_TEXTURE_UNIT),
                   "shaderProgramId" to rProg.programId,
                   "materialPassId" to enabledMaterialPasses.sorted(),
-                  "coverageMode" to "B15_MULTIPLICATIVE_${if (coverageEnabled) "ENABLED" else "DEBUG_DISABLED"}",
+                  "coverageMode" to if (isCornerMesh) "CORNER_EVENT_ACTIVATED_MESH_GEOMETRY" else
+                    "B15_MULTIPLICATIVE_${if (coverageEnabled) "ENABLED" else "DEBUG_DISABLED"}",
                   "blendMode" to "SRC_ALPHA_ONE_MINUS_SRC_ALPHA",
                   "refractionSourceFrame" to if (hasRefraction) identity.frameId else "UNAVAILABLE",
                   "geometryRange" to listOf(0, mesh.vertexCount),

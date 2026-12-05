@@ -54,6 +54,24 @@
       "failure": "The real-photo Inspector instrumentation test polled the production state with Thread.sleep while createAndroidComposeRule held its test MonotonicFrameClock. Inference and mask work completed, but the Compose-driven scene stayed at PLAYING until the 15-minute timeout.",
       "fix": "Disable automatic test-clock advancement before photo selection and explicitly advance one Compose frame during each real-time polling iteration; reduce the bounded timeout to three minutes. Capture baseline/tuned native screenshots and export the report through the existing artifact collector.",
       "verification": "Local :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin pass (123 JVM/Robolectric tests, zero failures); exact-head API36 retry is pending."
+    },
+    {
+      "id": "F2-INSPECTOR-INITIAL-SELECTION-ASSERTION",
+      "failure": "Exact Main a707 API36 Inspector test expected B02 initially unselected, but the production Inspector correctly opened with B02 selected and semantics text [✓ B02].",
+      "fix": "Test the selected→unselected→selected round trip, explicitly advance the Compose test clock after actions, and publish the failure report/screens through MediaStore Downloads so the hosted runner can retrieve them.",
+      "verification": "Full local JVM/Robolectric tests and :app:compileDebugAndroidTestKotlin pass; exact-head API36 rerun pending."
+    },
+    {
+      "id": "F2-DERIVED-GEOMETRY-B05-B06-LEGAL-REGION",
+      "failure": "The first B06 derivative exceeded the locally defined signed photo-perimeter lane bound by 5.2px at the current reference/live scale.",
+      "fix": "Move the B06 source segment to its legal lower-right lane and tighten regression bounds for B05 lower-left-only and B06 lower-right-only extents.",
+      "verification": "Targeted Stage04_05SvgPathCompilerTest passes locally; current derivative runtime/GPU validation is pending."
+    },
+    {
+      "id": "F2-MOTION-MILESTONE-TIMING-RECEIPTS",
+      "failure": "Exact Main a707 full-flow diagnostics lacked a persisted controller TASK_RELEASE_STARTED timestamp, so the configured Orb-to-contact target could not be compared with measured event timing.",
+      "fix": "Record each newly emitted TaskEnergyController milestone after full Orb readiness with monotonic RuntimeBreadcrumb timestamp, unified WaterWorld scene time, progress and full session identity; add a cursor that does not allocate on frames without new milestones.",
+      "verification": "New event-cursor test, full 124-test JVM/Robolectric suite and AndroidTest Kotlin compilation pass locally. Exact-head API36 milestone collection is pending."
     }
   ]
 }

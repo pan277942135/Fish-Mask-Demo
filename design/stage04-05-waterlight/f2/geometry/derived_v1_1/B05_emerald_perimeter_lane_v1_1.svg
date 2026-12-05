@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Emerald Perimeter Lane</title>
+  <desc>Versioned derivative of the admitted F0.2 B05 perimeter candidate. The emerald strand is confined to the lower-left contact arc and lower half of the left side.</desc>
+  <path id="B05" d="M 500 1163 C 388 1161 274 1167 158 1163 C 105 1164 48 1141 31 1094 C 35 1014 28 952 33 886 C 37 818 28 755 32 690 C 34 670 31 651 33 635" fill="none" stroke="#28D6A1" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+</svg>

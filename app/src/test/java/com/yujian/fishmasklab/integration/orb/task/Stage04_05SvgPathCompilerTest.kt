@@ -129,12 +129,22 @@ class Stage04_05SvgPathCompilerTest {
 
     // The reference SVGs use the full 1000x1200 canvas while photoBounds are inset. Mapping
     // directly into photoBounds would pull B05/B06 dozens of pixels into the photo interior.
+    val legalLaneOffsetPx = 24f * maxOf(
+      table.geometry.widthPx / referenceFrame.width,
+      table.geometry.heightPx / referenceFrame.height,
+    ) + 0.5f
     for (id in listOf("B05", "B06")) {
       val mesh = meshes[specs.indexOfFirst { it.assetId == id }]
       val signedOffsets = mesh.centerlineSamples.map(table.geometry.photo::signedDistancePx)
-      assertTrue("$id must stay in the authored perimeter lane; minimum signed distance=${signedOffsets.minOrNull()}",
-        signedOffsets.minOrNull()!! > -10f)
-      assertTrue("$id must not drift far outside the photo", signedOffsets.maxOrNull()!! < 25f)
+      assertTrue("$id must stay in the measured 24-unit perimeter band; minimum signed distance=${signedOffsets.minOrNull()} limit=$legalLaneOffsetPx",
+        signedOffsets.minOrNull()!! >= -legalLaneOffsetPx)
+      assertTrue("$id must stay in the measured 24-unit perimeter band; maximum signed distance=${signedOffsets.maxOrNull()} limit=$legalLaneOffsetPx",
+        signedOffsets.maxOrNull()!! <= legalLaneOffsetPx)
+      val relativeY = mesh.centerlineSamples.map { (it.y - table.geometry.photo.topPx) / table.geometry.photo.heightPx }
+      when (id) {
+        "B05" -> assertTrue("B05 emerald strand must remain local to the bottom-left half", relativeY.minOrNull()!! > 0.47f)
+        "B06" -> assertTrue("B06 gold strand must remain local to the bottom-right segment", relativeY.minOrNull()!! > 0.63f)
+      }
     }
     for (id in listOf("B07", "B08", "B09", "B10")) {
       val mesh = meshes[specs.indexOfFirst { it.assetId == id }]
@@ -157,7 +167,7 @@ class Stage04_05SvgPathCompilerTest {
     val spec = specs.first { it.assetId == "B03" }
     val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
     val original = path.readText()
-    val changed = original.replace("M 54 88", "M 58 90")
+    val changed = original.replace("M 43 126", "M 45 127")
     assertNotEquals(original, changed)
     val originalMesh = PerimeterIndependentMeshBuilder.build(
       Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,

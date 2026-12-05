@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Main Perimeter Water Ribbon</title>
+  <desc>Versioned photo-local derivative of original B02. The edge carries low-frequency, asymmetric water undulation while remaining inside the measured B15 main-lane support.</desc>
+  <path id="B02" d="M 100 28 C 174 22 238 39 306 33 C 376 27 442 19 510 27 C 582 36 651 22 724 30 C 790 37 848 25 900 28 C 944 28 977 60 978 102 C 982 145 965 170 975 218 C 986 270 968 310 978 361 C 985 412 969 451 978 502 C 986 555 968 597 978 649 C 987 704 969 746 978 799 C 985 852 970 899 978 949 C 986 1004 967 1053 978 1094 C 978 1138 944 1172 900 1172 C 850 1176 797 1160 738 1168 C 675 1176 615 1163 552 1172 C 490 1180 430 1165 368 1172 C 302 1180 240 1164 180 1171 C 140 1174 112 1173 100 1172 C 56 1170 22 1138 22 1094 C 16 1050 33 1007 22 958 C 13 906 32 861 22 808 C 13 752 33 707 22 653 C 12 600 34 552 22 500 C 13 449 31 409 22 354 C 15 300 34 258 22 207 C 14 162 34 134 22 106 C 22 62 56 29 100 28 Z" fill="none" stroke="#91F4FF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0.86"/>
+</svg>

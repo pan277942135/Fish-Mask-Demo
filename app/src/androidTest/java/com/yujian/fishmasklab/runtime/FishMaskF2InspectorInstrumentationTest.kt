@@ -4,6 +4,9 @@ import android.net.Uri
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.app.Instrumentation
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -89,24 +92,23 @@ class FishMaskF2InspectorInstrumentationTest {
       composeRule.onNodeWithTag("f2_renderer_inspector").assertIsDisplayed()
       val baselineScreen = captureScreen(instrumentation, reportFile.parentFile!!, "f2_inspector_baseline_screen.png")
 
-      val b02 = composeRule.onNodeWithTag("f2_inspector_chip_b02")
-      b02.performScrollTo().performClick()
-      b02.assertTextContains("· B02")
-      b02.performClick()
-      b02.assertTextContains("✓ B02")
-
-      val p01 = composeRule.onNodeWithTag("f2_inspector_pass_P01_TRANSPARENT_WATER_BODY")
-      p01.performScrollTo().performClick()
-      p01.assertTextContains("· 1 TRANSPARENT WA")
-      p01.performClick()
-      p01.assertTextContains("✓ 1 TRANSPARENT WA")
+      assertToggleRoundTrip(
+        tag = "f2_inspector_chip_b02",
+        selectedText = "✓ B02",
+        unselectedText = "· B02",
+      )
+      assertToggleRoundTrip(
+        tag = "f2_inspector_pass_P01_TRANSPARENT_WATER_BODY",
+        selectedText = "✓ 1 TRANSPARENT WA",
+        unselectedText = "· 1 TRANSPARENT WA",
+      )
 
       val wireframe = composeRule.onNodeWithTag("f2_inspector_chip_wireframe")
-      wireframe.performScrollTo().performClick()
+      clickAndAdvance("f2_inspector_chip_wireframe")
       wireframe.assertTextContains("✓ Wireframe")
 
       val complete = composeRule.onNodeWithTag("f2_inspector_chip_complete")
-      complete.performScrollTo().performClick()
+      clickAndAdvance("f2_inspector_chip_complete")
       complete.assertTextContains("✓ Complete")
       composeRule.onNodeWithTag("f2_inspector_slider_Propagation").assertIsDisplayed()
 
@@ -114,32 +116,34 @@ class FishMaskF2InspectorInstrumentationTest {
       mainWidth.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
         assertTrue("Inspector must apply an in-range width adjustment", setProgress(1.8f))
       }
+      composeRule.mainClock.advanceTimeByFrame()
       composeRule.onNodeWithText("Main width 1.80×").assertIsDisplayed()
       composeRule.onNodeWithTag("f2_inspector_slider_Water")
         .performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
           assertTrue("Inspector must apply an in-range body-alpha adjustment", setProgress(1.5f))
         }
+      composeRule.mainClock.advanceTimeByFrame()
       composeRule.onNodeWithText("Water alpha 1.50×").assertIsDisplayed()
       composeRule.onNodeWithTag("f2_inspector_slider_Emerald")
         .performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
           assertTrue("Inspector must apply an in-range emerald-alpha adjustment", setProgress(1.5f))
         }
+      composeRule.mainClock.advanceTimeByFrame()
       composeRule.onNodeWithText("Emerald alpha 1.50×").assertIsDisplayed()
       composeRule.onNodeWithTag("f2_inspector_slider_Gold")
         .performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
           assertTrue("Inspector must apply an in-range gold-alpha adjustment", setProgress(1.5f))
         }
+      composeRule.mainClock.advanceTimeByFrame()
       composeRule.onNodeWithText("Gold alpha 1.50×").assertIsDisplayed()
       val tunedScreen = captureScreen(instrumentation, reportFile.parentFile!!, "f2_inspector_tuned_screen.png")
 
-      val reset = composeRule.onNodeWithTag("f2_inspector_chip_reset_default")
-      reset.performScrollTo().performClick()
+      clickAndAdvance("f2_inspector_chip_reset_default")
       composeRule.onNodeWithTag("f2_inspector_chip_b02").assertTextContains("✓ B02")
       composeRule.onNodeWithTag("f2_inspector_chip_wireframe").assertTextContains("· Wireframe")
       composeRule.onNodeWithText("Main width 1.00×").assertIsDisplayed()
 
-      val export = composeRule.onNodeWithTag("f2_inspector_chip_export_current_profile")
-      export.performScrollTo().performClick()
+      clickAndAdvance("f2_inspector_chip_export_current_profile")
       val clipboard = composeRule.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
         as android.content.ClipboardManager
       val profileText = clipboard.primaryClip?.getItemAt(0)?.coerceToText(composeRule.activity)?.toString().orEmpty()
@@ -149,8 +153,7 @@ class FishMaskF2InspectorInstrumentationTest {
       assertEquals(BuildConfig.GIT_BUILD_SHA, profile.getString("sourceCommitSha"))
       assertTrue(profile.getJSONObject("parameterValues").getDouble("mainWidthScale") in 0.3..1.8)
 
-      val close = composeRule.onNodeWithTag("f2_inspector_chip_close")
-      close.performScrollTo().performClick()
+      clickAndAdvance("f2_inspector_chip_close")
       val after = viewModel.uiState.value
       assertEquals(PipelineState.RESULT, after.pipelineState)
       assertEquals("Closing the render-only Inspector must not mutate Result Handoff", handoffBefore,
@@ -198,6 +201,15 @@ class FishMaskF2InspectorInstrumentationTest {
           .put("elapsedMs", SystemClock.elapsedRealtime() - startedAtMs)
           .toString(2) + "\n",
       )
+      runCatching {
+        publishFileToDownloads(target, reportFile, "f2-inspector-runtime-report.json", "application/json")
+      }
+      listOf("f2_inspector_baseline_screen.png", "f2_inspector_tuned_screen.png").forEach { name ->
+        val screenshot = File(reportFile.parentFile!!, name)
+        if (screenshot.isFile) {
+          runCatching { publishFileToDownloads(target, screenshot, name, "image/png") }
+        }
+      }
       throw failure
     } finally {
       fixture.delete()
@@ -217,6 +229,9 @@ class FishMaskF2InspectorInstrumentationTest {
         .put("inspectorActions", result)
         .toString(2) + "\n",
     )
+    check(publishFileToDownloads(target, reportFile, "f2-inspector-runtime-report.json", "application/json") != null) {
+      "F2_INSPECTOR_REPORT_DOWNLOAD_EXPORT_FAILED"
+    }
   }
 
   companion object {
@@ -241,6 +256,66 @@ class FishMaskF2InspectorInstrumentationTest {
       .put("heightPx", bitmap.height)
       .put("bytes", destination.length())
     bitmap.recycle()
+    check(publishFileToDownloads(instrumentation.targetContext, destination, filename, "image/png") != null) {
+      "F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED:$filename"
+    }
     return result
+  }
+
+  private fun assertToggleRoundTrip(tag: String, selectedText: String, unselectedText: String) {
+    composeRule.onNodeWithTag(tag).assertTextContains(selectedText)
+    clickAndAdvance(tag)
+    composeRule.onNodeWithTag(tag).assertTextContains(unselectedText)
+    clickAndAdvance(tag)
+    composeRule.onNodeWithTag(tag).assertTextContains(selectedText)
+  }
+
+  private fun clickAndAdvance(tag: String) {
+    composeRule.onNodeWithTag(tag).performScrollTo()
+    composeRule.mainClock.advanceTimeByFrame()
+    composeRule.onNodeWithTag(tag).performClick()
+    composeRule.mainClock.advanceTimeByFrame()
+  }
+
+  private fun publishFileToDownloads(
+    context: android.content.Context,
+    source: File,
+    displayName: String,
+    mimeType: String,
+  ): Uri? {
+    val existingUris = mutableListOf<Uri>()
+    context.contentResolver.query(
+      MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+      arrayOf(MediaStore.MediaColumns._ID),
+      "${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+      arrayOf(displayName),
+      null,
+    )?.use { cursor ->
+      val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+      while (cursor.moveToNext()) {
+        existingUris += android.content.ContentUris.withAppendedId(
+          MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+          cursor.getLong(idColumn),
+        )
+      }
+    }
+    existingUris.forEach { context.contentResolver.delete(it, null, null) }
+    val values = ContentValues().apply {
+      put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+      put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+      put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/FishMaskApi36")
+      put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+    return try {
+      val output = context.contentResolver.openOutputStream(uri, "w") ?: error("Downloads output is unavailable")
+      output.use { stream -> source.inputStream().use { it.copyTo(stream) } }
+      val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+      check(context.contentResolver.update(uri, published, null, null) == 1)
+      uri
+    } catch (_: Throwable) {
+      context.contentResolver.delete(uri, null, null)
+      null
+    }
   }
 }

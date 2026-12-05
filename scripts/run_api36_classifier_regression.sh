@@ -472,12 +472,18 @@ if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
     capture_app_file files/fish_classifier_regression/four_photo_results.json "$device_report" json
 fi
 if [ "$run_mode" = visual_full_resolution ]; then
-  capture_app_file files/api36_f2_inspector/f2_inspector_runtime_report.json \
-    "$report_dir/f2_inspector_runtime_report.json" json || true
-  capture_app_file files/api36_f2_inspector/f2_inspector_baseline_screen.png \
-    "$report_dir/f2_inspector_baseline_screen.png" png || true
-  capture_app_file files/api36_f2_inspector/f2_inspector_tuned_screen.png \
-    "$report_dir/f2_inspector_tuned_screen.png" png || true
+  pull_download_file /sdcard/Download/FishMaskApi36/f2-inspector-runtime-report.json \
+    "$report_dir/f2_inspector_runtime_report.json" json ||
+    capture_app_file files/api36_f2_inspector/f2_inspector_runtime_report.json \
+      "$report_dir/f2_inspector_runtime_report.json" json || true
+  pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_baseline_screen.png \
+    "$report_dir/f2_inspector_baseline_screen.png" png ||
+    capture_app_file files/api36_f2_inspector/f2_inspector_baseline_screen.png \
+      "$report_dir/f2_inspector_baseline_screen.png" png || true
+  pull_download_file /sdcard/Download/FishMaskApi36/f2_inspector_tuned_screen.png \
+    "$report_dir/f2_inspector_tuned_screen.png" png ||
+    capture_app_file files/api36_f2_inspector/f2_inspector_tuned_screen.png \
+      "$report_dir/f2_inspector_tuned_screen.png" png || true
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip \
     "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_visual_full_resolution/full_flow_diagnostics.zip \

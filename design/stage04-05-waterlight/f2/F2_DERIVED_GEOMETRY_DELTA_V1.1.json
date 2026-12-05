@@ -1,0 +1,487 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.1",
+  "sourceRevision": "F2.1-reference-derived-v1.1",
+  "referenceImages": [
+    "03_灵动水能释放",
+    "05_PATH_TO_FISH_光丝寻鱼"
+  ],
+  "referenceRoiMeasurements": "F2_REFERENCE_ROI_MEASUREMENTS.json",
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "originalsRoot": "design/stage04-05-waterlight/source/photo-perimeter/geometry/",
+    "f02CandidateRoot": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_1/",
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/",
+    "controlPointStorage": "Original and derived M/C coordinates remain in the paired SVG path data. Correspondence entries below map stable photo-local landmarks; added intermediate controls are intentional reference-fit refinements, not claimed one-to-one source controls."
+  },
+  "derivations": [
+    {
+      "assetId": "B02",
+      "sourcePathId": "B02",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B02_main_perimeter_ribbon_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B02_main_perimeter_ribbon_v1_1.svg",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "Original B02 is a uniform rounded rectangle. Low-frequency asymmetric offsets make the main water ribbon follow the measured organic edge support while staying inside the B15 main-lane band.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-left tangent start",
+          "original": [
+            95,
+            18
+          ],
+          "derived": [
+            100,
+            28
+          ]
+        },
+        {
+          "landmark": "top-right tangent end",
+          "original": [
+            905,
+            18
+          ],
+          "derived": [
+            900,
+            28
+          ]
+        },
+        {
+          "landmark": "right-side midpoint",
+          "original": [
+            987,
+            600
+          ],
+          "derived": [
+            978,
+            600
+          ]
+        },
+        {
+          "landmark": "bottom-right tangent end",
+          "original": [
+            905,
+            1182
+          ],
+          "derived": [
+            900,
+            1172
+          ]
+        },
+        {
+          "landmark": "bottom-left tangent start",
+          "original": [
+            95,
+            1182
+          ],
+          "derived": [
+            100,
+            1172
+          ]
+        },
+        {
+          "landmark": "left-side midpoint",
+          "original": [
+            13,
+            600
+          ],
+          "derived": [
+            22,
+            600
+          ]
+        }
+      ],
+      "addedCurveControls": "Intermediate edge controls create bounded 6-16 viewBox-unit undulation; no new photo-space frame or secondary renderer is introduced.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer F2 B02 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B03_secondary_ribbon_left_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B03_secondary_ribbon_left_v1_1.svg",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP",
+        "R04_LEFT_SIDE"
+      ],
+      "reason": "Original B03 is nearly straight and does not show the left-side water-band bend visible in the references. Its inboard lane and independent direction are retained while adding broad, restrained curvature.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper-side start",
+          "original": [
+            54,
+            88
+          ],
+          "derived": [
+            43,
+            126
+          ]
+        },
+        {
+          "landmark": "lower-side end",
+          "original": [
+            69,
+            1095
+          ],
+          "derived": [
+            43,
+            1078
+          ]
+        }
+      ],
+      "addedCurveControls": "The original two cubic spans are refit as eight unequal spans; the x excursion is bounded to preserve the measured B15 secondary support.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer F2 B03 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B04_secondary_ribbon_right_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B04_secondary_ribbon_right_v1_1.svg",
+      "roiIds": [
+        "R05_RIGHT_SIDE"
+      ],
+      "reason": "Original B04 is a near-straight right-side stroke. It receives a distinct, non-mirrored control sequence and larger local excursions than B03.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper-side start",
+          "original": [
+            946,
+            93
+          ],
+          "derived": [
+            957,
+            126
+          ]
+        },
+        {
+          "landmark": "lower-side end",
+          "original": [
+            929,
+            1108
+          ],
+          "derived": [
+            957,
+            1078
+          ]
+        }
+      ],
+      "addedCurveControls": "The two original cubic spans are refit as eight unequal spans; source direction and the right B15 lane remain distinct from B03.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer F2 B04 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B05",
+      "sourcePathId": "B05",
+      "originalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B05_emerald_perimeter_lane_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B05_emerald_perimeter_lane_v1_1.svg",
+      "roiIds": [
+        "R02_PHOTO_CONTACT",
+        "R03_LEFT_LOWER_LOOP",
+        "R04_LEFT_SIDE",
+        "R08_FILAMENTS",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "The F0.2 candidate continues from bottom center around the full left side and reaches the top center. That makes the emerald lane part of a complete second frame, which the F2 visual contract prohibits. The derivative retains the contact-to-lower-left route and stops around the lower half of the left edge.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "bottom contact-side origin",
+          "original": [
+            500,
+            1182
+          ],
+          "derived": [
+            500,
+            1163
+          ]
+        },
+        {
+          "landmark": "lower-left corner arrival",
+          "original": [
+            13,
+            1106
+          ],
+          "derived": [
+            31,
+            1094
+          ]
+        },
+        {
+          "landmark": "local left-side termination",
+          "original": [
+            13,
+            768
+          ],
+          "derived": [
+            33,
+            635
+          ]
+        }
+      ],
+      "removedSourceRegion": "The F0.2 continuation above local y=635, including the return to top center, is intentionally omitted to preserve local emerald coverage and transparent gaps.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer F2 B05 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG, with B15 emerald-lane multiplicative coverage",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B06",
+      "sourcePathId": "B06",
+      "originalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B06_gold_perimeter_lane_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B06_gold_perimeter_lane_v1_1.svg",
+      "roiIds": [
+        "R02_PHOTO_CONTACT",
+        "R05_RIGHT_SIDE",
+        "R08_FILAMENTS",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "The F0.2 candidate occupies the full right half of the frame. The derivative keeps only an open bottom-right filament segment with tapered ends; gold therefore remains a local accent rather than a full outline.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "lower-right path start region",
+          "original": [
+            500,
+            1182
+          ],
+          "derived": [
+            610,
+            1158
+          ]
+        },
+        {
+          "landmark": "lower-right corner crossing",
+          "original": [
+            987,
+            1106
+          ],
+          "derived": [
+            962,
+            1094
+          ]
+        },
+        {
+          "landmark": "open right-side endpoint",
+          "original": [
+            987,
+            768
+          ],
+          "derived": [
+            966,
+            830
+          ]
+        }
+      ],
+      "removedSourceRegion": "The F0.2 right-side continuation above local y=830 and return to top center are intentionally omitted; the geometry is an open local segment.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer F2 B06 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG, with B15 gold-lane multiplicative coverage",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B07",
+      "sourcePathId": "B07",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B07_corner_loop_top_left_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B07_corner_loop_top_left_v1_1.svg",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The original top-left loop was too small and reversed relative to the visible loose corner curl. The derivative enlarges its local turn and anchors it to the live top-left corner event.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-left outer arrival",
+          "original": [
+            3,
+            181
+          ],
+          "derived": [
+            18,
+            145
+          ]
+        },
+        {
+          "landmark": "inner return curl",
+          "original": [
+            113,
+            164
+          ],
+          "derived": [
+            170,
+            115
+          ]
+        },
+        {
+          "landmark": "top-edge return",
+          "original": [
+            188,
+            6
+          ],
+          "derived": [
+            203,
+            17
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder corner-local affine mapping -> PerimeterWaterLightRenderer F2 B07 VAO/VBO -> real left top-corner event gate",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B08",
+      "sourcePathId": "B08",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B08_corner_loop_top_right_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B08_corner_loop_top_right_v1_1.svg",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN"
+      ],
+      "reason": "The right top loop keeps a separate orientation and phase from B07 while enlarging the inner curl to match the measured top-corner support.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-right outer arrival",
+          "original": [
+            997,
+            184
+          ],
+          "derived": [
+            982,
+            161
+          ]
+        },
+        {
+          "landmark": "inner return curl",
+          "original": [
+            886,
+            104
+          ],
+          "derived": [
+            830,
+            114
+          ]
+        },
+        {
+          "landmark": "top-edge return",
+          "original": [
+            812,
+            6
+          ],
+          "derived": [
+            797,
+            16
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder corner-local affine mapping -> PerimeterWaterLightRenderer F2 B08 VAO/VBO -> real right top-corner event gate",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B09",
+      "sourcePathId": "B09",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B09_corner_loop_bottom_left_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B09_corner_loop_bottom_left_v1_1.svg",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "The bottom-left source has a compact turn that does not extend beyond the reference corner ROI. The derivative adds a bounded lower curl and remains gated by the real left-bottom arrival.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "bottom-left side arrival",
+          "original": [
+            4,
+            1018
+          ],
+          "derived": [
+            16,
+            1038
+          ]
+        },
+        {
+          "landmark": "outer bottom tangent",
+          "original": [
+            185,
+            1194
+          ],
+          "derived": [
+            96,
+            1181
+          ]
+        },
+        {
+          "landmark": "inner curl",
+          "original": [
+            112,
+            1048
+          ],
+          "derived": [
+            163,
+            1108
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder corner-local affine mapping -> PerimeterWaterLightRenderer F2 B09 VAO/VBO -> real left bottom-corner event gate",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    },
+    {
+      "assetId": "B10",
+      "sourcePathId": "B10",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_1/B10_corner_loop_bottom_right_v1_1.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_1/B10_corner_loop_bottom_right_v1_1.svg",
+      "roiIds": [
+        "R05_RIGHT_SIDE",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "The bottom-right source curl is reshaped into a separate outward-and-return loop and remains gated by the real right-bottom arrival.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "bottom-right side arrival",
+          "original": [
+            997,
+            1019
+          ],
+          "derived": [
+            983,
+            1035
+          ]
+        },
+        {
+          "landmark": "outer bottom tangent",
+          "original": [
+            814,
+            1194
+          ],
+          "derived": [
+            903,
+            1183
+          ]
+        },
+        {
+          "landmark": "inner curl",
+          "original": [
+            887,
+            1084
+          ],
+          "derived": [
+            837,
+            1108
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder corner-local affine mapping -> PerimeterWaterLightRenderer F2 B10 VAO/VBO -> real right bottom-corner event gate",
+      "runtimeConsumptionEvidence": "Production consumer is source-verified and local contract tests pass. Exact-head hosted API36 run 47508853297 predates this F2.1 derivative; current-revision GPU draw and pixel contribution are pending."
+    }
+  ],
+  "sourceOnlyPreview": {
+    "path": "F2_DERIVED_GEOMETRY_SOURCE_ONLY_PREVIEW.png",
+    "purpose": "Review raw SVG path organization only; it is not runtime or GPU evidence.",
+    "runtimeEvidence": "PENDING_EXACT_HEAD_API36_RENDER"
+  }
+}

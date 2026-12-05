@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Derived Right Secondary Water Ribbon</title>
+  <desc>Versioned photo-local derivative of original B04. Its counter-flow has its own phase, control points and larger upper/lower edge excursions.</desc>
+  <path id="B04" d="M 957 126 C 965 184 950 238 962 301 C 974 362 949 419 960 482 C 971 546 949 604 960 666 C 971 728 948 786 961 848 C 974 908 950 966 962 1025 C 966 1046 961 1065 957 1078" fill="none" stroke="#34D9EC" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.86"/>
+</svg>
