@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v1.3",
+  "schemaVersion": "fish-mask-f2-shader-material-v1.5",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
@@ -70,7 +70,35 @@
         "emerald": 4.0,
         "gold": 13.5
       },
-      "alignmentMethod": "alpha>=128 run midpoint at the central horizontal/vertical cross; photo-space geometry offset is derived from centerline offset divided by photoFrameScale and scaled to the live photo dimensions"
+      "alignmentMethod": "alpha>=128 run midpoint at the central horizontal/vertical cross; photo-space geometry offset is derived from centerline offset divided by photoFrameScale and scaled to the live photo dimensions",
+      "meshUvOffsetApplication": "For B03/B04, anchor the B15 sample X coordinate to the declared live photo edge and apply the signed lane pixel offset divided by sourceTextureSizePx.x; preserve the live Y coordinate and keep authored B15 alpha multiplicative.",
+      "alphaThresholdRunsAtCenter": {
+        "sourceAlphaThreshold": 128,
+        "secondaryLeftPx": [
+          41,
+          51
+        ],
+        "secondaryRightPx": [
+          461,
+          471
+        ],
+        "measurement": "actual B15_alpha_coverage_secondary_l.png alpha>=128 runs at the central horizontal cross; unmodified authored texture"
+      },
+      "pathSpecificPhotoEdgeLaneMappings": {
+        "B03": {
+          "photoEdgeAnchor": "LEFT",
+          "laneCenterlineOffsetTexturePx": 9.5
+        },
+        "B04": {
+          "photoEdgeAnchor": "RIGHT",
+          "laneCenterlineOffsetTexturePx": -9.5
+        },
+        "otherPaths": {
+          "photoEdgeAnchor": "NONE",
+          "laneCenterlineOffsetTexturePx": 0.0
+        },
+        "application": "After live photo-frame UV calculation, anchor X to the declared photo edge, preserve Y, then add laneCenterlineOffsetTexturePx/sourceTextureSizePx.x. This maps the exterior path into the measured secondary lane independent of live aspect ratio; B15 alpha is still multiplied."
+      }
     }
   },
   "materials": {
@@ -180,7 +208,7 @@
     "P07_DROPLET_SPARKLE": true,
     "P08_EVENT_LOCAL_BLOOM": true
   },
-  "coverageRule": "B02-B06 water-body alpha is multiplied by the selected B15 lane mask sampled from unclamped live photo-frame UV; the live photo edge maps to the main-mask centerline and each derived ribbon center aligns to its measured authored lane centerline; zero B15 coverage yields zero B02-B06 body contribution. B07-B10 use their bounded independent mesh geometry multiplied by the real corner-arrival activation; B16 bloom remains a separate event-gated highlight.",
+  "coverageRule": "B02-B06 water-body alpha is multiplied by the selected B15 lane after the path-specific photo-edge-to-lane mapping. The mapping preserves authored zero-alpha gaps. B07-B10 use their bounded independent mesh geometry multiplied by real corner-arrival activation; B16 bloom remains a separate event-gated highlight.",
   "flowMap": {
     "assetId": "B13",
     "channels": {

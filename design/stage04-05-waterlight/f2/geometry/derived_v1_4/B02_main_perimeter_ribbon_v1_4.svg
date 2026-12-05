@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Organic Main Water Rim v1.4</title>
+  <desc>Lower-frequency, uneven rim continuation based on the production KF02 comparison. The live photo edge and B15 main coverage remain authoritative.</desc>
+  <path id="B02" d="M 100 28 C 178 23 258 34 340 28 C 425 22 516 35 600 27 C 690 21 783 34 878 27 C 925 25 965 36 978 68 C 982 126 974 184 979 248 C 984 316 973 381 978 450 C 983 532 972 594 979 666 C 985 744 973 813 978 883 C 983 955 972 1022 979 1083 C 980 1129 947 1169 900 1172 C 826 1177 760 1165 680 1172 C 596 1178 516 1166 433 1172 C 349 1179 263 1164 180 1172 C 116 1177 54 1167 22 1094 C 17 1034 29 972 22 906 C 15 828 31 760 22 686 C 14 610 29 540 22 464 C 15 388 31 318 22 246 C 17 185 29 130 22 106 C 22 63 56 29 100 28 Z" fill="none" stroke="#91F4FF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

@@ -30,9 +30,18 @@ class F2RuntimeContractsTest {
 
     assertEquals((2..10).map { "B" + it.toString().padStart(2, '0') }.toSet(),
       contracts.meshSpecs.map { it.assetId }.toSet())
-    assertEquals("B02_main_perimeter_ribbon_v1_3.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v1.3", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
-    assertEquals("B08_corner_loop_top_right_v1_3.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
+    assertEquals("B02_main_perimeter_ribbon_v1_4.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.4", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
+    val leftCoverage = contracts.meshSpecs.single { it.assetId == "B03" }.coverageShaderMapping(contracts.coverageTextureWidthPx)
+    val rightCoverage = contracts.meshSpecs.single { it.assetId == "B04" }.coverageShaderMapping(contracts.coverageTextureWidthPx)
+    assertEquals(-1f, leftCoverage.photoEdgeAnchor, 0f)
+    assertEquals(1f, rightCoverage.photoEdgeAnchor, 0f)
+    assertEquals(9.5f / 512f, leftCoverage.uvOffset.x, 0.000001f)
+    assertEquals(-9.5f / 512f, rightCoverage.uvOffset.x, 0.000001f)
+    assertEquals(0f, contracts.meshSpecs.single { it.assetId == "B02" }
+      .coverageShaderMapping(contracts.coverageTextureWidthPx).photoEdgeAnchor, 0f)
+    assertEquals(512f, contracts.coverageTextureWidthPx, 0f)
+    assertEquals("B08_corner_loop_top_right_v1_4.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
     assertEquals("B06_gold_perimeter_lane_v1_2.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
     assertEquals("F2.1-reference-derived-v1.2", contracts.meshSpecs.single { it.assetId == "B06" }.sourceRevision)
     assertEquals("EVENT_ACTIVATED_MESH", contracts.meshSpecs.single { it.assetId == "B10" }.coverageTexture)
@@ -61,7 +70,10 @@ class F2RuntimeContractsTest {
     val perimeterShader = TaskWaterLightShaders.PERIMETER_RIBBON_FRAG
     assertTrue(perimeterShader.contains("float androidY = uFboSize.y - gl_FragCoord.y"))
     assertTrue(perimeterShader.contains("vec2 f2CoveragePhotoUv = livePhotoFrameUvUnclamped()"))
+    assertTrue(perimeterShader.contains("if (uF2CoveragePhotoEdgeAnchor < -0.5) f2CoveragePhotoUv.x = 0.0"))
+    assertTrue(perimeterShader.contains("else if (uF2CoveragePhotoEdgeAnchor > 0.5) f2CoveragePhotoUv.x = 1.0"))
     assertTrue(perimeterShader.contains("(f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale"))
+    assertTrue(perimeterShader.contains("+ uF2CoverageUvOffset"))
     assertTrue(perimeterShader.contains("texture(uLayerCoverageTex, f2CoverageUv).r"))
     assertTrue(perimeterShader.contains("float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;"))
     assertTrue(perimeterShader.contains("float coverage = clamp(texture(uLayerCoverageTex, f2CoverageUv).r, 0.0, 1.0) * uF2CoverageEnabled"))

@@ -1,105 +1,105 @@
 {
   "schemaVersion": "fish-mask-f2-gate-results-v1.1",
-  "sourceBaseSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
+  "sourceBaseSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
   "status": "PARTIAL",
   "gates": [
     {
       "id": "F2-G01",
       "status": "PASS",
-      "evidence": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2, Actions run 47573060594: JDK21 compile, 125 JVM/Robolectric tests, signed ARM64 APK, four-photo API36 model regression, production same-session R1-R4, and production diagnostics ZIP verification passed. Native contour C25/C50/C75/C100 evidence passed. The Inspector job failed at B08 localization with unmatched panel state; it does not clear F2-G11."
+      "evidence": "Exact Main a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414, Actions run 47578347072: all five jobs passed (JDK21/JVM/ARM64, API36 four-photo classifier, production R1-R4, native visual/Inspector, and evidence packaging). The hosted runtime APK and production session are tied to exact Main; the currently edited v1.4 candidate still requires its own exact-head run."
     },
     {
       "id": "F2-G02",
       "status": "PASS",
-      "evidence": "Exact Main 95aa279836db8deac3fbdcf5a7c30a1929ae4102 preserves both original 941x1672 references and frozen F0/F0.2/F1 assets. Reference SHA256 was not checked."
+      "evidence": "Exact Main a95ae46 run 47578347072 kept both frozen 941x1672 references and prior F0/F0.2/F1 source assets unchanged. Reference SHA256 was not checked."
     },
     {
       "id": "F2-G03",
       "status": "PASS",
-      "evidence": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2, API36 native evidence artifact 15955252839: all B02-B10 production draw IDs and distinct source geometry fingerprints were present. Pixel ablations passed through B07; B08 capture comparison was invalid because its screenshot included the Inspector panel. The current local v1.3 geometry revision still awaits exact-head API36."
+      "evidence": "Exact Main a95ae46 native visual artifact 15958355592 reports B02-B10 production mesh draw identities and distinct geometry fingerprints; v1.4 source derivatives compile locally but are not hosted-validated."
     },
     {
       "id": "F2-G04",
-      "status": "PARTIAL",
-      "evidence": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2 run 47573060594 entered the real Result Inspector and captured baseline, tuned, and wireframe screenshots. The test stopped at B08 before the final source/mapped control-point overlay and full wireframe evidence. v1.3 control-point mapping remains pending hosted capture."
+      "status": "PASS",
+      "evidence": "Exact Main a95ae46 native artifact 15958355592 completed the production Result Inspector, baseline/tuned/wireframe captures, source/mapped control-point overlays, profile export, reset/close, and receipt-isolation checks. The v1.4 candidate requires rerun."
     },
     {
       "id": "F2-G05",
-      "status": "PARTIAL",
-      "evidence": "On d648da7, the Inspector failed at B08 before the complete P01-P08 material pass ablation loop. Earlier pass evidence predates the d648 P04 specular-emission change; exact-head pass contribution is pending."
+      "status": "PASS",
+      "evidence": "Exact Main a95ae46 native artifact 15958355592 completed B02-B10 mesh ablations and P01-P08 material-pass ablations. These prove contribution and separation, not reference-level visual fidelity."
     },
     {
       "id": "F2-G06",
       "status": "PASS",
-      "evidence": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2 run 47573060594: B15 zero-coverage/body-off equivalence and authored gap checks passed; B13 flow, B14 normal, B17 LUT, B12 droplets and B15 zero contribution passed on the production GLES framebuffer. These contribution checks are distinct from high-fidelity appearance."
+      "evidence": "Exact Main a95ae46 native artifact 15958355592 confirms B15 zero-coverage/gap behavior and B12/B13/B14/B17 material contribution. B15 alpha remains multiplicative in the current v1.4 source contract; runtime validation is pending."
     },
     {
       "id": "F2-G07",
       "status": "PARTIAL",
-      "evidence": "The exact d648da7 production full-flow report passed, but the archived report does not include the full controller milestone interval series needed for repeated release/contact/split/corner/side/join/loop timing bounds. The d648 native visual log recorded software-renderer skipped frames up to 415; no hardware-GPU timing claim is made.",
-      "pending": "Record interval-by-interval milestones from an exact production runtime artifact, verify target bounds across repeated hosted runs, and separate scene-clock timings from render cadence."
+      "evidence": "Exact a95 production R1-R4 flow passed in run 47578347072, but repeated per-milestone interval bounds and hardware-GPU cadence remain unmeasured. Hosted llvmpipe skipped-frame observations are not hardware timing evidence.",
+      "pending": "Capture event-by-event scene-clock intervals across repeated hosted production runs; keep software rendering cadence separate from target hardware timing."
     },
     {
       "id": "F2-G08",
       "status": "PASS",
-      "evidence": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2, run 47573060594 runtime artifact 15955901237: real same-session R1-R4 Result Handoff, model/classifier regression, cancellation/replay checks and diagnostic ZIP verifier passed."
+      "evidence": "Exact Main a95 run 47578347072 API36 production artifact 15956544939 completed the real same-session R1-R4 Result Handoff, classifier regression, and diagnostic export."
     },
     {
       "id": "F2-G09",
-      "status": "PARTIAL",
-      "evidence": "Exact Main d648da7 run 47573060594 reached production Inspector GPU ablations but stopped at B08. The B08-off image includes the open translucent Inspector while the all-mesh baseline has no panel, invalidating the ROI comparison. Local test repair now asserts panel removal and waits for a committed Android frame before screenshot; exact-head verification is pending.",
+      "status": "PASS",
+      "evidence": "Exact Main a95 native artifact 15958355592 completed Inspector capture, all B02-B10/P01-P08 ablations, profile export, close, and receipt isolation. Rerun is still required for v1.4.",
       "pending": "Run the frame-committed, panel-hidden ablation path on exact Main, then complete profile export, close, and receipt-isolation assertions.",
       "localFollowup": "JDK 21 :app:compileDebugAndroidTestKotlin passed; focused :app:testDebugUnitTest --tests *F2RuntimeContractsTest passed BUILD SUCCESSFUL. Gradle printed the existing missing app/google-services.json warning; no placeholder config was added."
     },
     {
       "id": "F2-G10",
-      "status": "PARTIAL",
-      "evidence": "d648da7 exact-head Basic/JVM/ARM64, 125-test JVM suite, four-photo real API36 classifier, production R1-R4 and diagnostics ZIP verification passed. The Inspector stopped at the invalid B08 screenshot-state comparison. Current local v1.3 geometry and frame-committed capture repair pass the full forced 125-test suite (38 reports, zero failures/errors/skips), targeted geometry tests, AndroidTest Kotlin compilation and F2 runtime-contract checks; exact-head hosted revalidation is pending.",
+      "status": "PASS",
+      "evidence": "Exact Main a95 run 47578347072 concluded all required hosted jobs successfully, including classifier, production runtime, native Inspector/ablation, and ARM64/evidence packaging. This does not waive the separate visual review gate.",
       "pending": "Publish the current Main diff and rerun exact-head hosted Basic/JVM/ARM64, API36 classifier, production flow, native visualization, Inspector and packaging jobs."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2 run 47573060594 native KF02 at 1080x2400 still reads as a thin, low-contrast rounded frame with too-similar, delicate corner curls. Diagnostic support=0.86394, longest unlit arc=0.07136, mean local luma delta=4.93141, and 13.56% of probes at delta 10; these values do not constitute a high-fidelity gate. A local v1.3 revision now gives B02/B03/B04 and B07-B10 larger asymmetric source geometry, but no hosted visual pass is claimed.",
-      "pending": "Review the exact-head API36 v1.3 production KF02 and per-resource ablations; continue geometry/material correction until separated water ribbons and reference-like local forms are visible."
+      "evidence": "Manual review of exact Main a95 native KF02 1080x2400 screenshot in artifact 15958355592 fails high fidelity. Diagnostic edge support=0.859657469, longest unlit arc=0.046622265, mean local luma delta=5.777778877, and 14.2721% of probes reach delta 10. The frame still lacks the source image’s separated broad water ribbons, stronger side strands, and distinct corner curls. The new v1.4 geometry and side-lane remap are unverified.",
+      "pending": "Run exact-head API36 with v1.4 B02/B03/B04/B07-B10 and the edge-anchored B15 lane mapping. Inspect the native KF02 and all ROI captures; revise again from measured production pixels until manual high-fidelity review passes."
     },
     {
       "id": "F2-G12",
       "status": "PARTIAL",
-      "evidence": "Exact Main d648da7 hosted software-GLES Logcat records up to 415 skipped frames during native-size visual capture. This is a host software-rendering cadence warning, not a hardware GPU frame-time distribution. Repeated timings and target hardware metrics remain unmeasured.",
-      "pending": "Reduce and measure software-GLES skipped-frame behavior across repeated hosted runs; capture hardware-device GPU/memory timing only from eligible hardware evidence."
+      "evidence": "Exact a95 native visual artifact 15958355592 uses hosted Mesa llvmpipe and reports skipped frames; repeated controller event bounds and hardware-GPU frame-time distributions are not available.",
+      "pending": "Record repeated hosted software-GLES cadence and collect hardware GPU/memory measurements only from eligible hardware."
     },
     {
       "id": "F2-G13",
       "status": "PASS",
-      "evidence": "Exact Main d648da7 run 47573060594 production runtime artifact 15955901237 contains a verified production diagnostics ZIP. Native visual artifact 15955252839 retains full-resolution production screenshots/video, Inspector reports and partial framebuffer ablations despite the B08 failure."
+      "evidence": "Exact Main a95 run 47578347072 production artifact 15956544939 contains the runtime diagnostics ZIP; 32 entries independently verified, archive SHA256 d46db163ed9dfc3be037a92844f3b71e2b99b8ac595a9d5c8b58cb6b06d359ae."
     },
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Run 47573060594 built and signed an ARM64-only Debug APK from exact d648da7 (artifact 15955101636). It predates the current local v1.3 geometry and Inspector hidden-frame correction, and F2-G11 remains FAIL; retain it as an intermediate APK, not final delivery.",
-      "pending": "Build and publish an ARM64 APK and Evidence ZIP from exact Main after the visual and Inspector gates are revalidated."
+      "evidence": "Exact Main a95 run 47578347072 built and verified an ARM64-only Debug APK, artifact 15957720811, 71,015,553 bytes. It predates the uncommitted v1.4 candidate and is an intermediate checkpoint; the final exact-head APK/evidence package must follow visual remediation.",
+      "pending": "Build and publish an exact-head signed ARM64 APK plus evidence package after the visual gate passes."
     },
     {
       "id": "F2-G15",
       "status": "USER_DEVICE_QA_PENDING",
-      "evidence": "HUAWEI CMS-AL20 / Android 16 visual acceptance remains user-owned. It does not block hosted engineering work."
+      "evidence": "HUAWEI CMS-AL20 / Android 16 acceptance remains user-owned and separate from hosted engineering completion.",
+      "pending": "USER_DEVICE_QA_PENDING; user-owned acceptance."
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Exact Main 4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557 run 47567783152: Basic/JVM/ARM64 package, API36 four-photo classifier and production same-session R1-R4 passed. Production diagnostics ZIP verified. Native Inspector GPU ablations passed, then profile-export instrumentation failed because the test read clipboard instead of the ACTION_CREATE_DOCUMENT output. The local test repair now intercepts the real document contract. Native KF02 remains visibly weak (mean local luma delta 4.29667; 9.90% at delta 10); F2-G11 remains FAIL. The P04 emission candidate and contour screenshot fallback are not yet hosted-validated.",
-  "latestProductSourceSha": "4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557",
-  "lastHostedRun": "47567783152",
+  "evidenceIntegrity": "Exact Main a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414 Actions run 47578347072 concluded all five jobs successfully. The native KF02 manual comparison still fails F2-G11. APK and runtime artifacts are intermediate relative to the local v1.4 source candidate. Local targeted geometry/contract tests, AndroidTest Kotlin compilation, full 125-test Robolectric suite, F2 runtime-contract verifier, 20 JSON parse checks, and git diff --check passed on the current worktree; no Cloud emulator was started.",
+  "latestProductSourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+  "lastHostedRun": "47578347072",
   "workingTreeRepair": {
-    "basedOnMainSha": "4ef50ee6ca66b3bb2e9a91c48caf3600cc48f557",
-    "localVerification": "JDK 21 :app:compileDebugAndroidTestKotlin PASS; focused :app:testDebugUnitTest --tests *F2RuntimeContractsTest PASS; runtime-contract verifier PASS; native C25 pixel probe over prior exact-head evidence found 3,445 changed blue/gold contour pixels (1,290 gold). Gradle warned app/google-services.json is absent; build still succeeded and no placeholder was added.",
+    "basedOnMainSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+    "localVerification": "JDK21 targeted Stage04_05SvgPathCompilerTest/F2RuntimeContractsTest and :app:compileDebugAndroidTestKotlin passed; full forced suite passed 125 tests across 38 XML reports with zero failures/errors/skips. F2 runtime verifier and 20 JSON parses passed; git diff --check passed.",
     "changes": [
-      "Inspector profile instrumentation returns and reads the actual ACTION_CREATE_DOCUMENT URI instead of clipboard text",
-      "Native contour screenshot test probes for a hardware commit briefly, then captures UiAutomation pixels within the frozen 1.5s window",
-      "Visual evidence verifier now requires fresh receipt-bound C25/C50/C75/C100 screenshots with changed fish-contour pixels",
-      "P04 bounded edge-specular emission gain 0.28 added without raising water-body alpha or filling B15 gaps"
+      "Create source-preserving v1.4 geometry for B02/B03/B04/B07-B10 from exact a95 KF02 review; preserve v1.1-v1.3 history and B05/B06 derivatives.",
+      "Replace aspect-sensitive exterior side UV offsets with explicit B03 LEFT / B04 RIGHT B15 photo-edge anchors plus signed 9.5 texture-pixel lane offsets; preserve Y and multiplicative authored alpha.",
+      "Add production Renderer and shader bindings and regression checks for source-lane mapping."
     ],
-    "hostedValidation": "Run 47567783152: previous pre-fix screenshot and Inspector tests failed; exact-head rerun of these changes is pending. KF02 high fidelity remains FAIL.",
+    "hostedValidation": "PENDING_EXACT_HEAD_API36; source-only previews are not runtime evidence.",
     "visualClaimsAllowed": false
   }
 }

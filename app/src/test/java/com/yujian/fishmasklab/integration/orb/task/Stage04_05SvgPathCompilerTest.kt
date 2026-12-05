@@ -83,7 +83,7 @@ class Stage04_05SvgPathCompilerTest {
       .toList()
     fun String.stringField(name: String) = Regex("\"$name\"\\s*:\\s*\"([^\"]*)\"").find(this)?.groupValues?.get(1)
       ?: error("Missing F2 mesh field: $name")
-    fun String.numberField(name: String) = Regex("\"$name\"\\s*:\\s*([0-9.]+)").find(this)?.groupValues?.get(1)?.toFloat()
+    fun String.numberField(name: String) = Regex("\"$name\"\\s*:\\s*([-+0-9.eE]+)").find(this)?.groupValues?.get(1)?.toFloat()
       ?: error("Missing F2 mesh number: $name")
     val specs = pathObjects.map { body ->
       F2MeshSpec(
@@ -95,6 +95,8 @@ class Stage04_05SvgPathCompilerTest {
         materialId = body.stringField("materialId"),
         materialLayer = body.numberField("materialLayer").toInt(),
         coverageTexture = body.stringField("coverageTexture"),
+        coveragePhotoEdgeAnchor = body.stringField("coveragePhotoEdgeAnchor"),
+        coverageLaneOffsetTexturePx = body.numberField("coverageLaneOffsetTexturePx"),
         baseWidthPhotoW = body.numberField("baseWidthPhotoW"),
         widthVariation = body.numberField("widthVariation"),
         endTaper = body.numberField("endTaper"),
@@ -156,6 +158,17 @@ class Stage04_05SvgPathCompilerTest {
         ys.maxOrNull()!! - ys.minOrNull()!! > 32f)
     }
 
+    for (id in listOf("B03", "B04")) {
+      val mesh = meshes[specs.indexOfFirst { it.assetId == id }]
+      val signedOffsets = mesh.centerlineSamples.map(table.geometry.photo::signedDistancePx)
+      assertTrue("$id exterior secondary ribbon must stay outside the photo edge", signedOffsets.minOrNull()!! > 0f)
+      val mapping = specs.single { it.assetId == id }.coverageShaderMapping(512f)
+      assertEquals("$id must anchor to its corresponding photo edge", if (id == "B03") -1f else 1f, mapping.photoEdgeAnchor, 0f)
+      assertEquals("$id must apply the measured B15 lane offset", if (id == "B03") 9.5f / 512f else -9.5f / 512f,
+        mapping.uvOffset.x, 0.000001f)
+      assertEquals(0f, mapping.uvOffset.y, 0f)
+    }
+
     // Verify the same source contract maps into a second live layout with different size/radius.
     val secondLayout = PerimeterArcLengthTable(
       PerimeterPathGeometry(PhotoFrameGeometry(50f, 80f, 650f, 1280f, 34f)), 256,
@@ -169,7 +182,7 @@ class Stage04_05SvgPathCompilerTest {
     val spec = specs.first { it.assetId == "B03" }
     val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
     val original = path.readText()
-    val changed = original.replace("M 45 129", "M 47 130")
+    val changed = original.replace("M 10 126", "M 12 127")
     assertNotEquals(original, changed)
     val originalMesh = PerimeterIndependentMeshBuilder.build(
       Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,

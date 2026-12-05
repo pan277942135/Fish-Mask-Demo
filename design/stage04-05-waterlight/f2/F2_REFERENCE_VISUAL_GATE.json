@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47558211474",
-        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
+        "run": "47578347072",
+        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
         "meshIds": [
           "B02",
           "B03",
@@ -29,9 +29,9 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "evidencePath": "API36 native visual artifact 15949986652"
+        "v1_4CandidateHosted": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "GitHub Actions run 47542884285, artifacts 15942218355 (native visual) and 15941769969 (production runtime)",
+      "evidencePath": "Actions 47578347072 native visual artifact 15958355592",
       "result": "PASS",
       "failureReason": null
     },
@@ -44,14 +44,14 @@
       "expectedRange": "source cubic flatten error <=0.5 target pixels; no shared centerline substitution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "currentSourceRevision": "F2.1-reference-derived-v1.1 on exact Main 95aa279; B06 local candidate F2.1-reference-derived-v1.2",
-        "svgIdentity": "9 distinct paths",
-        "localGeometryAndB06MaskTests": "PASS",
-        "mappedOverlay": "NOT_CAPTURED"
+        "currentHostedRevision": "v1.3 on exact Main a95ae46",
+        "currentCandidateRevision": "v1.4 source SVGs and runtime contract compile locally",
+        "mappedOverlay": "PASS on a95 Inspector",
+        "candidateMappedOverlay": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "local Stage04_05SvgPathCompilerTest and F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "evidencePath": "Actions 47578347072 artifact 15958355592 plus local Stage04_05SvgPathCompilerTest",
       "result": "PARTIAL",
-      "failureReason": "Current-revision mapped control-point/wireframe evidence requires API36 renderer capture."
+      "failureReason": "The v1.4 source geometry and edge-anchored B15 mapping have not yet run through the API36 production Renderer."
     },
     {
       "id": "V03",
@@ -62,30 +62,17 @@
       "expectedRange": "zero B15 coverage gives zero water-body alpha; authored gaps remain clear; each resource ablation changes only its dependent contribution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47558211474",
-        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
-        "B15ZeroChangedFraction": 0.23009806071618785,
-        "B15ZeroEquivalentToBodyOff": true,
-        "B13ChangedFraction": 0.18030013471599987,
-        "B14ChangedFraction": 0.002897960462420502,
-        "B17ChangedFraction": 0.034336915316895894,
-        "B12ChangedFraction": 0.002639394086922654,
-        "meshAblationsReached": [
-          "B02",
-          "B03",
-          "B04",
-          "B05",
-          "B06",
-          "B07"
-        ],
-        "B07TargetFraction": 0.04618723866066584,
-        "B07OtherFraction": 0.007054025078934835,
-        "B07TargetToOtherDensityRatio": 6.55,
-        "B07Outcome": "FALSE_FAIL_FROM_RAW_COUNT_COMPARISON"
+        "run": "47578347072",
+        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "B15ZeroCoverageAndGap": "PASS",
+        "B12B13B14B17Contributions": "PASS",
+        "B02B10MeshAblations": "PASS",
+        "P01P08PassAblations": "PASS",
+        "v1_4PhotoEdgeLaneMapping": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "API36 native visual artifact 15949986652: f2_gpu_framebuffer_ablation_report.json",
-      "result": "PARTIAL",
-      "failureReason": "B14 optical contribution is too weak on v1.1 (0.29% changed edge samples); B07 test compared unequal ROI raw counts. The corrected normal-map and area-normalized gates are pending exact-head API36."
+      "evidencePath": "Actions 47578347072 artifact 15958355592",
+      "result": "PASS",
+      "failureReason": null
     },
     {
       "id": "V04",
@@ -96,17 +83,14 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47558211474",
-        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
+        "run": "47578347072",
+        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
-        "resultHandoff": true,
-        "sessionId": "sess_1_1_2",
-        "species": "snakehead / 黑鱼",
-        "diagnosticZipBytes": 170768,
-        "productionDiagnosticsZipSha256": "c4bed31b35e0ac20bbf1717604ddc93a8e7f95f005fea00f150ba780e733b70a",
-        "threePhotoReplayCancellationRegression": "PASS"
+        "productionDiagnosticsArtifact": "15956544939",
+        "diagnosticZipEntriesVerified": 32,
+        "diagnosticZipSha256": "d46db163ed9dfc3be037a92844f3b71e2b99b8ac595a9d5c8b58cb6b06d359ae"
       },
-      "evidencePath": "Actions run 47558211474 artifact 15948902800",
+      "evidencePath": "Actions 47578347072 production runtime artifact 15956544939",
       "result": "PASS",
       "failureReason": null
     },
@@ -145,8 +129,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47558211474",
-        "sourceSha": "95aa279836db8deac3fbdcf5a7c30a1929ae4102",
+        "run": "47578347072",
+        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
         "meshIds": [
           "B02",
           "B03",
@@ -159,9 +143,9 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "derivative": "v1.1; B06 v1.2 pending hosted"
+        "v1_4Hosted": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions run 47558211474 artifact 15949986652",
+      "evidencePath": "Actions 47578347072 artifact 15958355592",
       "result": "PASS",
       "failureReason": null
     },
@@ -174,22 +158,22 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "d648da7312caccf80d0bb567828aa98bddae69d2",
-        "run": "47573060594",
+        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "run": "47578347072",
         "nativeSizePx": [
           1080,
           2400
         ],
-        "perimeterCoverageFraction": 0.8639391056137012,
-        "longestUnlitArcFraction": 0.071360608943863,
-        "meanLocalLumaDelta": 4.931405542340629,
-        "fractionAtLumaDelta10": 0.13558515699333967,
-        "manualReview": "thin low-contrast perimeter with regular silhouette and delicate corner loops; separated broad water ribbons remain absent",
-        "gpuAblations": "B15 zero/gap, B12/B13/B14/B17 and B02-B07 passed; B08 comparison has an Inspector overlay mismatch; later ablations were not reached"
+        "perimeterCoverageFraction": 0.8596574690770694,
+        "longestUnlitArcFraction": 0.046622264509990484,
+        "meanLocalLumaDelta": 5.777778877259753,
+        "fractionAtLumaDelta10": 0.142721217887726,
+        "manualReview": "FAIL: production screenshot remains materially different from both frozen references; side strands/corner water forms are too weak and water ribbons do not read as separated independent layers.",
+        "v1_4CandidateHosted": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions run 47573060594 artifact 15955252839; KF02_PERIMETER_COMPLETE.png and visual-motion-metrics.json",
+      "evidencePath": "Actions 47578347072 native visual artifact 15958355592; current local source-only comparison is not runtime evidence",
       "result": "FAIL",
-      "failureReason": "Manual native screenshot review still shows a clear geometry/material gap against both frozen references; metrics remain diagnostic."
+      "failureReason": "Manual review rejects reference-level fidelity on the exact a95 production KF02. The new v1.4 source candidate is not yet hosted-rendered."
     },
     {
       "id": "V09",
@@ -200,16 +184,18 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47573060594",
-        "sourceSha": "d648da7312caccf80d0bb567828aa98bddae69d2",
-        "visualTestFailure": "B08 OFF screenshot was captured with the Inspector panel visible while the baseline screenshot had it hidden; the out-of-target ROI therefore includes UI overlay change.",
-        "inspectorCapture": "PASS through real Result, baseline/tuned/wireframe images, P01 and B02 toggles, then test stopped at B08.",
-        "gpuFramebufferAblations": "B15 zero/gap and B12/B13/B14/B17 passed; B02-B07 pixel ablations passed; B08-B10, full passes, profile export and close/isolation gates not reached.",
-        "localFix": "Assert Inspector semantics removal, capture a diagnostic if the panel remains, and await a post-hide Android frame-commit callback before UiAutomation screenshot."
+        "run": "47578347072",
+        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "inspectorCapture": "PASS",
+        "wireframeAndControlPointOverlay": "PASS",
+        "meshAblations": "PASS B02-B10",
+        "materialAblations": "PASS P01-P08",
+        "profileExportResetCloseReceiptIsolation": "PASS",
+        "v1_4Candidate": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions run 47573060594 artifact 15955252839 and local AndroidTest compile",
-      "result": "PARTIAL",
-      "failureReason": "A valid B08 ablation, complete pass ablations and profile/close/receipt isolation evidence are still required on exact-head API36."
+      "evidencePath": "Actions 47578347072 artifact 15958355592",
+      "result": "PASS",
+      "failureReason": null
     }
   ],
   "legacyF1CoverageGate": {

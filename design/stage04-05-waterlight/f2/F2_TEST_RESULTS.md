@@ -129,3 +129,12 @@ Run [47573060594](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47
 Local v1.3 geometry contract/resource checks pass. Targeted `Stage04_05SvgPathCompilerTest` and `F2RuntimeContractsTest` plus `:app:compileDebugAndroidTestKotlin` pass after updating the path-edit test to use active B03 v1.3. The full JVM/Robolectric rerun is in progress. Exact-head API36 must validate the source paths and post-hide frame-commit assertion before these changes have runtime evidence.
 
 Local validation complete for the v1.3 source geometry and Inspector frame-capture repair: `:app:testDebugUnitTest --rerun-tasks` passed 125 tests across 38 reports with 0 failures/errors/skips; targeted Stage04_05SvgPathCompilerTest/F2RuntimeContractsTest and `:app:compileDebugAndroidTestKotlin` passed. `scripts/verify_f2_runtime_contracts.py`, all F2 JSON/SVG parsing, and `git diff --check` passed. Hosted exact-head API36 validation is the next gate.
+
+## Current worktree — v1.4 candidate (2026-12-05)
+
+- `:app:testDebugUnitTest --tests '*Stage04_05SvgPathCompilerTest' --tests '*F2RuntimeContractsTest' :app:compileDebugAndroidTestKotlin` — PASS.
+- Forced full `:app:testDebugUnitTest --rerun-tasks` — PASS, 125 tests, 38 XML reports, 0 failures, 0 errors, 0 skipped.
+- `python3 scripts/verify_f2_runtime_contracts.py` — PASS; all B02-B10 source paths and production consumers connect.
+- 20 design/runtime F2 JSON documents parsed; `git diff --check` — PASS.
+- Existing build output warns `app/google-services.json` is absent and notes the available Android SDK tools read XML v3 while the SDK package contains v4 metadata. No temporary Google Services config was added. No emulator was started in Cloud.
+- These results verify the local v1.4 source and instrumentation only. Exact-head API36 shader compilation, native pixels, all ablations and candidate APK/evidence remain pending.

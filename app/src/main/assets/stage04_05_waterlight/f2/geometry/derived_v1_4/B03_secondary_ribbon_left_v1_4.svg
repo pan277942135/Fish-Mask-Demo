@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Left Exterior Water Ribbon v1.4</title>
+  <desc>Independent photo-local strand outside the left photo edge. Its B15 secondary lane is sampled through the authored path-specific UV offset.</desc>
+  <path id="B03" d="M 10 126 C 1 177 12 229 3 287 C -5 342 11 401 1 461 C -7 520 10 578 -1 640 C -9 702 9 761 0 820 C -8 877 8 936 -2 993 C -7 1030 6 1064 3 1094" fill="none" stroke="#34D9EC" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

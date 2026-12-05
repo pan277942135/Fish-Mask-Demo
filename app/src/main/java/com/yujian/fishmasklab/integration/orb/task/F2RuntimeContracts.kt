@@ -2,6 +2,7 @@ package com.yujian.fishmasklab.integration.orb.task
 
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
 
 internal data class F2MeshSpec(
   val assetId: String,
@@ -12,11 +13,32 @@ internal data class F2MeshSpec(
   val materialId: String,
   val materialLayer: Int,
   val coverageTexture: String,
+  val coveragePhotoEdgeAnchor: String,
+  val coverageLaneOffsetTexturePx: Float,
   val baseWidthPhotoW: Float,
   val widthVariation: Float,
   val endTaper: Float,
   val motionProfileId: String,
 )
+
+internal data class F2CoverageShaderMapping(
+  val photoEdgeAnchor: Float,
+  val uvOffset: Vec2,
+)
+
+internal fun F2MeshSpec.coverageShaderMapping(textureWidthPx: Float): F2CoverageShaderMapping {
+  check(textureWidthPx.isFinite() && textureWidthPx > 0f) { "F2_COVERAGE_TEXTURE_WIDTH_INVALID" }
+  val anchor = when (coveragePhotoEdgeAnchor) {
+    "NONE" -> 0f
+    "LEFT" -> -1f
+    "RIGHT" -> 1f
+    else -> error("F2_COVERAGE_PHOTO_EDGE_ANCHOR_INVALID:$assetId:$coveragePhotoEdgeAnchor")
+  }
+  return F2CoverageShaderMapping(
+    photoEdgeAnchor = anchor,
+    uvOffset = Vec2(coverageLaneOffsetTexturePx / textureWidthPx, 0f),
+  )
+}
 
 internal data class F2MaterialSpec(
   val materialId: String,
@@ -86,13 +108,14 @@ internal data class F2RuntimeContracts(
   val textureCoordinateSpaces: Map<String, String>,
   val coverageFrameScaleX: Float,
   val coverageFrameScaleY: Float,
+  val coverageTextureWidthPx: Float,
   val compositeOrder: List<String>,
   val motion: F2MotionCurveProfile,
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
-      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.2") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.3") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.4") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.5") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("f2DirectDisplayOutput").contains("without applying the legacy HDR shoulder")) {
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
@@ -108,6 +131,11 @@ internal data class F2RuntimeContracts(
       check(geometry.optBoolean("visualVerticesProjectedBackToLogicalPath", true).not()) { "F2_SHARED_PATH_PROJECTION_FORBIDDEN" }
       check(geometry.optString("logicalProjectionPurpose") == "activation_arc_only") { "F2_LOGICAL_PATH_ROLE_INVALID" }
       val specs = mesh.getJSONArray("paths").mapObjects { raw ->
+        val edgeAnchor = raw.getString("coveragePhotoEdgeAnchor")
+        val laneOffsetPx = raw.getDouble("coverageLaneOffsetTexturePx").toFloat()
+        check(edgeAnchor in setOf("NONE", "LEFT", "RIGHT") && laneOffsetPx.isFinite() &&
+          abs(laneOffsetPx) <= 16f && (edgeAnchor != "NONE" || laneOffsetPx == 0f)
+        ) { "F2_COVERAGE_LANE_MAPPING_INVALID:${raw.optString("assetId")}" }
         F2MeshSpec(
           assetId = raw.getString("assetId"),
           sourcePath = raw.getString("sourcePath"),
@@ -117,6 +145,8 @@ internal data class F2RuntimeContracts(
           materialId = raw.getString("materialId"),
           materialLayer = raw.getInt("materialLayer"),
           coverageTexture = raw.getString("coverageTexture"),
+          coveragePhotoEdgeAnchor = edgeAnchor,
+          coverageLaneOffsetTexturePx = laneOffsetPx,
           baseWidthPhotoW = raw.getDouble("baseWidthPhotoW").toFloat(),
           widthVariation = raw.getDouble("widthVariation").toFloat(),
           endTaper = raw.getDouble("endTaper").toFloat(),
@@ -196,6 +226,10 @@ internal data class F2RuntimeContracts(
       check(coverageScale.size == 2 && coverageScale.all { it.isFinite() && it in 0f..1f }) {
         "F2_COVERAGE_MAPPING_SCALE_INVALID"
       }
+      val coverageTextureSize = coverageSampling.getJSONArray("sourceTextureSizePx").floatList()
+      check(coverageTextureSize.size == 2 && coverageTextureSize.all { it.isFinite() && it > 0f }) {
+        "F2_COVERAGE_TEXTURE_SIZE_INVALID"
+      }
       val drawOrder = composite.getJSONArray("layersBackToFront").stringList()
       check(composite.optBoolean("runtimeConsumesThisOrder", false)) { "F2_COMPOSITE_ORDER_NOT_RUNTIME" }
       val duration = motion.getJSONObject("durationMs")
@@ -226,6 +260,7 @@ internal data class F2RuntimeContracts(
         textureCoordinateSpaces = textureCoordinateSpaces,
         coverageFrameScaleX = coverageScale[0],
         coverageFrameScaleY = coverageScale[1],
+        coverageTextureWidthPx = coverageTextureSize[0],
         compositeOrder = drawOrder,
         motion = profile,
       )

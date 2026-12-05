@@ -1,0 +1,522 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.4",
+  "sourceRevision": "F2.1-reference-derived-v1.4",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+  "referenceEvidence": {
+    "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+    "api36Run": "47578347072",
+    "capture": "native 1080x2400 production KF02; manual comparison confirms weak near-rectangular rim and insufficiently separated strands"
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "changeScope": [
+      "B02",
+      "B03",
+      "B04",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_4/",
+    "controlPointStorage": "Each entry pairs the frozen original landmark, v1.3 parent landmark and v1.4 candidate landmark; all intervening cubic controls remain in the SVG source."
+  },
+  "coverageMapping": {
+    "authority": "F2_MESH_GEOMETRY_CONTRACT.json coveragePhotoEdgeAnchor and coverageLaneOffsetTexturePx per path",
+    "shaderUniforms": [
+      "uF2CoveragePhotoEdgeAnchor",
+      "uF2CoverageUvOffset"
+    ],
+    "applicationOrder": "anchor B15 sample X to live photo edge, preserve live Y, then apply lane pixel offset before texture lookup",
+    "textureWidthPx": 512,
+    "B03": {
+      "coveragePhotoEdgeAnchor": "LEFT",
+      "coverageLaneOffsetTexturePx": 9.5
+    },
+    "B04": {
+      "coveragePhotoEdgeAnchor": "RIGHT",
+      "coverageLaneOffsetTexturePx": -9.5
+    },
+    "aspectRatioInvariant": true,
+    "semantics": "B15 alpha remains multiplicative; zero-coverage texels still remove body contribution."
+  },
+  "derivations": [
+    {
+      "assetId": "B02",
+      "sourcePathId": "B02",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B02_main_perimeter_ribbon_v1_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B02_main_perimeter_ribbon_v1_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B02_main_perimeter_ribbon_v1_4.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN"
+      ],
+      "reason": "The a95 exact-head native KF02 still reads as a repeated wavy rounded frame. v1.4 retains the photo-edge rim but changes the control cadence to broad, low-amplitude, non-periodic deviations.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-left tangent start",
+          "original": [
+            95,
+            18
+          ],
+          "parentV1_3": [
+            100,
+            22
+          ],
+          "derivedV1_4": [
+            100,
+            28
+          ]
+        },
+        {
+          "landmark": "top-right tangent end",
+          "original": [
+            905,
+            18
+          ],
+          "parentV1_3": [
+            877,
+            24
+          ],
+          "derivedV1_4": [
+            878,
+            27
+          ]
+        },
+        {
+          "landmark": "right-side midpoint",
+          "original": [
+            987,
+            600
+          ],
+          "parentV1_3": [
+            978,
+            615
+          ],
+          "derivedV1_4": [
+            979,
+            666
+          ]
+        },
+        {
+          "landmark": "bottom-right tangent end",
+          "original": [
+            905,
+            1182
+          ],
+          "parentV1_3": [
+            920,
+            1170
+          ],
+          "derivedV1_4": [
+            900,
+            1172
+          ]
+        },
+        {
+          "landmark": "bottom-left tangent start",
+          "original": [
+            95,
+            1182
+          ],
+          "parentV1_3": [
+            80,
+            1175
+          ],
+          "derivedV1_4": [
+            54,
+            1167
+          ]
+        },
+        {
+          "landmark": "left-side midpoint",
+          "original": [
+            13,
+            600
+          ],
+          "parentV1_3": [
+            21,
+            654
+          ],
+          "derivedV1_4": [
+            22,
+            686
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 production framebuffer and ablations pending",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0
+    },
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B03_secondary_ribbon_left_v1_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B03_secondary_ribbon_left_v1_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B03_secondary_ribbon_left_v1_4.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "The a95 native screenshot shows the left secondary strand overlapping the photo-edge rim. v1.4 places its centerline 10–31 reference units outside the traced left edge and remaps B15 lookup to its authored secondary stripe.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper-side start",
+          "original": [
+            54,
+            88
+          ],
+          "parentV1_3": [
+            45,
+            129
+          ],
+          "derivedV1_4": [
+            10,
+            126
+          ]
+        },
+        {
+          "landmark": "lower-side end",
+          "original": [
+            69,
+            1095
+          ],
+          "parentV1_3": [
+            43,
+            1068
+          ],
+          "derivedV1_4": [
+            3,
+            1094
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 production framebuffer and ablations pending",
+      "coveragePhotoEdgeAnchor": "LEFT",
+      "coverageLaneOffsetTexturePx": 9.5
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B04_secondary_ribbon_right_v1_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B04_secondary_ribbon_right_v1_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B04_secondary_ribbon_right_v1_4.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "The a95 native screenshot shows the right secondary strand overlapping the photo-edge rim. v1.4 places its centerline 10–26 reference units outside the traced right edge and remaps B15 lookup to its authored secondary stripe; its curvature is not mirrored from B03.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper-side start",
+          "original": [
+            946,
+            93
+          ],
+          "parentV1_3": [
+            955,
+            128
+          ],
+          "derivedV1_4": [
+            993,
+            127
+          ]
+        },
+        {
+          "landmark": "lower-side end",
+          "original": [
+            929,
+            1108
+          ],
+          "parentV1_3": [
+            956,
+            1070
+          ],
+          "derivedV1_4": [
+            997,
+            1098
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 production framebuffer and ablations pending",
+      "coveragePhotoEdgeAnchor": "RIGHT",
+      "coverageLaneOffsetTexturePx": -9.5
+    },
+    {
+      "assetId": "B07",
+      "sourcePathId": "B07",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B07_corner_loop_top_left_v1_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B07_corner_loop_top_left_v1_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B07_corner_loop_top_left_v1_4.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN"
+      ],
+      "reason": "The a95 native screenshot shows a small, faint curl at the upper left. v1.4 widens the entry bow and keeps its compact return local to the top-left event.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-left outer arrival",
+          "original": [
+            3,
+            181
+          ],
+          "parentV1_3": [
+            8,
+            151
+          ],
+          "derivedV1_4": [
+            5,
+            171
+          ]
+        },
+        {
+          "landmark": "inner return curl",
+          "original": [
+            113,
+            164
+          ],
+          "parentV1_3": [
+            207,
+            124
+          ],
+          "derivedV1_4": [
+            209,
+            134
+          ]
+        },
+        {
+          "landmark": "top-edge return",
+          "original": [
+            188,
+            6
+          ],
+          "parentV1_3": [
+            199,
+            20
+          ],
+          "derivedV1_4": [
+            197,
+            35
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 production framebuffer and ablations pending",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0
+    },
+    {
+      "assetId": "B08",
+      "sourcePathId": "B08",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B08_corner_loop_top_right_v1_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B08_corner_loop_top_right_v1_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B08_corner_loop_top_right_v1_4.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS",
+        "R07_TOP_JOIN"
+      ],
+      "reason": "The a95 native screenshot shows the upper-right curl too similar in scale and rhythm to B07. v1.4 uses a deeper bow and independent return tangent.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-right outer arrival",
+          "original": [
+            997,
+            184
+          ],
+          "parentV1_3": [
+            990,
+            174
+          ],
+          "derivedV1_4": [
+            992,
+            183
+          ]
+        },
+        {
+          "landmark": "inner return curl",
+          "original": [
+            886,
+            104
+          ],
+          "parentV1_3": [
+            865,
+            117
+          ],
+          "derivedV1_4": [
+            869,
+            130
+          ]
+        },
+        {
+          "landmark": "top-edge return",
+          "original": [
+            812,
+            6
+          ],
+          "parentV1_3": [
+            838,
+            21
+          ],
+          "derivedV1_4": [
+            824,
+            54
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 production framebuffer and ablations pending",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0
+    },
+    {
+      "assetId": "B09",
+      "sourcePathId": "B09",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B09_corner_loop_bottom_left_v1_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B09_corner_loop_bottom_left_v1_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B09_corner_loop_bottom_left_v1_4.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "roiIds": [
+        "R02_PHOTO_CONTACT",
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "The a95 native screenshot shows limited lower-left spread. v1.4 gives the contact curl a broader outer sweep and a separate rising return.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "bottom-left side arrival",
+          "original": [
+            4,
+            1018
+          ],
+          "parentV1_3": [
+            13,
+            1034
+          ],
+          "derivedV1_4": [
+            6,
+            1021
+          ]
+        },
+        {
+          "landmark": "outer bottom tangent",
+          "original": [
+            185,
+            1194
+          ],
+          "parentV1_3": [
+            180,
+            1186
+          ],
+          "derivedV1_4": [
+            196,
+            1172
+          ]
+        },
+        {
+          "landmark": "inner curl",
+          "original": [
+            112,
+            1048
+          ],
+          "parentV1_3": [
+            138,
+            1117
+          ],
+          "derivedV1_4": [
+            144,
+            1134
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 production framebuffer and ablations pending",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0
+    },
+    {
+      "assetId": "B10",
+      "sourcePathId": "B10",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_3/B10_corner_loop_bottom_right_v1_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B10_corner_loop_bottom_right_v1_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B10_corner_loop_bottom_right_v1_4.svg",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "roiIds": [
+        "R02_PHOTO_CONTACT",
+        "R05_RIGHT_SIDE"
+      ],
+      "reason": "The a95 native screenshot shows the lower-right curl too similar to B09. v1.4 keeps it smaller and elevated with its own incoming side tangent.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "bottom-right side arrival",
+          "original": [
+            997,
+            1019
+          ],
+          "parentV1_3": [
+            987,
+            1038
+          ],
+          "derivedV1_4": [
+            992,
+            1048
+          ]
+        },
+        {
+          "landmark": "outer bottom tangent",
+          "original": [
+            814,
+            1194
+          ],
+          "parentV1_3": [
+            842,
+            1176
+          ],
+          "derivedV1_4": [
+            950,
+            1167
+          ]
+        },
+        {
+          "landmark": "inner curl",
+          "original": [
+            887,
+            1084
+          ],
+          "parentV1_3": [
+            886,
+            1114
+          ],
+          "derivedV1_4": [
+            885,
+            1134
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific B02-B10 VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 production framebuffer and ablations pending",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0
+    }
+  ],
+  "visualStatus": "SOURCE_CANDIDATE; hosted production review required. F2-G11 remains FAIL until KF02 and per-resource ablations are manually reviewed."
+}

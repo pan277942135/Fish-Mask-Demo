@@ -597,6 +597,8 @@ uniform float uBottomContactActivation;
 uniform float uTopJoinActivation;
 uniform float uF2CoverageEnabled;
 uniform vec2 uF2CoverageFrameScale;
+uniform vec2 uF2CoverageUvOffset;
+uniform float uF2CoveragePhotoEdgeAnchor;
 uniform int uF2DebugPassMask;
 uniform int uF2DebugWireframe;
 uniform int uF2ResourceSeed;
@@ -640,7 +642,9 @@ void main() {
     vec2 ribbonUv = vec2(fract(vLoopU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
     vec2 f2MaterialUv = vec2(fract(vCurveU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
     vec2 f2CoveragePhotoUv = livePhotoFrameUvUnclamped();
-    vec2 f2CoverageUv = vec2(0.5) + (f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale;
+    if (uF2CoveragePhotoEdgeAnchor < -0.5) f2CoveragePhotoUv.x = 0.0;
+    else if (uF2CoveragePhotoEdgeAnchor > 0.5) f2CoveragePhotoUv.x = 1.0;
+    vec2 f2CoverageUv = vec2(0.5) + (f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale + uF2CoverageUvOffset;
     vec2 photoUv = livePhotoFrameUv();
 
     if (uRevealProgress <= 0.001 && uCoverageComplete < 0.5) discard;

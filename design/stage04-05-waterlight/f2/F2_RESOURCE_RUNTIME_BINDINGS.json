@@ -746,9 +746,9 @@
       "shaderUniform": null,
       "declared": true,
       "binding": {
-        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+        "binding": "PerimeterWaterLightRenderer -> F2_MESH_GEOMETRY_CONTRACT v1.3 -> PerimeterIndependentMeshBuilder; B03/B04 B15 lane remap is path-specific."
       },
-      "loadState": "NOT_RUN_IN_CLOUD",
+      "loadState": "SOURCE_CONTRACT_UPDATED; EXACT_HEAD_API36_PENDING",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
       "gpuDrawState": "NOT_RUN_IN_CLOUD",
       "visualContributionState": "NOT_VALIDATED"

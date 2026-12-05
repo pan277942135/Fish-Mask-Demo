@@ -73,3 +73,11 @@ The Basic/JVM/ARM64 build, 125-test JVM/Robolectric suite, API36 four-photo clas
 The native KF02 shows a faint narrow perimeter and corner curls that remain too regular and delicate compared with the frozen reference. Diagnostic support was 0.86394, longest unlit arc 0.07136, mean local luma delta 4.93141, and 13.56% of samples at delta 10. These values are not a high-fidelity pass. The P04 edge-emission candidate changed these diagnostics modestly but did not close the shape/material gap.
 
 A local v1.3 source revision now changes B02/B03/B04 and B07-B10 using seven independently authored paths while preserving the v1.1/v1.2 SVGs and records. Its source-only preview demonstrates curve layout only. The v1.3 runtime frame, B08-B10 pixels, P01-P08 ablations and full Inspector export/isolation behavior are pending exact-head API36; F2-G11 remains FAIL.
+
+## Exact Main `a95ae46` visual review and v1.4 candidate — 2026-12-05
+
+Actions run `47578347072` completed all jobs at exact Main `a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414`. The hosted native-resolution KF02 screenshot is in artifact `15958355592` at 1080×2400. Manual review still fails: the perimeter reads as a thin, regular rounded frame and does not match the references' separated side water ribbons and distinct flowing corner forms. Diagnostic edge support is `0.859657469`, longest unlit arc `0.046622265`, mean local luma delta `5.777778877`, and `14.2721%` of probes reach delta 10. These diagnostics do not replace visual judgment.
+
+The exact a95 run did pass all B02-B10 mesh ablations, P01-P08 material ablations, B15 zero-coverage/gap checks, full Inspector wireframe/control-point/profile/reset/close/isolation flow, native contour captures, four-photo classifier, production R1-R4, and diagnostics ZIP verification. Those contribution and behavior checks are not a visual high-fidelity pass.
+
+The local v1.4 source candidate preserves prior derivative histories and changes B02, B03, B04, and B07-B10. B03/B04 sample the authored B15 secondary lanes by anchoring coverage X to the corresponding live photo edge and applying the measured signed 9.5 texture-pixel offset. Live Y and real B15 alpha remain in use. This avoids aspect-sensitive remaps, but v1.4 is only source/test verified; it has not been captured on API36. Keep F2-G11 FAIL pending exact-head runtime comparison.

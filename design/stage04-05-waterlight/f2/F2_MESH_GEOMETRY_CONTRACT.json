@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.2",
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.4",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v1.2",
+  "sourceRevision": "F2.1-reference-derived-v1.4",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -26,7 +26,8 @@
     "logicalProjectionPurpose": "activation_arc_only",
     "adaptiveErrorTargetPx": 0.5,
     "maximumSamplesPerPath": 2048,
-    "zeroLengthThresholdPx": 0.01
+    "zeroLengthThresholdPx": 0.01,
+    "coverageRemapApplication": "after_path_specific_photo_edge_anchor_before_B15_texture_lookup"
   },
   "requiredSvgCommands": [
     "M",
@@ -45,9 +46,9 @@
   "paths": [
     {
       "assetId": "B02",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B02_main_perimeter_ribbon_v1_3.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B02_main_perimeter_ribbon_v1_4.svg",
       "sourcePathId": "B02",
-      "sourceRevision": "F2.1-reference-derived-v1.3",
+      "sourceRevision": "F2.1-reference-derived-v1.4",
       "logicalSide": "BOTH",
       "materialId": "ICE_WATER_BODY",
       "materialLayer": 0,
@@ -57,13 +58,16 @@
       "endTaper": 0.0,
       "motionProfileId": "PERIMETER_MAIN",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping."
     },
     {
       "assetId": "B03",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B03_secondary_ribbon_left_v1_3.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B03_secondary_ribbon_left_v1_4.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v1.3",
+      "sourceRevision": "F2.1-reference-derived-v1.4",
       "logicalSide": "LEFT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -73,13 +77,16 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "coveragePhotoEdgeAnchor": "LEFT",
+      "coverageLaneOffsetTexturePx": 9.5,
+      "coverageMappingRationale": "Map the exterior strand to the measured secondary B15 lane while preserving authored alpha."
     },
     {
       "assetId": "B04",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B04_secondary_ribbon_right_v1_3.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B04_secondary_ribbon_right_v1_4.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v1.3",
+      "sourceRevision": "F2.1-reference-derived-v1.4",
       "logicalSide": "RIGHT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -89,7 +96,10 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "coveragePhotoEdgeAnchor": "RIGHT",
+      "coverageLaneOffsetTexturePx": -9.5,
+      "coverageMappingRationale": "Map the exterior strand to the measured secondary B15 lane while preserving authored alpha."
     },
     {
       "assetId": "B05",
@@ -105,7 +115,10 @@
       "endTaper": 0.12,
       "motionProfileId": "EMERALD_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping."
     },
     {
       "assetId": "B06",
@@ -121,13 +134,16 @@
       "endTaper": 0.18,
       "motionProfileId": "GOLD_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping."
     },
     {
       "assetId": "B07",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B07_corner_loop_top_left_v1_3.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B07_corner_loop_top_left_v1_4.svg",
       "sourcePathId": "B07",
-      "sourceRevision": "F2.1-reference-derived-v1.3",
+      "sourceRevision": "F2.1-reference-derived-v1.4",
       "logicalSide": "LEFT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
@@ -137,13 +153,16 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_TOP_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping."
     },
     {
       "assetId": "B08",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B08_corner_loop_top_right_v1_3.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B08_corner_loop_top_right_v1_4.svg",
       "sourcePathId": "B08",
-      "sourceRevision": "F2.1-reference-derived-v1.3",
+      "sourceRevision": "F2.1-reference-derived-v1.4",
       "logicalSide": "RIGHT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
@@ -153,13 +172,16 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_TOP_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping."
     },
     {
       "assetId": "B09",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B09_corner_loop_bottom_left_v1_3.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B09_corner_loop_bottom_left_v1_4.svg",
       "sourcePathId": "B09",
-      "sourceRevision": "F2.1-reference-derived-v1.3",
+      "sourceRevision": "F2.1-reference-derived-v1.4",
       "logicalSide": "LEFT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
@@ -169,13 +191,16 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_BOTTOM_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping."
     },
     {
       "assetId": "B10",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_3/B10_corner_loop_bottom_right_v1_3.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_4/B10_corner_loop_bottom_right_v1_4.svg",
       "sourcePathId": "B10",
-      "sourceRevision": "F2.1-reference-derived-v1.3",
+      "sourceRevision": "F2.1-reference-derived-v1.4",
       "logicalSide": "RIGHT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
@@ -185,20 +210,40 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_BOTTOM_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "coveragePhotoEdgeAnchor": "NONE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping."
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v1.3",
+    "version": "F2.1-reference-derived-v1.4",
     "originalsPreserved": true,
     "v1_1HistoryPreserved": true,
     "v1_2HistoryPreserved": true,
-    "runtimeDirectory": "derived_v1_3 for B02-B04/B07-B10; derived_v1_1 B05; derived_v1_2 B06",
+    "runtimeDirectory": "derived_v1_4 for B02-B04/B07-B10; derived_v1_1 B05; derived_v1_2 B06",
     "activeDerivationRecords": [
       "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
-      "F2_DERIVED_GEOMETRY_DELTA_V1.3.json"
+      "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V1.4.json"
     ],
-    "purpose": "Use exact-head native KF02 evidence to separate the main band, flank ribbons, and asymmetric corner curls while preserving F0/F0.2 sources and the live logical activation path."
+    "purpose": "Use the a95ae46 native KF02 review to separate B03/B04 from the photo rim, replace the repetitive B02 wave cadence, and distinguish the four event-local corner forms while preserving the logical activation path."
+  },
+  "coverageRemap": {
+    "scope": [
+      "B03",
+      "B04"
+    ],
+    "semantics": "Set only the B15 sample X coordinate to the corresponding live photo edge, then move by the signed authored lane-centerline offset in texture pixels. Preserve the live normalized Y coordinate and multiply the sampled B15 alpha normally.",
+    "edgeMap": [
+      "LEFT -> photoUv.x = 0",
+      "RIGHT -> photoUv.x = 1"
+    ],
+    "textureWidthPx": 512,
+    "leftLaneOffsetTexturePx": 9.5,
+    "rightLaneOffsetTexturePx": -9.5,
+    "aspectRatioInvariant": true,
+    "zeroAlphaRemainsZero": true
   }
 }

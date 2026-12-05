@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -54,6 +55,10 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.4",
+            "F2 mesh contract must include path-specific B15 photo-edge anchors")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.5",
+            "F2 material contract must declare aspect-invariant B15 side-lane remapping")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     delta_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
@@ -81,6 +86,16 @@ def main() -> None:
             delta_v13["sourceGeometryPreservation"].get("v1_1HistoryIsUnchanged") is True and
             delta_v13["sourceGeometryPreservation"].get("v1_2HistoryIsUnchanged") is True,
             "v1.3 must preserve prior geometry history and override only its declared seven paths")
+    delta_v14_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.4.json"
+    require(delta_v14_path.is_file(), "Missing API36-review-driven v1.4 geometry revision")
+    delta_v14 = json.loads(delta_v14_path.read_text(encoding="utf-8"))
+    derivations_v14 = {row["assetId"]: row for row in delta_v14["derivations"]}
+    expected_v14_ids = {"B02", "B03", "B04", "B07", "B08", "B09", "B10"}
+    require(delta_v14.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.3.json" and
+            set(derivations_v14) == expected_v14_ids and
+            all(delta_v14["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged", "v1_3HistoryIsUnchanged")),
+            "v1.4 must preserve frozen sources and every earlier derivative")
     require(mesh["mapping"]["visualVerticesProjectedBackToLogicalPath"] is False,
             "Independent F2 visual vertices were projected back onto the shared logical path")
     require(mesh["mapping"]["logicalProjectionPurpose"] == "activation_arc_only",
@@ -91,6 +106,7 @@ def main() -> None:
     require(set(source_map) == expected_ids, "Source-to-GPU mapping must cover exactly B02-B10")
 
     source_fingerprints: dict[str, bytes] = {}
+    source_control_points: dict[str, list[tuple[float, float]]] = {}
     for spec in path_specs:
         path = spec["sourcePath"]
         descriptor = by_runtime_path.get(path)
@@ -109,6 +125,17 @@ def main() -> None:
         }
         require(spec["sourcePathId"] in path_ids,
                 f"{spec['assetId']} sourcePathId missing from SVG")
+        path_element = next(element for element in svg_root.iter()
+                            if element.tag.rsplit("}", 1)[-1] == "path" and
+                            element.attrib.get("id") == spec["sourcePathId"])
+        path_data = path_element.attrib["d"]
+        coordinate_tokens = [float(value) for value in re.findall(
+            r"[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?", path_data)]
+        require(len(coordinate_tokens) >= 2 and len(coordinate_tokens) % 2 == 0,
+                f"{spec['assetId']} source path has malformed control points")
+        control_pairs = {(coordinate_tokens[index], coordinate_tokens[index + 1])
+                         for index in range(0, len(coordinate_tokens), 2)}
+        source_control_points[spec["assetId"]] = sorted(control_pairs)
         derivation_record = spec.get("derivationRecord")
         if derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.1.json":
             require(spec["sourceRevision"] == "F2.1-reference-derived-v1.1",
@@ -123,6 +150,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v1.3",
                     f"{spec['assetId']} is not a declared v1.3 geometry override")
             derivation = derivations_v13[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.4.json":
+            require(spec["assetId"] in expected_v14_ids and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v1.4",
+                    f"{spec['assetId']} is not a declared v1.4 geometry override")
+            derivation = derivations_v14[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -150,17 +182,69 @@ def main() -> None:
                     all(len(row["parentV1_1"]) == 2 and len(row["derivedV1_2"]) == 2
                         for row in correspondence),
                     "B06 v1.2 is missing parent-to-derived cubic control-point correspondence")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.3.json":
             require(correspondence and all(len(row["original"]) == 2 and
                                            len(row["parentV1_1"]) == 2 and
                                            len(row["derivedV1_3"]) == 2
                                            for row in correspondence),
                     f"{spec['assetId']} v1.3 is missing three-revision control-point correspondence")
+        else:
+            require(correspondence and all(
+                len(row["original"]) == 2 and len(row["parentV1_3"]) == 2 and
+                len(row["derivedV1_4"]) == 2 and
+                tuple(float(value) for value in row["derivedV1_4"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v1.4 correspondence must identify actual SVG control points")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
         source_fingerprints[spec["assetId"]] = local_path.read_bytes()
     require(source_fingerprints["B03"] != source_fingerprints["B04"], "B03 and B04 share one source geometry")
+    coverage_sampling = material["textureCoordinates"]["coverageSampling"]
+    stripe_runs = coverage_sampling.get("alphaThresholdRunsAtCenter", {})
+    require(stripe_runs.get("sourceAlphaThreshold") == coverage_sampling.get("sourceAlphaThreshold") == 128 and
+            stripe_runs.get("secondaryLeftPx") == [41, 51] and
+            stripe_runs.get("secondaryRightPx") == [461, 471],
+            "B03/B04 must use measured B15 secondary stripe extents")
+    bounds = mesh["referenceFrame"]["photoBounds"]
+    photo_width = bounds[2] - bounds[0]
+    coverage_scale_x = coverage_sampling["photoFrameScale"][0]
+    texture_width = coverage_sampling["sourceTextureSizePx"][0]
+    anchors = {spec["assetId"]: (spec["coveragePhotoEdgeAnchor"], spec["coverageLaneOffsetTexturePx"])
+               for spec in path_specs}
+    require(anchors["B03"] == ("LEFT", 9.5) and anchors["B04"] == ("RIGHT", -9.5) and
+            all(anchors[asset_id] == ("NONE", 0.0)
+                for asset_id in expected_ids - {"B03", "B04"}),
+            "Only exterior B03/B04 paths may remap into their corresponding B15 secondary lanes")
+    contract_anchors = material["textureCoordinates"]["coverageSampling"]["pathSpecificPhotoEdgeLaneMappings"]
+    require(contract_anchors["B03"] == {"photoEdgeAnchor": "LEFT", "laneCenterlineOffsetTexturePx": 9.5} and
+            contract_anchors["B04"] == {"photoEdgeAnchor": "RIGHT", "laneCenterlineOffsetTexturePx": -9.5},
+            "F2 material documentation and mesh edge/lane mappings disagree")
+    for asset_id, edge_x, band, outward in (
+        ("B03", bounds[0], stripe_runs["secondaryLeftPx"], "left"),
+        ("B04", bounds[2], stripe_runs["secondaryRightPx"], "right"),
+    ):
+        xs = [point[0] for point in source_control_points[asset_id]]
+        require(max(xs) < edge_x if outward == "left" else min(xs) > edge_x,
+                f"{asset_id} exterior strand must remain outside its photo edge")
+        expected_edge_u = 0.0 if outward == "left" else 1.0
+        expected_lane_x = 0.5 + (expected_edge_u - 0.5) * coverage_scale_x
+        expected_lane_x = expected_lane_x * texture_width + anchors[asset_id][1]
+        require(band[0] <= expected_lane_x <= band[1],
+                f"{asset_id} B15 edge anchor misses its authored lane center")
+        # Check representative narrow/wide layouts. The raw outside-photo UV changes with
+        # live height/width scaling, but the shader's explicit edge anchor restores the same
+        # authored secondary lane at every aspect ratio.
+        for live_width, live_height in ((356.0, 640.0), (600.0, 1200.0), (900.0, 1200.0)):
+            for source_x in xs:
+                raw_photo_u = expected_edge_u + (source_x - edge_x) * (live_height / (bounds[3] - bounds[1])) / live_width
+                anchored_photo_u = 0.0 if anchors[asset_id][0] == "LEFT" else 1.0
+                require(raw_photo_u < 0.0 if outward == "left" else raw_photo_u > 1.0,
+                        f"{asset_id} geometry is not outside the live photo edge in {live_width}x{live_height}")
+                sample_u = 0.5 + (anchored_photo_u - 0.5) * coverage_scale_x + anchors[asset_id][1] / texture_width
+                mask_x = sample_u * texture_width
+                require(abs(mask_x - expected_lane_x) < 1e-9 and band[0] <= mask_x <= band[1],
+                        f"{asset_id} edge-anchored B15 lane changed with live aspect ratio")
     require({pathlib.Path(spec["derivedFromOriginalSourcePath"]).name for spec in path_specs if spec["assetId"] in {"B05", "B06"}} == {
         "B05_perimeter_lane_candidate_v1.svg", "B06_perimeter_lane_candidate_v1.svg"
     }, "B05/B06 derived geometry does not preserve the admitted F0.2 perimeter candidates")
@@ -193,6 +277,9 @@ def main() -> None:
             coverage.get("outsidePhotoClamp") == "NONE_BEFORE_TEXTURE_LOOKUP" and
             coverage.get("photoFrameScale") == [0.857421875, 0.8859375],
             "B15 source mask must map the live photo frame to its authored centerline without pre-clamping")
+    require(coverage.get("meshUvOffsetApplication") ==
+            "For B03/B04, anchor the B15 sample X coordinate to the declared live photo edge and apply the signed lane pixel offset divided by sourceTextureSizePx.x; preserve the live Y coordinate and keep authored B15 alpha multiplicative.",
+            "B15 per-path photo-edge remap must preserve authored coverage")
     optics = material.get("opticalProfile", {})
     edge = optics.get("crossSectionEdge", {})
     flow = optics.get("continuousFlow", {})
@@ -222,10 +309,14 @@ def main() -> None:
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
     require('contracts.coverageFrameScaleX' in runtime_source and
-            'contracts.coverageFrameScaleY' in runtime_source,
+            'contracts.coverageFrameScaleY' in runtime_source and
+            'spec.coverageShaderMapping(contracts.coverageTextureWidthPx)' in runtime_source and
+            'rProg.setFloat("uF2CoveragePhotoEdgeAnchor", coverageMapping.photoEdgeAnchor)' in runtime_source,
             "Production Renderer does not consume the B15 photo-frame coverage mapping")
     require("livePhotoFrameUvUnclamped()" in shader_source and
             "uF2CoverageFrameScale" in shader_source and
+            "if (uF2CoveragePhotoEdgeAnchor < -0.5) f2CoveragePhotoUv.x = 0.0" in shader_source and
+            "else if (uF2CoveragePhotoEdgeAnchor > 0.5) f2CoveragePhotoUv.x = 1.0" in shader_source and
             "texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source,
             "Production shader does not use the unclamped source-defined B15 coverage mapping")
     require("contracts.compositeOrder.indexOf(mesh.spec.assetId)" in runtime_source,

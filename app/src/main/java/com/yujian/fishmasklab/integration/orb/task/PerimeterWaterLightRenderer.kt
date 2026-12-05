@@ -991,6 +991,9 @@ class PerimeterWaterLightRenderer(
             uvSpaces["B15"] == "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV"
           ) { "F2_MATERIAL_UV_CONTRACT_INVALID" }
           rProg.setVec2("uF2CoverageFrameScale", contracts.coverageFrameScaleX, contracts.coverageFrameScaleY)
+          val coverageMapping = spec.coverageShaderMapping(contracts.coverageTextureWidthPx)
+          rProg.setFloat("uF2CoveragePhotoEdgeAnchor", coverageMapping.photoEdgeAnchor)
+          rProg.setVec2("uF2CoverageUvOffset", coverageMapping.uvOffset.x, coverageMapping.uvOffset.y)
           rProg.setInt("uF2DebugPassMask", f2MaterialPassMask(enabledMaterialPasses))
           rProg.setInt("uF2DebugWireframe", if (debugOptions.showF2Wireframe) 1 else 0)
           rProg.setFloat("uBottomContactActivation", snapshot.contactIntensity)
