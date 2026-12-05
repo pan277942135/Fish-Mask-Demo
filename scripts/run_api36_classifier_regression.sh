@@ -326,10 +326,8 @@ pull_f2_inspector_evidence() {
   local remote_name="$1"
   local local_path="$2"
   local format="$3"
-  local staging_path="/data/local/tmp/FishMaskApi36/f2-evidence/$remote_name"
-  local downloads_path="/sdcard/Download/FishMaskApi36/f2-evidence/$remote_name"
-  pull_download_file "$staging_path" "$local_path" "$format" ||
-    pull_download_file "$downloads_path" "$local_path" "$format"
+  local downloads_path="/sdcard/Download/FishMaskApi36/$remote_name"
+  pull_download_file "$downloads_path" "$local_path" "$format"
 }
 
 memory_monitor_stopfile="$report_dir/.stop-memory-monitor"
@@ -462,6 +460,40 @@ run_instrumentation_method() {
   fi
 }
 
+run_instrumentation_method_preserving_app() {
+  local method="$1"
+  local method_result_dir="$report_dir/instrumentation-results/$method"
+  local method_status=0
+  local method_timeout_seconds="${API36_INSPECTOR_TIMEOUT_SECONDS:-900}"
+  local runner="com.yujian.fishmasklab.test/androidx.test.runner.AndroidJUnitRunner"
+  local runner_log="$method_result_dir/am-instrument.log"
+  mkdir -p "$method_result_dir"
+
+  # Keep the target package installed until adb pull has copied its app-owned Inspector output.
+  echo "Installing API36 APKs for direct instrumentation: $method"
+  ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx1g -Dfile.encoding=UTF-8" --max-workers=1 \
+    :app:installDebug :app:installDebugAndroidTest || method_status=$?
+  if [ "$method_status" -eq 0 ]; then
+    echo "Running API36 instrumentation without Gradle teardown: $method"
+    timeout --signal=TERM --kill-after=30s "${method_timeout_seconds}s" \
+      adb shell am instrument -w -r -e class "${instrumentation_class}#${method}" "$runner" \
+      > "$runner_log" 2>&1 || method_status=$?
+    if [ "$method_status" -eq 0 ] && {
+      grep -qE 'FAILURES!!!|INSTRUMENTATION_FAILED|shortMsg=' "$runner_log" ||
+        ! grep -qE 'OK \([0-9]+ tests?\)' "$runner_log";
+    }; then
+      method_status=1
+    fi
+  fi
+  if [ "$method_status" -ne 0 ] && [ -f "$runner_log" ]; then
+    tail -n 100 "$runner_log"
+  fi
+  printf '%s=%s\n' "$method" "$method_status" >> "$report_dir/instrumentation-method-results.txt"
+  if [ "$method_status" -ne 0 ] && [ "$test_status" -eq 0 ]; then
+    test_status="$method_status"
+  fi
+}
+
 if [ "$run_mode" = all ] || [ "$run_mode" = classifier ]; then
   run_instrumentation_method allFourFrozenPhotosRunRealYoloxAndOfficialTfliteClassifier
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-four-photo-results.json "$device_report" json ||
@@ -473,9 +505,8 @@ if [ "$run_mode" = visual_full_resolution ]; then
   start_visual_screenshot_capture
   run_instrumentation_method productionRecognitionSceneRunsAtNativeResolutionAndCapturesReceiptGatedFrames
   stop_visual_screenshot_capture
-  adb_bounded shell rm -rf /data/local/tmp/FishMaskApi36/f2-evidence
   instrumentation_class="com.yujian.fishmasklab.runtime.FishMaskF2InspectorInstrumentationTest"
-  run_instrumentation_method realResultOpensInspectorAndDebugControlsLeaveProductionHandoffUnchanged
+  run_instrumentation_method_preserving_app realResultOpensInspectorAndDebugControlsLeaveProductionHandoffUnchanged
 elif [ "$run_mode" != classifier ]; then
   run_instrumentation_method productionMainActivityCompletesRealPhotoFlowAndExportsRuntimeReceipts
 fi
@@ -634,7 +665,6 @@ PY
     printf 'wm_size_after:\n%s\n' "$final_display_size"
     printf 'wm_density_after:\n%s\n' "$final_display_density"
   } >> "$display_info_file"
-  adb_bounded shell rm -rf /data/local/tmp/FishMaskApi36/f2-evidence 2>/dev/null || true
 elif [ "$run_mode" != classifier ]; then
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
