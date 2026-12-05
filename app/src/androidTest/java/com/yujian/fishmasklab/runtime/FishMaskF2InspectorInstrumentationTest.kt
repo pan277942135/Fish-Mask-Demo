@@ -203,7 +203,7 @@ class FishMaskF2InspectorInstrumentationTest {
         as android.content.ClipboardManager
       val profileText = clipboard.primaryClip?.getItemAt(0)?.coerceToText(composeRule.activity)?.toString().orEmpty()
       val profile = JSONObject(profileText)
-      assertEquals("fish-mask-f2-debug-profile-v1.1", profile.getString("schemaVersion"))
+      assertEquals("fish-mask-f2-debug-profile-v1.2", profile.getString("schemaVersion"))
       assertEquals("DEBUG_INSPECTION", profile.getString("debugMode"))
       assertEquals(BuildConfig.GIT_BUILD_SHA, profile.getString("sourceCommitSha"))
       assertTrue(profile.getJSONObject("parameterValues").getDouble("mainWidthScale") in 0.3..1.8)
@@ -954,7 +954,10 @@ class FishMaskF2InspectorInstrumentationTest {
       val visibleTop = maxOf(rootBounds.top, viewport.top)
       val visibleBottom = minOf(rootBounds.bottom, viewport.bottom)
       val visibleHeight = (visibleBottom - visibleTop).coerceAtLeast(1f)
-      val safeMargin = maxOf(24f, targetSize.height * 0.5f)
+      // Keep the full chip clear of system bars while allowing controls at the end of the
+      // scrollable panel to settle. A half-chip margin can demand an impossible extra scroll
+      // when the control already has a safe 37px gap to the navigation area.
+      val safeMargin = maxOf(16f, targetSize.height * 0.25f)
       val safeTop = visibleTop + safeMargin
       val safeBottom = visibleBottom - safeMargin
       val safeCenter = (safeTop + safeBottom) / 2f

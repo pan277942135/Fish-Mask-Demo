@@ -42,14 +42,23 @@
     "apkInventory": "local ARM64-only APK signature/ZIP/ABI/native dependency/model/geometry inventory passed; pre-commit artifact is not an exact-source deliverable"
   },
   "latestEditsRequireRerun": [
-    "Exact-head GitHub Actions/API36 and visual evidence after Main commit"
+    "Validate the terminal-control safe-area and v1.2 profile-schema test repair on exact-head hosted API36; then use the captured KF02 / Inspector frames to tune and rerender production waterlight until the native high-fidelity comparison passes."
   ],
   "knownUnverified": [
-    "API36 GLES shader compilation and draw",
-    "GPU framebuffer ablation",
-    "reference-to-runtime visual comparison",
-    "target-device performance/lifecycle",
-    "transparent contribution PNG export",
+    "Corrected Inspector terminal-control scroll and v1.2 profile export on exact-head API36",
+    "native reference-to-runtime visual comparison and production material/geometry iteration",
+    "repeatable hosted software-GLES timing distributions and hardware-GPU lifecycle/performance",
     "real hardware visual acceptance"
-  ]
+  ],
+  "latestHostedRun": {
+    "runId": "47564300672",
+    "sourceSha": "0a28a200a610fb16d1d136b9ad4bd44681490eaa",
+    "basicJvmArm64": "PASS",
+    "api36FourPhotoClassifier": "PASS",
+    "api36ProductionR1R4": "PASS",
+    "independentMeshesAndFramebufferAblations": "PASS",
+    "visualInspectorInstrumentation": "FAIL_AT_FINAL_PROFILE_EXPORT_SCROLL",
+    "kf02HighFidelity": "FAIL",
+    "evidenceArtifact": "15952505711"
+  }
 }

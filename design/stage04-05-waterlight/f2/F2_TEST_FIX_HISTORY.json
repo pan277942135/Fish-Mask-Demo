@@ -132,6 +132,12 @@
       "failure": "Exact Main 95aa279 API36 ablation reported B06 target 1,604/209,037 changed pixels (0.768%) and other perimeter 645/366,095 (0.176%), but the prior B06 centerline mapped outside the authored B15 gold lane (mean alpha about 4.5/255, 0% at alpha>=128). B14 changed only 185/63,838 edge samples (0.29%, mean luma delta 0.0534); shader source applied tangent-space normal XY as screen-space XY and sampled B14 before B13 flow advection. B07 also failed because the test compared raw changed-pixel counts across unequal target/other ROI areas.",
       "fix": "Add a preserved v1.2 B06-only derivative fitted against the actual B15 gold mask; project flow-advected B14 tangent X/Y through each independent mesh tangent/outward screen basis and use contract-driven local refraction/specular gains. Normalize B07-B10 localization by each ROI sample count, retaining an absolute 24-pixel minimum, a 0.5% target density floor, and a 2x target/other density ratio.",
       "verification": "Full local :app:testDebugUnitTest passed 125 tests across 38 XML reports, with 0 failures/errors/skips; :app:compileDebugAndroidTestKotlin passed. F2 runtime-contract verifier and git diff --check passed. The B06 test samples the production-built curve against the packaged B15 gold mask and requires mean alpha >=215/255 with >=95% of points >=128. Exact-head API36 renderer shader compilation, GPU ablations and reference visual review are pending; no visual PASS is claimed."
+    },
+    {
+      "id": "F2-INSPECTOR-SAFE-AREA-AND-PROFILE-SCHEMA",
+      "failure": "Exact Main run 47564300672 completed every GPU framebuffer contribution ablation, then stopped while scrolling to f2_inspector_chip_export_current_profile. At 1080x2400 the chip bottom was y=2337 and safe bottom was y=2332, a 5px mismatch after 24 drags. Source inspection also found the test expected debug-profile v1.1 although production exports v1.2.",
+      "fix": "Reduce the full-control safe-area inset from half the target height to one quarter (minimum 16px), preserving whole-chip visibility while allowing the terminal panel control to fit; update the export assertion to the current v1.2 schema.",
+      "verification": "Local :app:compileDebugAndroidTestKotlin passed on JDK 21. Exact-head API36 rerun pending. The previous run verified B02-B10 mesh, material, and texture ablations before the export-control failure."
     }
   ]
 }

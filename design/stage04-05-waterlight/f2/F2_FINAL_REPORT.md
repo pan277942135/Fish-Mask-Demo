@@ -1,10 +1,20 @@
 # F2 Final Report
 
-## Current exact-parent repair status — Main `95aa279836db8deac3fbdcf5a7c30a1929ae4102`
+## Latest exact-head visual checkpoint — Main `0a28a200a610fb16d1d136b9ad4bd44681490eaa`, run 47564300672
+
+The exact-head Basic/JVM/ARM64 APK job, four-photo real-model classifier, production R1-R4 flow and evidence aggregation passed. The production flow reached `snakehead` / `黑鱼` Result Handoff; its 34-entry diagnostic ZIP independently verifies. API36 native visual artifact `15952505711` contains the production-frame contact sheet, KF02/KF03/KF04 screenshots, video, Inspector reports and GPU framebuffer ablations.
+
+All B02-B10 mesh contributions, B15 zero-coverage/gap checks, B13/B14/B17 texture contributions and P01-P08 material contribution checks passed. Wireframe and source-mapped control-point overlays were captured. The Inspector test then failed at the final current-profile export control after 24 scroll attempts: the whole chip ended at y=2253..2337px while the computed safe bottom was 2332px. This is a 5px automation boundary mismatch. The test also still expected debug profile schema v1.1 while production exports v1.2. Both test issues are corrected locally; JDK 21 AndroidTest Kotlin compilation passes. Exact-head API36 rerun is pending.
+
+The production KF02 is still below the high-fidelity target: native 1080x2400 edge probes report mean local luma delta `4.2967`, with `9.90%` reaching delta 10; coverage `0.8416` is diagnostic only. Manual review of the actual production screenshot shows a faint narrow perimeter and corner loops. GPU contribution PASS does not resolve this visual gap. **F2-G11 remains FAIL**, and no visual PASS is claimed. Next, validate the Inspector repair on Main, then tune the production renderer from the native image and rerender. Issue #2 remains open; `F2-G15` stays `USER_DEVICE_QA_PENDING`.
+
+The exact-head checkpoint APK is artifact `15951845317` (100,002,788 bytes, signed ARM64-only, native/model closure verified; SHA256 `b07b1e9f4c283a2ba8627ea7a34f9a82b82516e34f3ae16cb3406edb68548f5f`). It predates the current test repair and visual tuning and is not final delivery.
+
+## Historical pre-run local repair status — Main `95aa279836db8deac3fbdcf5a7c30a1929ae4102`
 
 A new v1.2 B06 gold-lane derivative now fits the packaged B15 coverage mask. The production F2 shader flow-advects B14 and projects its tangent-space normal through each mesh's real screen-space tangent/outward frame. Contract parameters control local refraction and edge-highlight response. The Inspector ablation gate now compares normalized ROI densities, preserving absolute and relative locality thresholds.
 
-Local verification passes: 125 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 resource-contract validation and diff whitespace checks. The updated production renderer has not yet run on Hosted API36; no current visual, APK-delivery, or complete F2 pass is claimed. The B06 GPU ablation and full native visual comparison are the next exact-HEAD gates.
+Local verification passes: 125 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 resource-contract validation and diff whitespace checks. That local snapshot preceded Hosted API36 run 47564300672; its results are superseded by the latest exact-head checkpoint below. The native ablations passed, but high-fidelity visual comparison and final delivery remain incomplete.
 
 # F2 V1.1 Final Report — Active Visual Gate Repair
 

@@ -1,3 +1,11 @@
+## Latest exact-head API36 result — Main `0a28a200a610fb16d1d136b9ad4bd44681490eaa`, run 47564300672
+
+Basic/JVM/ARM64 package, four-photo classifier, same-session R1-R4 production flow and diagnostic ZIP verification passed. Native Inspector executed all B02-B10 GPU mesh ablations, B15 zero-coverage/gap checks, B13/B14/B17 material texture checks and P01-P08 pass contribution checks. It captured wireframe and source-mapped control-point overlays. It failed afterward while scrolling to the terminal profile-export button; the full chip bottom was 5px beyond the helper's safe-area boundary. A separate stale v1.1 profile assertion was found before retry.
+
+The working-tree repair sets the safe inset to one quarter of the target height (minimum 16px) and expects production profile v1.2. Local `:app:compileDebugAndroidTestKotlin` passes on JDK 21. Exact Main rerun is pending.
+
+KF02 remains a high-fidelity failure despite the successful GPU contribution checks: edge probe support 0.8416 (diagnostic), mean local luma delta 4.2967, and 9.90% at delta 10. The production screenshot remains a faint narrow line with weak corner loops. F2-G11 remains FAIL; no overall pass is claimed.
+
 # F2 Test Results
 
 ## Current repair — based on Main `95aa279836db8deac3fbdcf5a7c30a1929ae4102`
