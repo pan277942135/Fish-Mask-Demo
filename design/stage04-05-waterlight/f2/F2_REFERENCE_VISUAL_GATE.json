@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47530462353",
-        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
+        "run": "47533788302",
+        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
         "meshIds": [
           "B02",
           "B03",
@@ -31,7 +31,7 @@
         "geometryFingerprintsCompleteAndDistinct": true,
         "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
       },
-      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/visual-motion-metrics.json plus local F2 source mapping and geometry tests",
+      "evidencePath": "GitHub Actions run 47533788302 exact Main artifacts 15939600150 (native visual) and 15939163135 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -78,14 +78,18 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47530462353",
-        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
+        "run": "47533788302",
+        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
         "resultHandoff": true,
         "diagnosticsZipSha256": "5bf36915a0d3d87c78f15011bf533c07446f2d99f0e5e6ea938962112f46dc8c",
-        "threePhotoSessionRegression": "PASS"
+        "threePhotoSessionRegression": "PASS",
+        "sessionId": "sess_1_1_2",
+        "species": "snakehead / 黑鱼",
+        "productionDiagnosticsZipSha256": "51e13c6d4828be81eb8b0b9fb5d7e526e9daf36e93e139f35b8dd84a47a79353",
+        "nativeVisualDiagnosticsZipSha256": "e32eb1cd3d646d3a1dacb5a34adc334c5d258e6836453affc6522282c5553a06"
       },
-      "evidencePath": "GitHub Actions run 47530462353 artifact 15938240419/full_flow_runtime_report.json",
+      "evidencePath": "GitHub Actions run 47533788302 exact Main artifacts 15939600150 (native visual) and 15939163135 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -124,8 +128,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47530462353",
-        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
+        "run": "47533788302",
+        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
         "meshIds": [
           "B02",
           "B03",
@@ -140,7 +144,7 @@
         "uniqueFingerprints": true,
         "geometryRevision": "F2.1-reference-derived-v1.1"
       },
-      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/visual-motion-metrics.json",
+      "evidencePath": "GitHub Actions run 47533788302 exact Main artifacts 15939600150 (native visual) and 15939163135 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -153,17 +157,17 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
-        "run": "47530462353",
+        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
+        "run": "47533788302",
         "perimeterCoverageFraction": 0.9067554709800191,
         "longestUnlitArcFraction": 0.04567078972407231,
         "meanLocalLumaDelta": 4.104306850618459,
         "fractionAtMinimumContrast": 0.08468125594671741,
         "minimumContrastThreshold": 10.0
       },
-      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/visual-motion-metrics.json and native contact sheet",
+      "evidencePath": "GitHub Actions run 47533788302, artifact 15939600150 visual-motion-metrics.json and visual-comparison-contact-sheet.png",
       "result": "FAIL",
-      "failureReason": "Current derived geometry remains a faint narrow outline without separated water ribbons and corner loops; diagnostic support/contrast metrics do not satisfy high fidelity."
+      "failureReason": "Manual native comparison still shows a faint narrow perimeter; high-fidelity evidence is not met."
     },
     {
       "id": "V09",
@@ -174,16 +178,16 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47530462353",
-        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
-        "failure": "fully clipped Wireframe node returned boundsInRoot=Rect.Zero; helper swiped in the wrong direction",
+        "run": "47533788302",
+        "sourceSha": "5a0e0115a6abcb3304c8055346960c615f9e08d5",
+        "failure": "Wireframe text remained [· Wireframe] after activation; bounds were (266,42)-(450,126)px",
         "baselineAndB02P01": "CAPTURED_AND_TOGGLE_ROUND_TRIPS_PASSED",
-        "localRepair": "root-coordinate swipe plus SemanticsNode.positionInRoot+size direction calculation",
+        "localRepair": "Safe-area scroll, direct semantics OnClick, two Compose/UI idle frames, and failure screenshot with clipped/layout bounds",
         "hostedRetry": "PENDING"
       },
-      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/instrumentation-results and f2_inspector_runtime_report.json; local FishMaskF2InspectorInstrumentationTest.kt",
+      "evidencePath": "GitHub Actions run 47533788302 artifact 15939600150; local FishMaskF2InspectorInstrumentationTest.kt",
       "result": "PARTIAL",
-      "failureReason": "The exact-head scroll-direction repair and framebuffer ablations have not run yet."
+      "failureReason": "The exact-host click diagnostic and all framebuffer ablations are incomplete."
     }
   ],
   "legacyF1CoverageGate": {
@@ -191,5 +195,6 @@
     "f2HighFidelityObjective": false,
     "migrationStatus": "IMPLEMENTED_IN_scripts/verify_api36_visual_evidence.py",
     "migration": "real propagation and Receipt remain mandatory; full continuous high-contrast frame coverage and contrast are reported as diagnostics only; F2 hard evidence requires nine independent mesh IDs and distinct geometry fingerprints"
-  }
+  },
+  "visualClaimsAllowed": false
 }

@@ -90,6 +90,12 @@
       "failure": "Run 47530462353 reported a 1080x2400 root and visible Inspector viewport Rect(240,26,1054,2374), but the offscreen Wireframe node reported boundsInRoot=Rect.Zero. The helper interpreted center y=0 as an above-viewport target and swiped down 24 times.",
       "fix": "Use the semantics node's unclipped positionInRoot plus size to recover the actual target layout center when boundsInRoot is clipped. Use explicit Inspector header/footer ordering only if a target has no layout size, and include both clipped and layout geometry in failure evidence.",
       "verification": "Local :app:compileDebugAndroidTestKotlin passes. Exact-head KVM API36 retry pending."
+    },
+    {
+      "id": "F2-INSPECTOR-WIREFRAME-ACTION-DIAGNOSTIC",
+      "failure": "Exact Main 5a0e011 API36 Inspector reached Wireframe at visible bounds (266,42)-(450,126)px, but the selected semantics text remained [· Wireframe] after the test click, so no GPU ablations ran.",
+      "fix": "Require each target to settle inside a central safe interaction area; trigger the Inspector explicit SemanticsActions.OnClick and wait for two Compose/UI idle frames. Capture a screenshot and both clipped/layout bounds if the selected state still does not change.",
+      "verification": "Local :app:compileDebugAndroidTestKotlin passes. The direct-action diagnostic and GPU ablations require an exact-head hosted API36 run."
     }
   ]
 }

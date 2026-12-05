@@ -45,3 +45,11 @@ Run `47508853297` reached the render-only Inspector after a successful real resu
 - New `TaskEnergyControllerF2Test` coverage verifies the release/contact event cursor returns only new milestones and an empty steady-state result.
 - `./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`: BUILD SUCCESSFUL; 124 JVM/Robolectric tests, 0 failures, 0 errors, 0 skipped; revised AndroidTest Kotlin source compiles.
 - The milestone record has not yet been exercised by the hosted API36 runtime. F2-G07 stays PARTIAL pending exact-head event data.
+
+
+## Exact Main 5a0e011 hosted checkpoint
+
+- Exact-head run [47533788302](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47533788302) tested source 5a0e0115a6abcb3304c8055346960c615f9e08d5. Basic/JVM and signed ARM64 APK passed; the API36 four-photo real classifier passed 4/4 detections and 4/4 classifications (the low-confidence preset_fish remained UNKNOWN as required); real production R1-R4 flow passed.
+- Production diagnostics reached the same-session Result Handoff for snakehead / 黑鱼, emitted 85 perimeter flow frames, accepted a 1.367 s contour stability receipt, and exported a 34-file diagnostics ZIP whose checksums passed (172,349 bytes; SHA256 51e13c6d4828be81eb8b0b9fb5d7e526e9daf36e93e139f35b8dd84a47a79353). The separate native visual job also exported and verified a 34-file ZIP (179,495 bytes; SHA256 e32eb1cd3d646d3a1dacb5a34adc334c5d258e6836453affc6522282c5553a06).
+- Native visual/Inspector job failed before ablations: Wireframe remained [· Wireframe] at (266,42)-(450,126)px. The saved baseline/contact sheet shows the perimeter is still a faint narrow outline. Metrics are coverage 0.906755 (diagnostic only), mean luma delta 4.1043, and 8.47% of samples at delta 10. F2 high fidelity remains FAIL.
+- The local follow-up uses a central safe area, direct semantics OnClick, two Compose/UI idle frames and a failure screenshot containing both clipped and layout bounds. AndroidTest Kotlin compilation, runtime-contract verifier, and git diff --check pass locally; the exact-host retry remains pending. The run's signed ARM64 APK artifact is 15939305089, 100,002,568 bytes, SHA256 74a758633d33c491cbfdf91ce4b27c04899d51b5b010fc115bb603273c499b32; intermediate only.

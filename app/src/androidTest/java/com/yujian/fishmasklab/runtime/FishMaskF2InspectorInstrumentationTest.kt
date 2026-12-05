@@ -13,12 +13,9 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -117,7 +114,26 @@ class FishMaskF2InspectorInstrumentationTest {
 
       val wireframe = composeRule.onNodeWithTag("f2_inspector_chip_wireframe")
       clickAndAdvance("f2_inspector_chip_wireframe")
-      wireframe.assertTextContains("✓ Wireframe")
+      try {
+        wireframe.assertTextContains("✓ Wireframe")
+      } catch (failure: Throwable) {
+        val node = wireframe.fetchSemanticsNode()
+        val screenshot = captureScreen(
+          instrumentation,
+          reportFile.parentFile!!,
+          "f2_inspector_wireframe_click_failure.png",
+        )
+        throw AssertionError(
+          "Wireframe click did not update selected state; clippedBounds=${node.boundsInRoot}, " +
+            "layoutPosition=${node.positionInRoot}, layoutSize=${node.size}, screenshot=$screenshot",
+          failure,
+        )
+      }
+      val wireframeScreen = captureAblationScreen(
+        instrumentation,
+        reportFile.parentFile!!,
+        "f2_inspector_wireframe_selected.png",
+      )
 
       val complete = composeRule.onNodeWithTag("f2_inspector_chip_complete")
       clickAndAdvance("f2_inspector_chip_complete")
@@ -220,6 +236,7 @@ class FishMaskF2InspectorInstrumentationTest {
         .put("emeraldAlphaParameterAdjusted", true)
         .put("goldAlphaParameterAdjusted", true)
         .put("resetDefault", true)
+        .put("wireframeScreenshot", wireframeScreen)
         .put("profileExportClipboard", true)
         .put("baselineScreenshot", baselineScreen)
         .put("tunedScreenshot", tunedScreen)
@@ -250,6 +267,7 @@ class FishMaskF2InspectorInstrumentationTest {
       }
       listOf(
         "f2_inspector_baseline_screen.png", "f2_inspector_tuned_screen.png",
+        "f2_inspector_wireframe_click_failure.png", "f2_inspector_wireframe_selected.png",
         "f2_ablation_B02_BASELINE.png", "f2_ablation_B15_ZERO.png", "f2_ablation_P01_ZERO.png",
         "f2_ablation_P01_OFF.png",
         "f2_ablation_B13_OFF.png", "f2_ablation_B14_OFF.png", "f2_ablation_B17_OFF.png",
@@ -881,30 +899,28 @@ class FishMaskF2InspectorInstrumentationTest {
 
   private fun clickAndAdvance(tag: String) {
     scrollToTag(tag)
-    composeRule.mainClock.advanceTimeByFrame()
-    composeRule.onNodeWithTag(tag).performClick()
-    composeRule.mainClock.advanceTimeByFrame()
+    val node = composeRule.onNodeWithTag(tag)
+    node.performSemanticsAction(SemanticsActions.OnClick) { onClick ->
+      assertTrue("Inspector control '$tag' did not expose an accepted OnClick action", onClick())
+    }
+    repeat(2) {
+      composeRule.mainClock.advanceTimeByFrame()
+      InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    }
   }
 
   /**
-   * Scroll the Inspector with a real pointer drag instead of performScrollTo's animated
-   * semantics action. Advancing the Compose clock can never settle while the production scene
-   * continues to publish renderer state, so keep the test clock paused throughout inspection.
+   * Move the requested Inspector control into a stable, central interaction area through the
+   * scroll container's semantics action. Pointer swipes can leave an inertial fling running;
+   * stopping at the first visible pixel made the Wireframe chip appear at y=42 px under the
+   * panel's top controls, where the subsequent click did not change its selected state.
    */
   private fun scrollToTag(tag: String) {
     val target = composeRule.onNodeWithTag(tag)
-    if (runCatching { target.assertIsDisplayed() }.isSuccess) return
-
     val inspector = composeRule.onNodeWithTag("f2_renderer_inspector")
     val sceneRoot = composeRule.onNodeWithTag("recognition_scene_root")
     var lastBounds = "unavailable"
-    repeat(24) {
-      if (runCatching { target.assertIsDisplayed() }.isSuccess) return
-
-      // A scrollable Column can expose its full content bounds through the tagged semantics
-      // node. Injecting a gesture relative to that node can therefore place the touch outside
-      // the actual display viewport. Use the full-screen scene as the input coordinate space,
-      // then place the gesture inside the visible intersection of the panel and scene.
+    repeat(12) {
       val rootBounds = sceneRoot.fetchSemanticsNode().boundsInRoot
       val viewport = inspector.fetchSemanticsNode().boundsInRoot
       val targetNode = target.fetchSemanticsNode()
@@ -914,44 +930,42 @@ class FishMaskF2InspectorInstrumentationTest {
       val visibleTop = maxOf(rootBounds.top, viewport.top)
       val visibleBottom = minOf(rootBounds.bottom, viewport.bottom)
       val visibleCenter = (visibleTop + visibleBottom) / 2f
-      // boundsInRoot is clipped by the scroll viewport and becomes Rect.Zero for a fully
-      // offscreen semantics node. positionInRoot + size retains its actual layout location.
+      // boundsInRoot is clipped by the scroll viewport and can be Rect.Zero. positionInRoot
+      // plus size preserves the target's actual layout location outside the visible viewport.
       val targetCenter = when {
         targetSize.height > 0 -> targetPosition.y + targetSize.height * 0.5f
         targetBounds.height > 0f -> (targetBounds.top + targetBounds.bottom) / 2f
         tag in setOf("f2_inspector_chip_reset_default", "f2_inspector_chip_close", "f2_inspector_chip_hide_panel") -> visibleTop - 1f
         else -> visibleBottom + 1f
       }
-      val scrollTowardEarlierContent = targetCenter < visibleCenter
+      val safeMargin = maxOf(24f, targetSize.height * 0.5f)
+      val safeTop = visibleTop + safeMargin
+      val safeBottom = visibleBottom - safeMargin
+      val targetTop = if (targetSize.height > 0) targetPosition.y else targetBounds.top
+      val targetBottom = if (targetSize.height > 0) targetPosition.y + targetSize.height else targetBounds.bottom
+      val fullyVisibleInSafeArea = targetBounds.height > 0f && targetTop >= safeTop && targetBottom <= safeBottom
       lastBounds = "attempt=$it root=$rootBounds viewport=$viewport targetVisibleBounds=$targetBounds " +
-        "targetLayoutPosition=$targetPosition targetLayoutSize=$targetSize targetCenter=$targetCenter"
-
-      val panelCenterX = ((viewport.left + viewport.right) / 2f - rootBounds.left)
-      val localViewportTop = (visibleTop - rootBounds.top).coerceAtLeast(0f)
-      val localViewportBottom = (visibleBottom - rootBounds.top).coerceAtMost(rootBounds.height)
-      val localViewportHeight = (localViewportBottom - localViewportTop).coerceAtLeast(1f)
-      sceneRoot.performTouchInput {
-        val startY = localViewportTop + localViewportHeight * 0.78f
-        val endY = localViewportTop + localViewportHeight * 0.22f
-        if (scrollTowardEarlierContent) {
-          swipe(
-            start = Offset(panelCenterX, endY),
-            end = Offset(panelCenterX, startY),
-            durationMillis = 180L,
-          )
-        } else {
-          swipe(
-            start = Offset(panelCenterX, startY),
-            end = Offset(panelCenterX, endY),
-            durationMillis = 180L,
-          )
-        }
+        "targetLayoutPosition=$targetPosition targetLayoutSize=$targetSize targetCenter=$targetCenter " +
+        "safeArea=[$safeTop,$safeBottom]"
+      if (fullyVisibleInSafeArea) {
+        target.assertIsDisplayed()
+        return
       }
-      composeRule.mainClock.advanceTimeBy(200L)
+
+      val safeCenter = (safeTop + safeBottom) / 2f
+      val desiredScrollY = (targetCenter - safeCenter).coerceIn(
+        -(visibleBottom - visibleTop) * 0.65f,
+        (visibleBottom - visibleTop) * 0.65f,
+      )
+      check(kotlin.math.abs(desiredScrollY) >= 1f) { "Inspector target could not enter safe area; $lastBounds" }
+      var scrollAccepted = false
+      inspector.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
+        scrollAccepted = scrollBy(0f, desiredScrollY)
+      }
+      check(scrollAccepted) { "Inspector scroll container rejected ScrollBy; $lastBounds" }
+      composeRule.mainClock.advanceTimeByFrame()
     }
-    if (runCatching { target.assertIsDisplayed() }.isFailure) {
-      throw AssertionError("Inspector control '$tag' remained offscreen after 24 viewport swipes; $lastBounds")
-    }
+    throw AssertionError("Inspector control '$tag' did not settle in the safe interaction area; $lastBounds")
   }
 
   private fun publishFileToDownloads(

@@ -532,3 +532,12 @@ Reconfirm exact Main and fast-forward push readiness; commit the frame-bound spe
 ## Next implementation action
 
 Commit and ordinary-fast-forward push this evidence ledger update on `main`. Run all four exact-head Actions jobs, verify signed APK/SHA, four-photo models, full-flow receipts/diagnostic ZIP, and native-resolution visual gates, then manually compare R01/R02 plus the full contact sheet and MP4. Record the resulting Main SHA and final artifact references in Issue #2. Keep Issue #2 open; report `USER_DEVICE_QA_PENDING` separately.
+
+## Latest F2 checkpoint — exact Main 5a0e011, run 47533788302
+
+- Exact-head Basic/JVM/signed ARM64 package, API36 four-photo classifier, and production same-session R1–R4 flow passed. Two independent 34-file API36 diagnostics ZIPs passed checksum verification; production session sess_1_1_2 completed snakehead / 黑鱼 handoff with contour stability and real perimeter/branch receipts.
+- Native-resolution visual job failed before GPU ablations because Inspector Wireframe remained unselected. The production screenshot is still a faint narrow perimeter; measured mean local luma delta is 4.1043 and 8.47% of edge probes reach delta 10. F2 high fidelity remains FAIL.
+- Current local test-only follow-up uses safe-area scrolling, explicit semantics OnClick, extra UI frame settling, and failure screenshot/bounds. AndroidTest Kotlin compilation and F2 runtime-contract verification pass; exact-head hosted validation pending.
+- Exact checkpoint APK artifact 15939305089 is signed ARM64-only, 100,002,568 bytes, SHA256 74a758633d33c491cbfdf91ce4b27c04899d51b5b010fc115bb603273c499b32; it predates the active test/visual repair. Keep Issue #2 open and USER_DEVICE_QA_PENDING separate.
+
+Next: push the locally compiling Inspector diagnostic repair through ordinary fast-forward on Main, run the exact-head hosted matrix, capture ablations and use actual framebuffer deltas to repair production geometry/materials. Do not mark F2 complete while the high-fidelity or final APK gates fail.
