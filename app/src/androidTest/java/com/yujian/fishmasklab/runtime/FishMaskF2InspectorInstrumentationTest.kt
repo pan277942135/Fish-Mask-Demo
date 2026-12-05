@@ -1,7 +1,9 @@
 package com.yujian.fishmasklab.runtime
 
 import android.net.Uri
+import android.graphics.Bitmap
 import android.os.SystemClock
+import android.app.Instrumentation
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -22,6 +24,7 @@ import com.yujian.fishmasklab.app.FishMaskUiState
 import com.yujian.fishmasklab.app.FishMaskViewModel
 import com.yujian.fishmasklab.domain.PipelineState
 import java.io.File
+import java.io.FileOutputStream
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -51,6 +54,10 @@ class FishMaskF2InspectorInstrumentationTest {
     var handoffReport: JSONObject? = null
 
     try {
+      // The Compose test rule installs a test MonotonicFrameClock. Advance it explicitly while
+      // production inference runs on its real worker threads, so the photo/result timeline is not
+      // left in PLAYING while this test thread polls with Thread.sleep.
+      composeRule.mainClock.autoAdvance = false
       instrumentation.runOnMainSync { viewModel.onPhotoPicked(Uri.fromFile(fixture)) }
       val deadlineMs = startedAtMs + FLOW_TIMEOUT_MS
       var resultState: FishMaskUiState? = null
@@ -65,6 +72,7 @@ class FishMaskF2InspectorInstrumentationTest {
           resultState = state
           break
         }
+        composeRule.mainClock.advanceTimeByFrame()
         Thread.sleep(POLL_INTERVAL_MS)
       }
       val before = requireNotNull(resultState) {
@@ -77,11 +85,9 @@ class FishMaskF2InspectorInstrumentationTest {
       assertEquals("snakehead", before.speciesRevealReceipt?.speciesKey)
       assertEquals("黑鱼", before.speciesRevealReceipt?.displayNameZh)
 
-      // Freeze Compose's inspection clock after the real production flow. GLES rendering remains owned by
-      // the same live host; this only keeps the deterministic Inspector controls stationary in the test.
-      composeRule.mainClock.autoAdvance = false
       composeRule.onNodeWithTag("result_photo_viewport").performTouchInput { longClick() }
       composeRule.onNodeWithTag("f2_renderer_inspector").assertIsDisplayed()
+      val baselineScreen = captureScreen(instrumentation, reportFile.parentFile!!, "f2_inspector_baseline_screen.png")
 
       val b02 = composeRule.onNodeWithTag("f2_inspector_chip_b02")
       b02.performScrollTo().performClick()
@@ -106,14 +112,31 @@ class FishMaskF2InspectorInstrumentationTest {
 
       val mainWidth = composeRule.onNodeWithTag("f2_inspector_slider_Main")
       mainWidth.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
-        assertTrue("Inspector must apply an in-range width adjustment", setProgress(1.25f))
+        assertTrue("Inspector must apply an in-range width adjustment", setProgress(1.8f))
       }
-      composeRule.onNodeWithText("Main width 1.25×").assertIsDisplayed()
+      composeRule.onNodeWithText("Main width 1.80×").assertIsDisplayed()
+      composeRule.onNodeWithTag("f2_inspector_slider_Water")
+        .performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+          assertTrue("Inspector must apply an in-range body-alpha adjustment", setProgress(1.5f))
+        }
+      composeRule.onNodeWithText("Water alpha 1.50×").assertIsDisplayed()
+      composeRule.onNodeWithTag("f2_inspector_slider_Emerald")
+        .performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+          assertTrue("Inspector must apply an in-range emerald-alpha adjustment", setProgress(1.5f))
+        }
+      composeRule.onNodeWithText("Emerald alpha 1.50×").assertIsDisplayed()
+      composeRule.onNodeWithTag("f2_inspector_slider_Gold")
+        .performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+          assertTrue("Inspector must apply an in-range gold-alpha adjustment", setProgress(1.5f))
+        }
+      composeRule.onNodeWithText("Gold alpha 1.50×").assertIsDisplayed()
+      val tunedScreen = captureScreen(instrumentation, reportFile.parentFile!!, "f2_inspector_tuned_screen.png")
 
       val reset = composeRule.onNodeWithTag("f2_inspector_chip_reset_default")
       reset.performScrollTo().performClick()
       composeRule.onNodeWithTag("f2_inspector_chip_b02").assertTextContains("✓ B02")
       composeRule.onNodeWithTag("f2_inspector_chip_wireframe").assertTextContains("· Wireframe")
+      composeRule.onNodeWithText("Main width 1.00×").assertIsDisplayed()
 
       val export = composeRule.onNodeWithTag("f2_inspector_chip_export_current_profile")
       export.performScrollTo().performClick()
@@ -154,8 +177,13 @@ class FishMaskF2InspectorInstrumentationTest {
         .put("wireframeToggle", true)
         .put("deterministicCompletePhase", true)
         .put("mainWidthParameterAdjusted", true)
+        .put("waterAlphaParameterAdjusted", true)
+        .put("emeraldAlphaParameterAdjusted", true)
+        .put("goldAlphaParameterAdjusted", true)
         .put("resetDefault", true)
         .put("profileExportClipboard", true)
+        .put("baselineScreenshot", baselineScreen)
+        .put("tunedScreenshot", tunedScreen)
         .put("formalResultHandoffUnchanged", after.resultHandoffReceipt == handoffBefore)
         .put("productionReceiptMutation", false)
         .put("businessEvidence", false)
@@ -193,7 +221,26 @@ class FishMaskF2InspectorInstrumentationTest {
 
   companion object {
     private const val FIXTURE_NAME = "preset_snakehead.jpg"
-    private const val FLOW_TIMEOUT_MS = 15 * 60 * 1000L
-    private const val POLL_INTERVAL_MS = 100L
+    private const val FLOW_TIMEOUT_MS = 3 * 60 * 1000L
+    private const val POLL_INTERVAL_MS = 16L
+  }
+
+  private fun captureScreen(
+    instrumentation: Instrumentation,
+    outputDirectory: File,
+    filename: String,
+  ): JSONObject {
+    val destination = File(outputDirectory, filename)
+    val bitmap = instrumentation.uiAutomation.takeScreenshot()
+    FileOutputStream(destination).use { output ->
+      check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "INSPECTOR_SCREENSHOT_ENCODE_FAILED" }
+    }
+    val result = JSONObject()
+      .put("file", filename)
+      .put("widthPx", bitmap.width)
+      .put("heightPx", bitmap.height)
+      .put("bytes", destination.length())
+    bitmap.recycle()
+    return result
   }
 }

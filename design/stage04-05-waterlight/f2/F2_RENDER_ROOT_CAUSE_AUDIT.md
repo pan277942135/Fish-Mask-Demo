@@ -64,3 +64,19 @@ The API36 native-resolution run `47494006440` captured real 1080×2400 productio
 | Boundary handling | UVs are not clamped before the coverage lookup. The source mask remains `CLAMP_TO_EDGE`, so sufficiently distant fragments sample the black gutter; the photo edge itself maps to the authored white centerline. | SOURCE REVIEWED |
 
 The flat reference images do not reveal an exact refraction coefficient or alpha ground truth. The B15 photo-frame remapping is a source-geometry interpretation that must be judged on the next exact-head API36 image; no F2 visual pass is claimed until that capture is manually reviewed.
+
+### RC-10 — Full B15 support still reads as a uniform frame
+
+| Item | Evidence | Status |
+|---|---|---|
+| Exact-head B15 remap | Main `7e8571e72a6bc9b16016c65dba793bcd621779ea`, API36 run `47504895700`, native 1080×2400 KF02. The probe reports coverage 1.0 and no unlit arc, while mean local luma delta is 8.702 and only 29.02% of samples reach delta 10. | CONFIRMED |
+| Qualitative result | Manual inspection of `KF02_PERIMETER_COMPLETE.png` shows a thin pale-cyan rounded frame with faint hairline traces; the reference has broader separated water ribbons, visible corner loops, jade/gold filaments and local glints. | CONFIRMED VISUAL FAILURE |
+| Source-geometry limitation | The active B02 source path is a single near-uniform rounded rectangle; B03/B04 are narrow, nearly side-parallel curves; B05/B06 follow the same rounded-frame route. Unique IDs/fingerprints prove identity, but do not supply the missing reference-like undulations and separation. The corner loop bodies are also multiplied by the frame-aligned B15 mask, which suppresses portions outside that narrow mask. | CONFIRMED FROM SOURCE; GPU CONTRIBUTION OF EACH CAUSE NOT YET ISOLATED |
+| Next repair | Preserve original F0/F0.2 SVGs and create versioned derived paths with photo-local offset/curvature tied to the measured reference ROIs. Give corner loops an event-local B16 support path while retaining strict B15 body coverage on perimeter ribbons. Validate each B02–B10 and material pass through real framebuffer ablations. | REQUIRED; NOT IMPLEMENTED |
+
+### RC-11 — Inspector test held the Compose scene clock
+
+| Item | Evidence | Status |
+|---|---|---|
+| Test-time failure | Exact Main `7e8571e...` Inspector test remained in PLAYING for 900,000 ms. Logcat showed detection, classifier, SlimSAM, mask and contour work completing; Compose test-clock advancement was absent while the test polled with `Thread.sleep`. | CONFIRMED TEST-HARNESS FAILURE; NOT A PRODUCTION CRASH |
+| Repair | The local instrumentation test now advances the Compose test clock once per state poll and captures baseline/tuned frames. Local compile and 123-test JVM/Robolectric suite pass. | IMPLEMENTED LOCALLY; API36 VERIFICATION PENDING |

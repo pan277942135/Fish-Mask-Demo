@@ -271,6 +271,20 @@ if broken is not None:
     raise SystemExit(f"captured ZIP has a corrupt entry: {broken}")
 PY
       ;;
+    png)
+      python3 - "$path" <<'PY'
+import pathlib
+import struct
+import sys
+
+header = pathlib.Path(sys.argv[1]).read_bytes()[:24]
+if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+    raise SystemExit("captured file is not a valid PNG header")
+width, height = struct.unpack(">II", header[16:24])
+if width <= 0 or height <= 0:
+    raise SystemExit(f"captured PNG has invalid dimensions {width}x{height}")
+PY
+      ;;
     *)
       return 2
       ;;
@@ -460,6 +474,10 @@ fi
 if [ "$run_mode" = visual_full_resolution ]; then
   capture_app_file files/api36_f2_inspector/f2_inspector_runtime_report.json \
     "$report_dir/f2_inspector_runtime_report.json" json || true
+  capture_app_file files/api36_f2_inspector/f2_inspector_baseline_screen.png \
+    "$report_dir/f2_inspector_baseline_screen.png" png || true
+  capture_app_file files/api36_f2_inspector/f2_inspector_tuned_screen.png \
+    "$report_dir/f2_inspector_tuned_screen.png" png || true
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip \
     "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_visual_full_resolution/full_flow_diagnostics.zip \
