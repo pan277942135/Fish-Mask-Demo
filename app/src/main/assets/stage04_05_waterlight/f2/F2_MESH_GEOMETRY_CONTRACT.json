@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.1",
+  "contractId": "F2_MESH_GEOMETRY_CONTRACT",
+  "sourceRevision": "F0.2-admitted-source-curves",
+  "referenceFrame": { "viewBox": [0, 0, 1000, 1200], "photoBounds": [22, 28, 978, 1172], "cornerRadius": 78 },
+  "mapping": {
+    "anchor": "closest_reference_perimeter_arc_with_signed_tangent_normal_offsets",
+    "runtime": "live_PhotoFrameGeometry_and_PerimeterArcLengthTable",
+    "tangentOffsetScale": "live_photo_width/reference_photo_width",
+    "normalOffsetScale": "live_photo_height/reference_photo_height",
+    "visualVerticesProjectedBackToLogicalPath": false,
+    "logicalProjectionPurpose": "activation_arc_only",
+    "adaptiveErrorTargetPx": 0.5,
+    "maximumSamplesPerPath": 2048,
+    "zeroLengthThresholdPx": 0.01
+  },
+  "requiredSvgCommands": ["M", "L", "H", "V", "C", "S", "Q", "T", "A", "Z", "RELATIVE", "ABSOLUTE"],
+  "paths": [
+    { "assetId": "B02", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B02_main_perimeter_ribbon.svg", "sourcePathId": "B02", "sourceRevision": "F0-source", "logicalSide": "BOTH", "materialId": "ICE_WATER_BODY", "materialLayer": 0, "coverageTexture": "main_l.png", "baseWidthPhotoW": 0.016, "widthVariation": 0.25, "endTaper": 0.0, "motionProfileId": "PERIMETER_MAIN" },
+    { "assetId": "B03", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B03_secondary_ribbon_left.svg", "sourcePathId": "B03", "sourceRevision": "F0-source", "logicalSide": "LEFT", "materialId": "SECONDARY_ICE_WATER", "materialLayer": 0, "coverageTexture": "secondary_l.png", "baseWidthPhotoW": 0.008, "widthVariation": 0.32, "endTaper": 0.08, "motionProfileId": "SECONDARY_LEFT" },
+    { "assetId": "B04", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B04_secondary_ribbon_right.svg", "sourcePathId": "B04", "sourceRevision": "F0-source", "logicalSide": "RIGHT", "materialId": "SECONDARY_ICE_WATER", "materialLayer": 0, "coverageTexture": "secondary_l.png", "baseWidthPhotoW": 0.0075, "widthVariation": 0.35, "endTaper": 0.08, "motionProfileId": "SECONDARY_RIGHT" },
+    { "assetId": "B05", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B05_perimeter_lane_candidate_v1.svg", "sourcePathId": "B05", "sourceRevision": "F0.2-revised-perimeter-candidate-v1", "logicalSide": "LEFT", "materialId": "EMERALD_FILAMENT", "materialLayer": 1, "coverageTexture": "emerald_l.png", "baseWidthPhotoW": 0.004, "widthVariation": 0.40, "endTaper": 0.12, "motionProfileId": "EMERALD_LEFT" },
+    { "assetId": "B06", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B06_perimeter_lane_candidate_v1.svg", "sourcePathId": "B06", "sourceRevision": "F0.2-revised-perimeter-candidate-v1", "logicalSide": "RIGHT", "materialId": "GOLD_FILAMENT", "materialLayer": 2, "coverageTexture": "gold_l.png", "baseWidthPhotoW": 0.0028, "widthVariation": 0.36, "endTaper": 0.18, "motionProfileId": "GOLD_RIGHT" },
+    { "assetId": "B07", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B07_independent_corner_loop.svg", "sourcePathId": "B07", "sourceRevision": "F0-source", "logicalSide": "LEFT", "materialId": "CORNER_ICE_WATER", "materialLayer": 0, "coverageTexture": "main_l.png", "baseWidthPhotoW": 0.009, "widthVariation": 0.34, "endTaper": 0.20, "motionProfileId": "CORNER_TOP_LEFT" },
+    { "assetId": "B08", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B08_independent_corner_loop.svg", "sourcePathId": "B08", "sourceRevision": "F0-source", "logicalSide": "RIGHT", "materialId": "CORNER_ICE_WATER", "materialLayer": 0, "coverageTexture": "main_l.png", "baseWidthPhotoW": 0.009, "widthVariation": 0.34, "endTaper": 0.20, "motionProfileId": "CORNER_TOP_RIGHT" },
+    { "assetId": "B09", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B09_independent_corner_loop.svg", "sourcePathId": "B09", "sourceRevision": "F0-source", "logicalSide": "LEFT", "materialId": "CORNER_ICE_WATER", "materialLayer": 0, "coverageTexture": "main_l.png", "baseWidthPhotoW": 0.009, "widthVariation": 0.36, "endTaper": 0.20, "motionProfileId": "CORNER_BOTTOM_LEFT" },
+    { "assetId": "B10", "sourcePath": "stage04_05_waterlight/photo_perimeter/geometry/B10_independent_corner_loop.svg", "sourcePathId": "B10", "sourceRevision": "F0-source", "logicalSide": "RIGHT", "materialId": "CORNER_ICE_WATER", "materialLayer": 0, "coverageTexture": "main_l.png", "baseWidthPhotoW": 0.009, "widthVariation": 0.36, "endTaper": 0.20, "motionProfileId": "CORNER_BOTTOM_RIGHT" }
+  ]
+}

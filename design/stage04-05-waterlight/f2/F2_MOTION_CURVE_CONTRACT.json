@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "fish-mask-f2-motion-curve-v1.1",
+  "contractId": "F2_MOTION_CURVE_CONTRACT",
+  "clock": "single_monotonic_scene_clock",
+  "easing": "quintic_smootherstep_6u5_minus_15u4_plus_10u3",
+  "durationMs": { "orbReleaseToPhotoContact": 350, "contactToSplit": 80, "bottomCornerTravel": 130, "sideAscend": 420, "topJoin": 170, "perimeterEntry": 1200, "fishBranchExpand": 400, "fishBranchRetract": 820, "contourStableMinimum": 1000 },
+  "rightSidePhaseOffsetMs": 45,
+  "localStretch": { "amplitude": 0.28, "radiusNormalizedArc": 0.035, "normalDisplacementPhotoW": 0.0022, "onlyAtActiveFront": true },
+  "materialFlow": { "independentPhasePerMesh": true, "flowSpeed": 1.0, "continueAfterPropagation": true },
+  "completion": { "preserveExistingPerimeterReceipt": true, "minimumFrames": 24, "minimumDurationMs": 250, "noTimerSubstitution": true, "completionDoesNotFillCoverageGaps": true },
+  "targetsAreEngineeringTargetsNotMeasuredDeviceResults": true
+}

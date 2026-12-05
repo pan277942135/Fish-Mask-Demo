@@ -9,6 +9,11 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val f2Arm64OnlyPackage = providers.gradleProperty("f2Arm64Only")
+  .map { it.toBoolean() }
+  .orElse(false)
+  .get()
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -24,16 +29,25 @@ android {
       .orElse(providers.environmentVariable("GITHUB_SHA"))
       .orElse(
         providers.exec {
-          commandLine("git", "rev-parse", "--short=12", "HEAD")
+          commandLine("git", "rev-parse", "HEAD")
           isIgnoreExitValue = true
         }.standardOutput.asText.map { it.trim() }.orElse("")
       )
-      .map { raw -> raw.trim().take(12).ifEmpty { "local-build" } }
+      .map { raw -> raw.trim().ifEmpty { "local-build" } }
       .get()
     buildConfigField("String", "GIT_BUILD_SHA", "\"$gitBuildSha\"")
     buildConfigField("String", "ORT_VERSION", "\"${libs.versions.onnxruntimeAndroid.get()}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // F2 deliverable-only packaging switch. CI/API36 test APKs stay multi-ABI unless explicitly
+    // building the user-facing CMS-AL20 ARM64 artifact with -Pf2Arm64Only=true.
+    if (f2Arm64OnlyPackage) {
+      ndk {
+        abiFilters.clear()
+        abiFilters += "arm64-v8a"
+      }
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

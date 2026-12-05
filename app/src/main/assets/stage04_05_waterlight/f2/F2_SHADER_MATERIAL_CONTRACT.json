@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "fish-mask-f2-shader-material-v1.1",
+  "contractId": "F2_SHADER_MATERIAL_CONTRACT",
+  "alphaConvention": "STRAIGHT_ALPHA",
+  "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
+  "colorSpace": "existing direct-display sRGB Renderer path",
+  "materials": {
+    "ICE_WATER_BODY": { "layer": 0, "baseAlpha": 0.24, "alphaMax": 0.35, "coverageTexture": "main_l.png", "flowContribution": 0.62, "normalContribution": 0.58, "fresnelF0": 0.02, "refractionScalePxAtPhotoW918": 1.4, "lutContribution": 0.18, "bodyVisibleWhenCoverageZero": false },
+    "SECONDARY_ICE_WATER": { "layer": 0, "baseAlpha": 0.20, "alphaMax": 0.30, "coverageTexture": "secondary_l.png", "flowContribution": 0.56, "normalContribution": 0.52, "fresnelF0": 0.02, "refractionScalePxAtPhotoW918": 1.0, "lutContribution": 0.12, "bodyVisibleWhenCoverageZero": false },
+    "EMERALD_FILAMENT": { "layer": 1, "baseAlpha": 0.18, "alphaMax": 0.24, "coverageTexture": "emerald_l.png", "flowContribution": 0.70, "normalContribution": 0.44, "fresnelF0": 0.02, "refractionScalePxAtPhotoW918": 0.8, "lutContribution": 0.10, "bodyVisibleWhenCoverageZero": false },
+    "GOLD_FILAMENT": { "layer": 2, "baseAlpha": 0.14, "alphaMax": 0.22, "coverageTexture": "gold_l.png", "flowContribution": 0.48, "normalContribution": 0.38, "fresnelF0": 0.02, "refractionScalePxAtPhotoW918": 0.6, "lutContribution": 0.08, "bodyVisibleWhenCoverageZero": false },
+    "CORNER_ICE_WATER": { "layer": 0, "baseAlpha": 0.18, "alphaMax": 0.28, "coverageTexture": "main_l.png", "flowContribution": 0.64, "normalContribution": 0.58, "fresnelF0": 0.02, "refractionScalePxAtPhotoW918": 1.2, "lutContribution": 0.14, "bodyVisibleWhenCoverageZero": false }
+  },
+  "passContributions": {
+    "P01_TRANSPARENT_WATER_BODY": true,
+    "P02_LOCAL_REFRACTION": true,
+    "P03_INTERNAL_FLOW": true,
+    "P04_FRESNEL_HIGHLIGHT": true,
+    "P05_EMERALD_FILAMENT": true,
+    "P06_GOLD_FILAMENT": true,
+    "P07_DROPLET_SPARKLE": true,
+    "P08_EVENT_LOCAL_BLOOM": true
+  },
+  "coverageRule": "water-body-alpha *= selected B15 lane coverage; coverage zero yields zero body contribution; local B16 bloom is separately event-gated",
+  "flowMap": { "assetId": "B13", "channels": { "r": "direction-x", "g": "direction-y", "b": "strength" }, "wrap": "CLAMP_TO_EDGE" },
+  "normalMap": { "assetId": "B14", "channels": "tangent-space XYZ remapped to [-1,1]", "wrap": "CLAMP_TO_EDGE" },
+  "colorMap": { "assetId": "B17", "channels": "RGB color only; alpha is not coverage", "wrap": "CLAMP_TO_EDGE" },
+  "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
+  "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references"
+}

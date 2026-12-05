@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "fish-mask-f2-gate-results-v1.1",
+  "sourceBaseSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
+  "status": "PARTIAL",
+  "gates": [
+    {
+      "id": "F2-G01",
+      "status": "PARTIAL",
+      "evidence": "No model file changes; latest local 119-test software suite passed.",
+      "pending": "Exact-head hosted F1/API36 regression."
+    },
+    {
+      "id": "F2-G02",
+      "status": "PASS",
+      "evidence": "Both 941x1672 original PNG references decode; frozen F0/F0.2/F1 sources and F2 contract inputs exist."
+    },
+    {
+      "id": "F2-G03",
+      "status": "PASS",
+      "evidence": "Nine B02-B10 independent SVG path specs, per-path builder/VAO/VBO route and local independent geometry tests."
+    },
+    {
+      "id": "F2-G04",
+      "status": "PARTIAL",
+      "evidence": "Source commands/control points map to production vertex data; local CPU geometry tests pass.",
+      "pending": "API36 runtime buffer upload/draw receipts and wireframe capture."
+    },
+    {
+      "id": "F2-G05",
+      "status": "PARTIAL",
+      "evidence": "F2 optical shader/material is wired in production source and static contract checks pass.",
+      "pending": "Hosted GLES shader compilation and real framebuffer capture."
+    },
+    {
+      "id": "F2-G06",
+      "status": "PARTIAL",
+      "evidence": "Coverage, flow, normal, LUT and event-local bloom have distinct shader dependencies.",
+      "pending": "GPU framebuffer ablation and visual contribution validation."
+    },
+    {
+      "id": "F2-G07",
+      "status": "PARTIAL",
+      "evidence": "Motion profile is consumed by the existing controller; local controller tests pass.",
+      "pending": "Measured event intervals and hosted runtime receipts."
+    },
+    {
+      "id": "F2-G08",
+      "status": "PARTIAL",
+      "evidence": "F1 real Mask/branch ownership is preserved in source.",
+      "pending": "Exact-head production full-flow run."
+    },
+    {
+      "id": "F2-G09",
+      "status": "PARTIAL",
+      "evidence": "Debug-only Inspector compiles in the local Debug APK and is wired to the production host/renderer; exports PNG+metadata and JSON diagnostics.",
+      "pending": "Device UI operation, transparent contribution export, source/mapped overlay and runtime capture evidence."
+    },
+    {
+      "id": "F2-G10",
+      "status": "PARTIAL",
+      "evidence": "Latest local Gradle run passed 119 JVM/Robolectric tests; latest Python visual/session regression passed 7 tests; runtime assets and F2 source/contract checks passed.",
+      "pending": "Exact-head hosted API36 production regression."
+    },
+    {
+      "id": "F2-G11",
+      "status": "NOT_RUN",
+      "evidence": "No F2 runtime reference comparison or framebuffer resource-ablation images captured yet."
+    },
+    {
+      "id": "F2-G12",
+      "status": "NOT_RUN",
+      "evidence": "No F2 target/runtime frame-time, memory or lifecycle capture."
+    },
+    {
+      "id": "F2-G13",
+      "status": "PARTIAL",
+      "evidence": "Existing evidence ZIP path remains and F2 runtime breadcrumbs are wired.",
+      "pending": "Exported ZIP from a hosted/device runtime with the new receipts."
+    },
+    {
+      "id": "F2-G14",
+      "status": "PARTIAL",
+      "evidence": "Local signed ARM64-only package passed ZIP/native/model/contract inventory checks.",
+      "pending": "Exact Main Actions APK, manifest, checksum and downloadable artifact."
+    },
+    {
+      "id": "F2-G15",
+      "status": "USER_DEVICE_QA_PENDING",
+      "evidence": "Target device is HUAWEI CMS-AL20 / Android 16; no user acceptance supplied."
+    }
+  ],
+  "visualClaimsAllowed": false,
+  "evidenceIntegrity": "No emulator frames, production runtime receipts or device acceptance are fabricated."
+}

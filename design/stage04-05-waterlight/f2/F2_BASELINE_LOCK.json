@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "fish-mask-f2-baseline-lock-v1.1",
+  "taskId": "FISH_MASK_F2_V11_HIGH_FIDELITY_MESH_OPTICAL_RENDERING_ARM64",
+  "repository": "pan277942135/Fish-Mask-Demo",
+  "remote": "https://github.com/pan277942135/Fish-Mask-Demo.git",
+  "branch": "main",
+  "sourceBaseSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
+  "knownF1BaselineSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
+  "knownF1BaselineIsAncestor": true,
+  "worktreeWasCleanAtLock": true,
+  "f1ExactHeadActionsRun": "47446910204",
+  "f1DebugApkArtifactId": "15900396679",
+  "f1ReportedApkSizeBytes": 217426704,
+  "f1ReportedApkSha256": "09164dcf8690dfa21e33fe62e7a73f56cf96b1a3bafef87edf27c69a2fc6624c",
+  "modelsChanged": false,
+  "referenceImages": [
+    {
+      "path": "design/stage04-05-waterlight/references/03_灵动水能释放.png",
+      "format": "PNG",
+      "width": 941,
+      "height": 1672,
+      "decoded": true,
+      "sha256Checked": false
+    },
+    {
+      "path": "design/stage04-05-waterlight/references/05_PATH_TO_FISH_光丝寻鱼.png",
+      "format": "PNG",
+      "width": 941,
+      "height": 1672,
+      "decoded": true,
+      "sha256Checked": false
+    }
+  ],
+  "runtime": {
+    "jdk": "21.0.13",
+    "androidPlatform": "36.1",
+    "buildTools": "36.0.0",
+    "platformTools": "37.0.3",
+    "gradle": "9.3.1",
+    "api36Emulator": "not run in Cloud; hosted Actions is the allowed runtime gate"
+  },
+  "sourceProtection": {
+    "yolox": true,
+    "slimsam": true,
+    "tflite": true,
+    "inferenceParameters": true,
+    "photoLayoutAndCoordinates": true,
+    "orbAndWaterWorldOwnership": true,
+    "sessionIdentityAndReceiptContracts": true
+  }
+}

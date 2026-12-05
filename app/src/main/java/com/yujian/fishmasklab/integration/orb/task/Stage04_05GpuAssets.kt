@@ -74,6 +74,8 @@ class Stage04_05GpuAssets private constructor(
   private val textureIds: Map<String, Int>,
   val energyPathProfiles: Map<String, List<Vec2>>,
   val svgStats: Map<String, Stage04_05SvgStats>,
+  internal val svgGeometry: Map<String, CompiledSvgAsset>,
+  internal val f2Contracts: F2RuntimeContracts,
   val anchorContract: Stage04_05AnchorContract,
   val materialBindings: Stage04_05MaterialBindings,
   val sourceDecision: JSONObject,
@@ -240,6 +242,7 @@ class Stage04_05GpuAssets private constructor(
     private data class ParsedEntry(
       val descriptor: Stage04_05AssetEntry,
       val svgStats: Stage04_05SvgStats? = null,
+      val svgGeometry: CompiledSvgAsset? = null,
       val json: JSONObject? = null,
     )
 
@@ -275,10 +278,11 @@ class Stage04_05GpuAssets private constructor(
           val json = if (descriptor.resourceType.startsWith("JSON_")) {
             JSONObject(bytes.toString(Charsets.UTF_8))
           } else null
-          val svgStats = if (descriptor.resourceType == "SVG_GEOMETRY") {
-            parseSvg(bytes.toString(Charsets.UTF_8))
+          val svgGeometry = if (descriptor.resourceType == "SVG_GEOMETRY") {
+            Stage04_05SvgPathCompiler.compile(bytes.toString(Charsets.UTF_8))
           } else null
-          parsed += ParsedEntry(descriptor, svgStats, json)
+          val svgStats = svgGeometry?.let(::svgStats)
+          parsed += ParsedEntry(descriptor, svgStats, svgGeometry, json)
           if (descriptor.resourceType.startsWith("TEXTURE_")) {
             uploaded += uploadTexture(bytes, descriptor)
           }
@@ -297,6 +301,42 @@ class Stage04_05GpuAssets private constructor(
           ?: error("STAGE04_05_A15_CONFIG_INVALID")
         val materialB18 = parsed.first { it.descriptor.resourceId == "B18" }.json
           ?: error("STAGE04_05_B18_CONFIG_INVALID")
+        val f2Contracts = F2RuntimeContracts.parse(
+          parsed.first { it.descriptor.resourceId == "F2_MESH_GEOMETRY" }.json ?: error("F2_MESH_CONTRACT_MISSING"),
+          parsed.first { it.descriptor.resourceId == "F2_SHADER_MATERIAL" }.json ?: error("F2_SHADER_CONTRACT_MISSING"),
+          parsed.first { it.descriptor.resourceId == "F2_LAYER_COMPOSITE" }.json ?: error("F2_COMPOSITE_CONTRACT_MISSING"),
+          parsed.first { it.descriptor.resourceId == "F2_MOTION_CURVE" }.json ?: error("F2_MOTION_CONTRACT_MISSING"),
+        )
+        f2Contracts.meshSpecs.forEach { spec ->
+          val descriptor = entries.singleOrNull { it.assetPath == spec.sourcePath && it.resourceType == "SVG_GEOMETRY" }
+            ?: error("F2_SOURCE_GEOMETRY_RESOURCE_MISSING:${spec.assetId}")
+          val geometry = parsed.single { it.descriptor == descriptor }.svgGeometry
+            ?: error("F2_SOURCE_GEOMETRY_PARSE_MISSING:${spec.assetId}")
+          val sourcePath = geometry.paths.singleOrNull { it.pathId == spec.sourcePathId }
+            ?: error("F2_SOURCE_PATH_ID_MISMATCH:${spec.assetId}")
+          RuntimeBreadcrumbStore.record(
+            event = "SVG_PATH_COMPILED",
+            status = "SOURCE_PATH_COMPILED",
+            module = "Stage04_05SvgPathCompiler",
+            contextEpoch = contextEpoch,
+            durable = true,
+            metrics = mapOf(
+              "sessionIdentity" to "NO_SESSION_COMPILE_TIME",
+              "timestampMonotonicMs" to android.os.SystemClock.elapsedRealtime(),
+              "sourceAssetId" to spec.assetId,
+              "sourcePathId" to spec.sourcePathId,
+              "sourcePath" to spec.sourcePath,
+              "sourceRevision" to spec.sourceRevision,
+              "sourceGeometryFingerprint" to geometry.geometryFingerprint,
+              "viewBox" to listOf(geometry.viewBox.minX, geometry.viewBox.minY, geometry.viewBox.width, geometry.viewBox.height),
+              "sourceCommandLength" to sourcePath.sourceCommands.length,
+              "sourceControlPointCount" to sourcePath.originalControlPoints.size,
+              "curveSegmentCount" to sourcePath.sourceSegments.size,
+              "closed" to sourcePath.closed,
+              "transform" to sourcePath.sourceTransform,
+            ),
+          )
+        }
         val a01 = parsed.first { it.descriptor.resourceId == "A01" }.json
           ?: error("STAGE04_05_A01_CONFIG_INVALID")
         val anchorContract = Stage04_05AnchorContract(
@@ -322,6 +362,10 @@ class Stage04_05GpuAssets private constructor(
           svgStats = parsed.mapNotNull { item ->
             item.svgStats?.let { item.descriptor.resourceId + "|" to it }
           }.toMap(),
+          svgGeometry = parsed.mapNotNull { item ->
+            item.svgGeometry?.let { item.descriptor.resourceId to it }
+          }.toMap(),
+          f2Contracts = f2Contracts,
           anchorContract = anchorContract,
           materialBindings = materialBindings,
           sourceDecision = sourceDecision,
@@ -407,21 +451,22 @@ class Stage04_05GpuAssets private constructor(
       }
     }
 
-    private fun parseSvg(svg: String): Stage04_05SvgStats {
-      check(svg.contains("<svg") && svg.contains("<path")) { "STAGE04_05_SVG_PATH_MISSING" }
-      val paths = Regex("<path\\b[^>]*\\bd=\"([^\"]+)\"").findAll(svg).map { it.groupValues[1] }.toList()
-      check(paths.isNotEmpty()) { "STAGE04_05_SVG_PATH_PARSE_FAILED" }
-      val numbers = Regex("-?\\d+(?:\\.\\d+)?").findAll(paths.joinToString(" "))
-        .map { it.value.toFloat() }.toList()
-      val viewBox = Regex("viewBox=\"[-\\d.]+\\s+[-\\d.]+\\s+(\\d+(?:\\.\\d+)?)\\s+(\\d+(?:\\.\\d+)?)\"").find(svg)
-      val width = viewBox?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: 1000f
-      val height = viewBox?.groupValues?.getOrNull(2)?.toFloatOrNull() ?: 1200f
-      val pairs = numbers.chunked(2).filter { it.size == 2 }
-      val x = if (pairs.isEmpty()) width * 0.5f else pairs.map { it[0] }.average().toFloat()
-      val y = if (pairs.isEmpty()) height * 0.5f else pairs.map { it[1] }.average().toFloat()
-      val stroke = Regex("stroke-width=\"([\\d.]+)\"").find(svg)?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: 1f
-      val opacity = Regex("opacity=\"([\\d.]+)\"").find(svg)?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: 1f
-      return Stage04_05SvgStats((x / width).coerceIn(0f, 1f), (y / height).coerceIn(0f, 1f), stroke, opacity, paths.size)
+    private fun svgStats(geometry: CompiledSvgAsset): Stage04_05SvgStats {
+      val paths = geometry.paths
+      val points = paths.flatMap { it.originalControlPoints }
+      val x = if (points.isEmpty()) geometry.viewBox.width * 0.5f else points.map { it.x }.average().toFloat()
+      val y = if (points.isEmpty()) geometry.viewBox.height * 0.5f else points.map { it.y }.average().toFloat()
+      val width = geometry.viewBox.width.coerceAtLeast(1f)
+      val height = geometry.viewBox.height.coerceAtLeast(1f)
+      val stroke = paths.maxOfOrNull { it.strokeWidth } ?: 1f
+      val opacity = paths.map { it.opacity }.average().toFloat()
+      return Stage04_05SvgStats(
+        ((x - geometry.viewBox.minX) / width).coerceIn(0f, 1f),
+        ((y - geometry.viewBox.minY) / height).coerceIn(0f, 1f),
+        stroke,
+        opacity,
+        paths.size,
+      )
     }
 
     private fun uploadTexture(bytes: ByteArray, entry: Stage04_05AssetEntry): Int {

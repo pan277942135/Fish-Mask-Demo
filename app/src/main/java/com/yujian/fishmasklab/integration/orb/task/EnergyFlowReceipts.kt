@@ -110,6 +110,9 @@ data class PerimeterFlowDrawReceipt(
   val usedV2Material: Boolean,
   val refractionTextureId: Int,
   val materialTextureIds: List<Int>,
+  val coverageComplete: Boolean = false,
+  val independentMeshIds: Set<String> = emptySet(),
+  val geometryFingerprints: Map<String, String> = emptyMap(),
   val timestampNs: Long,
   val glError: Int,
 )
@@ -123,6 +126,8 @@ internal fun isValidPerimeterFlowDrawReceipt(
     REQUIRED_PERIMETER_LAYERS.all { layer -> (it.layerDrawCalls[layer] ?: 0) > 0 } &&
     (it.l4PerimeterDropletCount > 0 || it.contactHighlightCount > 0) && it.l4DrawCalls > 0 && it.contactHighlightCount > 0 &&
     it.usedV2Material && it.refractionTextureId != 0 && it.materialTextureIds.size >= 10 &&
+    (!it.coverageComplete || (it.independentMeshIds == REQUIRED_F2_MESH_IDS &&
+      it.geometryFingerprints.keys == REQUIRED_F2_MESH_IDS && it.geometryFingerprints.values.all { value -> value.isNotBlank() })) &&
     it.glError == NO_GL_ERROR
 } == true
 
@@ -235,3 +240,4 @@ private const val NO_GL_ERROR = 0
 private const val CONTACT_RELEASE_PROGRESS = 0.999f
 private const val MAX_PHOTO_CONTACT_ERROR_PX = 1.0f
 private val REQUIRED_PERIMETER_LAYERS = setOf("L1", "L2", "L3")
+private val REQUIRED_F2_MESH_IDS = (2..10).mapTo(linkedSetOf()) { "B" + it.toString().padStart(2, '0') }

@@ -82,6 +82,14 @@ data class TaskEnergySnapshot(
  *   cross the live [PerimeterPathGeometry] corner/segment arc-length fractions
  */
 class TaskEnergyController {
+  private var contactStartMs = T_CONTACT_START_MS
+  private var splitStartMs = T_SPLIT_START_MS
+  private var ascendStartMs = T_ASCEND_START_MS
+  private var topJoinStartMs = T_TOP_JOIN_START_MS
+  private var loopStartMs = T_LOOP_START_MS
+  private var rightSidePhaseOffsetMs = 0L
+  private var useQuinticEasing = false
+
   private var elapsedSec: Double = 0.0
   private var flowTimeSec: Double = 0.0
   private var paused: Boolean = false
@@ -100,6 +108,19 @@ class TaskEnergyController {
 
   val isPaused: Boolean get() = paused
   val events: List<TaskEnergyEvent> get() = emittedEvents.toList()
+  val perimeterLoopStartMs: Double get() = loopStartMs
+
+  /** Applies F2 timing to the existing authoritative scene timeline. */
+  internal fun applyMotionProfile(profile: F2MotionCurveProfile) {
+    check(profile.isValid()) { "F2_MOTION_CURVE_PROFILE_INVALID" }
+    contactStartMs = profile.contactMs.toDouble()
+    splitStartMs = contactStartMs + profile.splitMs
+    ascendStartMs = splitStartMs + profile.bottomCornerMs
+    topJoinStartMs = ascendStartMs + profile.sideAscendMs
+    loopStartMs = maxOf(profile.loopMs.toDouble(), topJoinStartMs + profile.topJoinMs)
+    rightSidePhaseOffsetMs = profile.rightSidePhaseOffsetMs
+    useQuinticEasing = true
+  }
 
   /** Starts or restarts the 6KF sequence cleanly from KF01 (`elapsedMs = 0`). */
   fun restart(unpause: Boolean = true): TaskEnergySnapshot {
@@ -172,12 +193,12 @@ class TaskEnergyController {
     emittedSet.clear()
 
     val targetMs = when (targetStage) {
-      TaskEnergyStage.ORB_RELEASE -> 460L          // ~38% Orb -> Photo Bottom Center (strictly no contact)
-      TaskEnergyStage.BOTTOM_CONTACT -> 1140L      // Peak bottom-center contact glow, minimal center reveal
-      TaskEnergyStage.BOTTOM_SPLIT -> 2280L        // Advancing near bottom corners, strictly not on vertical sides
+      TaskEnergyStage.ORB_RELEASE -> (contactStartMs * 0.38).toLong()
+      TaskEnergyStage.BOTTOM_CONTACT -> (contactStartMs + (splitStartMs - contactStartMs) * 0.5).toLong()
+      TaskEnergyStage.BOTTOM_SPLIT -> (splitStartMs + (ascendStartMs - splitStartMs) * 0.72).toLong()
       TaskEnergyStage.SIDE_ASCEND -> solveElapsedMsForProgress(perimeter.kf04SideAscendFrac, perimeter)
-      TaskEnergyStage.TOP_JOIN -> 5120L            // Converged at top center with warm champagne-gold peak glint
-      TaskEnergyStage.PERIMETER_LOOP -> 7200L      // Steady-state continuous flowing 4-side loop, softened top glint
+      TaskEnergyStage.TOP_JOIN -> (topJoinStartMs + (loopStartMs - topJoinStartMs) * 0.72).toLong()
+      TaskEnergyStage.PERIMETER_LOOP -> loopStartMs.toLong() + 1_700L
     }
 
     elapsedSec = targetMs / 1000.0
@@ -189,19 +210,19 @@ class TaskEnergyController {
   }
 
   /**
-   * Solves the exact elapsed time in milliseconds within `[T_ASCEND_START_MS, T_TOP_JOIN_START_MS]`
+   * Solves the exact elapsed time in milliseconds within `[ascendStartMs, topJoinStartMs]`
    * whose analytical perimeter progress equals [targetProgress] (e.g., `perimeter.kf04SideAscendFrac`
    * = exact 60% of vertical side height) via deterministic binary search for ANY aspect ratio.
    */
   fun solveElapsedMsForProgress(targetProgress: Float, perimeter: PerimeterPathGeometry): Long {
-    val startFrac = perimeter.bottomCornerStartFrac * 0.98f
+    val startFrac = perimeter.bottomCornerEndFrac * 0.985f
     val endFrac = perimeter.topCornerStartFrac * 0.985f
     val clampedTarget = targetProgress.coerceIn(startFrac, endFrac)
-    var lo = T_ASCEND_START_MS
-    var hi = T_TOP_JOIN_START_MS
+    var lo = ascendStartMs
+    var hi = topJoinStartMs
     repeat(28) {
       val mid = 0.5 * (lo + hi)
-      val u = ((mid - T_ASCEND_START_MS) / (T_TOP_JOIN_START_MS - T_ASCEND_START_MS)).toFloat().coerceIn(0f, 1f)
+      val u = ((mid - ascendStartMs) / (topJoinStartMs - ascendStartMs)).toFloat().coerceIn(0f, 1f)
       val prog = startFrac + smoothEaseInOut(u) * (endFrac - startFrac)
       if (prog < clampedTarget) {
         lo = mid
@@ -216,7 +237,7 @@ class TaskEnergyController {
     stage = stage,
     elapsedMs = (elapsedSec * 1000.0).toLong(),
     releaseProgress = releaseProgress,
-    contactReached = releaseProgress >= 0.999f,
+    contactReached = elapsedSec * 1000.0 >= contactStartMs,
     leftProgress = leftProgress,
     rightProgress = rightProgress,
     contactIntensity = contactIntensity,
@@ -240,39 +261,41 @@ class TaskEnergyController {
     val cTopStart = perimeter.topCornerStartFrac
     val cTopEnd = perimeter.topCornerEndFrac
 
-    // 1. Release stream progress: Orb Anchor Top (0.0) -> Photo Bottom Center (1.0) during [0..1000ms]
-    val rawRelease = if (tMs < T_CONTACT_START_MS) {
-      smoothEaseInOut((tMs / T_CONTACT_START_MS).toFloat())
+    // 1. Release stream progress: Orb anchor to real photo bottom-center contact.
+    val rawRelease = if (tMs < contactStartMs) {
+      // Keep the easing endpoint strictly below contact until the scheduled release reaches
+      // the actual photo anchor. A smooth curve can otherwise reach 0.999 too early.
+      smoothEaseInOut((tMs / contactStartMs).toFloat()).coerceAtMost(0.998f)
     } else {
       1.0f
     }
 
     // 2. Perimeter bidirectional progress driven strictly along unified arc-length milestones
-    val rawPerimeter = when {
-      tMs < T_CONTACT_START_MS -> 0.0f
-      tMs < T_SPLIT_START_MS -> {
+    fun perimeterAt(atMs: Double): Float = when {
+      atMs < contactStartMs -> 0.0f
+      atMs < splitStartMs -> {
         // KF02 BOTTOM_CONTACT: local bottom-center activation ONLY (0 -> 0.045, strictly < bottomCornerStart)
-        val u = ((tMs - T_CONTACT_START_MS) / (T_SPLIT_START_MS - T_CONTACT_START_MS)).toFloat().coerceIn(0f, 1f)
+        val u = ((atMs - contactStartMs) / (splitStartMs - contactStartMs)).toFloat().coerceIn(0f, 1f)
         val maxContactSpread = minOf(0.048f, cBottomStart * 0.25f)
         smoothEaseOut(u) * maxContactSpread
       }
-      tMs < T_ASCEND_START_MS -> {
-        // KF03 BOTTOM_SPLIT: expands along bottom straight approaching both bottom corners (never enters sides!)
-        val u = ((tMs - T_SPLIT_START_MS) / (T_ASCEND_START_MS - T_SPLIT_START_MS)).toFloat().coerceIn(0f, 1f)
+      atMs < ascendStartMs -> {
+        // KF03 BOTTOM_SPLIT: crosses the bottom straight and rounded corner; it never climbs the vertical side.
+        val u = ((atMs - splitStartMs) / (ascendStartMs - splitStartMs)).toFloat().coerceIn(0f, 1f)
         val startFrac = minOf(0.048f, cBottomStart * 0.25f)
-        val endFrac = cBottomStart * 0.98f
+        val endFrac = cBottomEnd * 0.985f
         startFrac + smoothEaseInOut(u) * (endFrac - startFrac)
       }
-      tMs < T_TOP_JOIN_START_MS -> {
-        // KF04 SIDE_ASCEND: smoothly rounds bottom quarter-arcs and climbs both vertical sides toward top corners
-        val u = ((tMs - T_ASCEND_START_MS) / (T_TOP_JOIN_START_MS - T_ASCEND_START_MS)).toFloat().coerceIn(0f, 1f)
-        val startFrac = cBottomStart * 0.98f
+      atMs < topJoinStartMs -> {
+        // KF04 SIDE_ASCEND: climbs both vertical sides toward the top corners on the shared logical path.
+        val u = ((atMs - ascendStartMs) / (topJoinStartMs - ascendStartMs)).toFloat().coerceIn(0f, 1f)
+        val startFrac = cBottomEnd * 0.985f
         val endFrac = cTopStart * 0.985f
         startFrac + smoothEaseInOut(u) * (endFrac - startFrac)
       }
-      tMs < T_LOOP_START_MS -> {
+      atMs < loopStartMs -> {
         // KF05 TOP_JOIN: rounds top quarter-arcs and converges symmetrically at TOP_CENTER (1.0)
-        val u = ((tMs - T_TOP_JOIN_START_MS) / (T_LOOP_START_MS - T_TOP_JOIN_START_MS)).toFloat().coerceIn(0f, 1f)
+        val u = ((atMs - topJoinStartMs) / (loopStartMs - topJoinStartMs)).toFloat().coerceIn(0f, 1f)
         val startFrac = cTopStart * 0.985f
         // Reach exact top convergence at ~68% of KF05 window so the transient top-center golden glint shines cleanly
         val joinU = (u / 0.68f).coerceIn(0f, 1f)
@@ -281,10 +304,13 @@ class TaskEnergyController {
       else -> 1.0f
     }
 
+    val rawLeft = perimeterAt(tMs)
+    val rawRight = perimeterAt(tMs - rightSidePhaseOffsetMs)
+
     // Enforce strict non-regression when advancing forward
     releaseProgress = if (monotonicGuard) maxOf(releaseProgress, rawRelease) else rawRelease
-    val nextLeft = if (monotonicGuard) maxOf(leftProgress, rawPerimeter) else rawPerimeter
-    val nextRight = if (monotonicGuard) maxOf(rightProgress, rawPerimeter) else rawPerimeter
+    val nextLeft = if (monotonicGuard) maxOf(leftProgress, rawLeft) else rawLeft
+    val nextRight = if (monotonicGuard) maxOf(rightProgress, rawRight) else rawRight
     leftProgress = nextLeft.coerceIn(0f, 1f)
     rightProgress = nextRight.coerceIn(0f, 1f)
     coverageComplete = if (monotonicGuard) {
@@ -295,31 +321,32 @@ class TaskEnergyController {
 
     // 3. Contact intensity (peaks sharply in KF02, settles to warm subtle anchor hum in KF03-KF06)
     contactIntensity = when {
-      tMs < T_CONTACT_START_MS -> 0f
-      tMs < T_SPLIT_START_MS -> {
-        val u = ((tMs - T_CONTACT_START_MS) / (T_SPLIT_START_MS - T_CONTACT_START_MS)).toFloat().coerceIn(0f, 1f)
+      tMs < contactStartMs -> 0f
+      tMs < splitStartMs -> {
+        val u = ((tMs - contactStartMs) / (splitStartMs - contactStartMs)).toFloat().coerceIn(0f, 1f)
         0.55f + 0.45f * kotlin.math.sin(u * kotlin.math.PI).toFloat()
       }
       else -> {
-        val sinceSplitSec = ((tMs - T_SPLIT_START_MS) / 1000.0).coerceAtLeast(0.0)
+        val sinceSplitSec = ((tMs - splitStartMs) / 1000.0).coerceAtLeast(0.0)
         (0.28f + 0.60f * exp(-sinceSplitSec * 1.45).toFloat()).coerceIn(0.26f, 1.0f)
       }
     }
 
     // 4. Top-center join intensity (zero until convergence, peaks warmly in KF05, softens clearly in KF06!)
-    val joinReachMs = T_TOP_JOIN_START_MS + (T_LOOP_START_MS - T_TOP_JOIN_START_MS) * 0.68
+    val joinReachMs = topJoinStartMs + (loopStartMs - topJoinStartMs) * 0.68
     joinIntensity = when {
       !coverageComplete && tMs < joinReachMs - 140.0 -> 0f
       tMs < joinReachMs -> {
-        val u = ((tMs - (joinReachMs - 140.0)) / 140.0).toFloat().coerceIn(0f, 1f)
+        val joinWindowStart = minOf(topJoinStartMs, joinReachMs - (loopStartMs - topJoinStartMs) * 0.18)
+        val u = ((tMs - joinWindowStart) / (joinReachMs - joinWindowStart).coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
         smoothEaseInOut(u)
       }
-      tMs < T_LOOP_START_MS -> {
-        val u = ((tMs - joinReachMs) / (T_LOOP_START_MS - joinReachMs)).toFloat().coerceIn(0f, 1f)
+      tMs < loopStartMs -> {
+        val u = ((tMs - joinReachMs) / (loopStartMs - joinReachMs)).toFloat().coerceIn(0f, 1f)
         1.0f - 0.55f * smoothEaseInOut(u)
       }
       else -> {
-        val loopSec = ((tMs - T_LOOP_START_MS) / 1000.0).coerceAtLeast(0.0)
+        val loopSec = ((tMs - loopStartMs) / 1000.0).coerceAtLeast(0.0)
         // Softens cleanly from 0.45 down to ~0.16 ambient champagne sheen in KF06
         (0.15f + 0.30f * exp(-loopSec * 1.15).toFloat()).coerceIn(0.14f, 0.46f)
       }
@@ -327,11 +354,11 @@ class TaskEnergyController {
 
     // 5. Authoritative stage classification aligned strictly to progress & timeline
     stage = when {
-      tMs < T_CONTACT_START_MS -> TaskEnergyStage.ORB_RELEASE
-      tMs < T_SPLIT_START_MS -> TaskEnergyStage.BOTTOM_CONTACT
-      tMs < T_ASCEND_START_MS -> TaskEnergyStage.BOTTOM_SPLIT
-      tMs < T_TOP_JOIN_START_MS -> TaskEnergyStage.SIDE_ASCEND
-      tMs < T_LOOP_START_MS -> TaskEnergyStage.TOP_JOIN
+      tMs < contactStartMs -> TaskEnergyStage.ORB_RELEASE
+      tMs < splitStartMs -> TaskEnergyStage.BOTTOM_CONTACT
+      tMs < ascendStartMs -> TaskEnergyStage.BOTTOM_SPLIT
+      tMs < topJoinStartMs -> TaskEnergyStage.SIDE_ASCEND
+      tMs < loopStartMs -> TaskEnergyStage.TOP_JOIN
       else -> TaskEnergyStage.PERIMETER_LOOP
     }
     // Keep corner references used so static analysis confirms milestone coupling
@@ -342,7 +369,7 @@ class TaskEnergyController {
 
   private fun syncEventsForProgress(perimeter: PerimeterPathGeometry) {
     emit(TaskEnergyEvent.TASK_RELEASE_STARTED)
-    if (releaseProgress >= 0.999f) {
+    if (elapsedSec * 1000.0 >= contactStartMs) {
       emit(TaskEnergyEvent.BOTTOM_CONTACT_REACHED)
     }
     val splitThreshold = minOf(0.055f, perimeter.bottomCornerStartFrac * 0.30f)
@@ -384,6 +411,7 @@ class TaskEnergyController {
 
   private fun smoothEaseInOut(x: Float): Float {
     val t = x.coerceIn(0f, 1f)
+    if (useQuinticEasing) return t * t * t * (t * (t * 6f - 15f) + 10f)
     return t * t * (3f - 2f * t)
   }
 

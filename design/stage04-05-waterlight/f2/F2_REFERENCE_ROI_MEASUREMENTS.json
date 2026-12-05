@@ -1,0 +1,312 @@
+{
+  "schemaVersion": "fish-mask-f2-reference-roi-measurements-v1.1",
+  "referenceImages": [
+    {
+      "id": "A_ORB_RELEASE",
+      "path": "design/stage04-05-waterlight/references/03_灵动水能释放.png",
+      "format": "PNG",
+      "width": 941,
+      "height": 1672,
+      "decoded": true,
+      "sha256Checked": false
+    },
+    {
+      "id": "B_PATH_TO_FISH",
+      "path": "design/stage04-05-waterlight/references/05_PATH_TO_FISH_光丝寻鱼.png",
+      "format": "PNG",
+      "width": 941,
+      "height": 1672,
+      "decoded": true,
+      "sha256Checked": false
+    }
+  ],
+  "referencePhotoBounds": {
+    "boundsPx": {
+      "x0": 87,
+      "y0": 114,
+      "x1": 855,
+      "y1": 1136
+    },
+    "measurementMethod": "manual edge trace at the straight left/right and top/bottom photo seams; rounded corners checked against the visible white rim",
+    "cornerRadiusPx": {
+      "estimate": 42,
+      "confidence": "MEDIUM"
+    },
+    "photoWidthPx": 768,
+    "photoHeightPx": 1022,
+    "confidence": "MEDIUM"
+  },
+  "roiMeasurements": [
+    {
+      "roiId": "R01_ORB_RELEASE",
+      "description": "orb release and water surface",
+      "boundsPx": {
+        "x0": 210,
+        "y0": 1190,
+        "x1": 730,
+        "y1": 1625
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        154.67,
+        220.047,
+        215.621
+      ],
+      "meanRgbB": [
+        178.021,
+        210.821,
+        201.898
+      ],
+      "meanAbsoluteLumaDelta": 21.377,
+      "lumaDeltaP50": 14.363,
+      "lumaDeltaP90": 42.422,
+      "changedPixelRatioAt8Luma": 0.90428,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R02_PHOTO_CONTACT",
+      "description": "orb-to-photo contact neighborhood",
+      "boundsPx": {
+        "x0": 385,
+        "y0": 1074,
+        "x1": 548,
+        "y1": 1242
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        138.292,
+        177.635,
+        180.26
+      ],
+      "meanRgbB": [
+        147.839,
+        152.77,
+        137.011
+      ],
+      "meanAbsoluteLumaDelta": 63.542,
+      "lumaDeltaP50": 32.182,
+      "lumaDeltaP90": 164.939,
+      "changedPixelRatioAt8Luma": 0.95508,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R03_LEFT_LOWER_LOOP",
+      "description": "left lower perimeter loop",
+      "boundsPx": {
+        "x0": 58,
+        "y0": 844,
+        "x1": 214,
+        "y1": 1204
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        138.478,
+        164.747,
+        168.794
+      ],
+      "meanRgbB": [
+        136.071,
+        156.134,
+        157.435
+      ],
+      "meanAbsoluteLumaDelta": 31.169,
+      "lumaDeltaP50": 15.219,
+      "lumaDeltaP90": 86.572,
+      "changedPixelRatioAt8Luma": 0.78953,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R04_LEFT_SIDE",
+      "description": "left main and secondary water bands",
+      "boundsPx": {
+        "x0": 64,
+        "y0": 280,
+        "x1": 170,
+        "y1": 950
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        174.754,
+        195.752,
+        206.809
+      ],
+      "meanRgbB": [
+        167.281,
+        189.233,
+        198.969
+      ],
+      "meanAbsoluteLumaDelta": 21.031,
+      "lumaDeltaP50": 14.556,
+      "lumaDeltaP90": 44.123,
+      "changedPixelRatioAt8Luma": 0.73933,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R05_RIGHT_SIDE",
+      "description": "right main and secondary water bands",
+      "boundsPx": {
+        "x0": 774,
+        "y0": 280,
+        "x1": 884,
+        "y1": 950
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        140.95,
+        171.688,
+        168.262
+      ],
+      "meanRgbB": [
+        140.891,
+        169.641,
+        166.764
+      ],
+      "meanAbsoluteLumaDelta": 29.307,
+      "lumaDeltaP50": 19.635,
+      "lumaDeltaP90": 59.156,
+      "changedPixelRatioAt8Luma": 0.87198,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R06_TOP_CORNER_LOOPS",
+      "description": "both upper corner loops",
+      "boundsPx": {
+        "x0": 61,
+        "y0": 96,
+        "x1": 885,
+        "y1": 260
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        197.348,
+        212.524,
+        222.555
+      ],
+      "meanRgbB": [
+        186.869,
+        203.166,
+        211.701
+      ],
+      "meanAbsoluteLumaDelta": 20.141,
+      "lumaDeltaP50": 17.281,
+      "lumaDeltaP90": 36.461,
+      "changedPixelRatioAt8Luma": 0.81244,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R07_TOP_JOIN",
+      "description": "upper photo-center optical join",
+      "boundsPx": {
+        "x0": 355,
+        "y0": 90,
+        "x1": 590,
+        "y1": 245
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        194.492,
+        208.414,
+        217.943
+      ],
+      "meanRgbB": [
+        184.322,
+        201.14,
+        211.926
+      ],
+      "meanAbsoluteLumaDelta": 19.165,
+      "lumaDeltaP50": 15.783,
+      "lumaDeltaP90": 29.846,
+      "changedPixelRatioAt8Luma": 0.7989,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R08_FILAMENTS",
+      "description": "emerald and gold strands along the photo edge",
+      "boundsPx": {
+        "x0": 68,
+        "y0": 200,
+        "x1": 878,
+        "y1": 1185
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        147.39,
+        154.519,
+        150.236
+      ],
+      "meanRgbB": [
+        136.982,
+        144.324,
+        142.945
+      ],
+      "meanAbsoluteLumaDelta": 37.486,
+      "lumaDeltaP50": 21.698,
+      "lumaDeltaP90": 93.898,
+      "changedPixelRatioAt8Luma": 0.83919,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R09_DROPLETS_GAPS",
+      "description": "sparse droplets and transparent intervals",
+      "boundsPx": {
+        "x0": 48,
+        "y0": 120,
+        "x1": 895,
+        "y1": 1215
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        152.15,
+        163.536,
+        160.917
+      ],
+      "meanRgbB": [
+        144.484,
+        154.15,
+        153.092
+      ],
+      "meanAbsoluteLumaDelta": 34.909,
+      "lumaDeltaP50": 20.191,
+      "lumaDeltaP90": 85.463,
+      "changedPixelRatioAt8Luma": 0.8407,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    },
+    {
+      "roiId": "R10_PATH_TO_FISH",
+      "description": "photo perimeter to the real fish silhouette",
+      "boundsPx": {
+        "x0": 285,
+        "y0": 645,
+        "x1": 615,
+        "y1": 1150
+      },
+      "comparison": "absolute per-channel difference between the two aligned source composites",
+      "meanRgbA": [
+        139.497,
+        125.46,
+        108.543
+      ],
+      "meanRgbB": [
+        137.465,
+        124.631,
+        109.282
+      ],
+      "meanAbsoluteLumaDelta": 45.433,
+      "lumaDeltaP50": 28.923,
+      "lumaDeltaP90": 111.163,
+      "changedPixelRatioAt8Luma": 0.84487,
+      "confidence": "LOW: separate compositions show different animation stages and do not provide an isolated alpha layer"
+    }
+  ],
+  "geometryAndMaterialObservability": {
+    "sourceSvgPathCommands": "measured exactly from the frozen source SVGs; see F2_MESH_GEOMETRY_CONTRACT.json",
+    "ribbonWidthP10P50P90": "NOT_DIRECTLY_OBSERVABLE as a unique water alpha silhouette in the flattened composite; local visible support is reported per ROI",
+    "signedEdgeOffset": "estimate from the manually traced photo edge and source-geometry comparison; not a ground-truth alpha boundary",
+    "localCurvatureAndControlPoints": "source geometry is exact from SVG; the reference image correspondence is diagnostic only",
+    "iorNormalStrengthShaderAlpha": "NOT_DIRECTLY_OBSERVABLE in the flattened composite",
+    "refractionStrength": "NOT_DIRECTLY_OBSERVABLE in the flattened composite",
+    "particleDepthAndVelocity": "NOT_DIRECTLY_OBSERVABLE from a single still image"
+  },
+  "atlas": "F2_REFERENCE_ROI_ATLAS.png",
+  "sourceImageSha256Computed": false
+}

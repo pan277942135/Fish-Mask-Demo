@@ -55,6 +55,12 @@ data class Tab2WaterWorldRuntimeStatus(
   val perimeterV2MaterialLoaded: Boolean = false,
   val perimeterV2MaterialDrawn: Boolean = false,
   val perimeterDrawCalls: Int = 0,
+  val f2IndependentMeshIds: List<String> = emptyList(),
+  val f2GeometryFingerprints: Map<String, String> = emptyMap(),
+  val f2MeshVertexCounts: Map<String, Int> = emptyMap(),
+  val f2MaterialBindings: Map<String, String> = emptyMap(),
+  val f2CompositeOrder: List<String> = emptyList(),
+  val f2DebugControlPointCount: Int = 0,
   val perimeterSparkleCount: Int = 0,
   val perimeterSparkleDrawCalls: Int = 0,
   val taskRibbonDrawCalls: Int = 0,
@@ -769,6 +775,27 @@ class Tab2WaterWorldSceneRenderer(
       initializeModule("PhotoTexture", { photoRenderer.release() }) { photoRenderer.init() }
       initializeModule("Stage04_05Assets", { stage04_05Assets?.releaseOnGlThread(); stage04_05Assets = null }) {
         stage04_05Assets = Stage04_05GpuAssets.load(appContext.assets, epoch)
+        stage04_05Assets?.f2Contracts?.motion?.let { profile ->
+          taskEnergyTimeline.controller.applyMotionProfile(profile)
+          RuntimeBreadcrumbStore.record(
+            event = "F2_MOTION_PROFILE_APPLIED",
+            status = "SINGLE_SCENE_CLOCK_UPDATED",
+            module = "TaskEnergyController",
+            hostInstanceId = hostInstanceId,
+            contextEpoch = epoch,
+            taskId = readLatestTaskId(),
+            sessionId = readLatestSessionId(),
+            durable = true,
+            metrics = mapOf(
+              "contactMs" to profile.contactMs, "splitStartMs" to profile.contactMs + profile.splitMs,
+              "bottomCornerMs" to profile.bottomCornerMs,
+              "sideAscendMs" to profile.sideAscendMs, "topJoinMs" to profile.topJoinMs,
+              "loopStartMs" to taskEnergyTimeline.controller.perimeterLoopStartMs,
+              "rightSidePhaseOffsetMs" to profile.rightSidePhaseOffsetMs,
+              "easing" to "quintic_smootherstep",
+            ),
+          )
+        }
       }
       initializeModule("TaskEnergy", { taskEnergyRenderer.release() }) {
         taskEnergyRenderer.init(stage04_05Assets)
@@ -1360,11 +1387,12 @@ class Tab2WaterWorldSceneRenderer(
       perimeterRenderer.draw(
         layout = resolvedLayout,
         table = table,
-        snapshot = taskEnergySnapshot,
+        productionSnapshot = taskEnergySnapshot,
         hdrScale = 1.0f,
         refractionTexId = activeRefractionTexId,
         fboWidth = sw,
         fboHeight = sh,
+        loopStartMs = taskEnergyTimeline.controller.perimeterLoopStartMs,
         debugOptions = debugOptions.toPerimeterDebugOptions(),
         assetIdentity = Stage04_05FrameIdentity(
           frameId = motionSnapshot.frameId,
@@ -1467,7 +1495,10 @@ class Tab2WaterWorldSceneRenderer(
         ),
       )
     }
-    if (perimeterDrawStats != null && currentContact != null) {
+    if (perimeterDrawStats?.debugInspection == true) {
+      // Inspector progress belongs to the isolated render snapshot. Preserve the last formal
+      // receipts and do not advance or reset the production continuity gate.
+    } else if (perimeterDrawStats != null && currentContact != null) {
       val stats = perimeterDrawStats
       val flowReceipt = PerimeterFlowDrawReceipt(
         identity = orbIdentity,
@@ -1482,6 +1513,9 @@ class Tab2WaterWorldSceneRenderer(
         usedV2Material = stats.usedV2Material,
         refractionTextureId = stats.refractionTexId,
         materialTextureIds = stats.boundMaterialTextureIds,
+        coverageComplete = taskEnergySnapshot.coverageComplete,
+        independentMeshIds = stats.independentMeshIds.toSet(),
+        geometryFingerprints = stats.geometryFingerprints,
         timestampNs = System.nanoTime(),
         glError = GLES30.GL_NO_ERROR,
       )
@@ -1525,6 +1559,9 @@ class Tab2WaterWorldSceneRenderer(
             "l4DrawCalls" to flowReceipt.l4DrawCalls,
             "contactHighlightCount" to flowReceipt.contactHighlightCount,
             "refractionTextureId" to flowReceipt.refractionTextureId,
+            "coverageComplete" to flowReceipt.coverageComplete,
+            "independentMeshIds" to flowReceipt.independentMeshIds.sorted(),
+            "geometryFingerprints" to flowReceipt.geometryFingerprints,
           ),
         )
       }
@@ -1546,6 +1583,8 @@ class Tab2WaterWorldSceneRenderer(
             "firstFrameId" to continuousReceipt.firstFrameId,
             "lastFrameId" to continuousReceipt.lastFrameId,
             "frameCount" to continuousReceipt.frameCount,
+            "independentMeshIds" to flowReceipt.independentMeshIds.sorted(),
+            "geometryFingerprints" to flowReceipt.geometryFingerprints,
             "durationNs" to continuousReceipt.durationNs,
             "flowTimeStartSec" to continuousReceipt.flowTimeStartSec,
             "flowTimeEndSec" to continuousReceipt.flowTimeEndSec,
@@ -2786,11 +2825,17 @@ class Tab2WaterWorldSceneRenderer(
         taskEnergyElapsedMs = energy.elapsedMs,
         taskEnergyFlowTimeSec = energy.flowTimeSec,
         perimeterLoopElapsedSec = (
-          (energy.elapsedMs.toDouble() - TaskEnergyController.T_LOOP_START_MS).coerceAtLeast(0.0) / 1000.0
+          (energy.elapsedMs.toDouble() - taskEnergyTimeline.controller.perimeterLoopStartMs).coerceAtLeast(0.0) / 1000.0
         ).toFloat(),
         perimeterV2MaterialLoaded = perimeterRenderer.isV2MaterialLoaded,
         perimeterV2MaterialDrawn = drawStats.usedV2Material && drawStats.drawCalls > 0,
         perimeterDrawCalls = drawStats.drawCalls,
+        f2IndependentMeshIds = drawStats.independentMeshIds,
+        f2GeometryFingerprints = drawStats.geometryFingerprints,
+        f2MeshVertexCounts = drawStats.f2MeshVertexCounts,
+        f2MaterialBindings = drawStats.f2MaterialBindings,
+        f2CompositeOrder = stage04_05Assets?.f2Contracts?.compositeOrder.orEmpty(),
+        f2DebugControlPointCount = drawStats.debugControlPointCount,
         perimeterSparkleCount = drawStats.sparkleCount,
         perimeterSparkleDrawCalls = drawStats.sparkleDrawCalls,
         taskRibbonDrawCalls = taskDrawStats.drawCalls,

@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import android.opengl.GLES30
 import com.yujian.fishmasklab.integration.orb.gl.GlBufferUtils
 import com.yujian.fishmasklab.integration.orb.gl.GlShaderProgram
+import com.yujian.fishmasklab.runtime.RuntimeBreadcrumbStore
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -118,6 +119,13 @@ data class PerimeterDrawStats(
   val contactHighlightDrawCalls: Int = 0,
   val taskChannelDropletCount: Int = 0,
   val joinHighlightCount: Int = 0,
+  val independentMeshDraws: Int = 0,
+  val independentMeshIds: List<String> = emptyList(),
+  val geometryFingerprints: Map<String, String> = emptyMap(),
+  val f2MeshVertexCounts: Map<String, Int> = emptyMap(),
+  val f2MaterialBindings: Map<String, String> = emptyMap(),
+  val debugControlPointCount: Int = 0,
+  val debugInspection: Boolean = false,
 )
 
 data class PerimeterParticleCounts(
@@ -128,6 +136,12 @@ data class PerimeterParticleCounts(
   val taskChannelDropletCount: Int,
   val joinHighlightCount: Int,
   val cornerSparkleCount: Int = 0,
+)
+
+internal data class PerimeterParticlePath(
+  val assetId: String,
+  val geometry: PerimeterIndependentMesh,
+  val baseWidthPx: Float,
 )
 
 /** Applies the admitted F0.2 perimeter-only ownership for the two revised lane candidates. */
@@ -201,12 +215,18 @@ class PerimeterWaterLightParticles(
    * warm gold starburst + cyan ripple, and KF05/KF06 top-center convergence glint.
    * Returns active point count.
    */
-  fun buildDynamicPoints(
+  internal fun buildDynamicPoints(
     table: PerimeterArcLengthTable,
     layout: TaskSceneLayoutSnapshot,
     snapshot: TaskEnergySnapshot,
     dropletRelativeSpeed: Float = 1f,
+    dropletDensityScale: Float = 1f,
+    independentPaths: List<PerimeterParticlePath> = emptyList(),
     includeTaskChannelDroplets: Boolean = true,
+    includePerimeterDroplets: Boolean = true,
+    includeCornerSparkles: Boolean = true,
+    includeContactHighlights: Boolean = true,
+    includeJoinHighlights: Boolean = true,
   ): PerimeterParticleCounts {
     val sw = layout.surfaceWidthPx.coerceAtLeast(1).toFloat()
     val sh = layout.surfaceHeightPx.coerceAtLeast(1).toFloat()
@@ -257,24 +277,63 @@ class PerimeterWaterLightParticles(
     }
 
     // 2. Sparse irregular L4 crystal droplets strictly outside activated perimeter segments
-    for (seed in seeds) {
-      val q = fract(seed.loopU + t * seed.loopSpeed * dropletRelativeSpeed.coerceAtLeast(0f) * seed.direction)
-      val sample = table.sampleClosedLoop(q)
-      val side = if (q < 0.5f) PerimeterSide.LEFT else PerimeterSide.RIGHT
-      val sideProgress = if (q < 0.5f) q * 2f else (1f - q) * 2f
-      val maxProg = if (side == PerimeterSide.LEFT) snapshot.leftProgress else snapshot.rightProgress
-      if (sideProgress > maxProg + 0.012f || maxProg <= 0.02f) continue
-      val life = fract(t / seed.lifetimeSec + seed.phase / (2f * PI.toFloat()))
-      val fadeIn = smoothUnit(life / 0.16f)
-      val fadeOut = 1f - smoothUnit((life - 0.72f) / 0.28f)
-      val lifeAlpha = fadeIn * fadeOut
-      if (lifeAlpha <= 0.015f) continue
-      val wobble = 0.82f + 0.22f * sin(t * 1.7f + seed.phase)
-      val outPx = photoW * seed.outwardOffsetRatio * wobble + 3.5f
-      val pos = sample.positionPx + sample.outwardNormal * outPx
-      val sz = (photoW * seed.sizeRatio).coerceAtLeast(6f)
-      val alpha = (0.46f + 0.20f * cos(t * 1.8f + seed.phase)).coerceIn(0.18f, 0.70f) * lifeAlpha
-      if (emit(pos, sz, alpha, 0f, seed.spriteIndex)) perimeterDropletCount++
+    if (includePerimeterDroplets && independentPaths.isNotEmpty()) {
+      val density = dropletDensityScale.coerceIn(0f, 2f)
+      val wholeCopies = density.toInt()
+      val fractionalCopy = density - wholeCopies
+      for (seedIndex in seeds.indices) {
+        val seed = seeds[seedIndex]
+        val copies = wholeCopies + if (seedValue(seedIndex, 9) < fractionalCopy) 1 else 0
+        repeat(copies) { copyIndex ->
+          val path = independentPaths[(seedIndex + copyIndex) % independentPaths.size]
+          val geometry = path.geometry
+          val sampleIndex = (seed.loopU * geometry.centerlineSamples.lastIndex).toInt()
+            .coerceIn(0, geometry.centerlineSamples.lastIndex)
+          val logicalSide = geometry.activationSides[sampleIndex]
+          val activeProgress = if (logicalSide == PerimeterSide.LEFT) snapshot.leftProgress else snapshot.rightProgress
+          if (geometry.activationProgressSamples[sampleIndex] > activeProgress + 0.012f) return@repeat
+          val copyPhase = seed.phase + copyIndex * 0.83f + seedIndex * 0.071f
+          val life = fract(t / seed.lifetimeSec + copyPhase / (2f * PI.toFloat()))
+          val fadeIn = smoothUnit(life / 0.16f)
+          val fadeOut = 1f - smoothUnit((life - 0.72f) / 0.28f)
+          val lifeAlpha = fadeIn * fadeOut
+          if (lifeAlpha <= 0.015f) return@repeat
+          val wobble = 0.82f + 0.22f * sin(t * 1.7f + copyPhase)
+          val outwardPx = (path.baseWidthPx * (0.55f + seed.outwardOffsetRatio * 5f) * wobble).coerceAtLeast(2f)
+          val pos = geometry.centerlineSamples[sampleIndex] + geometry.outwardNormals[sampleIndex] * outwardPx
+          val sizePx = (table.geometry.widthPx * seed.sizeRatio).coerceAtLeast(6f)
+          val alpha = (0.42f + 0.18f * cos(t * 1.8f + copyPhase)).coerceIn(0.18f, 0.66f) * lifeAlpha
+          if (emit(pos, sizePx, alpha, 0f, seed.spriteIndex)) perimeterDropletCount++
+        }
+      }
+    } else if (includePerimeterDroplets) {
+      val density = dropletDensityScale.coerceIn(0f, 2f)
+      val wholeCopies = density.toInt()
+      val fractionalCopy = density - wholeCopies
+      for (seedIndex in seeds.indices) {
+        val seed = seeds[seedIndex]
+        val copies = wholeCopies + if (seedValue(seedIndex, 9) < fractionalCopy) 1 else 0
+        repeat(copies) { copyIndex ->
+          val copyPhase = seed.phase + copyIndex * 0.83f
+          val q = fract(seed.loopU + copyIndex * 0.027f + t * seed.loopSpeed * dropletRelativeSpeed.coerceAtLeast(0f) * seed.direction)
+          val sample = table.sampleClosedLoop(q)
+          val side = if (q < 0.5f) PerimeterSide.LEFT else PerimeterSide.RIGHT
+          val sideProgress = if (q < 0.5f) q * 2f else (1f - q) * 2f
+          val maxProg = if (side == PerimeterSide.LEFT) snapshot.leftProgress else snapshot.rightProgress
+          if (sideProgress > maxProg + 0.012f || maxProg <= 0.02f) return@repeat
+          val life = fract(t / seed.lifetimeSec + copyPhase / (2f * PI.toFloat()))
+          val fadeIn = smoothUnit(life / 0.16f)
+          val fadeOut = 1f - smoothUnit((life - 0.72f) / 0.28f)
+          val lifeAlpha = fadeIn * fadeOut
+          if (lifeAlpha <= 0.015f) return@repeat
+          val wobble = 0.82f + 0.22f * sin(t * 1.7f + copyPhase)
+          val outPx = photoW * seed.outwardOffsetRatio * wobble + 3.5f
+          val pos = sample.positionPx + sample.outwardNormal * outPx
+          val sz = (photoW * seed.sizeRatio).coerceAtLeast(6f)
+          val alpha = (0.46f + 0.20f * cos(t * 1.8f + copyPhase)).coerceIn(0.18f, 0.70f) * lifeAlpha
+          if (emit(pos, sz, alpha, 0f, seed.spriteIndex)) perimeterDropletCount++
+        }
+      }
     }
 
     // Four independent point sprites follow live rounded-corner samples as propagation reaches them.
@@ -284,7 +343,23 @@ class PerimeterWaterLightParticles(
       Triple(PerimeterSide.LEFT, 0.94f, 9f),
       Triple(PerimeterSide.RIGHT, 0.94f, 13f),
     )
-    for ((side, fraction, sprite) in cornerSeeds) {
+    if (includeCornerSparkles && independentPaths.isNotEmpty()) {
+      independentPaths.filter { it.assetId in setOf("B07", "B08", "B09", "B10") }.forEachIndexed { index, path ->
+        val geometry = path.geometry
+        val sampleIndex = geometry.centerlineSamples.size / 2
+        val side = geometry.activationSides[sampleIndex]
+        val activeProgress = if (side == PerimeterSide.LEFT) snapshot.leftProgress else snapshot.rightProgress
+        if (geometry.activationProgressSamples[sampleIndex] > activeProgress + 0.012f) return@forEachIndexed
+        val pulse = 0.70f + 0.30f * sin(t * 2.2f + index * 3f)
+        if (emit(
+          geometry.centerlineSamples[sampleIndex] + geometry.outwardNormals[sampleIndex] * (path.baseWidthPx * 0.72f),
+          table.geometry.widthPx * 0.018f,
+          0.46f * pulse,
+          3f,
+          index.toFloat(),
+        )) cornerSparkleCount++
+      }
+    } else if (includeCornerSparkles) for ((side, fraction, sprite) in cornerSeeds) {
       val activeProgress = if (side == PerimeterSide.LEFT) snapshot.leftProgress else snapshot.rightProgress
       if (activeProgress + 0.015f < fraction) continue
       val sample = table.sample(side, fraction)
@@ -299,7 +374,7 @@ class PerimeterWaterLightParticles(
     }
 
     // 3. P0-7: Compact KF02 Bottom-Center localized warm gold contact focus + subtle cyan ripple
-    if (snapshot.contactIntensity > 0.01f) {
+    if (includeContactHighlights && snapshot.contactIntensity > 0.01f) {
       contactHighlightStartIndex = count
       val cPos = layout.photoBottomCenterPx
       if (emit(cPos + Vec2(0f, 2.5f), photoW * CONTACT_CYAN_RIPPLE_RATIO, snapshot.contactIntensity * 0.48f, 2f)) {
@@ -311,7 +386,7 @@ class PerimeterWaterLightParticles(
     }
 
     // 4. P0-9: Compact KF05 Top-Center convergence warm champagne-gold starburst (clearly softened in KF06!)
-    if (snapshot.joinIntensity > 0.01f) {
+    if (includeJoinHighlights && snapshot.joinIntensity > 0.01f) {
       val tPos = layout.photoTopCenterPx
       if (emit(tPos - Vec2(0f, 2.0f), photoW * JOIN_CYAN_RIPPLE_RATIO, snapshot.joinIntensity * 0.42f, 2f)) {
         joinHighlightCount++
@@ -438,6 +513,16 @@ class PerimeterWaterLightRenderer(
     var vertexCount: Int = 0,
   )
 
+  private class F2GpuMesh(
+    val spec: F2MeshSpec,
+    var vao: Int = 0,
+    var vbo: Int = 0,
+    var vertexCount: Int = 0,
+    var builtMesh: PerimeterIndependentMesh? = null,
+    var drawCount: Long = 0L,
+    var lastIdentity: Stage04_05FrameIdentity? = null,
+  )
+
   private var ribbonProgram: GlShaderProgram? = null
   private var sparkleProgram: GlShaderProgram? = null
   private var v2Textures: Tab2PerimeterGpuTextures? = null
@@ -452,6 +537,11 @@ class PerimeterWaterLightRenderer(
       add(StripGpuMesh(PerimeterSide.RIGHT, layer))
     }
   }
+  private var f2Meshes: List<F2GpuMesh> = emptyList()
+  private var f2ParticlePaths: List<PerimeterParticlePath> = emptyList()
+  private var f2DrawCounts = mutableMapOf<String, Int>()
+  private val f2BreadcrumbKeys = linkedSetOf<String>()
+  private val refractionUnavailableSessions = HashSet<String>()
   private val particles = PerimeterWaterLightParticles(material)
   private var pointVao: Int = 0
   private var pointVbo: Int = 0
@@ -507,13 +597,22 @@ class PerimeterWaterLightRenderer(
     GLES30.glGetFloatv(GLES30.GL_ALIASED_POINT_SIZE_RANGE, range, 0)
     maxAliasedPointSizePx = if (range[1].isFinite() && range[1] >= 1f) range[1] else 64f
 
-    val vaos = IntArray(strips.size)
-    val vbos = IntArray(strips.size)
-    GLES30.glGenVertexArrays(strips.size, vaos, 0)
-    GLES30.glGenBuffers(strips.size, vbos, 0)
-    for (i in strips.indices) {
-      strips[i].vao = vaos[i]
-      strips[i].vbo = vbos[i]
+    f2Meshes = stageAssets?.f2Contracts?.meshSpecs.orEmpty().map(::F2GpuMesh)
+    if (f2Meshes.isNotEmpty()) {
+      val vaos = IntArray(f2Meshes.size)
+      val vbos = IntArray(f2Meshes.size)
+      GLES30.glGenVertexArrays(f2Meshes.size, vaos, 0)
+      GLES30.glGenBuffers(f2Meshes.size, vbos, 0)
+      f2Meshes.forEachIndexed { index, mesh -> mesh.vao = vaos[index]; mesh.vbo = vbos[index] }
+    } else {
+      val vaos = IntArray(strips.size)
+      val vbos = IntArray(strips.size)
+      GLES30.glGenVertexArrays(strips.size, vaos, 0)
+      GLES30.glGenBuffers(strips.size, vbos, 0)
+      for (i in strips.indices) {
+        strips[i].vao = vaos[i]
+        strips[i].vbo = vbos[i]
+      }
     }
 
     val pVaos = IntArray(2)
@@ -544,11 +643,12 @@ class PerimeterWaterLightRenderer(
   fun draw(
     layout: TaskSceneLayoutSnapshot,
     table: PerimeterArcLengthTable,
-    snapshot: TaskEnergySnapshot,
+    productionSnapshot: TaskEnergySnapshot,
     hdrScale: Float,
     refractionTexId: Int = 0,
     fboWidth: Int = layout.surfaceWidthPx,
     fboHeight: Int = layout.surfaceHeightPx,
+    loopStartMs: Double = TaskEnergyController.T_LOOP_START_MS,
     debugOptions: TaskRenderDebugOptions = TaskRenderDebugOptions.Default,
     assetIdentity: Stage04_05FrameIdentity? = null,
   ) {
@@ -558,25 +658,45 @@ class PerimeterWaterLightRenderer(
         vertexCount = 0,
         drawCalls = 0,
         shaderLinked = rProg != null,
-        vaoIds = strips.map { it.vao },
-        vboIds = strips.map { it.vbo },
+        vaoIds = (strips.map { it.vao } + f2Meshes.map { it.vao }).filter { it != 0 },
+        vboIds = (strips.map { it.vbo } + f2Meshes.map { it.vbo }).filter { it != 0 },
         maxAliasedPointSizePx = maxAliasedPointSizePx,
+        debugInspection = debugOptions.debugInspection,
       )
       return
     }
     val gpuMaterials = v2Textures
     if (useV2Material && gpuMaterials == null) {
-      lastDrawStats = PerimeterDrawStats(shaderLinked = true, usedV2Material = true)
+      lastDrawStats = PerimeterDrawStats(shaderLinked = true, usedV2Material = true, debugInspection = debugOptions.debugInspection)
       return
     }
     val f1Assets = stageAssets
+    val enabledMaterialPasses = debugOptions.enabledMaterialPasses.toMutableSet().apply {
+      if ("B16" !in debugOptions.enabledF2TextureAssets) remove("P08_EVENT_LOCAL_BLOOM")
+    }
+    val inspectionProgress = debugOptions.inspectionProgress
+      ?.takeIf { debugOptions.debugInspection }
+      ?.coerceIn(0f, 1f)
+    val snapshot = inspectionProgress?.let { progress ->
+      productionSnapshot.copy(
+        elapsedMs = (progress * 2_000f).toLong(),
+        releaseProgress = progress,
+        contactReached = progress > 0f,
+        leftProgress = progress,
+        rightProgress = progress,
+        contactIntensity = if (progress > 0f) (1f - progress * 0.45f) else 0f,
+        joinIntensity = ((progress - 0.84f) / 0.16f).coerceIn(0f, 1f),
+        coverageComplete = progress >= 1f,
+        flowTimeSec = progress * 2f,
+      )
+    } ?: productionSnapshot
     val useStage05Material = f1Assets != null &&
       f1Assets.texture("B13") != 0 && f1Assets.texture("B14") != 0 &&
       f1Assets.texture("B15", "main_l.png") != 0 && f1Assets.texture("B17") != 0 &&
       f1Assets.texture("B16", "top_left_l.png") != 0 && f1Assets.texture("B16", "top_right_l.png") != 0 &&
       f1Assets.texture("B16", "bottom_left_l.png") != 0 && f1Assets.texture("B16", "bottom_right_l.png") != 0 &&
       f1Assets.texture("B16", "top_join_l.png") != 0 && f1Assets.texture("B16", "bottom_contact_l.png") != 0
-    rebuildStripsIfNeeded(layout, table)
+    rebuildStripsIfNeeded(layout, table, assetIdentity)
 
     GLES30.glDisable(GLES30.GL_DEPTH_TEST)
     GLES30.glDepthMask(false)
@@ -587,6 +707,11 @@ class PerimeterWaterLightRenderer(
     var drawnRibbonVerts = 0
     var drawnRibbonCalls = 0
     val layerDrawCalls = mutableMapOf<String, Int>()
+    val drawnF2MeshIds = mutableListOf<String>()
+    val f2Fingerprints = mutableMapOf<String, String>()
+    val f2MeshVertexCounts = mutableMapOf<String, Int>()
+    val f2MaterialBindings = mutableMapOf<String, String>()
+    var debugControlPointCount = 0
 
     val hasRefraction = refractionTexId != 0
     // 1. Draw L2 Emerald Veil -> L1 Icy-Blue Body -> L3 Champagne Gold Filament along unified arc-length strips
@@ -606,7 +731,7 @@ class PerimeterWaterLightRenderer(
       rProg.setFloat("uFlowTime", snapshot.flowTimeSec)
       rProg.setFloat(
         "uLoopElapsedSec",
-        ((snapshot.elapsedMs / 1000.0) - (TaskEnergyController.T_LOOP_START_MS / 1000.0)).coerceAtLeast(0.0).toFloat(),
+        ((snapshot.elapsedMs - loopStartMs) / 1000.0).coerceAtLeast(0.0).toFloat(),
       )
       rProg.setFloat("uPhotoWidthPx", table.geometry.widthPx)
       // P0-1: Strictly driven from real snapshot.coverageComplete (left>=0.999 && right>=0.999), never stage label!
@@ -618,6 +743,7 @@ class PerimeterWaterLightRenderer(
       rProg.setInt("uLayerNormalTex", LAYER_NORMAL_TEXTURE_UNIT)
       rProg.setInt("uLayerFlowTex", LAYER_FLOW_TEXTURE_UNIT)
       rProg.setInt("uUseStage05Material", if (useStage05Material) 1 else 0)
+      rProg.setInt("uUseF2Material", 0)
       rProg.setInt("uStageFlowTex", STAGE_FLOW_TEXTURE_UNIT)
       rProg.setInt("uStageNormalTex", STAGE_NORMAL_TEXTURE_UNIT)
       rProg.setInt("uLayerCoverageTex", STAGE_COVERAGE_TEXTURE_UNIT)
@@ -661,10 +787,7 @@ class PerimeterWaterLightRenderer(
         PerimeterRibbonLayer.L2_EMERALD_VEIL to "B05",
         PerimeterRibbonLayer.L3_GOLD_FILAMENT to "B06",
       )
-      val orderedStrips = if (useStage05Material) strips.sortedWith(
-        compareBy<StripGpuMesh> { f1Assets?.perimeterLayerRank(stripLayerSource.getValue(it.layer)) ?: 0 }
-          .thenBy { if (it.side == PerimeterSide.LEFT) 0 else 1 },
-      ) else strips
+      val orderedStrips = if (useStage05Material) emptyList() else strips
       for (strip in orderedStrips) {
         if (strip.vertexCount <= 0 || strip.vao == 0) continue
         val layerEnabled = when (strip.layer) {
@@ -754,26 +877,316 @@ class PerimeterWaterLightRenderer(
           }
         }
       }
-      if (useStage05Material && assetIdentity != null && drawnRibbonCalls > 0) {
-        val identity = assetIdentity
-        val activeAssets = requireNotNull(f1Assets)
-        listOf(
-          "B13" to "perimeter_flow_map_rgb",
-          "B14" to "perimeter_normal_map_rgb",
-          "B17" to "perimeter_color_lut",
-          "B16" to "top_left_l.png",
-          "B16" to "top_right_l.png",
-          "B16" to "bottom_left_l.png",
-          "B16" to "bottom_right_l.png",
-          "B16" to "top_join_l.png",
-          "B16" to "bottom_contact_l.png",
-          "B18" to "B18_layer_order_material_v1.1",
-        ).forEach { (id, hint) ->
-          activeAssets.markConsumed(
-            id, hint, identity.frameId, identity.photoGenerationId, identity.taskId, identity.hostInstanceId,
-            identity.sessionId, identity.layoutRevision, identity.replayToken,
-          )
+      if (useStage05Material) {
+        val assets = requireNotNull(f1Assets)
+        val contracts = assets.f2Contracts
+        val orderedMeshes = if ("B18" in debugOptions.enabledF2TextureAssets) {
+          f2Meshes.sortedBy { mesh ->
+            contracts.compositeOrder.indexOf(mesh.spec.assetId).let { if (it < 0) Int.MAX_VALUE else it }
+          }
+        } else {
+          f2Meshes
         }
+        for (mesh in orderedMeshes) {
+          val spec = mesh.spec
+          val built = mesh.builtMesh
+          if (mesh.vertexCount <= 0 || mesh.vao == 0 || built == null) continue
+          if (spec.assetId !in debugOptions.enabledF2AssetIds) continue
+          val layer = when (spec.materialLayer) {
+            0 -> PerimeterRibbonLayer.L1_ICE_BLUE_BODY
+            1 -> PerimeterRibbonLayer.L2_EMERALD_VEIL
+            2 -> PerimeterRibbonLayer.L3_GOLD_FILAMENT
+            else -> continue
+          }
+          val layerEnabled = when (layer) {
+            PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> debugOptions.showL1
+            PerimeterRibbonLayer.L2_EMERALD_VEIL -> debugOptions.showL2
+            PerimeterRibbonLayer.L3_GOLD_FILAMENT -> debugOptions.showL3
+          }
+          if (!layerEnabled) continue
+          val progress = when (spec.logicalSide) {
+            "LEFT" -> snapshot.leftProgress
+            "RIGHT" -> snapshot.rightProgress
+            "BOTH" -> maxOf(snapshot.leftProgress, snapshot.rightProgress)
+            else -> continue
+          }
+          if (progress <= 0.001f && !snapshot.coverageComplete) continue
+          val materialSpec = contracts.materials.getValue(spec.materialId)
+          val phase = (assets.perimeterPhase(spec.assetId) + (spec.assetId.hashCode().and(0x7fffffff) % 997) / 997f) *
+            (2f * PI.toFloat())
+          val sideSign = when (spec.logicalSide) { "LEFT" -> -1f; "RIGHT" -> 1f; else -> 0f }
+          rProg.setInt("uLayerKind", spec.materialLayer)
+          rProg.setFloat("uLayerAlphaScale", material.alphaScaleFor(layer))
+          rProg.setFloat("uLayerVisibilityBoost", material.v2VisibilityBoostFor(layer))
+          rProg.setFloat("uLayerAlphaCapOverride", minOf(material.alphaCapOverrideFor(layer).takeIf { it > 0f } ?: materialSpec.alphaMax, materialSpec.alphaMax))
+          rProg.setFloat("uGeometryPhase", phase)
+          rProg.setFloat("uSideSign", sideSign)
+          rProg.setFloat("uRevealProgress", progress)
+          rProg.setFloat("uFlowTime", snapshot.flowTimeSec * debugOptions.flowSpeedScale.coerceIn(0.25f, 2f) +
+            sideSign * debugOptions.leftRightPhaseOffsetMs.coerceIn(0f, 100f) / 1000f)
+          rProg.setFloat("uF2BaseAlpha", materialSpec.baseAlpha * when (spec.materialLayer) {
+            1 -> debugOptions.emeraldAlphaScale
+            2 -> debugOptions.goldAlphaScale
+            else -> debugOptions.bodyAlphaScale
+          }.coerceIn(0f, 1.5f))
+          rProg.setFloat("uF2AlphaMax", materialSpec.alphaMax)
+          rProg.setFloat("uF2FlowContribution", if ("B13" in debugOptions.enabledF2TextureAssets) materialSpec.flowContribution else 0f)
+          rProg.setFloat("uF2NormalContribution", if ("B14" in debugOptions.enabledF2TextureAssets) materialSpec.normalContribution * debugOptions.normalScale.coerceIn(0f, 2f) else 0f)
+          rProg.setFloat("uF2FresnelF0", materialSpec.fresnelF0)
+          rProg.setFloat("uF2LutContribution", if ("B17" in debugOptions.enabledF2TextureAssets) materialSpec.lutContribution else 0f)
+          rProg.setFloat("uF2MotionStretch", contracts.motion.stretchAmplitude * debugOptions.localStretchScale.coerceIn(0f, 1.5f))
+          rProg.setFloat("uF2MotionRadius", contracts.motion.stretchRadiusNormalizedArc)
+          rProg.setFloat("uF2NormalDisplacement", contracts.motion.normalDisplacementPhotoW)
+          val widthScale = when {
+            spec.assetId == "B03" || spec.assetId == "B04" -> debugOptions.secondaryWidthScale
+            spec.assetId == "B02" || spec.assetId in setOf("B07", "B08", "B09", "B10") -> debugOptions.mainWidthScale
+            else -> 1f
+          }.coerceIn(0.3f, 1.8f)
+          rProg.setFloat("uF2WidthScale", widthScale)
+          rProg.setFloat("uF2BaseWidthPhotoW", spec.baseWidthPhotoW)
+          rProg.setFloat("uF2FresnelScale", debugOptions.fresnelScale.coerceIn(0f, 1.5f))
+          rProg.setFloat("uF2LocalBloomScale", debugOptions.localBloomScale.coerceIn(0f, 1.5f))
+          rProg.setVec2("uFboSize", fboWidth.coerceAtLeast(1).toFloat(), fboHeight.coerceAtLeast(1).toFloat())
+          rProg.setInt("uF2DebugPassMask", f2MaterialPassMask(enabledMaterialPasses))
+          rProg.setInt("uF2DebugWireframe", if (debugOptions.showF2Wireframe) 1 else 0)
+          rProg.setFloat("uBottomContactActivation", snapshot.contactIntensity)
+          rProg.setFloat("uTopJoinActivation", snapshot.joinIntensity)
+          rProg.setFloat("uLeftBottomCornerActivation", if (snapshot.leftProgress >= table.geometry.bottomCornerEndFrac) 1f else 0f)
+          rProg.setFloat("uRightBottomCornerActivation", if (snapshot.rightProgress >= table.geometry.bottomCornerEndFrac) 1f else 0f)
+          rProg.setFloat("uLeftTopCornerActivation", if (snapshot.leftProgress >= table.geometry.topCornerStartFrac) 1f else 0f)
+          rProg.setFloat("uRightTopCornerActivation", if (snapshot.rightProgress >= table.geometry.topCornerStartFrac) 1f else 0f)
+          rProg.setFloat("uF2RefractionScalePx", materialSpec.refractionScalePxAtPhotoW918 * table.geometry.widthPx / 918f * debugOptions.refractionScale.coerceIn(0f, 1.8f))
+          if (gpuMaterials != null) {
+            val textures = gpuMaterials.layers.getValue(layer)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textures.rgba)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textures.normal)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE3); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textures.flow)
+            rProg.setFloat("uLayerSpeed", gpuMaterials.relativeSpeeds.getValue(layer))
+          }
+          bindStageTexture(STAGE_COVERAGE_TEXTURE_UNIT, assets.texture("B15", spec.coverageTexture))
+          val coverageLane = when (spec.coverageTexture) {
+            "main_l.png" -> "B15_MAIN"
+            "secondary_l.png" -> "B15_SECONDARY"
+            "emerald_l.png" -> "B15_EMERALD"
+            "gold_l.png" -> "B15_GOLD"
+            else -> error("F2_COVERAGE_LANE_UNSUPPORTED:${spec.coverageTexture}")
+          }
+          val coverageEnabled = coverageLane in debugOptions.enabledF2TextureAssets
+          rProg.setFloat("uF2CoverageEnabled", if (coverageEnabled) 1f else 0f)
+          rProg.setInt("uLayerCoverageTex", STAGE_COVERAGE_TEXTURE_UNIT)
+          rProg.setInt("uUseStage05Material", 1)
+          rProg.setInt("uUseF2Material", 1)
+          rProg.setInt("uF2ResourceSeed", spec.assetId.drop(1).toIntOrNull() ?: 0)
+          val cornerActivation = when (spec.assetId) {
+            "B07" -> if (snapshot.leftProgress >= table.geometry.topCornerStartFrac) 1f else 0f
+            "B08" -> if (snapshot.rightProgress >= table.geometry.topCornerStartFrac) 1f else 0f
+            "B09" -> if (snapshot.leftProgress >= table.geometry.bottomCornerEndFrac) 1f else 0f
+            "B10" -> if (snapshot.rightProgress >= table.geometry.bottomCornerEndFrac) 1f else 0f
+            else -> 1f
+          }
+          rProg.setFloat("uF2EventActivation", cornerActivation)
+
+          GLES30.glBindVertexArray(mesh.vao)
+          GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, mesh.vertexCount)
+          drawnRibbonVerts += mesh.vertexCount
+          drawnRibbonCalls++
+          drawnF2MeshIds += spec.assetId
+          f2Fingerprints[spec.assetId] = built.geometryFingerprint
+          f2MeshVertexCounts[spec.assetId] = mesh.vertexCount
+          f2MaterialBindings[spec.assetId] = spec.materialId
+          if (assetIdentity != null) {
+            val identity = assetIdentity
+            if (mesh.drawCount == 0L) {
+              recordF2BreadcrumbOnce(
+                event = "WATERLIGHT_MATERIAL_BOUND", assetId = spec.assetId, identity = identity,
+                contextEpoch = assets.contextEpoch,
+                metrics = mapOf(
+                  "materialId" to spec.materialId,
+                  "textureResourceId" to listOf("B13", "B14", coverageLane, "B17", "B16"),
+                  "textureSlot" to listOf(STAGE_FLOW_TEXTURE_UNIT, STAGE_NORMAL_TEXTURE_UNIT, STAGE_COVERAGE_TEXTURE_UNIT,
+                    STAGE_COLOR_LUT_TEXTURE_UNIT, STAGE_BLOOM_BOTTOM_CONTACT_TEXTURE_UNIT),
+                  "shaderProgramId" to rProg.programId,
+                  "materialPassId" to enabledMaterialPasses.sorted(),
+                  "coverageMode" to "B15_MULTIPLICATIVE_${if (coverageEnabled) "ENABLED" else "DEBUG_DISABLED"}",
+                  "blendMode" to "SRC_ALPHA_ONE_MINUS_SRC_ALPHA",
+                  "refractionSourceFrame" to if (hasRefraction) identity.frameId else "UNAVAILABLE",
+                  "geometryRange" to listOf(0, mesh.vertexCount),
+                  "drawFrameId" to identity.frameId,
+                  "contributionTestId" to "GPU_VISUAL_ABLATION_NOT_RUN",
+                ),
+              )
+            }
+            if (progress in 0.01f..0.99f && debugOptions.localStretchScale > 0f) {
+              recordF2BreadcrumbOnce(
+                event = "LOCAL_STRETCH_ACTIVATED", assetId = spec.assetId, identity = identity,
+                contextEpoch = assets.contextEpoch,
+                metrics = mapOf(
+                  "materialId" to spec.materialId, "progress" to progress,
+                  "stretchAmplitude" to contracts.motion.stretchAmplitude * debugOptions.localStretchScale.coerceIn(0f, 1.5f),
+                  "stretchRadiusNormalizedArc" to contracts.motion.stretchRadiusNormalizedArc,
+                  "shaderProgramId" to rProg.programId, "drawFrameId" to identity.frameId,
+                  "activationModel" to "uF2MotionStretch_activeFront_exp_falloff",
+                ),
+              )
+            }
+            if (cornerActivation > 0f && spec.assetId in setOf("B07", "B08", "B09", "B10")) {
+              recordF2BreadcrumbOnce(
+                event = "CORNER_LOOP_ACTIVATED", assetId = spec.assetId, identity = identity,
+                contextEpoch = assets.contextEpoch,
+                metrics = mapOf(
+                  "materialId" to spec.materialId, "cornerActivation" to cornerActivation,
+                  "progress" to progress, "geometryFingerprint" to built.geometryFingerprint,
+                  "vertexCount" to mesh.vertexCount, "drawFrameId" to identity.frameId,
+                ),
+              )
+            }
+            if (spec.assetId == "B02" && snapshot.joinIntensity > 0f) {
+              recordF2BreadcrumbOnce(
+                event = "TOP_JOIN_RENDERED", assetId = "B02", identity = identity,
+                contextEpoch = assets.contextEpoch,
+                metrics = mapOf(
+                  "joinIntensity" to snapshot.joinIntensity, "progress" to progress,
+                  "materialId" to spec.materialId, "geometryFingerprint" to built.geometryFingerprint,
+                  "drawFrameId" to identity.frameId,
+                  "renderMode" to if (debugOptions.debugInspection) "DEBUG_INSPECTION" else "PRODUCTION_RECOGNITION",
+                ),
+              )
+            }
+          }
+          val layerCode = when (layer) {
+            PerimeterRibbonLayer.L1_ICE_BLUE_BODY -> "L1"
+            PerimeterRibbonLayer.L2_EMERALD_VEIL -> "L2"
+            PerimeterRibbonLayer.L3_GOLD_FILAMENT -> "L3"
+          }
+          layerDrawCalls[layerCode] = (layerDrawCalls[layerCode] ?: 0) + 1
+          mesh.drawCount++
+          val reportBucket = if (mesh.drawCount > 0) 63 - java.lang.Long.numberOfLeadingZeros(mesh.drawCount) else -1
+          val previousBucket = f2DrawCounts[spec.assetId] ?: -1
+          if (assetIdentity != null && reportBucket > previousBucket) {
+            f2DrawCounts[spec.assetId] = reportBucket
+            RuntimeBreadcrumbStore.record(
+              event = "WATERLIGHT_MESH_DRAW",
+              status = "GPU_DRAW_SUBMITTED",
+              module = "PerimeterWaterLightRenderer",
+              photoGenerationId = assetIdentity.photoGenerationId,
+              taskId = assetIdentity.taskId,
+              sessionId = assetIdentity.sessionId,
+              hostInstanceId = assetIdentity.hostInstanceId,
+              contextEpoch = assets.contextEpoch,
+              layoutRevision = assetIdentity.layoutRevision,
+              replayToken = assetIdentity.replayToken,
+              durable = mesh.drawCount == 1L,
+              metrics = mapOf(
+                "assetId" to spec.assetId, "sourcePathId" to built.sourcePathId,
+                "sourceRevision" to spec.sourceRevision, "geometryFingerprint" to built.geometryFingerprint,
+                "meshId" to "${spec.assetId}:${built.geometryFingerprint.take(12)}:${assets.contextEpoch}:${assetIdentity.layoutRevision}",
+                "vertexCount" to mesh.vertexCount, "indexCount" to 0,
+                "pathLengthPx" to built.pathLengthPx, "materialId" to spec.materialId,
+                "activeArcIntervals" to listOf(listOf(0f, progress)),
+                "widthMinPx" to spec.baseWidthPhotoW * table.geometry.widthPx * (1f - spec.widthVariation * 0.5f),
+                "widthMaxPx" to spec.baseWidthPhotoW * table.geometry.widthPx * (1f + spec.widthVariation * 0.5f),
+                "alphaMin" to 0f, "alphaMax" to materialSpec.alphaMax,
+                "frameId" to assetIdentity.frameId, "timestampMonotonicMs" to snapshot.elapsedMs,
+                "sessionIdentity" to assetIdentity.sessionId,
+                "glErrorCheckedByHostAfterPass" to true,
+                "debugInspection" to debugOptions.debugInspection,
+                "enabledMaterialPasses" to enabledMaterialPasses.sorted(),
+                "enabledTextureAssets" to debugOptions.enabledF2TextureAssets.sorted(),
+                "wireframe" to debugOptions.showF2Wireframe,
+                "drawCount" to mesh.drawCount,
+              ),
+            )
+          }
+          if (assetIdentity != null && !debugOptions.debugInspection) {
+            val identity = assetIdentity
+            assets.markConsumed(
+              spec.assetId, spec.sourcePath.substringAfter("stage04_05_waterlight/"), identity.frameId,
+              identity.photoGenerationId, identity.taskId, identity.hostInstanceId, identity.sessionId,
+              identity.layoutRevision, identity.replayToken, "independent_svg_control_points", "perimeter.independent_mesh",
+            )
+            if (coverageEnabled) assets.markConsumed(
+                "B15", spec.coverageTexture, identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uLayerCoverageTex", "perimeter.layer_coverage_maps",
+              )
+              if ("B13" in debugOptions.enabledF2TextureAssets) assets.markConsumed(
+                "B13", "perimeter_flow_map_rgb", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uStageFlowTex", "perimeter.flow_map",
+              )
+              if ("B14" in debugOptions.enabledF2TextureAssets) assets.markConsumed(
+                "B14", "perimeter_normal_map_rgb", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uStageNormalTex", "perimeter.normal_map",
+              )
+              if ("B17" in debugOptions.enabledF2TextureAssets) assets.markConsumed(
+                "B17", "perimeter_color_lut", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uPerimeterColorLut", "perimeter.progress_color_lut",
+              )
+            if ("B18" in debugOptions.enabledF2TextureAssets) assets.markConsumed(
+                "B18", "B18_layer_order_material_v1.1", identity.frameId, identity.photoGenerationId,
+                identity.taskId, identity.hostInstanceId, identity.sessionId, identity.layoutRevision,
+                identity.replayToken, null, "perimeter.layer_composite_order",
+              )
+            val eventTexture = when (spec.assetId) {
+              "B07" -> "top_left_l.png" to "uBloomTopLeft"
+              "B08" -> "top_right_l.png" to "uBloomTopRight"
+              "B09" -> "bottom_left_l.png" to "uBloomBottomLeft"
+              "B10" -> "bottom_right_l.png" to "uBloomBottomRight"
+              else -> null
+            }
+            if (eventTexture != null && cornerActivation > 0f &&
+              "P08_EVENT_LOCAL_BLOOM" in enabledMaterialPasses
+            ) {
+              assets.markConsumed(
+                "B16", eventTexture.first, identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                eventTexture.second, "perimeter.event_local_bloom",
+              )
+            }
+            if (spec.assetId == "B02" && snapshot.contactIntensity > 0f &&
+              "P08_EVENT_LOCAL_BLOOM" in enabledMaterialPasses
+            ) {
+              assets.markConsumed(
+                "B16", "bottom_contact_l.png", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uBloomBottomContact", "perimeter.event_local_bloom",
+              )
+            }
+            if (spec.assetId == "B02" && snapshot.joinIntensity > 0f &&
+              "P08_EVENT_LOCAL_BLOOM" in enabledMaterialPasses
+            ) {
+              assets.markConsumed(
+                "B16", "top_join_l.png", identity.frameId, identity.photoGenerationId, identity.taskId,
+                identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
+                "uBloomTopJoin", "perimeter.event_local_bloom",
+              )
+            }
+          }
+        }
+      }
+      if (debugOptions.debugInspection) {
+        debugControlPointCount = drawF2MappedControlPoints(layout, debugOptions.enabledF2AssetIds)
+      }
+      if (useStage05Material && !hasRefraction && assetIdentity != null &&
+        "P02_LOCAL_REFRACTION" in enabledMaterialPasses &&
+        refractionUnavailableSessions.add(assetIdentity.sessionId)
+      ) {
+        RuntimeBreadcrumbStore.record(
+          event = "WATERLIGHT_REFRACTION_SOURCE_STATUS",
+          status = "REFRACTION_SOURCE_UNAVAILABLE",
+          module = "PerimeterWaterLightRenderer",
+          photoGenerationId = assetIdentity.photoGenerationId,
+          taskId = assetIdentity.taskId,
+          sessionId = assetIdentity.sessionId,
+          hostInstanceId = assetIdentity.hostInstanceId,
+          contextEpoch = f1Assets?.contextEpoch ?: 0L,
+          layoutRevision = assetIdentity.layoutRevision,
+          replayToken = assetIdentity.replayToken,
+          durable = true,
+          metrics = mapOf("reason" to "same_frame_refraction_texture_not_available", "fallbackUsed" to false),
+        )
       }
       GLES30.glBindVertexArray(0)
       if (gpuMaterials != null) {
@@ -811,13 +1224,23 @@ class PerimeterWaterLightRenderer(
     var contactHighlightDrawCalls = 0
     var usedQuadFallback = false
     val sProg = sparkleProgram
-    if (debugOptions.showL4 && sProg != null && pointVao != 0 && pointVbo != 0) {
+    val particlesEnabled = "P07_DROPLET_SPARKLE" in enabledMaterialPasses
+    val eventsEnabled = "P08_EVENT_LOCAL_BLOOM" in enabledMaterialPasses
+    if (debugOptions.showL4 && (particlesEnabled || eventsEnabled) &&
+      sProg != null && pointVao != 0 && pointVbo != 0
+    ) {
       val particleCounts = particles.buildDynamicPoints(
         table = table,
         layout = layout,
         snapshot = snapshot,
         dropletRelativeSpeed = gpuMaterials?.dropletRelativeSpeed ?: 1f,
-        includeTaskChannelDroplets = stageAssets == null,
+        dropletDensityScale = debugOptions.particleDensityScale.coerceIn(0f, 2f),
+        independentPaths = f2ParticlePaths,
+        includeTaskChannelDroplets = stageAssets == null && particlesEnabled && "B12" in debugOptions.enabledF2TextureAssets,
+        includePerimeterDroplets = particlesEnabled && "B12" in debugOptions.enabledF2TextureAssets,
+        includeCornerSparkles = particlesEnabled && "B11" in debugOptions.enabledF2TextureAssets,
+        includeContactHighlights = eventsEnabled,
+        includeJoinHighlights = eventsEnabled,
       )
       sparkleCount = particleCounts.totalPointCount
       perimeterDropletCount = particleCounts.perimeterDropletCount
@@ -832,8 +1255,8 @@ class PerimeterWaterLightRenderer(
         sProg.setFloat("uHdrScale", hdrScale)
         sProg.setInt("uTaskVisualDebug", debugOptions.mode.shaderDebugId)
         sProg.setInt("uDirectDisplayLdr", if (material.directDisplayLdr) 1 else 0)
-        val stageDropAtlas = f1Assets?.texture("B12") ?: 0
-        val stageSparkleAtlas = f1Assets?.texture("B11") ?: 0
+        val stageDropAtlas = if ("B12" in debugOptions.enabledF2TextureAssets) f1Assets?.texture("B12") ?: 0 else 0
+        val stageSparkleAtlas = if ("B11" in debugOptions.enabledF2TextureAssets) f1Assets?.texture("B11") ?: 0 else 0
         val stageContactMask = f1Assets?.texture("A09") ?: 0
         val useStageSprites = stageDropAtlas != 0
         sProg.setInt("uUseDropletAtlas", if (useStageSprites || gpuMaterials != null) 1 else 0)
@@ -961,6 +1384,30 @@ class PerimeterWaterLightRenderer(
                 "uPhotoContactGlowMask", "orb_energy.photo_contact_glow_mask", contactHighlightCount.toLong(),
               )
             }
+            if (sparkleCount > 0) {
+              recordF2BreadcrumbOnce(
+                event = "WATERLIGHT_PARTICLE_EMITTED", assetId = "B11_B12", identity = identity,
+                contextEpoch = f1Assets?.contextEpoch ?: identity.contextEpoch,
+                metrics = mapOf(
+                  "sparkleCount" to sparkleCount, "perimeterDropletCount" to perimeterDropletCount,
+                  "cornerSparkleCount" to particleCounts.cornerSparkleCount,
+                  "contactHighlightCount" to contactHighlightCount, "joinHighlightCount" to joinHighlightCount,
+                  "drawCalls" to sparkleCalls, "drawFrameId" to identity.frameId,
+                  "renderMode" to if (debugOptions.debugInspection) "DEBUG_INSPECTION" else "PRODUCTION_RECOGNITION",
+                ),
+              )
+            }
+            if (joinHighlightCount > 0) {
+              recordF2BreadcrumbOnce(
+                event = "TOP_JOIN_RENDERED", assetId = "B11_JOIN_GLINT", identity = identity,
+                contextEpoch = f1Assets?.contextEpoch ?: identity.contextEpoch,
+                metrics = mapOf(
+                  "joinHighlightCount" to joinHighlightCount, "drawCalls" to sparkleCalls,
+                  "drawFrameId" to identity.frameId,
+                  "renderMode" to if (debugOptions.debugInspection) "DEBUG_INSPECTION" else "PRODUCTION_RECOGNITION",
+                ),
+              )
+            }
           }
         } else if (gpuMaterials != null) {
           GLES30.glActiveTexture(GLES30.GL_TEXTURE4)
@@ -973,8 +1420,8 @@ class PerimeterWaterLightRenderer(
       vertexCount = drawnRibbonVerts,
       drawCalls = drawnRibbonCalls,
       shaderLinked = true,
-      vaoIds = strips.map { it.vao },
-      vboIds = strips.map { it.vbo },
+      vaoIds = (strips.map { it.vao } + f2Meshes.map { it.vao }).filter { it != 0 },
+      vboIds = (strips.map { it.vbo } + f2Meshes.map { it.vbo }).filter { it != 0 },
       sparkleCount = sparkleCount,
       sparkleDrawCalls = sparkleCalls,
       usedQuadFallback = usedQuadFallback,
@@ -1003,6 +1450,13 @@ class PerimeterWaterLightRenderer(
       contactHighlightDrawCalls = contactHighlightDrawCalls,
       taskChannelDropletCount = taskChannelDropletCount,
       joinHighlightCount = joinHighlightCount,
+      independentMeshDraws = drawnF2MeshIds.size,
+      independentMeshIds = drawnF2MeshIds.toList(),
+      geometryFingerprints = f2Fingerprints.toMap(),
+      f2MeshVertexCounts = f2MeshVertexCounts.toMap(),
+      f2MaterialBindings = f2MaterialBindings.toMap(),
+      debugControlPointCount = debugControlPointCount,
+      debugInspection = debugOptions.debugInspection,
     )
   }
 
@@ -1026,7 +1480,97 @@ class PerimeterWaterLightRenderer(
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
   }
 
-  private fun rebuildStripsIfNeeded(layout: TaskSceneLayoutSnapshot, table: PerimeterArcLengthTable) {
+  private fun recordF2BreadcrumbOnce(
+    event: String,
+    assetId: String,
+    identity: Stage04_05FrameIdentity,
+    contextEpoch: Long,
+    status: String = "GPU_DRAW_SUBMITTED",
+    metrics: Map<String, Any?>,
+  ) {
+    val key = "${identity.sessionId}:$event:$assetId"
+    if (!f2BreadcrumbKeys.add(key)) return
+    if (f2BreadcrumbKeys.size > 256) f2BreadcrumbKeys.remove(f2BreadcrumbKeys.first())
+    RuntimeBreadcrumbStore.record(
+      event = event,
+      status = status,
+      module = "PerimeterWaterLightRenderer",
+      photoGenerationId = identity.photoGenerationId,
+      taskId = identity.taskId,
+      sessionId = identity.sessionId,
+      hostInstanceId = identity.hostInstanceId,
+      contextEpoch = contextEpoch,
+      layoutRevision = identity.layoutRevision,
+      replayToken = identity.replayToken,
+      durable = true,
+      metrics = metrics + mapOf(
+        "sourceAssetId" to assetId,
+        "sessionIdentity" to identity.sessionId,
+        "timestampMonotonicMs" to android.os.SystemClock.elapsedRealtime(),
+      ),
+    )
+  }
+
+  private fun f2MaterialPassMask(enabled: Set<String>): Int = listOf(
+    "P01_TRANSPARENT_WATER_BODY", "P02_LOCAL_REFRACTION", "P03_INTERNAL_FLOW",
+    "P04_FRESNEL_HIGHLIGHT", "P05_EMERALD_FILAMENT", "P06_GOLD_FILAMENT",
+    "P07_DROPLET_SPARKLE", "P08_EVENT_LOCAL_BLOOM",
+  ).foldIndexed(0) { index, mask, pass -> if (pass in enabled) mask or (1 shl index) else mask }
+
+  private fun drawF2MappedControlPoints(
+    layout: TaskSceneLayoutSnapshot,
+    enabledAssetIds: Set<String>,
+  ): Int {
+    val activeProgram = sparkleProgram ?: return 0
+    val points = f2Meshes.asSequence()
+      .filter { it.spec.assetId in enabledAssetIds }
+      .flatMap { it.builtMesh?.mappedControlPoints.orEmpty().asSequence() }
+      .distinct()
+      .take(PerimeterWaterLightParticles.MAX_POINTS)
+      .toList()
+    if (points.isEmpty() || pointVao == 0 || pointVbo == 0) return 0
+    val packed = FloatArray(points.size * PerimeterWaterLightParticles.POINT_STRIDE_FLOATS)
+    points.forEachIndexed { index, point ->
+      val offset = index * PerimeterWaterLightParticles.POINT_STRIDE_FLOATS
+      packed[offset] = (point.x / layout.surfaceWidthPx.coerceAtLeast(1)) * 2f - 1f
+      packed[offset + 1] = 1f - (point.y / layout.surfaceHeightPx.coerceAtLeast(1)) * 2f
+      packed[offset + 2] = 6f
+      packed[offset + 3] = 1f
+      packed[offset + 4] = 1f
+      packed[offset + 5] = -1f
+    }
+    val strideBytes = PerimeterWaterLightParticles.POINT_STRIDE_FLOATS * 4
+    activeProgram.use()
+    activeProgram.setInt("uUseQuad", 0)
+    activeProgram.setInt("uTaskVisualDebug", TaskVisualDebugMode.GEOMETRY_MAGENTA.shaderDebugId)
+    activeProgram.setFloat("uHdrScale", 1f)
+    activeProgram.setInt("uDirectDisplayLdr", if (material.directDisplayLdr) 1 else 0)
+    activeProgram.setInt("uUseDropletAtlas", 0)
+    activeProgram.setInt("uUseSparkleAtlas", 0)
+    activeProgram.setInt("uUsePhotoContactMask", 0)
+    GLES30.glBindVertexArray(pointVao)
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, pointVbo)
+    GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, packed.size * 4, GlBufferUtils.toFloatBuffer(packed))
+    GLES30.glEnableVertexAttribArray(0)
+    GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
+    GLES30.glEnableVertexAttribArray(1)
+    GLES30.glVertexAttribPointer(1, 1, GLES30.GL_FLOAT, false, strideBytes, 8)
+    GLES30.glEnableVertexAttribArray(2)
+    GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, strideBytes, 12)
+    GLES30.glEnableVertexAttribArray(3)
+    GLES30.glVertexAttribPointer(3, 1, GLES30.GL_FLOAT, false, strideBytes, 16)
+    GLES30.glEnableVertexAttribArray(4)
+    GLES30.glVertexAttribPointer(4, 1, GLES30.GL_FLOAT, false, strideBytes, 20)
+    GLES30.glDrawArrays(GLES30.GL_POINTS, 0, points.size)
+    GLES30.glBindVertexArray(0)
+    return points.size
+  }
+
+  private fun rebuildStripsIfNeeded(
+    layout: TaskSceneLayoutSnapshot,
+    table: PerimeterArcLengthTable,
+    identity: Stage04_05FrameIdentity? = null,
+  ) {
     if (
       cachedPhoto == layout.photoFrame &&
       cachedSurfaceW == layout.surfaceWidthPx &&
@@ -1041,32 +1585,143 @@ class PerimeterWaterLightRenderer(
     cachedTable = table
 
     val strideBytes = PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX * 4
-    for (strip in strips) {
-      if (strip.vao == 0 || strip.vbo == 0) continue
-      val verts = PerimeterRibbonMeshBuilder.buildLayerStripNdc(
-        table = table,
-        side = strip.side,
-        layer = strip.layer,
-        surfaceWidthPx = layout.surfaceWidthPx,
-        surfaceHeightPx = layout.surfaceHeightPx,
-        widthProfile = material.widthProfile,
-      )
-      strip.vertexCount = verts.size / PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX
+    if (f2Meshes.isNotEmpty()) {
+      val assets = requireNotNull(stageAssets) { "F2_STAGE_ASSETS_MISSING" }
+      for (gpuMesh in f2Meshes) {
+        if (gpuMesh.vao == 0 || gpuMesh.vbo == 0) continue
+        val spec = gpuMesh.spec
+        val source = assets.svgGeometry[spec.assetId] ?: error("F2_SOURCE_SVG_NOT_COMPILED:${spec.assetId}")
+        val buildStartNs = android.os.SystemClock.elapsedRealtimeNanos()
+        val mesh = PerimeterIndependentMeshBuilder.build(
+          asset = source,
+          spec = spec,
+          referenceFrame = assets.f2Contracts.referenceFrame,
+          liveTable = table,
+          surfaceWidthPx = layout.surfaceWidthPx,
+          surfaceHeightPx = layout.surfaceHeightPx,
+          adaptiveErrorPx = assets.f2Contracts.adaptiveErrorTargetPx,
+          maximumSamples = assets.f2Contracts.maximumSamplesPerPath,
+          layoutRevision = identity?.layoutRevision ?: 0L,
+        )
+        gpuMesh.builtMesh = mesh
+        gpuMesh.lastIdentity = identity
+        gpuMesh.vertexCount = mesh.vertices.size / PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX
+        GLES30.glBindVertexArray(gpuMesh.vao)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, gpuMesh.vbo)
+        GLES30.glBufferData(
+          GLES30.GL_ARRAY_BUFFER,
+          mesh.vertices.size * 4,
+          GlBufferUtils.toFloatBuffer(mesh.vertices),
+          GLES30.GL_STATIC_DRAW,
+        )
+        GLES30.glEnableVertexAttribArray(0)
+        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
+        GLES30.glEnableVertexAttribArray(1)
+        GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, strideBytes, 8)
+        GLES30.glEnableVertexAttribArray(2)
+        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 20)
+        val elapsedMs = (android.os.SystemClock.elapsedRealtimeNanos() - buildStartNs) / 1_000_000f
+        val sourcePath = source.paths.single { it.pathId == mesh.sourcePathId }
+        RuntimeBreadcrumbStore.record(
+          event = "MESH_GEOMETRY_MAPPED",
+          status = "INDEPENDENT_SOURCE_CURVE_MAPPED",
+          module = "PerimeterIndependentMeshBuilder",
+          photoGenerationId = identity?.photoGenerationId ?: 0L,
+          taskId = identity?.taskId ?: 0L,
+          sessionId = identity?.sessionId ?: "NO_SESSION",
+          hostInstanceId = identity?.hostInstanceId ?: "NO_HOST",
+          contextEpoch = assets.contextEpoch,
+          layoutRevision = identity?.layoutRevision ?: 0L,
+          replayToken = identity?.replayToken ?: 0L,
+          durable = true,
+          metrics = mapOf(
+            "assetId" to spec.assetId, "sourcePathId" to mesh.sourcePathId,
+            "sourcePath" to spec.sourcePath, "sourceRevision" to spec.sourceRevision,
+            "sourceCommands" to sourcePath.sourceCommands,
+            "sourceControlPointCount" to sourcePath.originalControlPoints.size,
+            "mappedControlPoints" to mesh.mappedControlPoints.map { listOf(it.x, it.y) },
+            "geometryFingerprint" to mesh.geometryFingerprint,
+            "meshId" to "${spec.assetId}:${mesh.geometryFingerprint.take(12)}:${assets.contextEpoch}:${identity?.layoutRevision ?: 0L}",
+            "sampleCount" to mesh.centerlineSamples.size, "pathLengthPx" to mesh.pathLengthPx,
+            "adaptiveErrorTargetPx" to assets.f2Contracts.adaptiveErrorTargetPx,
+            "layoutRevision" to (identity?.layoutRevision ?: 0L),
+          ),
+        )
+        RuntimeBreadcrumbStore.record(
+          event = "INDEPENDENT_MESH_CREATED",
+          status = "SOURCE_CONTROL_POINTS_CONSUMED",
+          module = "PerimeterIndependentMeshBuilder",
+          photoGenerationId = identity?.photoGenerationId ?: 0L,
+          taskId = identity?.taskId ?: 0L,
+          sessionId = identity?.sessionId ?: "NO_SESSION",
+          hostInstanceId = identity?.hostInstanceId ?: "NO_HOST",
+          contextEpoch = assets.contextEpoch,
+          layoutRevision = identity?.layoutRevision ?: 0L,
+          replayToken = identity?.replayToken ?: 0L,
+          durable = true,
+          metrics = mapOf(
+            "assetId" to spec.assetId, "sourcePathId" to mesh.sourcePathId,
+            "geometryFingerprint" to mesh.geometryFingerprint,
+            "meshId" to "${spec.assetId}:${mesh.geometryFingerprint.take(12)}:${assets.contextEpoch}:${identity?.layoutRevision ?: 0L}",
+            "vertexCount" to gpuMesh.vertexCount, "indexCount" to 0,
+            "vertexBufferRange" to listOf(0, mesh.vertices.size), "indexBufferRange" to listOf(-1, 0),
+            "materialId" to spec.materialId, "motionProfileId" to spec.motionProfileId,
+            "sourceControlPointCount" to sourcePath.originalControlPoints.size,
+            "sampleCount" to mesh.centerlineSamples.size, "pathLengthPx" to mesh.pathLengthPx,
+            "meshBuildTimeMs" to elapsedMs,
+          ),
+        )
+        RuntimeBreadcrumbStore.record(
+          event = "MESH_GPU_BUFFER_UPLOADED",
+          status = "STATIC_VERTEX_BUFFER_READY",
+          module = "PerimeterWaterLightRenderer",
+          photoGenerationId = identity?.photoGenerationId ?: 0L,
+          taskId = identity?.taskId ?: 0L,
+          sessionId = identity?.sessionId ?: "NO_SESSION",
+          hostInstanceId = identity?.hostInstanceId ?: "NO_HOST",
+          contextEpoch = assets.contextEpoch,
+          layoutRevision = identity?.layoutRevision ?: 0L,
+          replayToken = identity?.replayToken ?: 0L,
+          durable = true,
+          metrics = mapOf(
+            "assetId" to spec.assetId, "geometryFingerprint" to mesh.geometryFingerprint,
+            "vertexCount" to gpuMesh.vertexCount, "vertexBytes" to mesh.vertices.size * 4,
+            "bufferId" to gpuMesh.vbo, "contextEpoch" to assets.contextEpoch,
+          ),
+        )
+      }
+      f2ParticlePaths = f2Meshes.mapNotNull { gpuMesh ->
+        gpuMesh.builtMesh?.takeIf { gpuMesh.vertexCount > 0 }?.let { geometry ->
+          PerimeterParticlePath(
+            assetId = gpuMesh.spec.assetId,
+            geometry = geometry,
+            baseWidthPx = gpuMesh.spec.baseWidthPhotoW * table.geometry.widthPx,
+          )
+        }
+      }
+    } else {
+      for (strip in strips) {
+        if (strip.vao == 0 || strip.vbo == 0) continue
+        val verts = PerimeterRibbonMeshBuilder.buildLayerStripNdc(
+          table = table,
+          side = strip.side,
+          layer = strip.layer,
+          surfaceWidthPx = layout.surfaceWidthPx,
+          surfaceHeightPx = layout.surfaceHeightPx,
+          widthProfile = material.widthProfile,
+        )
+        strip.vertexCount = verts.size / PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX
 
-      GLES30.glBindVertexArray(strip.vao)
-      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, strip.vbo)
-      GLES30.glBufferData(
-        GLES30.GL_ARRAY_BUFFER,
-        verts.size * 4,
-        GlBufferUtils.toFloatBuffer(verts),
-        GLES30.GL_DYNAMIC_DRAW,
-      )
-      GLES30.glEnableVertexAttribArray(0)
-      GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
-      GLES30.glEnableVertexAttribArray(1)
-      GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, strideBytes, 8)
-      GLES30.glEnableVertexAttribArray(2)
-      GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 20)
+        GLES30.glBindVertexArray(strip.vao)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, strip.vbo)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, verts.size * 4, GlBufferUtils.toFloatBuffer(verts), GLES30.GL_DYNAMIC_DRAW)
+        GLES30.glEnableVertexAttribArray(0)
+        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
+        GLES30.glEnableVertexAttribArray(1)
+        GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, strideBytes, 8)
+        GLES30.glEnableVertexAttribArray(2)
+        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 20)
+      }
     }
     GLES30.glBindVertexArray(0)
   }
@@ -1079,8 +1734,8 @@ class PerimeterWaterLightRenderer(
     ribbonProgram = null
     sparkleProgram?.release()
     sparkleProgram = null
-    val vaos = strips.map { it.vao }.filter { it != 0 }.toIntArray()
-    val vbos = strips.map { it.vbo }.filter { it != 0 }.toIntArray()
+    val vaos = (strips.map { it.vao } + f2Meshes.map { it.vao }).filter { it != 0 }.toIntArray()
+    val vbos = (strips.map { it.vbo } + f2Meshes.map { it.vbo }).filter { it != 0 }.toIntArray()
     if (vaos.isNotEmpty()) GLES30.glDeleteVertexArrays(vaos.size, vaos, 0)
     if (vbos.isNotEmpty()) GLES30.glDeleteBuffers(vbos.size, vbos, 0)
     for (s in strips) {
@@ -1088,6 +1743,36 @@ class PerimeterWaterLightRenderer(
       s.vbo = 0
       s.vertexCount = 0
     }
+    f2Meshes.forEach { mesh ->
+      val identity = mesh.lastIdentity
+      val built = mesh.builtMesh
+      if (identity != null && built != null) {
+        recordF2BreadcrumbOnce(
+          event = "WATERLIGHT_MESH_RELEASED", assetId = mesh.spec.assetId, identity = identity,
+          contextEpoch = stageAssets?.contextEpoch ?: identity.contextEpoch,
+          status = "GPU_RESOURCES_DELETED",
+          metrics = mapOf(
+            "meshId" to "${mesh.spec.assetId}:${built.geometryFingerprint.take(12)}:${identity.contextEpoch}:${identity.layoutRevision}",
+            "geometryFingerprint" to built.geometryFingerprint,
+            "vertexCount" to mesh.vertexCount,
+            "vaoId" to mesh.vao,
+            "vboId" to mesh.vbo,
+            "releaseReason" to "renderer_release_or_context_rebuild",
+          ),
+        )
+      }
+      mesh.vao = 0
+      mesh.vbo = 0
+      mesh.vertexCount = 0
+      mesh.builtMesh = null
+      mesh.drawCount = 0L
+      mesh.lastIdentity = null
+    }
+    f2Meshes = emptyList()
+    f2ParticlePaths = emptyList()
+    f2DrawCounts.clear()
+    f2BreadcrumbKeys.clear()
+    refractionUnavailableSessions.clear()
     val extraVaos = intArrayOf(pointVao, quadVao).filter { it != 0 }.toIntArray()
     val extraVbos = intArrayOf(pointVbo, quadVbo).filter { it != 0 }.toIntArray()
     if (extraVaos.isNotEmpty()) GLES30.glDeleteVertexArrays(extraVaos.size, extraVaos, 0)

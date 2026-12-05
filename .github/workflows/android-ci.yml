@@ -41,6 +41,9 @@ jobs:
       - name: Verify locked runtime and model assets
         run: python3 scripts/verify_p0_02_runtime_assets.py
 
+      - name: Verify F2 contracts and production consumers
+        run: python3 scripts/verify_f2_runtime_contracts.py
+
       - name: Prepare Debug signing key
         run: |
           chmod +x gradlew
@@ -93,15 +96,18 @@ jobs:
               sys.exit("JUnit gate failed: no tests executed or at least one failure/error was reported")
           PY
 
-      - name: Build Debug APK
+      - name: Build ARM64-only F2 delivery APK
         if: always()
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: ./gradlew --no-daemon :app:assembleDebug -Pf2Arm64Only=true
 
-      - name: Verify APK signature, resource closure, model SHA256, and APK SHA256
+      - name: Verify ARM64 APK identity, signature, native dependencies, and model closure
         if: always() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
         run: |
           set -euo pipefail
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          SOURCE_APK="app/build/outputs/apk/debug/app-debug.apk"
+          mkdir -p app/build/f2-delivery
+          APK_PATH="app/build/f2-delivery/Fish-Mask-Demo-F2-V1.1-arm64-v8a-debug.apk"
+          cp "$SOURCE_APK" "$APK_PATH"
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
           test -n "$SDK_ROOT" && test -d "$SDK_ROOT/build-tools"
           APKSIGNER_BIN="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
@@ -109,29 +115,32 @@ jobs:
           mkdir -p app/build/ci-verify
           "$APKSIGNER_BIN" verify --verbose --print-certs "$APK_PATH" | tee app/build/ci-verify/apksigner-verify.txt
           python3 scripts/verify_p0_02_runtime_assets.py --apk "$APK_PATH"
-          sha256sum "$APK_PATH" | tee app/build/ci-verify/apk-sha256.txt
+          python3 scripts/create_f2_apk_manifest.py --apk "$APK_PATH" --source-sha "$GITHUB_SHA" --output app/build/f2-delivery/F2_APK_MANIFEST.json
+          (cd app/build/f2-delivery && sha256sum Fish-Mask-Demo-F2-V1.1-arm64-v8a-debug.apk > SHA256SUMS)
           {
             echo "commit=$GITHUB_SHA"
             echo "run_id=$GITHUB_RUN_ID"
             echo "run_attempt=$GITHUB_RUN_ATTEMPT"
             echo "apk_path=$APK_PATH"
             echo "apk_size_bytes=$(stat -c %s "$APK_PATH")"
-            echo "apk_sha256=$(cut -d ' ' -f 1 app/build/ci-verify/apk-sha256.txt)"
+            echo "apk_sha256=$(cut -d ' ' -f 1 app/build/f2-delivery/SHA256SUMS)"
             echo "signature=apksigner verify PASS"
             echo "asset_verification=runtime closure and four model SHA256 PASS"
-          } | tee app/build/ci-verify/build-metadata.txt
+            echo "abi_verification=ARM64 only, checked from lib/ entries"
+          } | tee app/build/f2-delivery/build-metadata.txt
 
-      - name: Upload Debug APK and build metadata
+      - name: Upload ARM64 Debug APK, manifest, and checksum
         if: always() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: fish-mask-p0-02-r1-debug-${{ github.sha }}
+          name: fish-mask-f2-v11-arm64-debug-${{ github.sha }}
           if-no-files-found: error
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/ci-verify/apk-sha256.txt
+            app/build/f2-delivery/Fish-Mask-Demo-F2-V1.1-arm64-v8a-debug.apk
+            app/build/f2-delivery/F2_APK_MANIFEST.json
+            app/build/f2-delivery/SHA256SUMS
+            app/build/f2-delivery/build-metadata.txt
             app/build/ci-verify/apksigner-verify.txt
-            app/build/ci-verify/build-metadata.txt
 
       - name: Upload unit test reports
         if: always()
@@ -551,3 +560,82 @@ jobs:
       - name: Clean temporary Debug signing key
         if: always()
         run: rm -f debug.keystore
+
+  f2-evidence-package:
+    name: Package F2 source, APK, tests, and runtime evidence
+    needs:
+      - exact-head-basic-ci
+      - api36-classifier-regression
+      - api36-production-full-flow
+      - api36-full-resolution-visual-regression
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout exact product commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Assert exact Main source
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Download this run's available APK, test, and runtime evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fish-mask-*-${{ github.sha }}
+          path: app/build/f2-evidence/artifacts
+          merge-multiple: false
+          if-no-artifact-found: warn
+
+      - name: Record exact workflow results and assemble Evidence ZIP
+        env:
+          BASIC_RESULT: ${{ needs.exact-head-basic-ci.result }}
+          CLASSIFIER_RESULT: ${{ needs.api36-classifier-regression.result }}
+          FULL_FLOW_RESULT: ${{ needs.api36-production-full-flow.result }}
+          VISUAL_RESULT: ${{ needs.api36-full-resolution-visual-regression.result }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/f2-evidence/metadata
+          python3 - "$GITHUB_SHA" "$BASIC_RESULT" "$CLASSIFIER_RESULT" "$FULL_FLOW_RESULT" "$VISUAL_RESULT" <<'PY'
+          import json, pathlib, sys
+          sha, basic, classifier, full_flow, visual = sys.argv[1:]
+          payload = {
+              "schemaVersion": "fish-mask-f2-actions-evidence-v1.1",
+              "repository": "pan277942135/Fish-Mask-Demo",
+              "branch": "main",
+              "exactSourceCommitSha": sha,
+              "runId": int(__import__("os").environ["GITHUB_RUN_ID"]),
+              "runAttempt": int(__import__("os").environ["GITHUB_RUN_ATTEMPT"]),
+              "jobs": {
+                  "exact-head-basic-ci": basic,
+                  "api36-classifier-regression": classifier,
+                  "api36-production-full-flow": full_flow,
+                  "api36-full-resolution-visual-regression": visual,
+              },
+              "missingEvidenceMustRemainExplicit": True,
+          }
+          pathlib.Path("app/build/f2-evidence/metadata/F2_ACTIONS_RESULTS.json").write_text(
+              json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+          cp -R design/stage04-05-waterlight/f2 app/build/f2-evidence/source-f2
+          cp -R design/stage04-05-waterlight/references app/build/f2-evidence/reference-images
+          cp scripts/verify_f2_runtime_contracts.py scripts/create_f2_apk_manifest.py app/build/f2-evidence/metadata/
+          cp scripts/verify_api36_visual_evidence.py scripts/verify_api36_full_flow.py app/build/f2-evidence/metadata/
+          cd app/build/f2-evidence
+          zip -qr "$GITHUB_WORKSPACE/FISH_MASK_F2_V11_EVIDENCE.zip" .
+          cd "$GITHUB_WORKSPACE"
+          sha256sum FISH_MASK_F2_V11_EVIDENCE.zip > FISH_MASK_F2_V11_EVIDENCE.SHA256SUMS
+
+      - name: Upload F2 Evidence ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: fish-mask-f2-v11-evidence-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            FISH_MASK_F2_V11_EVIDENCE.zip
+            FISH_MASK_F2_V11_EVIDENCE.SHA256SUMS

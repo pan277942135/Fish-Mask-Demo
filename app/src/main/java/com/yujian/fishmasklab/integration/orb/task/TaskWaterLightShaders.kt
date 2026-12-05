@@ -449,6 +449,14 @@ uniform float uFlowTime;
 uniform int uLayerKind;  // 0=L1 IceBlue, 1=L2 EmeraldVeil, 2=L3 GoldFilament
 uniform float uSideSign; // -1.0 Left, +1.0 Right
 uniform float uPhotoWidthPx;
+uniform float uRevealProgress;
+uniform float uF2MotionStretch;
+uniform float uF2MotionRadius;
+uniform float uF2NormalDisplacement;
+uniform float uF2WidthScale;
+uniform float uF2BaseWidthPhotoW;
+uniform int uUseF2Material;
+uniform vec2 uFboSize;
 
 out vec2 vArcU;
 out float vLoopU;
@@ -482,6 +490,19 @@ void main() {
     // Never push inward past the photo boundary (clamp negative outward flutter tightly)
     float safeOutPx = max(flutterPx, -u * 1.0);
     vec2 finalNdc = aPosNdc + aNormalNdc * safeOutPx;
+    if (uUseF2Material == 1) {
+        float frontRadius = max(uF2MotionRadius, 0.002);
+        float activeFront = exp(-pow((s - uRevealProgress) / frontRadius, 2.0))
+            * (1.0 - smoothstep(0.97, 1.0, uRevealProgress));
+        vec2 fbo = max(uFboSize, vec2(1.0));
+        vec2 normalPx = normalize(vec2(aNormalNdc.x * fbo.x, aNormalNdc.y * fbo.y));
+        vec2 tangentPx = normalize(vec2(-normalPx.y, normalPx.x));
+        vec2 tangentNdc = vec2(tangentPx.x * 2.0 / fbo.x, tangentPx.y * 2.0 / fbo.y);
+        float stretchPx = activeFront * uF2MotionStretch * uPhotoWidthPx * 0.012;
+        float normalPxOffset = activeFront * uF2NormalDisplacement * uPhotoWidthPx;
+        finalNdc += tangentNdc * stretchPx + aNormalNdc * normalPxOffset;
+        finalNdc += aNormalNdc * (u - 0.5) * uPhotoWidthPx * uF2BaseWidthPhotoW * (uF2WidthScale - 1.0);
+    }
     gl_Position = vec4(finalNdc, 0.0, 1.0);
 }
 """
@@ -536,6 +557,23 @@ uniform sampler2D uBloomBottomLeft;
 uniform sampler2D uBloomBottomRight;
 uniform sampler2D uBloomTopJoin;
 uniform sampler2D uBloomBottomContact;
+uniform int uUseF2Material;
+uniform float uF2BaseAlpha;
+uniform float uF2AlphaMax;
+uniform float uF2FlowContribution;
+uniform float uF2NormalContribution;
+uniform float uF2FresnelF0;
+uniform float uF2LutContribution;
+uniform float uF2RefractionScalePx;
+uniform float uF2EventActivation;
+uniform float uF2FresnelScale;
+uniform float uF2LocalBloomScale;
+uniform float uBottomContactActivation;
+uniform float uTopJoinActivation;
+uniform float uF2CoverageEnabled;
+uniform int uF2DebugPassMask;
+uniform int uF2DebugWireframe;
+uniform int uF2ResourceSeed;
 
 vec3 alphaToHeatmap(float a) {
     float t = clamp(a / 0.52, 0.0, 1.0);
@@ -546,6 +584,10 @@ vec3 alphaToHeatmap(float a) {
     if (t < 0.33) return mix(c0, c1, t / 0.33);
     if (t < 0.66) return mix(c1, c2, (t - 0.33) / 0.33);
     return mix(c2, c3, (t - 0.66) / 0.34);
+}
+
+bool f2PassEnabled(int passIndex) {
+    return mod(floor(float(uF2DebugPassMask) / exp2(float(passIndex))), 2.0) > 0.5;
 }
 
 void main() {
@@ -592,13 +634,88 @@ void main() {
     vec3 col;
     float alpha;
     float alphaCap;
-    if (uUseV2Material == 1) {
+    float f2WireAlpha = 0.0;
+    float f2CoverageForRefraction = 0.0;
+    float f2EventForRefraction = 0.0;
+    if (uUseF2Material == 1) {
+        vec2 materialUv = vec2(fract(vLoopU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
+        vec3 stageFlow = texture(uStageFlowTex, materialUv).rgb;
+        vec3 stageNormal = texture(uStageNormalTex, materialUv).rgb * 2.0 - 1.0;
+        vec2 flowDirection = (stageFlow.rg * 2.0 - 1.0) * uF2FlowContribution;
+        vec2 animatedUv = vec2(
+            fract(materialUv.x + flowDirection.x * 0.018 - uFlowTime * 0.012),
+            clamp(materialUv.y + flowDirection.y * 0.018, 0.0, 1.0)
+        );
+        vec4 source = texture(uLayerRgbaTex, animatedUv);
+        vec3 sampledNormal = normalize(vec3(stageNormal.xy, max(stageNormal.z, 0.18)));
+        vec3 normal = normalize(mix(vec3(0.0, 0.0, 1.0), sampledNormal, clamp(uF2NormalContribution, 0.0, 1.0)));
+        float normalLight = max(dot(normal, normalize(vec3(-0.28, 0.42, 0.86))), 0.0);
+        float fresnel = uF2FresnelF0 + (1.0 - uF2FresnelF0) * pow(1.0 - max(normal.z, 0.0), 5.0);
+        float flowPulse = 0.5 + 0.5 * sin(vLoopU * 43.0 - uFlowTime * 2.4 + flowDirection.x * 6.0);
+        float coverage = clamp(texture(uLayerCoverageTex, materialUv).r, 0.0, 1.0) * uF2CoverageEnabled;
+        f2CoverageForRefraction = coverage;
+        vec3 lutColor = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
+
+        vec3 baseColor;
+        if (uF2ResourceSeed == 5) {
+            baseColor = vec3(0.06, 0.62, 0.36);
+        } else if (uF2ResourceSeed == 6) {
+            baseColor = vec3(0.92, 0.58, 0.16);
+        } else {
+            baseColor = vec3(0.58, 0.88, 0.98);
+        }
+        vec3 texturedColor = mix(baseColor, source.rgb * (0.78 + 0.42 * normalLight), 0.28);
+        vec3 color = mix(texturedColor, lutColor, clamp(uF2LutContribution, 0.0, 1.0));
+        if (f2PassEnabled(2)) {
+            float mappedFlowStrength = mix(1.0, clamp(stageFlow.b, 0.0, 1.0), clamp(uF2FlowContribution, 0.0, 1.0));
+            color *= 0.82 + 0.32 * flowPulse * mappedFlowStrength;
+        }
+        if (f2PassEnabled(3)) {
+            color += vec3(0.42, 0.70, 0.82) * fresnel * 0.38 * uF2FresnelScale;
+        }
+
+        float bodyAlpha = 0.0;
+        if (f2PassEnabled(0) && !(uF2ResourceSeed == 5 && !f2PassEnabled(4)) &&
+            !(uF2ResourceSeed == 6 && !f2PassEnabled(5))) {
+            // B15 is an authored alpha/coverage field. A zero texel must leave a clear gap.
+            bodyAlpha = uF2BaseAlpha * coverage * (0.40 + 0.60 * bodyEnv);
+        }
+        float eventBloom = 0.0;
+        if (f2PassEnabled(7) && uF2EventActivation > 0.0) {
+            vec2 cornerUv = vec2(u, clamp(vLoopU, 0.0, 1.0));
+            if (uF2ResourceSeed == 7) eventBloom = texture(uBloomTopLeft, cornerUv).r;
+            if (uF2ResourceSeed == 8) eventBloom = texture(uBloomTopRight, cornerUv).r;
+            if (uF2ResourceSeed == 9) eventBloom = texture(uBloomBottomLeft, cornerUv).r;
+            if (uF2ResourceSeed == 10) eventBloom = texture(uBloomBottomRight, cornerUv).r;
+            eventBloom *= uF2EventActivation * uF2LocalBloomScale;
+            f2EventForRefraction = eventBloom;
+            color += vec3(0.72, 0.90, 1.0) * eventBloom * 0.52;
+        }
+        if (f2PassEnabled(7) && uF2ResourceSeed == 2) {
+            float contactBloom = texture(uBloomBottomContact, vec2(u, 1.0 - s)).r * uBottomContactActivation * uF2LocalBloomScale;
+            float joinBloom = texture(uBloomTopJoin, vec2(u, s)).r * uTopJoinActivation * uF2LocalBloomScale;
+            eventBloom = max(contactBloom, joinBloom);
+            f2EventForRefraction = eventBloom;
+            color += vec3(0.78, 0.90, 1.0) * contactBloom * 0.48;
+            color += vec3(1.0, 0.82, 0.54) * joinBloom * 0.42;
+        }
+        alpha = bodyAlpha + eventBloom * 0.085;
+        alphaCap = min(uF2AlphaMax, uLayerAlphaCapOverride > 0.0 ? uLayerAlphaCapOverride : uF2AlphaMax);
+        col = color;
+        if (uF2DebugWireframe == 1) {
+            float edge = min(u, 1.0 - u);
+            float sampleGrid = abs(fract(s * 240.0) - 0.5);
+            float line = 1.0 - smoothstep(fwidth(s) * 0.45, fwidth(s) * 1.8, min(edge, sampleGrid));
+            col = mix(col, vec3(1.0), line * 0.92);
+            f2WireAlpha = line * 0.72;
+        }
+    } else if (uUseV2Material == 1) {
         // V2 textures are authored across one closed photo perimeter; each half-strip carries
         // its runtime-derived closed-loop coordinate, never the locked master's pixel geometry.
         vec2 baseUv = vec2(vLoopU, u);
         vec3 stageFlow = vec3(0.5, 0.5, 0.5);
         vec3 stageNormal = vec3(0.5, 0.5, 1.0);
-        if (uUseStage05Material == 1) {
+        if (uUseStage05Material == 1 && uUseF2Material == 0) {
             vec2 stageUv = vec2(vLoopU, 1.0 - u);
             stageFlow = texture(uStageFlowTex, stageUv).rgb;
             stageNormal = texture(uStageNormalTex, stageUv).rgb;
@@ -748,7 +865,7 @@ void main() {
         alphaCap = 0.50;
     }
 
-    if (uUseStage05Material == 1) {
+    if (uUseStage05Material == 1 && uUseF2Material == 0) {
         float bottomGate = exp(-pow((s - uBottomCornerCenter) / max(uCornerSpan, 0.015), 2.0));
         float topGate = exp(-pow((s - uTopCornerCenter) / max(uCornerSpan, 0.015), 2.0));
         vec2 localUv = vec2(u, clamp(0.5 + (s - uBottomCornerCenter) / max(uCornerSpan * 2.0, 0.03), 0.0, 1.0));
@@ -768,6 +885,7 @@ void main() {
         col += vec3(0.58, 1.02, 1.26) * localLight * 0.18;
         alpha += localLight * 0.025;
     }
+    if (uUseF2Material == 1 && uF2DebugWireframe == 1) alpha = max(alpha, f2WireAlpha);
 
     // P0-6: Apply revealMask and PerimeterWaterLightMaterial scale, then strictly enforce frozen alphaCap!
     alpha = clamp(alpha * revealMask * uLayerAlphaScale, 0.0, alphaCap);
@@ -784,7 +902,8 @@ void main() {
     if (alpha < 0.002) discard;
 
     // P0-4: Screen-space liquid-film refraction sampling separate refraction snapshot (photo border + background!)
-    if (uHasRefractionTex > 0 && uRefractionStrength > 0.001) {
+    if (uHasRefractionTex > 0 && uRefractionStrength > 0.001 &&
+        (uUseF2Material == 0 || f2PassEnabled(1))) {
         vec2 safeFbo = max(uFboSize, vec2(1.0));
         vec2 baseUv = clamp(gl_FragCoord.xy / safeFbo, vec2(0.002), vec2(0.998));
         // Refract inward near inner photo edge and outward near outer crest for genuine curved meniscus lens feel
@@ -795,7 +914,16 @@ void main() {
             vec3 materialNormal = texture(uLayerNormalTex, materialUv).rgb * 2.0 - 1.0;
             nDir = normalize(nDir + materialNormal.xy * 0.18);
         }
-        vec2 refrUv = clamp(baseUv + nDir * (lensProfile * uRefractionPx) / safeFbo, vec2(0.002), vec2(0.998));
+        if (uUseF2Material == 1) {
+            vec3 materialNormal = texture(uStageNormalTex, vec2(vLoopU, 1.0 - u)).rgb * 2.0 - 1.0;
+            nDir = normalize(nDir + materialNormal.xy * uF2NormalContribution);
+        }
+        float refractionScale = uUseF2Material == 1 ? uF2RefractionScalePx : uRefractionPx;
+        float f2RefractionCoverage = uUseF2Material == 1
+            ? max(f2CoverageForRefraction, f2EventForRefraction)
+            : 1.0;
+        vec2 refrUv = clamp(baseUv + nDir * (lensProfile * refractionScale * f2RefractionCoverage) / safeFbo,
+            vec2(0.002), vec2(0.998));
         float invHdr = 1.0 / max(uHdrScale, 1e-4);
         vec3 baseBg = texture(uTaskRefractionTex, baseUv).rgb * invHdr;
         vec3 refrBg = texture(uTaskRefractionTex, refrUv).rgb * invHdr;

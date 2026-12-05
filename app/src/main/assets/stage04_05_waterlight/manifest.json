@@ -568,6 +568,54 @@
       "atlasGrid": null,
       "expectedWidth": 256,
       "expectedHeight": 16
+    },
+    {
+      "resourceId": "F2_MESH_GEOMETRY",
+      "sourcePath": "f2/F2_MESH_GEOMETRY_CONTRACT.json",
+      "assetPath": "f2/F2_MESH_GEOMETRY_CONTRACT.json",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterIndependentMeshBuilder",
+      "resourceType": "JSON_CONFIG",
+      "channelFormat": null,
+      "materialSlot": "perimeter.independent_mesh_geometry",
+      "shaderUniform": null,
+      "atlasGrid": null
+    },
+    {
+      "resourceId": "F2_SHADER_MATERIAL",
+      "sourcePath": "f2/F2_SHADER_MATERIAL_CONTRACT.json",
+      "assetPath": "f2/F2_SHADER_MATERIAL_CONTRACT.json",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterWaterLightShader",
+      "resourceType": "JSON_CONFIG",
+      "channelFormat": null,
+      "materialSlot": "perimeter.shader_material_profile",
+      "shaderUniform": null,
+      "atlasGrid": null
+    },
+    {
+      "resourceId": "F2_LAYER_COMPOSITE",
+      "sourcePath": "f2/F2_LAYER_COMPOSITE_CONTRACT.json",
+      "assetPath": "f2/F2_LAYER_COMPOSITE_CONTRACT.json",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLayerComposer",
+      "resourceType": "JSON_CONFIG",
+      "channelFormat": null,
+      "materialSlot": "perimeter.layer_composite_order",
+      "shaderUniform": null,
+      "atlasGrid": null
+    },
+    {
+      "resourceId": "F2_MOTION_CURVE",
+      "sourcePath": "f2/F2_MOTION_CURVE_CONTRACT.json",
+      "assetPath": "f2/F2_MOTION_CURVE_CONTRACT.json",
+      "owner": "TaskEnergyTimelineAdapter",
+      "consumer": "TaskEnergyController",
+      "resourceType": "JSON_CONFIG",
+      "channelFormat": null,
+      "materialSlot": "perimeter.motion_curve_profile",
+      "shaderUniform": null,
+      "atlasGrid": null
     }
   ]
 }

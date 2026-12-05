@@ -1,0 +1,170 @@
+package com.yujian.fishmasklab.integration.orb.task
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal data class F2MeshSpec(
+  val assetId: String,
+  val sourcePath: String,
+  val sourcePathId: String,
+  val sourceRevision: String,
+  val logicalSide: String,
+  val materialId: String,
+  val materialLayer: Int,
+  val coverageTexture: String,
+  val baseWidthPhotoW: Float,
+  val widthVariation: Float,
+  val endTaper: Float,
+  val motionProfileId: String,
+)
+
+internal data class F2MaterialSpec(
+  val materialId: String,
+  val layer: Int,
+  val baseAlpha: Float,
+  val alphaMax: Float,
+  val coverageTexture: String,
+  val flowContribution: Float,
+  val normalContribution: Float,
+  val fresnelF0: Float,
+  val refractionScalePxAtPhotoW918: Float,
+  val lutContribution: Float,
+)
+
+internal data class F2ReferenceFrame(
+  val minX: Float,
+  val minY: Float,
+  val maxX: Float,
+  val maxY: Float,
+  val cornerRadius: Float,
+  val canvasMinX: Float = 0f,
+  val canvasMinY: Float = 0f,
+  val canvasWidth: Float = 1000f,
+  val canvasHeight: Float = 1200f,
+) {
+  val width: Float get() = maxX - minX
+  val height: Float get() = maxY - minY
+}
+
+internal data class F2RuntimeContracts(
+  val meshSpecs: List<F2MeshSpec>,
+  val referenceFrame: F2ReferenceFrame,
+  val adaptiveErrorTargetPx: Float,
+  val maximumSamplesPerPath: Int,
+  val materials: Map<String, F2MaterialSpec>,
+  val compositeOrder: List<String>,
+  val motion: F2MotionCurveProfile,
+) {
+  companion object {
+    fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
+      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.1") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.1") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.1") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.1") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+
+      val reference = mesh.getJSONObject("referenceFrame")
+      val bounds = reference.getJSONArray("photoBounds").floatList()
+      check(bounds.size == 4 && bounds[2] > bounds[0] && bounds[3] > bounds[1]) { "F2_REFERENCE_FRAME_INVALID" }
+      val canvas = reference.getJSONArray("viewBox").floatList()
+      check(canvas.size == 4 && canvas[2] > 0f && canvas[3] > 0f) { "F2_REFERENCE_VIEWBOX_INVALID" }
+      val geometry = mesh.getJSONObject("mapping")
+      check(geometry.optBoolean("visualVerticesProjectedBackToLogicalPath", true).not()) { "F2_SHARED_PATH_PROJECTION_FORBIDDEN" }
+      check(geometry.optString("logicalProjectionPurpose") == "activation_arc_only") { "F2_LOGICAL_PATH_ROLE_INVALID" }
+      val specs = mesh.getJSONArray("paths").mapObjects { raw ->
+        F2MeshSpec(
+          assetId = raw.getString("assetId"),
+          sourcePath = raw.getString("sourcePath"),
+          sourcePathId = raw.getString("sourcePathId"),
+          sourceRevision = raw.getString("sourceRevision"),
+          logicalSide = raw.getString("logicalSide"),
+          materialId = raw.getString("materialId"),
+          materialLayer = raw.getInt("materialLayer"),
+          coverageTexture = raw.getString("coverageTexture"),
+          baseWidthPhotoW = raw.getDouble("baseWidthPhotoW").toFloat(),
+          widthVariation = raw.getDouble("widthVariation").toFloat(),
+          endTaper = raw.getDouble("endTaper").toFloat(),
+          motionProfileId = raw.getString("motionProfileId"),
+        )
+      }
+      check(specs.map { it.assetId }.toSet() == (2..10).map { "B" + it.toString().padStart(2, '0') }.toSet()) {
+        "F2_INDEPENDENT_MESH_ASSET_SET_INVALID"
+      }
+      check(specs.all { it.baseWidthPhotoW > 0f && it.baseWidthPhotoW <= 0.04f && it.materialLayer in 0..2 }) {
+        "F2_MESH_SPEC_RANGE_INVALID"
+      }
+      val mats = material.getJSONObject("materials")
+      val materials = mats.keys().asSequence().associateWith { id ->
+        val raw = mats.getJSONObject(id)
+        F2MaterialSpec(
+          materialId = id,
+          layer = raw.getInt("layer"),
+          baseAlpha = raw.getDouble("baseAlpha").toFloat(),
+          alphaMax = raw.getDouble("alphaMax").toFloat(),
+          coverageTexture = raw.getString("coverageTexture"),
+          flowContribution = raw.getDouble("flowContribution").toFloat(),
+          normalContribution = raw.getDouble("normalContribution").toFloat(),
+          fresnelF0 = raw.getDouble("fresnelF0").toFloat(),
+          refractionScalePxAtPhotoW918 = raw.getDouble("refractionScalePxAtPhotoW918").toFloat(),
+          lutContribution = raw.getDouble("lutContribution").toFloat(),
+        )
+      }
+      check(specs.all { it.materialId in materials && materials.getValue(it.materialId).layer == it.materialLayer }) {
+        "F2_MATERIAL_MESH_BINDING_INVALID"
+      }
+      val passMask = material.getJSONObject("passContributions")
+      check(passMask.keys().asSequence().all(passMask::getBoolean)) { "F2_MATERIAL_PASS_DISABLED" }
+      val drawOrder = composite.getJSONArray("layersBackToFront").stringList()
+      check(composite.optBoolean("runtimeConsumesThisOrder", false)) { "F2_COMPOSITE_ORDER_NOT_RUNTIME" }
+      val duration = motion.getJSONObject("durationMs")
+      val stretch = motion.getJSONObject("localStretch")
+      val profile = F2MotionCurveProfile(
+        contactMs = duration.getLong("orbReleaseToPhotoContact"),
+        splitMs = duration.getLong("contactToSplit"),
+        bottomCornerMs = duration.getLong("bottomCornerTravel"),
+        sideAscendMs = duration.getLong("sideAscend"),
+        topJoinMs = duration.getLong("topJoin"),
+        loopMs = duration.getLong("perimeterEntry"),
+        rightSidePhaseOffsetMs = motion.getLong("rightSidePhaseOffsetMs"),
+        stretchAmplitude = stretch.getDouble("amplitude").toFloat(),
+        stretchRadiusNormalizedArc = stretch.getDouble("radiusNormalizedArc").toFloat(),
+        normalDisplacementPhotoW = stretch.getDouble("normalDisplacementPhotoW").toFloat(),
+      )
+      check(profile.isValid()) { "F2_MOTION_CURVE_PROFILE_INVALID" }
+      return F2RuntimeContracts(
+        meshSpecs = specs,
+        referenceFrame = F2ReferenceFrame(
+          bounds[0], bounds[1], bounds[2], bounds[3], reference.getDouble("cornerRadius").toFloat(),
+          canvas[0], canvas[1], canvas[2], canvas[3],
+        ),
+        adaptiveErrorTargetPx = geometry.getDouble("adaptiveErrorTargetPx").toFloat(),
+        maximumSamplesPerPath = geometry.getInt("maximumSamplesPerPath"),
+        materials = materials,
+        compositeOrder = drawOrder,
+        motion = profile,
+      )
+    }
+  }
+}
+
+internal data class F2MotionCurveProfile(
+  val contactMs: Long = 350L,
+  val splitMs: Long = 80L,
+  val bottomCornerMs: Long = 130L,
+  val sideAscendMs: Long = 420L,
+  val topJoinMs: Long = 170L,
+  val loopMs: Long = 1200L,
+  val rightSidePhaseOffsetMs: Long = 45L,
+  val stretchAmplitude: Float = 0.28f,
+  val stretchRadiusNormalizedArc: Float = 0.035f,
+  val normalDisplacementPhotoW: Float = 0.0022f,
+) {
+  fun isValid(): Boolean = contactMs in 250..450 && splitMs in 50..100 && bottomCornerMs in 100..160 &&
+    sideAscendMs in 350..500 && topJoinMs in 100..180 && loopMs in 1050..1600 &&
+    rightSidePhaseOffsetMs in 30..80 && stretchAmplitude in 0.15f..0.45f &&
+    stretchRadiusNormalizedArc in 0.01f..0.08f && normalDisplacementPhotoW in 0.001f..0.004f
+}
+
+private fun JSONArray.floatList(): List<Float> = (0 until length()).map { getDouble(it).toFloat() }
+private fun JSONArray.stringList(): List<String> = (0 until length()).map { getString(it) }
+private inline fun JSONArray.mapObjects(block: (JSONObject) -> F2MeshSpec): List<F2MeshSpec> =
+  (0 until length()).map { block(getJSONObject(it)) }

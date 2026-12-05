@@ -1,0 +1,808 @@
+{
+  "schemaVersion": "fish-mask-f2-resource-runtime-bindings-v1.1",
+  "interpretation": "Declared source, consumer and shader wiring are distinct from runtime upload, draw, GPU validation and visual contribution.",
+  "runtimeManifest": "app/src/main/assets/stage04_05_waterlight/manifest.json",
+  "runtimeLoadStatus": "source path consumes manifest in Stage04_05GpuAssets; hosted runtime capture pending",
+  "resources": [
+    {
+      "resourceId": "A01",
+      "assetPath": "orb_energy_release/config/A01_emitter_contact_anchors.json",
+      "resourceType": "JSON_CONFIG",
+      "owner": "Tab2WaterWorldSceneRenderer",
+      "consumer": "Stage04AnchorResolver",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A15",
+      "assetPath": "orb_energy_release/config/A15_material_binding_v1.1.json",
+      "resourceType": "JSON_CONFIG",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "Stage04MaterialAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A02",
+      "assetPath": "orb_energy_release/geometry/A02_main_energy_stream.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyGeometry",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A03",
+      "assetPath": "orb_energy_release/geometry/A03_secondary_ribbon_left.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyGeometry",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A04",
+      "assetPath": "orb_energy_release/geometry/A04_secondary_ribbon_right.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyGeometry",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A05",
+      "assetPath": "orb_energy_release/geometry/A05_gold_energy_filament.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyGeometry",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A14",
+      "assetPath": "orb_energy_release/geometry/A14_path_geometry.json",
+      "resourceType": "JSON_PATHS",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyGeometry",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A06",
+      "assetPath": "orb_energy_release/sprites/A06_energy_particle_atlas_4x4.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyParticleAdapter",
+      "materialSlot": "orb_energy.particle_atlas",
+      "shaderUniform": "uDropletAtlas",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A07",
+      "assetPath": "orb_energy_release/sprites/A07_water_droplet_atlas_4x2.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyParticleAdapter",
+      "materialSlot": "orb_energy.droplet_atlas",
+      "shaderUniform": "uDropletAtlas",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A08",
+      "assetPath": "orb_energy_release/textures/A08_source_glow_mask_rgba.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyRibbonMaterial",
+      "materialSlot": "orb_energy.source_glow_mask",
+      "shaderUniform": "uSourceGlowMask",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A09",
+      "assetPath": "orb_energy_release/textures/A09_photo_contact_glow_mask_rgba.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterContactMaterial",
+      "materialSlot": "orb_energy.photo_contact_glow_mask",
+      "shaderUniform": "uPhotoContactGlowMask",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A10",
+      "assetPath": "orb_energy_release/textures/A10_energy_flow_map_rgb.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyRibbonMaterial",
+      "materialSlot": "orb_energy.flow_map",
+      "shaderUniform": "uEnergyFlowTex",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A11",
+      "assetPath": "orb_energy_release/textures/A11_water_normal_map_rgb.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyRibbonMaterial",
+      "materialSlot": "orb_energy.normal_map",
+      "shaderUniform": "uEnergyNormalTex",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A12",
+      "assetPath": "orb_energy_release/textures/A12_energy_alpha_mask_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyRibbonMaterial",
+      "materialSlot": "orb_energy.coverage_mask",
+      "shaderUniform": "uEnergyCoverageTex",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "A13",
+      "assetPath": "orb_energy_release/textures/A13_energy_color_lut_rgba.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "TaskEnergyRibbonRenderer",
+      "consumer": "TaskEnergyRibbonMaterial",
+      "materialSlot": "orb_energy.progress_color_lut",
+      "shaderUniform": "uEnergyColorLut",
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B01",
+      "assetPath": "photo_perimeter/geometry/B01_photo_rounded_boundary.json",
+      "resourceType": "JSON_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PhotoFrameGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B01",
+      "assetPath": "photo_perimeter/geometry/B01_photo_rounded_boundary.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PhotoFrameGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B02",
+      "assetPath": "photo_perimeter/geometry/B02_main_perimeter_ribbon.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "ICE_WATER_BODY",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B03",
+      "assetPath": "photo_perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "SECONDARY_ICE_WATER",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B04",
+      "assetPath": "photo_perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "SECONDARY_ICE_WATER",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B07",
+      "assetPath": "photo_perimeter/geometry/B07_independent_corner_loop.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "CORNER_ICE_WATER",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B08",
+      "assetPath": "photo_perimeter/geometry/B08_independent_corner_loop.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "CORNER_ICE_WATER",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B09",
+      "assetPath": "photo_perimeter/geometry/B09_independent_corner_loop.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "CORNER_ICE_WATER",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B10",
+      "assetPath": "photo_perimeter/geometry/B10_independent_corner_loop.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "CORNER_ICE_WATER",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B05",
+      "assetPath": "photo_perimeter/geometry/B05_perimeter_lane_candidate_v1.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "EMERALD_FILAMENT",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B06",
+      "assetPath": "photo_perimeter/geometry/B06_perimeter_lane_candidate_v1.svg",
+      "resourceType": "SVG_GEOMETRY",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLiveGeometryAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
+        "materialId": "GOLD_FILAMENT",
+        "logicalRole": "activation-only"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B18",
+      "assetPath": "photo_perimeter/config/B18_layer_order_material_v1.1.json",
+      "resourceType": "JSON_CONFIG",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterMaterialAdapter",
+      "materialSlot": null,
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "runtime material draw order consumed by PerimeterWaterLightRenderer"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B11",
+      "assetPath": "photo_perimeter/sprites/B11_sparkle_atlas_4x4.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterParticleMaterial",
+      "materialSlot": "perimeter.sparkle_atlas",
+      "shaderUniform": "uPerimeterSparkleAtlas",
+      "declared": true,
+      "binding": {
+        "binding": "sparkle atlas -> production particle renderer"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B12",
+      "assetPath": "photo_perimeter/sprites/B12_droplet_atlas_4x2.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterParticleMaterial",
+      "materialSlot": "perimeter.droplet_atlas",
+      "shaderUniform": "uDropletAtlas",
+      "declared": true,
+      "binding": {
+        "binding": "droplet atlas -> production particle renderer"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B13",
+      "assetPath": "photo_perimeter/textures/B13_perimeter_flow_map_rgb.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterRibbonMaterial",
+      "materialSlot": "perimeter.flow_map",
+      "shaderUniform": "uStageFlowTex",
+      "declared": true,
+      "binding": {
+        "binding": "Stage04_05GpuAssets texture -> uStageFlowTex -> F2 internal UV advection and flow envelope"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B14",
+      "assetPath": "photo_perimeter/textures/B14_perimeter_normal_map_rgb.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterRibbonMaterial",
+      "materialSlot": "perimeter.normal_map",
+      "shaderUniform": "uStageNormalTex",
+      "declared": true,
+      "binding": {
+        "binding": "Stage04_05GpuAssets texture -> uStageNormalTex -> F2 normal/refraction/light contribution"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B15",
+      "assetPath": "photo_perimeter/textures/B15_alpha_coverage_main_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterRibbonMaterial",
+      "materialSlot": "perimeter.layer_coverage_maps",
+      "shaderUniform": "uLayerCoverageTex",
+      "declared": true,
+      "binding": {
+        "binding": "coverage lanes -> uLayerCoverageTex -> F2 water-body alpha multiplied by selected coverage"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B15",
+      "assetPath": "photo_perimeter/textures/B15_alpha_coverage_emerald_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterRibbonMaterial",
+      "materialSlot": "perimeter.layer_coverage_maps",
+      "shaderUniform": "uLayerCoverageTex",
+      "declared": true,
+      "binding": {
+        "binding": "coverage lanes -> uLayerCoverageTex -> F2 water-body alpha multiplied by selected coverage"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B15",
+      "assetPath": "photo_perimeter/textures/B15_alpha_coverage_secondary_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterRibbonMaterial",
+      "materialSlot": "perimeter.layer_coverage_maps",
+      "shaderUniform": "uSecondaryCoverageTex",
+      "declared": true,
+      "binding": {
+        "binding": "coverage lanes -> uLayerCoverageTex -> F2 water-body alpha multiplied by selected coverage"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B15",
+      "assetPath": "photo_perimeter/textures/B15_alpha_coverage_gold_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterRibbonMaterial",
+      "materialSlot": "perimeter.layer_coverage_maps",
+      "shaderUniform": "uLayerCoverageTex",
+      "declared": true,
+      "binding": {
+        "binding": "coverage lanes -> uLayerCoverageTex -> F2 water-body alpha multiplied by selected coverage"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B16",
+      "assetPath": "photo_perimeter/textures/B16_local_bloom_top_left_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterContactMaterial",
+      "materialSlot": "perimeter.local_bloom_masks",
+      "shaderUniform": "uBloomTopLeft",
+      "declared": true,
+      "binding": {
+        "binding": "event-local bloom masks -> P08 and per-resource/contact/join activation uniforms"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B16",
+      "assetPath": "photo_perimeter/textures/B16_local_bloom_top_right_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterContactMaterial",
+      "materialSlot": "perimeter.local_bloom_masks",
+      "shaderUniform": "uBloomTopRight",
+      "declared": true,
+      "binding": {
+        "binding": "event-local bloom masks -> P08 and per-resource/contact/join activation uniforms"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B16",
+      "assetPath": "photo_perimeter/textures/B16_local_bloom_bottom_left_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterContactMaterial",
+      "materialSlot": "perimeter.local_bloom_masks",
+      "shaderUniform": "uBloomBottomLeft",
+      "declared": true,
+      "binding": {
+        "binding": "event-local bloom masks -> P08 and per-resource/contact/join activation uniforms"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B16",
+      "assetPath": "photo_perimeter/textures/B16_local_bloom_bottom_right_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterContactMaterial",
+      "materialSlot": "perimeter.local_bloom_masks",
+      "shaderUniform": "uBloomBottomRight",
+      "declared": true,
+      "binding": {
+        "binding": "event-local bloom masks -> P08 and per-resource/contact/join activation uniforms"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B16",
+      "assetPath": "photo_perimeter/textures/B16_local_bloom_top_join_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterContactMaterial",
+      "materialSlot": "perimeter.local_bloom_masks",
+      "shaderUniform": "uBloomTopJoin",
+      "declared": true,
+      "binding": {
+        "binding": "event-local bloom masks -> P08 and per-resource/contact/join activation uniforms"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B16",
+      "assetPath": "photo_perimeter/textures/B16_local_bloom_bottom_contact_l.png",
+      "resourceType": "TEXTURE_R8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterContactMaterial",
+      "materialSlot": "perimeter.local_bloom_masks",
+      "shaderUniform": "uBloomBottomContact",
+      "declared": true,
+      "binding": {
+        "binding": "event-local bloom masks -> P08 and per-resource/contact/join activation uniforms"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "B17",
+      "assetPath": "photo_perimeter/textures/B17_perimeter_color_lut_rgba.png",
+      "resourceType": "TEXTURE_RGBA8",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterRibbonMaterial",
+      "materialSlot": "perimeter.progress_color_lut",
+      "shaderUniform": "uPerimeterColorLut",
+      "declared": true,
+      "binding": {
+        "binding": "Stage04_05GpuAssets texture -> uPerimeterColorLut -> F2 color mapping"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "F2_MESH_GEOMETRY",
+      "assetPath": "f2/F2_MESH_GEOMETRY_CONTRACT.json",
+      "resourceType": "JSON_CONFIG",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterIndependentMeshBuilder",
+      "materialSlot": "perimeter.independent_mesh_geometry",
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "F2_SHADER_MATERIAL",
+      "assetPath": "f2/F2_SHADER_MATERIAL_CONTRACT.json",
+      "resourceType": "JSON_CONFIG",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterWaterLightShader",
+      "materialSlot": "perimeter.shader_material_profile",
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "F2_LAYER_COMPOSITE",
+      "assetPath": "f2/F2_LAYER_COMPOSITE_CONTRACT.json",
+      "resourceType": "JSON_CONFIG",
+      "owner": "PerimeterWaterLightRenderer",
+      "consumer": "PerimeterLayerComposer",
+      "materialSlot": "perimeter.layer_composite_order",
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    },
+    {
+      "resourceId": "F2_MOTION_CURVE",
+      "assetPath": "f2/F2_MOTION_CURVE_CONTRACT.json",
+      "resourceType": "JSON_CONFIG",
+      "owner": "TaskEnergyTimelineAdapter",
+      "consumer": "TaskEnergyController",
+      "materialSlot": "perimeter.motion_curve_profile",
+      "shaderUniform": null,
+      "declared": true,
+      "binding": {
+        "binding": "manifest-declared asset; detailed runtime consumer listed in source manifest"
+      },
+      "loadState": "NOT_RUN_IN_CLOUD",
+      "textureBoundState": "NOT_RUN_IN_CLOUD",
+      "gpuDrawState": "NOT_RUN_IN_CLOUD",
+      "visualContributionState": "NOT_VALIDATED"
+    }
+  ]
+}

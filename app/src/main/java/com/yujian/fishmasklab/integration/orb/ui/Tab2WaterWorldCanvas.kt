@@ -2,6 +2,9 @@ package com.yujian.fishmasklab.integration.orb.ui
 
 import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -62,6 +65,8 @@ fun Tab2WaterWorldCanvas(
   restartToken: Int,
   togglePlayPauseToken: Int,
   debugOptions: Tab2DebugOptions,
+  debugCaptureToken: Int = 0,
+  onDebugFrameCaptured: (Bitmap?) -> Unit = {},
   onStatusChanged: (Tab2WaterWorldRuntimeStatus) -> Unit,
   onHostCreated: (String, Long) -> Unit,
   onSurfaceWindowBoundsChanged: (left: Float, top: Float, width: Int, height: Int) -> Unit,
@@ -72,6 +77,7 @@ fun Tab2WaterWorldCanvas(
   var glViewRef = remember { arrayOfNulls<GLSurfaceView>(1) }
   var glScenePresented by remember { mutableStateOf(false) }
   val latestOnStatusChanged by rememberUpdatedState(onStatusChanged)
+  val latestOnDebugFrameCaptured by rememberUpdatedState(onDebugFrameCaptured)
 
   val renderer = remember(context.applicationContext, hostInstanceId) {
     Tab2WaterWorldSceneRenderer(
@@ -128,6 +134,31 @@ fun Tab2WaterWorldCanvas(
 
   LaunchedEffect(debugOptions) {
     renderer.debugOptions = debugOptions
+  }
+
+  LaunchedEffect(debugCaptureToken) {
+    if (debugCaptureToken <= 0) return@LaunchedEffect
+    // Allow the render-only Inspector options to reach the continuous production GLES renderer.
+    kotlinx.coroutines.delay(120L)
+    val view = glViewRef[0]
+    if (view == null || view.width <= 0 || view.height <= 0) {
+      latestOnDebugFrameCaptured(null)
+      return@LaunchedEffect
+    }
+    val surface = view.holder.surface
+    if (!surface.isValid) {
+      latestOnDebugFrameCaptured(null)
+      return@LaunchedEffect
+    }
+    val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+    PixelCopy.request(surface, bitmap, { result ->
+      if (result == PixelCopy.SUCCESS) {
+        latestOnDebugFrameCaptured(bitmap)
+      } else {
+        bitmap.recycle()
+        latestOnDebugFrameCaptured(null)
+      }
+    }, Handler(Looper.getMainLooper()))
   }
 
   LaunchedEffect(restartToken) {

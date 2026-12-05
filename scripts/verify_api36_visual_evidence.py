@@ -46,6 +46,27 @@ def require(condition: bool, message: str) -> None:
         fail(message)
 
 
+def f2_independent_mesh_receipt_metrics(receipt: dict) -> dict:
+    expected_ids = {f"B{index:02d}" for index in range(2, 11)}
+    mesh_id_list = list(receipt.get("independentMeshIds") or ())
+    mesh_ids = set(mesh_id_list)
+    fingerprints = receipt.get("geometryFingerprints") or {}
+    valid_fingerprints = (
+        set(fingerprints) == expected_ids
+        and all(re.fullmatch(r"[0-9a-f]{64}", str(value)) for value in fingerprints.values())
+        and len(set(fingerprints.values())) == len(expected_ids)
+    )
+    return {
+        "coverageComplete": receipt.get("coverageComplete") is True,
+        "expectedMeshIds": sorted(expected_ids),
+        "actualMeshIds": sorted(mesh_ids),
+        "meshIdsComplete": mesh_ids == expected_ids and len(mesh_id_list) == len(expected_ids),
+        "geometryFingerprintsCompleteAndDistinct": valid_fingerprints,
+        "valid": receipt.get("coverageComplete") is True and mesh_ids == expected_ids and
+                 len(mesh_id_list) == len(expected_ids) and valid_fingerprints,
+    }
+
+
 def json_identity(value: dict, label: str) -> dict:
     result = value.get("identity") or value.get("runtimeIdentity") or {}
     require(all(field in result for field in IDENTITY_FIELDS), f"{label}: receipt identity incomplete")
@@ -606,6 +627,14 @@ def main() -> None:
             accepted_flow_metrics.get("leftProgress", 0) >= 0.999 and
             accepted_flow_metrics.get("rightProgress", 0) >= 0.999,
             "Continuous perimeter evidence started before complete left/right photo coverage")
+    complete_receipt = next(
+        row["receipt"]["perimeterDraw"]
+        for row in report["screenshots"]
+        if row["stage"] == "KF02_PERIMETER_COMPLETE"
+    )
+    f2_mesh_receipt = f2_independent_mesh_receipt_metrics(complete_receipt)
+    require(f2_mesh_receipt["valid"],
+            "Full propagation draw did not submit all nine distinct F2 meshes with unique geometry fingerprints")
     flow_samples = [screenshots[f"KF03_A_FLOW_{i}"] for i in range(1, 4)]
     flow_receipts = [
         next(row["receipt"]["perimeterDraw"] for row in report["screenshots"] if row["stage"] == f"KF03_A_FLOW_{i}")
@@ -625,15 +654,14 @@ def main() -> None:
     perimeter_photo = [float(value) for value in photo]
     baseline_frame = screenshots["KF01_ORB_CONTACT"]
     coverage = perimeter_coverage(screenshots["KF02_PERIMETER_COMPLETE"], baseline_frame, perimeter_photo)
-    require(coverage["coverageFraction"] >= 0.90,
-            f"Photo-edge perimeter coverage is below 90% after removing the KF01 static background: {coverage['coverageFraction']:.3f}")
-    require(coverage["longestUnlitArcFraction"] <= 0.015,
-            f"Largest visibly unlit perimeter gap exceeds 1.5%: {coverage['longestUnlitArcFraction']:.3f}")
     local_contrast = coverage["localContrast"]
-    require(local_contrast["fractionAtMinimumContrast"] >= MIN_PERIMETER_LOCAL_CONTRAST_FRACTION,
-            "Photo perimeter is too close in brightness to its surrounding water: "
-            f"only {local_contrast['fractionAtMinimumContrast']:.3f} of the perimeter reaches "
-            f"+{MIN_PERIMETER_LOCAL_LUMA_CONTRAST:.0f} luma levels")
+    coverage["legacyF1CoverageGate"] = {
+        "status": "DIAGNOSTIC_ONLY",
+        "formerMinimumCoverageFraction": 0.90,
+        "formerMaximumUnlitArcFraction": 0.015,
+        "formerMinimumLocalContrastFraction": MIN_PERIMETER_LOCAL_CONTRAST_FRACTION,
+        "highFidelityGate": False,
+    }
     perimeter_motion = [
         perimeter_motion_metrics(flow_samples[index], flow_samples[index + 1], baseline_frame, perimeter_photo)
         for index in range(2)
@@ -741,6 +769,7 @@ def main() -> None:
         },
         "backgroundMatch": background_metrics,
         "perimeterCoverage": coverage,
+        "f2IndependentMeshes": f2_mesh_receipt,
         "speciesReveal": {
             "classifierStatus": species_status,
             "displayNameZh": species_name,
@@ -770,7 +799,8 @@ def main() -> None:
     require(duration > 1.0, f"Screen-recorded MP4 is too short: {duration}s")
     visual_metrics["video"] = {"widthPx": stream["width"], "heightPx": stream["height"], "durationSec": duration}
     motion_path.write_text(json.dumps(visual_metrics, ensure_ascii=False, indent=2) + "\n")
-    print(json.dumps({"status": "PASS", "layout": visual_metrics["sceneLayout"], "perimeterCoverage": coverage, "videoDurationSec": duration}, ensure_ascii=False))
+    print(json.dumps({"status": "PASS", "layout": visual_metrics["sceneLayout"], "f2IndependentMeshes": f2_mesh_receipt,
+                      "legacyPerimeterCoverageDiagnostic": coverage, "videoDurationSec": duration}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

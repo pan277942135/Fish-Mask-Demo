@@ -1,0 +1,167 @@
+package com.yujian.fishmasklab.integration.orb.task
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Stage04_05SvgPathCompilerTest {
+  @Test
+  fun `compiles absolute and relative line cubic smooth quadratic arc and close commands`() {
+    val svg = """
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        <path id="all" d="M 10 10 L 20 10 H 30 V 20 C 31 20 32 21 33 22 S 35 25 36 26 Q 38 28 40 26 T 44 26 A 4 3 20 0 1 50 30 l 5 2 h 3 v 4 c 1 2 2 2 3 0 s 2 -2 3 0 q 2 2 4 0 t 4 0 a 3 2 0 0 0 4 2 z"/>
+      </svg>
+    """.trimIndent()
+
+    val geometry = Stage04_05SvgPathCompiler.compile(svg)
+    val path = geometry.paths.single()
+    assertEquals("all", path.pathId)
+    assertTrue(path.closed)
+    assertEquals(19, path.segments.size)
+    assertEquals("0 0 100 100", geometry.viewBox.let { "${it.minX.toInt()} ${it.minY.toInt()} ${it.width.toInt()} ${it.height.toInt()}" })
+    assertTrue(path.originalControlPoints.all(Vec2::isFinite))
+    assertTrue(geometry.geometryFingerprint.matches(Regex("[0-9a-f]{64}")))
+  }
+
+  @Test
+  fun `applies nested group and path transforms while preserving source commands`() {
+    val svg = """
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        <g transform="translate(10 5) scale(2)">
+          <path id="p" transform="translate(1 2)" d="M 1 1 C 2 1 2 2 3 2"/>
+        </g>
+      </svg>
+    """.trimIndent()
+    val path = Stage04_05SvgPathCompiler.compile(svg).paths.single()
+    assertEquals("M 1 1 C 2 1 2 2 3 2", path.sourceCommands)
+    assertEquals(Vec2(1f, 1f), path.originalControlPoints.first())
+    assertEquals(Vec2(14f, 11f), path.segments.first().p0)
+    assertEquals(Vec2(18f, 13f), path.segments.first().p3)
+  }
+
+  @Test
+  fun `adaptive flatten retains endpoints and improves sample count with tighter tolerance`() {
+    val cubic = SvgCubicSegment(Vec2(0f, 0f), Vec2(0f, 100f), Vec2(100f, 100f), Vec2(100f, 0f))
+    val coarse = Stage04_05SvgPathCompiler.flatten(listOf(cubic), 2f)
+    val fine = Stage04_05SvgPathCompiler.flatten(listOf(cubic), 0.25f)
+    assertEquals(Vec2(0f, 0f), fine.first())
+    assertEquals(Vec2(100f, 0f), fine.last())
+    assertTrue(fine.size > coarse.size)
+  }
+
+  @Test
+  fun `rejects unsupported path commands instead of silently flattening`() {
+    val svg = "<svg viewBox=\"0 0 10 10\"><path id=\"bad\" d=\"M0 0 R1 2\"/></svg>"
+    try {
+      Stage04_05SvgPathCompiler.compile(svg)
+      throw AssertionError("unsupported command was accepted")
+    } catch (expected: IllegalStateException) {
+      assertTrue(expected.message.orEmpty().contains("SVG_PATH_COMMAND_UNSUPPORTED"))
+    }
+  }
+
+  @Test
+  fun `B02 through B10 compile to independent mapped mesh ranges and source edits change vertices`() {
+    val workingDirectory = File(".").canonicalFile
+    val root = if (File(workingDirectory, "settings.gradle.kts").isFile) workingDirectory else workingDirectory.parentFile
+    val assetRoot = File(root, "app/src/main/assets/stage04_05_waterlight")
+    val meshContract = File(root, "design/stage04-05-waterlight/f2/F2_MESH_GEOMETRY_CONTRACT.json").readText()
+    listOf(
+      "F2_MESH_GEOMETRY_CONTRACT.json",
+      "F2_SHADER_MATERIAL_CONTRACT.json",
+      "F2_LAYER_COMPOSITE_CONTRACT.json",
+      "F2_MOTION_CURVE_CONTRACT.json",
+    ).forEach { name ->
+      assertEquals(name, File(root, "design/stage04-05-waterlight/f2/$name").readText(), File(assetRoot, "f2/$name").readText())
+    }
+    val pathSection = meshContract.substringAfter("\"paths\": [").substringBefore("\n  ]")
+    val pathObjects = Regex("\\{([^{}]*)\\}", setOf(RegexOption.DOT_MATCHES_ALL)).findAll(pathSection)
+      .map { match -> match.groupValues[1] }
+      .toList()
+    fun String.stringField(name: String) = Regex("\"$name\"\\s*:\\s*\"([^\"]*)\"").find(this)?.groupValues?.get(1)
+      ?: error("Missing F2 mesh field: $name")
+    fun String.numberField(name: String) = Regex("\"$name\"\\s*:\\s*([0-9.]+)").find(this)?.groupValues?.get(1)?.toFloat()
+      ?: error("Missing F2 mesh number: $name")
+    val specs = pathObjects.map { body ->
+      F2MeshSpec(
+        assetId = body.stringField("assetId"),
+        sourcePath = body.stringField("sourcePath"),
+        sourcePathId = body.stringField("sourcePathId"),
+        sourceRevision = body.stringField("sourceRevision"),
+        logicalSide = body.stringField("logicalSide"),
+        materialId = body.stringField("materialId"),
+        materialLayer = body.numberField("materialLayer").toInt(),
+        coverageTexture = body.stringField("coverageTexture"),
+        baseWidthPhotoW = body.numberField("baseWidthPhotoW"),
+        widthVariation = body.numberField("widthVariation"),
+        endTaper = body.numberField("endTaper"),
+        motionProfileId = body.stringField("motionProfileId"),
+      )
+    }
+    assertEquals(9, specs.size)
+    assertTrue(meshContract.contains("\"adaptiveErrorTargetPx\": 0.5"))
+    assertTrue(meshContract.contains("\"maximumSamplesPerPath\": 2048"))
+    val referenceFrame = F2ReferenceFrame(22f, 28f, 978f, 1172f, 78f)
+    val table = PerimeterArcLengthTable(PerimeterPathGeometry(PhotoFrameGeometry(120f, 220f, 880f, 1820f, 62f)), 384)
+    val meshes = specs.map { spec ->
+      val svg = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/")).readText()
+      val geometry = Stage04_05SvgPathCompiler.compile(svg)
+      val mesh = PerimeterIndependentMeshBuilder.build(
+        geometry, spec, referenceFrame, table, 1000, 2100, 0.5f, 2048, 2L,
+      )
+      assertTrue(mesh.vertices.isNotEmpty())
+      assertTrue(mesh.vertices.all(Float::isFinite))
+      assertTrue(mesh.centerlineSamples.size >= 3)
+      mesh
+    }
+    assertEquals(9, meshes.map { it.sourcePathId }.toSet().size)
+    assertEquals(9, meshes.map { it.geometryFingerprint }.toSet().size)
+    assertNotEquals(meshes[1].vertices.toList(), meshes[2].vertices.toList())
+    assertNotEquals(meshes[6].vertices.toList(), meshes[7].vertices.toList())
+
+    // The reference SVGs use the full 1000x1200 canvas while photoBounds are inset. Mapping
+    // directly into photoBounds would pull B05/B06 dozens of pixels into the photo interior.
+    for (id in listOf("B05", "B06")) {
+      val mesh = meshes[specs.indexOfFirst { it.assetId == id }]
+      val signedOffsets = mesh.centerlineSamples.map(table.geometry.photo::signedDistancePx)
+      assertTrue("$id must stay in the authored perimeter lane; minimum signed distance=${signedOffsets.minOrNull()}",
+        signedOffsets.minOrNull()!! > -10f)
+      assertTrue("$id must not drift far outside the photo", signedOffsets.maxOrNull()!! < 25f)
+    }
+    for (id in listOf("B07", "B08", "B09", "B10")) {
+      val mesh = meshes[specs.indexOfFirst { it.assetId == id }]
+      val xs = mesh.centerlineSamples.map { it.x }
+      val ys = mesh.centerlineSamples.map { it.y }
+      assertTrue("$id remains a two-dimensional corner loop", xs.maxOrNull()!! - xs.minOrNull()!! > 32f &&
+        ys.maxOrNull()!! - ys.minOrNull()!! > 32f)
+    }
+
+    // Verify the same source contract maps into a second live layout with different size/radius.
+    val secondLayout = PerimeterArcLengthTable(
+      PerimeterPathGeometry(PhotoFrameGeometry(50f, 80f, 650f, 1280f, 34f)), 256,
+    )
+    val secondB03 = PerimeterIndependentMeshBuilder.build(
+      Stage04_05SvgPathCompiler.compile(File(assetRoot, specs[1].sourcePath.removePrefix("stage04_05_waterlight/")).readText()),
+      specs[1], referenceFrame, secondLayout, 700, 1400, 0.5f, 2048, 3L,
+    )
+    assertNotEquals(meshes[1].centerlineSamples.first(), secondB03.centerlineSamples.first())
+
+    val spec = specs.first { it.assetId == "B03" }
+    val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
+    val original = path.readText()
+    val changed = original.replace("M 54 88", "M 58 90")
+    assertNotEquals(original, changed)
+    val originalMesh = PerimeterIndependentMeshBuilder.build(
+      Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,
+      1000, 2100, 0.5f, 2048, 2L,
+    )
+    val changedMesh = PerimeterIndependentMeshBuilder.build(
+      Stage04_05SvgPathCompiler.compile(changed), spec, referenceFrame, table,
+      1000, 2100, 0.5f, 2048, 2L,
+    )
+    assertFalse(originalMesh.vertices.contentEquals(changedMesh.vertices))
+  }
+}

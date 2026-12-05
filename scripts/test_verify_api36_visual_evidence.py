@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 from scripts.verify_api36_visual_evidence import (
     MIN_RESULT_ACTION_GOLD_PIXELS,
     count_result_actions_gold_pixels,
+    f2_independent_mesh_receipt_metrics,
     perimeter_coverage,
     perimeter_local_contrast,
 )
@@ -47,6 +48,26 @@ class PerimeterCoverageSamplingTest(unittest.TestCase):
         self.assertGreater(sparse["longestUnlitArcFraction"], 0.015)
         self.assertGreaterEqual(dense["coverageFraction"], 0.90)
         self.assertLessEqual(dense["longestUnlitArcFraction"], 0.015)
+
+    def test_f2_receipt_requires_all_independent_meshes_and_distinct_geometry(self) -> None:
+        mesh_ids = [f"B{index:02d}" for index in range(2, 11)]
+        receipt = {
+            "coverageComplete": True,
+            "independentMeshIds": mesh_ids,
+            "geometryFingerprints": {
+                asset_id: f"{index:064x}" for index, asset_id in enumerate(mesh_ids, start=1)
+            },
+        }
+        self.assertTrue(f2_independent_mesh_receipt_metrics(receipt)["valid"])
+
+        missing_mesh = dict(receipt, independentMeshIds=mesh_ids[:-1])
+        self.assertFalse(f2_independent_mesh_receipt_metrics(missing_mesh)["valid"])
+
+        repeated_geometry = dict(receipt, geometryFingerprints={asset_id: "a" * 64 for asset_id in mesh_ids})
+        self.assertFalse(f2_independent_mesh_receipt_metrics(repeated_geometry)["valid"])
+
+        incomplete_flow = dict(receipt, coverageComplete=False)
+        self.assertFalse(f2_independent_mesh_receipt_metrics(incomplete_flow)["valid"])
 
     def test_waterlight_must_contrast_with_adjacent_bright_water(self) -> None:
         width = height = 256

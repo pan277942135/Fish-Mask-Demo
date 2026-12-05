@@ -1211,6 +1211,11 @@ class FishMaskRecognitionSceneVisualInstrumentationTest {
     .put("l4DrawCalls", receipt.l4DrawCalls)
     .put("usedV2Material", receipt.usedV2Material)
     .put("refractionTextureId", receipt.refractionTextureId)
+    .put("coverageComplete", receipt.coverageComplete)
+    .put("independentMeshIds", JSONArray(receipt.independentMeshIds.sorted()))
+    .put("geometryFingerprints", JSONObject().apply {
+      receipt.geometryFingerprints.toSortedMap().forEach { (assetId, fingerprint) -> put(assetId, fingerprint) }
+    })
     .put("glError", receipt.glError)
 
   private fun branchDrawJson(receipt: com.yujian.fishmasklab.integration.orb.task.FishEnergyBranchDrawReceipt) = JSONObject()

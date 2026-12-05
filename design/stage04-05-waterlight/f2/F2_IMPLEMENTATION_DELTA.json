@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "fish-mask-f2-implementation-delta-v1.1",
+  "taskId": "FISH_MASK_F2_V11_HIGH_FIDELITY_MESH_OPTICAL_RENDERING_ARM64",
+  "sourceBaseSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
+  "implementedChanges": [
+    {
+      "id": "RC-01/02",
+      "change": "B02-B10 use independent SVG-derived meshes in the production renderer; logical perimeter remains the propagation/activation authority."
+    },
+    {
+      "id": "RC-03",
+      "change": "F2 water-body alpha is multiplicatively gated by the selected B15 lane; zero coverage yields zero body alpha."
+    },
+    {
+      "id": "RC-04",
+      "change": "Logical front progress and authored coverage remain separate; completion does not force an opaque full-edge reveal."
+    },
+    {
+      "id": "RC-05",
+      "change": "F2 visual verifier keeps the legacy continuous-border measurements diagnostic and adds independent mesh receipt checks."
+    },
+    {
+      "id": "RC-06",
+      "change": "B03/B04 and B07-B10 source paths have independent path IDs; B05/B06 use the admitted F0.2 perimeter candidates."
+    },
+    {
+      "id": "MOTION",
+      "change": "F2 timing profile is applied to the existing TaskEnergyController; debug progress is render-only."
+    },
+    {
+      "id": "INSPECTOR",
+      "change": "Debug-only Inspector uses the production GLES host/renderer and exports PNG+metadata, profile, motion snapshot, mesh statistics and material binding JSON."
+    },
+    {
+      "id": "ARM64",
+      "change": "An explicit f2Arm64Only Gradle property filters only the F2 delivery build; existing x86_64 API36 jobs retain their normal variant."
+    }
+  ],
+  "localSoftwareVerification": {
+    "jvmRobolectric": "119 tests, 0 failures/errors/skips; latest full run includes Inspector, renderer metrics and breadcrumbs",
+    "api36PythonVerifierRegression": "7 tests passed; latest run",
+    "apkInventory": "local ARM64-only APK signature/ZIP/ABI/native dependency/model/geometry inventory passed; pre-commit artifact is not an exact-source deliverable"
+  },
+  "latestEditsRequireRerun": [
+    "Exact-head GitHub Actions/API36 and visual evidence after Main commit"
+  ],
+  "knownUnverified": [
+    "API36 GLES shader compilation and draw",
+    "GPU framebuffer ablation",
+    "reference-to-runtime visual comparison",
+    "target-device performance/lifecycle",
+    "transparent contribution PNG export",
+    "real hardware visual acceptance"
+  ]
+}

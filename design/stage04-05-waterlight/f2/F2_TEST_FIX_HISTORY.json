@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "fish-mask-f2-test-fix-history-v1.1",
+  "fixes": [
+    {
+      "id": "F2-GEOMETRY-VIEWBOX",
+      "failure": "Mapping SVG coordinates directly into photoBounds erased authored offsets on B02/B05/B06.",
+      "fix": "Retain full reference canvas viewBox and distinct photo bounds in F2ReferenceFrame.",
+      "verification": "F2 reference-frame geometry tests; local full suite passed before latest telemetry-only additions."
+    },
+    {
+      "id": "F2-GEOMETRY-CURVE-MAPPING",
+      "failure": "Mapping cubic control points and reassembling a cubic bent the source centerline into the photo interior.",
+      "fix": "Adaptive-sample the authored cubic, then map the evaluated curve samples through a continuous local frame; corner loops use a corner-local affine frame.",
+      "verification": "B05/B06 signed edge bounds, independent loop extents, alternate photo layout and source-edit fingerprint tests passed locally."
+    },
+    {
+      "id": "F2-SVG-CONTROL-POINT-IDENTITY",
+      "failure": "Transformed SVG segments were being exposed as original control points.",
+      "fix": "Store source segments separately from transformed runtime segments; preserve source control points and path commands.",
+      "verification": "Stage04_05SvgPathCompiler tests passed locally."
+    },
+    {
+      "id": "F2-APK-ABI",
+      "failure": "The local default APK contained four ABIs and was about 218 MB; the injected Gradle ABI property did not filter the package.",
+      "fix": "Use an explicit opt-in `f2Arm64Only` Gradle property for the F2 delivery task; leave the ordinary x86_64 API36 test variant unchanged.",
+      "verification": "Local signed APK inventory found only arm64-v8a; final exact-source Actions package still pending."
+    },
+    {
+      "id": "F2-APK-MANIFEST-REGEX",
+      "failure": "Initial aapt package metadata parser matched `versionName` as an application ID field.",
+      "fix": "Use word-boundary parsing for `name`, `versionCode` and `versionName`.",
+      "verification": "Local APK manifest verifier returned applicationId `com.yujian.fishmasklab`."
+    }
+  ]
+}
