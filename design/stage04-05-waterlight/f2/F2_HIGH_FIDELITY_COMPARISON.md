@@ -40,3 +40,11 @@ Run `47508853297` exact Main API36 native-resolution output is the same diagnose
 The current source revision `F2.1-reference-derived-v1.1` has distinct, editable B02–B10 curves, localized B05/B06, and explicit source-landmark correspondence. Local geometry tests and full JVM/AndroidTest compilation pass. The a707 screenshot does not include these derivatives; no claim is made about their runtime visual result until the exact-head API36 rerun.
 
 The current source revision also records controller-generated motion milestones with monotonic scene-clock values so the next hosted run can measure event timing instead of treating contract defaults as measurements. The a707 metrics above remain the last real hosted visual evidence and are unchanged by this instrumentation.
+
+## Exact-head native evidence — Main `e91d59e`
+
+Actions run `47530462353` rendered the current F2.1-derived B02–B10 assets on the API36 Pixel 6 profile at 1080×2400 and reported all nine independent mesh IDs with distinct source fingerprints. This confirms geometry compilation and production draw submission, not high-fidelity appearance. The Inspector baseline and B02/P01 controls worked, but the test failed before framebuffer ablations; therefore no pass contribution is proven for B13, B14, B15, B17, corner loops, or individual shader passes.
+
+The KF02 diagnostic probe measured 90.68% edge support, a 4.57% longest unlit arc, mean local luma delta 4.104, and only 8.47% of probes at the legacy luma-delta-10 threshold. These F1-style support/contrast metrics are diagnostic only. Manual review of the current native contact sheet still shows a faint narrow perimeter line, without the reference's broad separated water ribbons, corner loops, emerald threads and local sparkle. F2 high fidelity remains **FAIL**.
+
+The Inspector scroll failure provided a separate test-driving root cause. The 1080×2400 root and `Rect(240,26,1054,2374)` panel viewport were correct, but a fully clipped Wireframe semantics node reported `boundsInRoot=Rect.Zero`. The helper treated its zero center as a control above the viewport and swiped downward. The local retry now uses `SemanticsNode.positionInRoot` plus `size` to derive the un-clipped target center; it has compiled locally but has not yet run on API36.

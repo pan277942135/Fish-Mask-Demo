@@ -907,13 +907,24 @@ class FishMaskF2InspectorInstrumentationTest {
       // then place the gesture inside the visible intersection of the panel and scene.
       val rootBounds = sceneRoot.fetchSemanticsNode().boundsInRoot
       val viewport = inspector.fetchSemanticsNode().boundsInRoot
-      val targetBounds = target.fetchSemanticsNode().boundsInRoot
+      val targetNode = target.fetchSemanticsNode()
+      val targetBounds = targetNode.boundsInRoot
+      val targetPosition = targetNode.positionInRoot
+      val targetSize = targetNode.size
       val visibleTop = maxOf(rootBounds.top, viewport.top)
       val visibleBottom = minOf(rootBounds.bottom, viewport.bottom)
       val visibleCenter = (visibleTop + visibleBottom) / 2f
-      val targetCenter = (targetBounds.top + targetBounds.bottom) / 2f
+      // boundsInRoot is clipped by the scroll viewport and becomes Rect.Zero for a fully
+      // offscreen semantics node. positionInRoot + size retains its actual layout location.
+      val targetCenter = when {
+        targetSize.height > 0 -> targetPosition.y + targetSize.height * 0.5f
+        targetBounds.height > 0f -> (targetBounds.top + targetBounds.bottom) / 2f
+        tag in setOf("f2_inspector_chip_reset_default", "f2_inspector_chip_close", "f2_inspector_chip_hide_panel") -> visibleTop - 1f
+        else -> visibleBottom + 1f
+      }
       val scrollTowardEarlierContent = targetCenter < visibleCenter
-      lastBounds = "attempt=$it root=$rootBounds viewport=$viewport target=$targetBounds"
+      lastBounds = "attempt=$it root=$rootBounds viewport=$viewport targetVisibleBounds=$targetBounds " +
+        "targetLayoutPosition=$targetPosition targetLayoutSize=$targetSize targetCenter=$targetCenter"
 
       val panelCenterX = ((viewport.left + viewport.right) / 2f - rootBounds.left)
       val localViewportTop = (visibleTop - rootBounds.top).coerceAtLeast(0f)

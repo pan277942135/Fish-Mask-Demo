@@ -4,13 +4,13 @@
 
 **Starting Main SHA:** `cb97d468c5e87db262c55b6ea753272c003cb045`
 
-**Latest exact-hosted product SHA:** `bb53d82b66908f1bde11dd80af097877d05e0bf2`
+**Latest exact-hosted product SHA:** `e91d59e495fdbe82163847f52bb0627e305f2aad`
 
 **Branch:** `main`
 
-**Latest hosted run:** [47527735187](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47527735187)
+**Latest hosted run:** [47530462353](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47530462353)
 
-The latest run produced a valid exact-source ARM64 APK and passed the four-photo real model/classifier and production R1–R4 API36 checks. It did **not** pass the Inspector visual ablation. The native screenshot captured the Inspector baseline, B02 and P01 round trips passed, then Wireframe remained offscreen after 24 swipes on the tagged scrollable Column. The new retry moves gesture coordinates to the full-screen RecognitionScene root; AndroidTest compilation passes locally, but exact-host verification is pending. The F2 high-fidelity visual objective also remains unpassed: the latest reviewed production image is still a thin pale-cyan rounded frame, and no framebuffer material ablation completed.
+The latest run produced a valid exact-source ARM64 APK and passed Basic/JVM, the four-photo real model/classifier, and production R1–R4 API36 checks. It did **not** pass the Inspector visual ablation. The Inspector baseline and B02/P01 round trips succeeded, but the Wireframe target remained invisible after 24 root-coordinate swipes. Runtime geometry exposed the root cause: `boundsInRoot` for the fully clipped target was `Rect.Zero`, so direction selection incorrectly treated a below-viewport control as above the viewport. The new local repair uses `positionInRoot + size` for the un-clipped target location and compiles; its hosted retry is pending. The production perimeter also fails the F2 high-fidelity gate: native evidence shows only 8.47% of sampled edge points at luma delta 10 and a mean local luma delta of 4.10. No GPU ablation completed.
 
 The exact `bb53d82` ARM64 APK is 100,002,568 bytes, signed and packaged with only `arm64-v8a`; its hosted manifest records SHA256 `7c447b843b9c4b85f6a3638401cd68795c8008aab76d61eb0bfd994344e33ac3`. This is an intermediate checkpoint APK and must be rebuilt from the repaired exact Main before final delivery.
 
@@ -22,9 +22,9 @@ The exact `bb53d82` ARM64 APK is 100,002,568 bytes, signed and packaged with onl
 | F2.1 independent geometry | B02–B10 compile into distinct production mesh ranges and nine unique fingerprints. Current underlying curves still render mostly as a regular photo frame. | PARTIAL; derived high-fidelity geometry and ablations required |
 | F2.2 layered optics | GLES shader and F2 material contracts are loaded and rendered. Current measured contrast is weak; distinct flow/normal/LUT/refraction and corner pixel contributions have not been established by ablation. | PARTIAL |
 | F2.3 nonlinear motion | Existing production controller consumes the F2 event profile and live pixels change across frames. | PARTIAL; event intervals and speedup measurements required |
-| F2.4 Inspector | Inspector shares the production host and renderer. Hosted baseline capture plus B02/P01 round trips pass; Wireframe scrolling failed on `bb53d82`. Root-coordinate scroll repair compiles locally. | PARTIAL; exact-host retry and framebuffer ablations pending |
-| F2.5 production regression | Exact Main `bb53d82` API36 real-model classifier and R1–R4 full flow pass; hosted Basic/APK job passes. | PASS for those regressions; native visual job fails in the Inspector scroll helper |
-| F2.6 ARM64 delivery | Exact Main `bb53d82` APK is signed, arm64-only, and manifest/source identity verified. | PARTIAL; final APK must be rebuilt after active repairs |
+| F2.4 Inspector | Inspector shares the production host and renderer. Exact `e91d59e` baseline capture plus B02/P01 toggles pass; Wireframe scroll failed due `Rect.Zero` clipped bounds. The `positionInRoot + size` repair compiles locally. | PARTIAL; exact-host retry and all framebuffer ablations pending |
+| F2.5 production regression | Exact Main `e91d59e` Basic/JVM/ARM64, four-photo API36 classifier, and real production R1–R4 flow pass. The native visual job fails in the Inspector scroll helper before ablations. | PARTIAL; production regression passes, Inspector and visual closure remain incomplete |
+| F2.6 ARM64 delivery | Exact Main `e91d59e` APK is signed, arm64-only, and manifest/source identity verified. | PARTIAL; rebuild after active F2 repairs and complete final artifact delivery |
 
 ## Exact API36 visual evidence
 
@@ -45,11 +45,13 @@ The exact `bb53d82` ARM64 APK is 100,002,568 bytes, signed and packaged with onl
 
 `F2-G11` remains `FAIL` until the measured reference gap is repaired. `F2-G15` is `USER_DEVICE_QA_PENDING` for HUAWEI CMS-AL20 / Android 16. No overall PASS is claimed. The per-gate evidence and pending work are tracked in `F2_GATE_RESULTS.json` and GitHub Issue #2.
 
-## Latest execution update — 2026-12-05, Inspector viewport gesture repair
+## Latest execution update — 2026-12-05, clipped Inspector target bounds and e91 native evidence
 
-Exact-head Actions run `47527735187` tested Main `bb53d82`. Basic CI/APK, four-photo API36 classifier, and API36 production full-flow jobs passed. The native visual job saved the 1080×2400 Inspector baseline and passed B02/P01 state round trips, but failed at Wireframe because 24 swipes against the tagged scrollable Column did not bring the control into view; no framebuffer ablations ran. The run's exact-source APK is signed ARM64-only, 100,002,568 bytes, SHA256 `7c447b843b9c4b85f6a3638401cd68795c8008aab76d61eb0bfd994344e33ac3`.
+Exact-head Actions run `47530462353` tested Main `e91d59e`. Basic/JVM/APK, four-photo API36 classifier, and API36 production full-flow jobs passed. The classifier detected and classified all four real photos with the locked TFLite SHA. The production flow exported a verified 34-file diagnostic ZIP (SHA256 `5bf36915a0d3d87c78f15011bf533c07446f2d99f0e5e6ea938962112f46dc8c`), reached the real `黑鱼` result and committed Result Actions, and passed three photo sessions, replay identity, and cancellation cleanup.
 
-The current local repair sends the drag through `recognition_scene_root`, computes touch coordinates from the visible Inspector/root intersection, advances the paused Compose clock for the scroll settling interval, and records root/viewport/target bounds if it still fails. `:app:compileDebugAndroidTestKotlin`, fix-history JSON parsing and `git diff --check` pass locally. The exact-host retry is pending. The Inspector screen is test evidence only; production selection, inference, GLES, materials and layout were not changed. `F2-G09`, `F2-G10`, `F2-G11`, and final `F2-G14` remain incomplete; `F2-G15` remains `USER_DEVICE_QA_PENDING`.
+The native visual job failed after 117.7 seconds in the Inspector test. The failure report records root `1080×2400`, panel viewport `Rect(240,26,1054,2374)`, and `Wireframe` clipped bounds `Rect.Zero`; no framebuffer ablations ran. The same API36 run's KF02 metrics are coverage `0.9068`, longest unlit arc `0.0457`, mean local luma delta `4.1043`, and `8.47%` at luma delta 10. The independent B02–B10 IDs and nine distinct fingerprints are present, but the production image remains visually weak; legacy border coverage is diagnostic only. The exact `e91d59e` checkpoint APK is signed ARM64-only, 100,002,568 bytes, SHA256 `5c13832ac7ccea9cf8f471d80eee5ef823b6e02464aa5be1a52fd5d08d1a6c88`.
+
+The current local fix keeps full-screen root-coordinate gestures, reads the target's `positionInRoot` and `size` when clipping zeros `boundsInRoot`, and retains an explicit header/footer fallback only when the target has no layout size. Local AndroidTest compilation, F2 runtime-contract verification, JSON parsing and `git diff --check` pass. The exact-host retry is pending. The visual Inspector changes are test-only; production selection, inference, GLES rendering, materials and layout were not changed. `F2-G09`, `F2-G10`, `F2-G11`, and final `F2-G14` remain incomplete; `F2-G15` remains `USER_DEVICE_QA_PENDING`.
 
 
 ## Main `a707a5f` hosted checkpoint and current implementation revision

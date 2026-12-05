@@ -1,5 +1,15 @@
 # F2 Test Results
 
+## Current Main `e91d59e` hosted checkpoint
+
+- Exact-head run [`47530462353`](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47530462353): Basic/JVM/ARM64 APK PASS; API36 four-photo classifier PASS; API36 production R1–R4 flow PASS; API36 native-resolution visual/Inspector test FAIL.
+- Classifier artifact verified 4 detections / 4 classifications against locked TFLite SHA `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`. The production runtime exported and verified a 34-file diagnostic ZIP (SHA256 `5bf36915a0d3d87c78f15011bf533c07446f2d99f0e5e6ea938962112f46dc8c`), reached `snakehead` / `黑鱼` and committed Result Actions. Three real-photo sessions, replay identity and cancellation cleanup passed.
+- Native visual run confirmed all B02–B10 IDs and nine distinct geometry fingerprints. Its KF02 support/contrast diagnostics were coverage `0.906755`, longest unlit arc `0.045671`, mean local luma delta `4.104307`, and `0.084681` fraction at luma delta 10. These legacy coverage values are diagnostic only; the rendered scene is still not high fidelity.
+- Inspector baseline capture and B02/P01 round trips passed. Wireframe remained offscreen after 24 root-space swipes because the clipped target's `boundsInRoot` became `Rect.Zero`; no framebuffer ablations ran. Report: `/tmp/f2-visual-e91/api36-instrumentation/f2_inspector_runtime_report.json`.
+- The next local fix uses un-clipped `SemanticsNode.positionInRoot + size` to determine direction, with explicit Inspector header/footer ordering only for a zero-size target. `./gradlew --no-daemon --no-configuration-cache :app:compileDebugAndroidTestKotlin`, `python3 scripts/verify_f2_runtime_contracts.py`, JSON parsing, and `git diff --check` pass. Exact-head KVM API36 retry pending.
+- The workflow generated an exact-`e91d59e` signed ARM64 APK. This is a checkpoint artifact and will be superseded after visual repairs.
+- APK manifest: 100,002,568 bytes, supported ABI `arm64-v8a` only, SHA256 `5c13832ac7ccea9cf8f471d80eee5ef823b6e02464aa5be1a52fd5d08d1a6c88`; APK signature, source SHA, locked models and native dependencies passed. This is an intermediate checkpoint build.
+
 ## Current Main `bb53d82` hosted checkpoint
 
 - Exact-head Actions run [`47527735187`](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47527735187): Basic compile/unit/ARM64 APK PASS; API36 four-photo classifier PASS; API36 real production R1–R4 flow PASS; native-resolution visual test FAIL in the Inspector scrolling helper.

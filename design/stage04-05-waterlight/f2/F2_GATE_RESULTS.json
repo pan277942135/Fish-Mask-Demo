@@ -15,9 +15,8 @@
     },
     {
       "id": "F2-G03",
-      "status": "PARTIAL",
-      "evidence": "Historical run 47508853297 submitted nine distinct B02-B10 mesh IDs/fingerprints. Current F2.1-derived SVGs are independently compiled and covered by local tests, but have not yet run on API36.",
-      "pending": "Exact-head API36 draw receipt for F2.1-reference-derived-v1.1."
+      "status": "PASS",
+      "evidence": "Exact Main e91d59e native-resolution API36 production receipt contains all nine B02-B10 mesh IDs and nine distinct source geometry fingerprints; F2.1-derived SVG compiler/local geometry tests pass. This verifies production geometry identity/submission, not visual contribution."
     },
     {
       "id": "F2-G04",
@@ -40,31 +39,31 @@
     {
       "id": "F2-G07",
       "status": "PARTIAL",
-      "evidence": "Real event-driven F1 flow reached the result handoff in run 47508853297; F2 uses the existing scene clock and motion profile. The a707 runtime artifact observed 24 continuous frames in 3.661s and 80 frames in 17.313s on Mesa llvmpipe; ORB output-to-contact receipt gap was 1.415s, but no ORB_RELEASE_START timestamp exists, so this is not a valid contact-duration measurement. The current worktree adds durable TASK_ENERGY_MILESTONE timestamps from the existing scene clock and session identity; the new 124-test suite and AndroidTest Kotlin compile pass locally, but API36 collection of these records is pending.",
-      "pending": "Record F2 contact/split/corner/join intervals and compare measured propagation against the recorded baseline."
+      "evidence": "Exact Main e91d59e API36 production diagnostics record real TASK_RELEASE_STARTED at scene time 0.2s, BOTTOM_CONTACT_REACHED at 0.6s, BOTTOM_SPLIT_STARTED at 0.7s, bottom corners at 0.8/0.9s, side ascent at 0.9/1.0s, top corners at 1.3s, TOP_JOIN_COMPLETED at 1.4s, and PERIMETER_LOOP_ENTERED at 1.5s, under one session identity and quintic_smootherstep. Release-to-contact is 400ms (within the 450ms engineering upper bound, 50ms above the 350ms target); intervals remain to be fully evaluated against baseline and all F2 timing targets.",
+      "pending": "Record the interval-by-interval analysis in F2_MOTION_TIMELINE_REPORT.md and verify target-bound behavior across repeated hosted runs; keep render cadence separate from scene-clock timing."
     },
     {
       "id": "F2-G08",
       "status": "PASS",
-      "evidence": "Run 47508853297 exact Main API36 full-flow job verified real SlimSAM mask, contour-derived branch, Chinese result and same-session Result Handoff."
+      "evidence": "Exact Main e91d59e API36 full-flow report has FULL_FLOW_CHAIN_CAPTURED, real snakehead/黑鱼 inference, committed Result Actions, verified 34-file emulator diagnostic ZIP, and three additional photo sessions plus replay/cancellation regression."
     },
     {
       "id": "F2-G09",
       "status": "PARTIAL",
-      "evidence": "Inspector is wired to the production Renderer. Exact Main run 47527735187 captured the baseline and passed B02/P01 round trips, then failed to scroll the Wireframe control into view after 24 gestures on the tagged Column. The new full-screen root-coordinate gesture repair compiles locally.",
-      "pending": "Rerun exact-head Inspector on API36, verify Wireframe/sliders and all material/mesh framebuffer ablations, then inspect exported images and report."
+      "evidence": "Inspector is wired to the production Renderer. Exact Main run 47530462353 captured its 1080x2400 baseline and passed B02/P01 round trips, then failed to scroll to Wireframe after 24 root-space gestures. Failure report showed clipped target boundsInRoot=Rect.Zero; this made direction selection scroll the wrong way. The positionInRoot+size repair now compiles locally.",
+      "pending": "Rerun exact-head Inspector on API36, verify bidirectional scroll to header/footer controls, all sliders and all GPU material/mesh framebuffer ablations, then inspect exported images and reports."
     },
     {
       "id": "F2-G10",
       "status": "PARTIAL",
-      "evidence": "Exact Main run 47527735187 passed Basic compile/JVM suite/ARM64 APK, four-photo API36 classifier, and production R1-R4 full flow with diagnostics. Native-resolution visual instrumentation failed in the Inspector scroll helper. Current root-coordinate repair passes local AndroidTest Kotlin compilation.",
-      "pending": "Run the full exact-head hosted matrix after committing the Inspector scroll repair; then fix any product or visual gates the run exposes."
+      "evidence": "Exact Main run 47530462353 passed Basic compile/JVM suite/ARM64 APK, four-photo API36 classifier, and production R1-R4 full flow with diagnostics. Native-resolution visual instrumentation failed in Inspector scrolling before ablations. Current positionInRoot+size repair passes local AndroidTest Kotlin compilation.",
+      "pending": "Run the exact-head hosted matrix after committing the clipped-target direction fix; then fix all remaining product, Inspector and visual gates."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Run 47508853297 measured coverage 1.0, mean local luma delta 8.702, and only 29.02% of edge samples at delta 10. Manual review of the exact Main bb53d82 native-resolution contact sheet still shows only a faint narrow perimeter outline, without the source references' broad separated ribbons and loops. Inspector failure prevented GPU ablations.",
-      "pending": "Complete Inspector ablations on exact-head API36, quantify the current geometry/material deltas, and repair the confirmed production-render differences until the frozen high-fidelity gate passes."
+      "evidence": "Exact Main e91d59e API36 visual metrics measured perimeter coverage 0.906755, longest unlit arc 0.045671, mean local luma delta 4.104307 and only 8.468% of probes at luma delta 10. The native contact sheet remains a thin pale-cyan outline rather than the references' separated ribbons/corner loops. Inspector failure prevented GPU ablations.",
+      "pending": "Complete Inspector ablations on exact-head API36, quantify current geometry/material contributions, and repair the production render until the F2 visual hard gate passes."
     },
     {
       "id": "F2-G12",
@@ -75,13 +74,13 @@
     {
       "id": "F2-G13",
       "status": "PASS",
-      "evidence": "Run 47508853297 exported the real production diagnostics ZIP and Actions collected runtime, recognition, memory and Logcat reports."
+      "evidence": "Exact Main e91d59e API36 production job exported a real 34-file diagnostics ZIP; all entries in diagnostic-zip-verification.txt passed and the same-run APK/logcat/runtime/memory artifacts were uploaded."
     },
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Run 47527735187 produced a signed ARM64-only Debug APK from exact Main bb53d82 (100002568 bytes, SHA256 7c447b843b9c4b85f6a3638401cd68795c8008aab76d61eb0bfd994344e33ac3). The root-coordinate Inspector repair is local and needs a new exact-head APK build.",
-      "pending": "Rebuild and audit the APK from the exact head after the remaining F2 repairs and hosted regression pass."
+      "evidence": "Run 47530462353 produced a signed ARM64-only Debug APK from exact Main e91d59e (100002568 bytes, SHA256 5c13832ac7ccea9cf8f471d80eee5ef823b6e02464aa5be1a52fd5d08d1a6c88); source identity, signature, model closure and native dependency checks passed. This checkpoint binary predates the current clipped-target Inspector repair.",
+      "pending": "Rebuild and audit the APK from the exact head after the remaining F2 visual and Inspector repairs, then publish it with the final evidence ZIP."
     },
     {
       "id": "F2-G15",
@@ -90,7 +89,7 @@
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Hosted API36 runtime frames and receipts are real. Exact Main bb53d82 production screenshots remain visibly deficient; its Inspector test failed while scrolling to Wireframe, before framebuffer ablation. The local root-coordinate scroll repair has only passed Kotlin compilation. No high-fidelity visual pass or user-device acceptance is claimed.",
-  "latestProductSourceSha": "bb53d82b66908f1bde11dd80af097877d05e0bf2",
-  "lastHostedRun": "47527735187"
+  "evidenceIntegrity": "Hosted API36 runtime frames, receipts, classifier results and diagnostics are real. Exact Main e91d59e production screenshots fail the F2 high-fidelity gate; its Inspector test failed to reach Wireframe because the clipped target reported boundsInRoot=Rect.Zero. The positionInRoot+size repair has only passed local AndroidTest compilation. No GPU-ablation, high-fidelity visual or user-device acceptance pass is claimed.",
+  "latestProductSourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
+  "lastHostedRun": "47530462353"
 }

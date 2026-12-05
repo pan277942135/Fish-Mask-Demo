@@ -81,9 +81,15 @@
     },
     {
       "id": "F2-INSPECTOR-ROOT-COORDINATE-SCROLL",
-      "failure": "On exact-head API36, 24 swipes dispatched relative to the tagged scrollable Column did not bring its clipped Wireframe control into view. The captured screen shows that the content extends below the display viewport; the tagged node's bounds are not a reliable hit-tested viewport.",
+      "failure": "Exact-head API36 run 47530462353 confirmed that root-coordinate swipes hit the visible Inspector, but Wireframe still remained offscreen after 24 attempts.",
       "fix": "Dispatch swipes in the full-screen RecognitionScene coordinate space, constrain touch points to the visible panel/root intersection, choose direction from target and viewport centers, and include bounds in any failure report.",
-      "verification": "Local :app:compileDebugAndroidTestKotlin passes with the root-coordinate gesture implementation. Exact-head KVM API36 retry pending."
+      "verification": "Local AndroidTest compilation passed; exact-head API36 retry failed because the fully clipped target's boundsInRoot was Rect.Zero, making the direction calculation choose the wrong direction. Root-space injection remains in the updated helper; target direction is repaired separately below."
+    },
+    {
+      "id": "F2-INSPECTOR-CLIPPED-SEMANTICS-TARGET-DIRECTION",
+      "failure": "Run 47530462353 reported a 1080x2400 root and visible Inspector viewport Rect(240,26,1054,2374), but the offscreen Wireframe node reported boundsInRoot=Rect.Zero. The helper interpreted center y=0 as an above-viewport target and swiped down 24 times.",
+      "fix": "Use the semantics node's unclipped positionInRoot plus size to recover the actual target layout center when boundsInRoot is clipped. Use explicit Inspector header/footer ordering only if a target has no layout size, and include both clipped and layout geometry in failure evidence.",
+      "verification": "Local :app:compileDebugAndroidTestKotlin passes. Exact-head KVM API36 retry pending."
     }
   ]
 }

@@ -4,14 +4,14 @@
 
 | Event interval | Contract target | Measured production interval | Current evidence |
 |---|---:|---|---|
-| Orb release → photo contact | 350 ms | NOT_MEASURED | Existing contact receipt retained; API36 F2 run pending |
-| Contact → left/right split | 80 ms | NOT_MEASURED | Controller unit coverage; runtime timeline pending |
-| Bottom corner travel | 130 ms | NOT_MEASURED | Independent corner mesh gates in source; runtime pending |
-| Side ascent | 420 ms | NOT_MEASURED | Existing logical arc + F2 profile; runtime pending |
-| Top join | 170 ms | NOT_MEASURED | B02 and join-glint event breadcrumbs added; runtime pending |
-| Perimeter entry | 1200 ms | NOT_MEASURED | Target profile only |
-| Mask branch expansion/retraction | 400/820 ms | NOT_MEASURED | F1 production semantics preserved; F2 hosted regression pending |
-| Contour stability minimum | 1000 ms | Existing F1 contract | F2 exact-head hosted regression pending |
+| Orb release → photo contact | 350 ms (engineering target; 450 ms upper bound) | 400 ms scene-clock | Exact API36 e91 milestone run; one sample |
+| Contact → left/right split | 80 ms (50–100 ms tuning interval) | 100 ms scene-clock | Exact API36 e91 milestone run; one sample |
+| Split → bottom corner passed | 130 ms (100–160 ms tuning interval) | 100 ms left / 199 ms right | Exact API36 e91 milestone run; right side exceeds the upper tuning interval |
+| Bottom corner → top corner (side ascent) | 420 ms (350–500 ms tuning interval) | 499 ms left / 400 ms right | Exact API36 e91 milestone run; one sample |
+| Top corner → completed top join | 170 ms (100–180 ms tuning interval) | 100 ms scene-clock | Exact API36 e91 milestone run; one sample |
+| Contact → perimeter loop entry | 800–1200 ms | 899 ms scene-clock | Exact API36 e91 milestone run; not a substitute for the separate 24-frame ready receipt |
+| Fish branch expansion/retraction | 400/820 ms (retraction tuning interval 690–950 ms) | ≈492 ms scene-clock expansion / 900 ms retraction | Exact API36 e91 runtime trace; one sample, retraction actual duration reported by renderer |
+| Contour stability minimum | 1000 ms | 1099.999956 ms, 9 frames | Exact API36 e91 full-flow receipt |
 
 Right-side phase offset is 45 ms. Local stretch is shader-front gated with amplitude 0.28, normalized radius 0.035, and normal displacement 0.0022 photo-width. These are calibrated defaults; no device timing or visual result is inferred from them.
 
@@ -27,4 +27,10 @@ These values expose an instrumentation/render-cadence limitation and do not esta
 
 ## Current source instrumentation
 
-The renderer now emits one durable `TASK_ENERGY_MILESTONE` breadcrumb for each real `TaskEnergyController` event after the full Orb readiness gate. Each event carries the existing `WaterWorldMotionRuntime` scene time, controller elapsed milliseconds, release/left/right progress, stage, session identity, and a diagnostic event alias. The controller remains the single source of event causality; the logging layer does not advance time or alter progress. Local unit tests and AndroidTest Kotlin compilation pass. Exact-head API36 confirmation of the new milestone records is pending.
+The renderer emits one durable `TASK_ENERGY_MILESTONE` breadcrumb for each real `TaskEnergyController` event after the full Orb readiness gate. Each event carries the existing `WaterWorldMotionRuntime` scene time, controller elapsed milliseconds, release/left/right progress, stage, session identity, and a diagnostic event alias. The controller remains the single source of event causality; the logging layer does not advance time or alter progress. Exact Main `e91d59e` API36 confirmation is recorded below.
+
+## Exact-head API36 timing — Main `e91d59e`
+
+Run `47530462353` diagnostics from session `sess_1_1_2` contain real `TASK_ENERGY_MILESTONE` events on the existing `WaterWorldMotionRuntime` clock with `quintic_smootherstep`; release starts at scene time `0.2s`, contact at `0.6s`, split at `0.7s`, left/right bottom corners at `0.8/0.9s`, left/right side ascent at `0.9/1.0s`, top corners at `1.3s`, join completion at `1.4s`, and perimeter loop entry at `1.5s`. The contract-elapsed values provide intervals above. Real full-flow receipts independently record 93 perimeter frames over 12.244s wall time on Mesa llvmpipe, fish-branch retraction `900ms`, and contour stability `1.099999956s` over 9 frames.
+
+This is one hosted software-GLES sample, with 100ms scene-clock milestone granularity and much slower wall-clock rendering. It confirms that the instrumentation now measures event timing, but it does not establish handset cadence or repeatability. The right bottom-corner interval is 199ms against a 100–160ms tuning interval; branch expansion is approximately 492ms against a 400ms center target. Keep F2-G07 PARTIAL until those intervals are reviewed/tuned and repeated evidence is captured. HUAWEI CMS-AL20 timing/visual QA remains user-owned.

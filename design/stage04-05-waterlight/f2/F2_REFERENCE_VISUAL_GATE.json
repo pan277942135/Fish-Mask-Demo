@@ -15,9 +15,9 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "historicalRun": "47508853297",
-        "historicalSourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
-        "historicalMeshIds": [
+        "run": "47530462353",
+        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
+        "meshIds": [
           "B02",
           "B03",
           "B04",
@@ -28,11 +28,12 @@
           "B09",
           "B10"
         ],
-        "currentDerivative": "LOCAL_SOURCE_AND_CONTRACT_TESTS_PASS; API36_PENDING"
+        "geometryFingerprintsCompleteAndDistinct": true,
+        "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
       },
-      "evidencePath": "GitHub Actions visual artifact 15927984515 plus local F2 source mapping and geometry tests",
-      "result": "PARTIAL",
-      "failureReason": "Hosted unique-mesh receipts predate F2.1-reference-derived-v1.1; current paths have no device receipt yet."
+      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/visual-motion-metrics.json plus local F2 source mapping and geometry tests",
+      "result": "PASS",
+      "failureReason": null
     },
     {
       "id": "V02",
@@ -77,12 +78,14 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47508853297",
-        "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
+        "run": "47530462353",
+        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
-        "resultHandoff": true
+        "resultHandoff": true,
+        "diagnosticsZipSha256": "5bf36915a0d3d87c78f15011bf533c07446f2d99f0e5e6ea938962112f46dc8c",
+        "threePhotoSessionRegression": "PASS"
       },
-      "evidencePath": "GitHub Actions run 47508853297 artifact 15928976223/full_flow_runtime_report.json",
+      "evidencePath": "GitHub Actions run 47530462353 artifact 15938240419/full_flow_runtime_report.json",
       "result": "PASS",
       "failureReason": null
     },
@@ -121,8 +124,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47508853297",
-        "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
+        "run": "47530462353",
+        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
         "meshIds": [
           "B02",
           "B03",
@@ -135,11 +138,11 @@
           "B10"
         ],
         "uniqueFingerprints": true,
-        "geometryRevision": "PRE_F2.1_DERIVATIVE"
+        "geometryRevision": "F2.1-reference-derived-v1.1"
       },
-      "evidencePath": "GitHub Actions visual artifact 15927984515/runtime report",
-      "result": "PARTIAL",
-      "failureReason": "The hosted draw receipts refer to the previous path set, not current F2.1-derived assets."
+      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/visual-motion-metrics.json",
+      "result": "PASS",
+      "failureReason": null
     },
     {
       "id": "V08",
@@ -150,17 +153,17 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
-        "run": "47508853297",
-        "perimeterCoverageFraction": 1.0,
-        "longestUnlitArcFraction": 0.0,
-        "meanLocalLumaDelta": 8.702024904852522,
-        "fractionAtMinimumContrast": 0.29019980970504283,
+        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
+        "run": "47530462353",
+        "perimeterCoverageFraction": 0.9067554709800191,
+        "longestUnlitArcFraction": 0.04567078972407231,
+        "meanLocalLumaDelta": 4.104306850618459,
+        "fractionAtMinimumContrast": 0.08468125594671741,
         "minimumContrastThreshold": 10.0
       },
-      "evidencePath": "GitHub Actions run 47508853297 artifact 15927984515/visual-motion-metrics.json and KF02_PERIMETER_COMPLETE.png",
+      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/visual-motion-metrics.json and native contact sheet",
       "result": "FAIL",
-      "failureReason": "Pre-derivative frame remains a thin pale-cyan rounded frame; legacy coverage is diagnostic and does not satisfy high fidelity."
+      "failureReason": "Current derived geometry remains a faint narrow outline without separated water ribbons and corner loops; diagnostic support/contrast metrics do not satisfy high fidelity."
     },
     {
       "id": "V09",
@@ -171,15 +174,16 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47508853297",
-        "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
-        "failure": "asserted B02 starts unselected while production Inspector opens with B02 selected",
-        "localRepair": "round-trip selected→unselected→selected interactions, advance Compose test clock after actions, export report/screens through MediaStore",
+        "run": "47530462353",
+        "sourceSha": "e91d59e495fdbe82163847f52bb0627e305f2aad",
+        "failure": "fully clipped Wireframe node returned boundsInRoot=Rect.Zero; helper swiped in the wrong direction",
+        "baselineAndB02P01": "CAPTURED_AND_TOGGLE_ROUND_TRIPS_PASSED",
+        "localRepair": "root-coordinate swipe plus SemanticsNode.positionInRoot+size direction calculation",
         "hostedRetry": "PENDING"
       },
-      "evidencePath": "GitHub Actions visual artifact 15927984515/instrumentation-results; local FishMaskF2InspectorInstrumentationTest.kt",
+      "evidencePath": "GitHub Actions run 47530462353 artifact 15937901958/instrumentation-results and f2_inspector_runtime_report.json; local FishMaskF2InspectorInstrumentationTest.kt",
       "result": "PARTIAL",
-      "failureReason": "The exact-head Inspector UI retry has not run with the repaired assertion and artifact export."
+      "failureReason": "The exact-head scroll-direction repair and framebuffer ablations have not run yet."
     }
   ],
   "legacyF1CoverageGate": {
