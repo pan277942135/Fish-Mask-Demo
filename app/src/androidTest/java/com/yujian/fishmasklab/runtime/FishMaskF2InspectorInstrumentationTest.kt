@@ -177,6 +177,7 @@ class FishMaskF2InspectorInstrumentationTest {
       clickAndAdvance("f2_inspector_chip_reset_default")
       composeRule.onNodeWithTag("f2_inspector_chip_b02").assertTextContains("✓ B02")
       composeRule.onNodeWithTag("f2_inspector_chip_wireframe").assertTextContains("· Wireframe")
+      scrollToTag("f2_inspector_slider_Main")
       composeRule.onNodeWithText("Main width 1.00×").assertIsDisplayed()
 
       val ablationReport = JSONObject()
