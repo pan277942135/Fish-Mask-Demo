@@ -1,5 +1,15 @@
 # F2 Test Results
 
+## Latest exact Main `4668c7c` hosted checkpoint — run 47542884285
+
+- Exact-head Basic/JVM/ARM64 Debug APK PASS; API36 four-photo real-model classifier PASS (4/4 detections and 4/4 inference calls; locked TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`); production R1–R4 full flow PASS; evidence packaging PASS.
+- Production session `sess_1_1_2` reached `snakehead` / `黑鱼` Result Handoff. Three-photo recognition, replay identity, and cancellation cleanup passed. Its diagnostic ZIP passed entry verification (173,872 bytes; SHA256 `0c929dc78c18f5789601876b9801bb0f97518f54cba30ef3c61681add30c99b0`).
+- Native visual test failed during baseline screenshot export with `F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED:f2_inspector_baseline_screen.png`. The MediaStore write completed, but its shell-owned mirror failed. The test did not reach B02/P01/Wireframe or GPU framebuffer ablations. The one-Row-per-chunk preset layout fix is present in Main but was not exercised.
+- KF02 native metrics remain coverage `0.906280` (diagnostic only), longest unlit arc `0.045671`, mean local luma delta `4.104307`, and `8.47%` at delta 10. The contact sheet remains a faint narrow outline; F2-G11 FAIL.
+- API36 visual artifact `15942218355` and package artifact `15942981464` are retained. APK artifact `15942064334`: 100,002,568 bytes, signed v2, ARM64-only, model/native closure verified; SHA256 `3ac300bdd3b129356989cca3d28c93c4a5c947a105dd9a4e10bcdc4238dc690a`. It predates the evidence-copy repair and visual tuning.
+- The local repair copies the published Download file, falls back to `content read` on the MediaStore URI, then to `run-as`; it records byte count or shell diagnostics. Forced `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks` completed successfully: 124 tests, 0 failures/errors/skips, and the changed AndroidTest source recompiled. Exact-host API36 retry is pending.
+- F2 visual gate remains FAIL; user-device acceptance remains `USER_DEVICE_QA_PENDING`.
+
 ## Exact Main `63e96fb` hosted checkpoint — run 47539370678
 
 - Exact-head Basic/JVM/ARM64 Debug APK PASS; API36 four-photo real-model classifier PASS (4/4 detections/classification calls; TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`); production R1–R4 full flow PASS; evidence package job PASS.

@@ -1,45 +1,47 @@
-# F2 V1.1 Final Report — Active Repair Checkpoint
+# F2 V1.1 Final Report — Active Visual Gate Repair
 
 **Status:** `F2_V11_PARTIAL_WITH_CHECKPOINT_APK` (not a visual or final-delivery pass).
 
 **Starting Main SHA:** `cb97d468c5e87db262c55b6ea753272c003cb045`
 
-**Latest exact-hosted product SHA:** `63e96fb868906b09f23e1edf3913ff5331363091`
+**Latest exact-hosted product SHA:** `4668c7c94e27e3f669fdae9c9bac3a10c8319bdb`
 
 **Branch:** `main`
 
-**Latest hosted run:** [47539370678](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47539370678)
+**Latest hosted run:** [47542884285](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47542884285)
 
-The exact-head Basic/JVM/ARM64 build, API36 four-photo classifier, production R1–R4 full flow, and evidence packaging passed. The real `preset_snakehead` session reached `snakehead` / `黑鱼` Result Handoff; its 169,601-byte diagnostics ZIP passed entry verification. The native Inspector successfully exercised B02 and P01 toggle round trips and selected Wireframe, then failed while scrolling to `Complete`. Its clipped bounds show the preset is horizontally absent from the panel. Source inspection found the seven progress presets were split into lists but placed in one `Row`, so later controls overflow. A local repair now creates one Compose Row per chunk and mirrors Inspector outputs to a shell-owned public path before Android test cleanup. Exact-head validation is pending.
+The exact-head Basic/JVM/ARM64 build, API36 four-photo classifier, production R1–R4 full flow, and evidence packaging passed. The classifier verified 4/4 real detections and inference calls against TFLite SHA256 `29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18`. Production session `sess_1_1_2` reached `snakehead` / `黑鱼` Result Handoff; its 173,872-byte diagnostics ZIP passed entry verification (SHA256 `0c929dc78c18f5789601876b9801bb0f97518f54cba30ef3c61681add30c99b0`).
 
-The production perimeter is still visually weak: native KF02 mean local luma delta `4.1043`, only `8.47%` of edge probes reach delta `10`, and the contact sheet shows a faint narrow line rather than the reference's broad layered water, separate ribbons, corner loops, and glints. The test stopped before GPU framebuffer ablations, so material/mesh pixel contributions are still unmeasured. `F2-G11` remains `FAIL`; no overall PASS is claimed.
+The native visual job reached its Inspector but failed while exporting the first baseline screenshot. MediaStore had written the image; mirroring it to the shell-owned collector directory failed, so the test stopped before B02/P01/Wireframe controls or any framebuffer ablation. Main `4668c7c` already contains the one-Row-per-chunk progress preset layout repair, but that fix was not reached in this run. The current test repair tries a shell copy from Downloads, a MediaStore URI read, then `run-as`, and records shell error output. Exact-head verification is still required.
 
-The exact `63e96fb` checkpoint ARM64 APK is signed and model-verified (artifact `15940927489`, 100,002,568 bytes, SHA256 `656e19563c90b0fa1088b2714940803d8ecb9365b9e10516fb570ff0640c438a`). It predates the Inspector layout and evidence-retention repair and is not the final user delivery build.
+The production perimeter remains visually weak: native KF02 mean local luma delta `4.104307`, only `8.47%` of edge probes reach delta `10`, and the contact sheet shows a faint narrow line rather than the reference's broad layered water, independent ribbons, corner loops, and glints. GPU framebuffer ablations have not run. `F2-G11` remains `FAIL`; no overall PASS is claimed.
+
+The exact `4668c7c` checkpoint ARM64 APK is signed and model-verified (artifact `15942064334`, 100,002,568 bytes, SHA256 `3ac300bdd3b129356989cca3d28c93c4a5c947a105dd9a4e10bcdc4238dc690a`). It predates the current evidence-copy repair and any visual tuning; it is not the final user delivery build. Native visual evidence is artifact `15942218355`; the assembled evidence ZIP is artifact `15942981464`.
 
 ## Stage status
 
 | Stage | Implementation / evidence | State |
 |---|---|---|
 | F2.0 source audit and reference ROI | Source root causes, ten measured ROIs, and atlas exist; flattened references do not reveal unique alpha/IOR values. | PASS for audit; visual calibration ongoing |
-| F2.1 independent geometry | B02–B10 submit distinct production mesh ranges and fingerprints; current output remains a thin frame. | PARTIAL; mapped overlays and isolated pixel contributions pending |
+| F2.1 independent geometry | B02–B10 submit distinct production mesh ranges and fingerprints; the current output remains a thin frame. | PARTIAL; mapped overlays and isolated pixel contributions pending |
 | F2.2 layered optics | GLES shader/material passes are connected; exact native edge contrast remains weak and GPU ablations have not run. | PARTIAL |
 | F2.3 nonlinear motion | Production controller emits real events and the runtime receipt chain passes; target interval and propagation tuning remain. | PARTIAL |
-| F2.4 Inspector | B02/P01 and Wireframe controls worked. `Complete` overflowed because the preset chunks shared one Row; a real two-row layout and durable artifact export are in the working tree. | PARTIAL; exact-host validation pending |
-| F2.5 production regression | Exact Main `63e96fb` Basic/JVM/ARM64, four-photo classifier, and production R1–R4 pass. Native Inspector fails before ablations. | PARTIAL |
+| F2.4 Inspector | Main contains the two-row preset layout; latest run failed during first screenshot mirroring, before controls. | PARTIAL; exact-host artifact export validation pending |
+| F2.5 production regression | Exact Main `4668c7c` Basic/JVM/ARM64, four-photo classifier, and production R1–R4 pass. Native Inspector fails before ablations. | PARTIAL |
 | F2.6 ARM64 delivery | Signed exact-source ARM64 checkpoint APK is verified. | PARTIAL; rebuild after visual repair and final evidence gates |
 
 ## Exact API36 visual evidence
 
 - Emulator: API36 `sdk_gphone64_x86_64`, 1080×2400, density 420, Mesa llvmpipe.
 - Native job confirms all B02–B10 mesh IDs and nine distinct geometry fingerprints.
-- KF02 diagnostics: coverage `0.906280`, longest unlit arc `0.045671`, mean local luma delta `4.104307`, and `8.47%` of samples at delta 10. Coverage values are diagnostic only; the contrast and manual image still fail the F2 high-fidelity objective.
+- KF02 diagnostics: coverage `0.906280`, longest unlit arc `0.045671`, mean local luma delta `4.104307`, and `8.47%` of samples at delta 10. Coverage values are diagnostic only; image contrast and shape still fail the F2 high-fidelity objective.
 - Production flow reached Result Handoff on session `sess_1_1_2`; three photo sessions, replay identity, cancellation reset, contour evidence, Orb/perimeter/branch receipts, and diagnostics export passed.
-- Production diagnostic ZIP: 169,601 bytes; SHA256 `9dcaafb17df7a06dbd101439996953e8227905d0e9dac1690c000ef4f17aea17`; all listed entries verified.
-- Visual and Inspector evidence artifact: [run 47539370678 artifact 15940564643](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47539370678/artifacts/15940564643). Inspector stopped before GPU ablations.
+- Production diagnostic ZIP: 173,872 bytes; SHA256 `0c929dc78c18f5789601876b9801bb0f97518f54cba30ef3c61681add30c99b0`; all listed entries verified.
+- Visual/Inspector evidence artifact: [run 47542884285 artifact 15942218355](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47542884285/artifacts/15942218355). Inspector stopped before GPU ablations.
 
 ## Current implementation actions
 
-1. Compile and exact-head API36 validate the progress-row layout and shell-owned Inspector artifact export.
+1. Forced `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks` passed locally (124 tests, 0 failures/errors/skips; revised AndroidTest source compiled); commit and exact-head API36 validate the row layout and evidence export.
 2. Complete framebuffer ablations for B15 zero coverage, B13/B14/B17, B12, each B02–B10 mesh, and every material pass.
 3. Inspect wireframe/control-point and ablation captures; use measured pixel contributions to correct production geometry/material appearance.
 4. Rework and measure Orb-to-photo propagation intervals while preserving real controller/receipt causality.
@@ -48,6 +50,10 @@ The exact `63e96fb` checkpoint ARM64 APK is signed and model-verified (artifact 
 `F2-G11` remains `FAIL` until the measured reference gap is repaired. `F2-G15` remains `USER_DEVICE_QA_PENDING` for HUAWEI CMS-AL20 / Android 16 and is tracked separately. Issue #2 remains open.
 
 Historical exact-head checkpoints and their original evidence follow.
+
+## Historical Main `63e96fb` hosted checkpoint — run 47539370678
+
+The exact-head Basic/JVM/ARM64 build, API36 four-photo classifier, production R1–R4 flow, and evidence packaging passed. The real `preset_snakehead` session reached `snakehead` / `黑鱼`; the 169,601-byte diagnostics ZIP passed entry verification. B02/P01 toggle round trips and Wireframe selection passed, but `Complete` was horizontally outside the panel because seven progress presets shared a single `Row`. The repair now uses one Row per chunk. KF02 mean local luma delta was `4.1043`, with `8.47%` of edge probes at delta 10; F2-G11 remained FAIL. APK artifact `15940927489` was signed ARM64-only, 100,002,568 bytes, SHA256 `656e19563c90b0fa1088b2714940803d8ecb9365b9e10516fb570ff0640c438a`.
 
 ## Historical execution update — Main e91d59e, clipped Inspector target bounds
 

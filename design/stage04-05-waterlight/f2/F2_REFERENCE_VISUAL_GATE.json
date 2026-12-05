@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47539370678",
-        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
+        "run": "47542884285",
+        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
         "meshIds": [
           "B02",
           "B03",
@@ -31,7 +31,7 @@
         "geometryFingerprintsCompleteAndDistinct": true,
         "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
       },
-      "evidencePath": "GitHub Actions run 47539370678, artifacts 15940564643 (native visual) and 15940903692 (production runtime)",
+      "evidencePath": "GitHub Actions run 47542884285, artifacts 15942218355 (native visual) and 15941769969 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -78,17 +78,17 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47539370678",
-        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
+        "run": "47542884285",
+        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
         "resultHandoff": true,
         "sessionId": "sess_1_1_2",
         "species": "snakehead / 黑鱼",
-        "productionDiagnosticsZipSha256": "9dcaafb17df7a06dbd101439996953e8227905d0e9dac1690c000ef4f17aea17",
-        "diagnosticZipBytes": 169601,
+        "productionDiagnosticsZipSha256": "0c929dc78c18f5789601876b9801bb0f97518f54cba30ef3c61681add30c99b0",
+        "diagnosticZipBytes": 173872,
         "threePhotoReplayCancellationRegression": "PASS"
       },
-      "evidencePath": "GitHub Actions run 47539370678, artifacts 15940903692 (production runtime) and 15940564643 (native visual)",
+      "evidencePath": "GitHub Actions run 47542884285, artifacts 15941769969 (production runtime) and 15942218355 (native visual)",
       "result": "PASS",
       "failureReason": null
     },
@@ -127,8 +127,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47539370678",
-        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
+        "run": "47542884285",
+        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
         "meshIds": [
           "B02",
           "B03",
@@ -143,7 +143,7 @@
         "geometryFingerprintsCompleteAndDistinct": true,
         "currentDerivative": "F2.1-reference-derived-v1.1 API36 production draw receipt"
       },
-      "evidencePath": "GitHub Actions run 47539370678, artifacts 15940564643 (native visual) and 15940903692 (production runtime)",
+      "evidencePath": "GitHub Actions run 47542884285, artifacts 15942218355 (native visual) and 15941769969 (production runtime)",
       "result": "PASS",
       "failureReason": null
     },
@@ -156,17 +156,17 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
-        "run": "47539370678",
+        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
+        "run": "47542884285",
         "perimeterCoverageFraction": 0.9062797335870599,
         "longestUnlitArcFraction": 0.04567078972407231,
         "meanLocalLumaDelta": 4.104306850618459,
         "fractionAtMinimumContrast": 0.08468125594671741,
         "minimumContrastThreshold": 10.0
       },
-      "evidencePath": "GitHub Actions run 47539370678, artifact 15940564643 visual-motion-metrics.json and native contact sheet",
+      "evidencePath": "GitHub Actions run 47542884285, artifact 15942218355 visual-motion-metrics.json and native contact sheet",
       "result": "FAIL",
-      "failureReason": "Manual native comparison still shows a faint narrow perimeter; F2 high-fidelity visual criteria remain unmet."
+      "failureReason": "Native comparison remains a faint narrow perimeter; F2 high-fidelity appearance criteria remain unmet."
     },
     {
       "id": "V09",
@@ -177,19 +177,16 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47539370678",
-        "sourceSha": "63e96fb868906b09f23e1edf3913ff5331363091",
-        "failure": "B02/P01 toggles and Wireframe selection passed; Complete motion preset is horizontally clipped at x=1028 with zero visible width because seven presets share one overflowing Row.",
-        "baselineAndB02": "CAPTURED_AND_B02_ROUND_TRIP_PASSED",
-        "p01RoundTrip": "PASS",
-        "wireframe": "TOGGLE_PASSED",
-        "gpuFramebufferAblations": "NOT_RUN",
-        "localRepair": "One Compose Row per chunk of motion presets; mirror Inspector outputs through run-as to shell-owned Download path before app uninstall.",
+        "run": "47542884285",
+        "sourceSha": "4668c7c94e27e3f669fdae9c9bac3a10c8319bdb",
+        "failure": "Inspector baseline screenshot was written to MediaStore but shell-owned mirror failed, raising F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED before B02/P01/Wireframe controls. No GPU ablations ran.",
+        "inspectorLayoutRepair": "One Compose Row per chunk of motion presets, pushed in Main 4668c7c; exact-head layout validation was not reached.",
+        "artifactCollectionRepair": "Current working-tree fallback copies the published Download item via shell cp, then run-as internal-file fallback; logs shell failure details.",
         "hostedRetry": "PENDING"
       },
-      "evidencePath": "GitHub Actions run 47539370678, artifact 15940564643; local RecognitionSceneScreen.kt and FishMaskF2InspectorInstrumentationTest.kt",
+      "evidencePath": "GitHub Actions run 47542884285, artifact 15942218355 and device Logcat; local FishMaskF2InspectorInstrumentationTest.kt and run_api36_classifier_regression.sh",
       "result": "PARTIAL",
-      "failureReason": "The actual Inspector progress-chip row overflow prevents access to Complete; evidence collection also loses app-owned files during test-runner uninstall. Local repairs require exact-head API36 validation."
+      "failureReason": "Inspector test stopped at screenshot export before layout control validation or GPU ablations. Current shell copy fallback is locally compiled and needs exact-host verification."
     }
   ],
   "legacyF1CoverageGate": {

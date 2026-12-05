@@ -1020,11 +1020,16 @@ class FishMaskF2InspectorInstrumentationTest {
       output.use { stream -> source.inputStream().use { it.copyTo(stream) } }
       val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
       check(context.contentResolver.update(uri, published, null, null) == 1)
-      check(mirrorForHostCollection(context, source, displayName)) {
+      check(mirrorForHostCollection(context, source, displayName, uri)) {
         "F2_HOST_EVIDENCE_COPY_FAILED:$displayName"
       }
       uri
-    } catch (_: Throwable) {
+    } catch (failure: Throwable) {
+      android.util.Log.e(
+        "FishMaskF2Evidence",
+        "Failed to publish $displayName through MediaStore",
+        failure,
+      )
       context.contentResolver.delete(uri, null, null)
       null
     }
@@ -1039,16 +1044,42 @@ class FishMaskF2InspectorInstrumentationTest {
     context: android.content.Context,
     source: File,
     displayName: String,
+    mediaStoreUri: Uri,
   ): Boolean = runCatching {
     require(displayName.matches(Regex("[A-Za-z0-9_.-]+"))) { "Unsafe F2 evidence filename" }
     val outputDirectory = "/sdcard/Download/FishMaskApi36/f2-evidence"
+    val mediaStorePath = "/sdcard/Download/FishMaskApi36/$displayName"
     val outputPath = "$outputDirectory/$displayName"
+    val errorPath = "$outputDirectory/.${displayName}.copy-error"
     fun quote(value: String) = "'${value.replace("'", "'\\''")}'"
-    val command = "mkdir -p ${quote(outputDirectory)} && " +
-      "run-as ${context.packageName} cat ${quote(source.absolutePath)} > ${quote(outputPath)} && " +
-      "test -s ${quote(outputPath)} && printf F2_EVIDENCE_COPY_OK || printf F2_EVIDENCE_COPY_FAILED"
+    val command = "mkdir -p ${quote(outputDirectory)} && rm -f ${quote(errorPath)} && " +
+      "if cp ${quote(mediaStorePath)} ${quote(outputPath)} 2>${quote(errorPath)} && test -s ${quote(outputPath)}; then " +
+      "printf F2_EVIDENCE_COPY_OK_MEDIASTORE:; wc -c < ${quote(outputPath)}; " +
+      "elif content read --uri ${quote(mediaStoreUri.toString())} > ${quote(outputPath)} 2>${quote(errorPath)} " +
+      "&& test -s ${quote(outputPath)}; then " +
+      "printf F2_EVIDENCE_COPY_OK_CONTENT_URI:; wc -c < ${quote(outputPath)}; " +
+      "elif run-as ${quote(context.packageName)} cat ${quote(source.absolutePath)} > ${quote(outputPath)} " +
+      "2>${quote(errorPath)} && test -s ${quote(outputPath)}; then " +
+      "printf F2_EVIDENCE_COPY_OK_RUN_AS:; wc -c < ${quote(outputPath)}; " +
+      "else printf F2_EVIDENCE_COPY_FAILED; cat ${quote(errorPath)} 2>&1; " +
+      "ls -ld ${quote(mediaStorePath)} ${quote(source.absolutePath)} ${quote(outputPath)} 2>&1; fi; " +
+      "rm -f ${quote(errorPath)}"
     val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
     val output = ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
-    output.contains("F2_EVIDENCE_COPY_OK")
+    val copyResult = Regex("F2_EVIDENCE_COPY_OK_(?:MEDIASTORE|CONTENT_URI|RUN_AS):\\s*(\\d+)")
+      .find(output)
+    val copiedBytes = copyResult?.groupValues?.getOrNull(1)?.toLongOrNull() ?: 0L
+    val copied = copiedBytes > 0L
+    if (!copied) {
+      android.util.Log.e("FishMaskF2Evidence", "Failed to preserve $displayName; shell output=$output")
+    } else {
+      android.util.Log.i(
+        "FishMaskF2Evidence",
+        "Preserved $displayName using ${copyResult?.value?.substringBefore(':')}; bytes=$copiedBytes",
+      )
+    }
+    copied
+  }.onFailure { failure ->
+    android.util.Log.e("FishMaskF2Evidence", "Exception preserving $displayName", failure)
   }.getOrDefault(false)
 }

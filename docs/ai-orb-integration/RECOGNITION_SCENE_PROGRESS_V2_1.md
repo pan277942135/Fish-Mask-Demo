@@ -563,3 +563,13 @@ Next: push the compiled scroll repair with this corrected ledger, run the exact-
 ## Next implementation action
 
 Compile the current Inspector layout/output-retention repair, push it to `main` by ordinary fast-forward, and rerun the exact-head hosted matrix. Verify the failure screenshot/artifact collector first; then complete all GPU ablations and use their framebuffer deltas to repair production geometry and water optics. Keep Issue #2 open and do not report F2 visual or final APK completion while high-fidelity gates remain unmet.
+
+## Latest F2 checkpoint — exact Main `4668c7c`, run 47542884285
+
+- Exact-head Basic/JVM/ARM64 APK, API36 four-photo classifier, production same-session R1–R4 flow, and evidence packaging passed. Production session `sess_1_1_2` reached snakehead / 黑鱼 Result Handoff; its 173,872-byte diagnostics ZIP passed verification (SHA256 `0c929dc78c18f5789601876b9801bb0f97518f54cba30ef3c61681add30c99b0`).
+- The native visual Inspector failed at initial baseline screenshot export after MediaStore wrote the PNG but before the shell-owned mirror succeeded. B02/P01/Wireframe controls and GPU ablations were not reached. The latest production perimeter still measures mean local luma delta `4.104307`, with `8.47%` of edge samples at delta 10; F2 high fidelity remains FAIL.
+- Exact checkpoint APK artifact `15942064334` is signed ARM64-only, 100,002,568 bytes, SHA256 `3ac300bdd3b129356989cca3d28c93c4a5c947a105dd9a4e10bcdc4238dc690a`; it predates the current screenshot-copy repair and visual tuning. The native artifact is `15942218355`; package evidence artifact is `15942981464`.
+- The working tree adds shell-copy → MediaStore content-URI → run-as fallback, logs failure details and successful byte counts, and updates F2 test/evidence records. Forced `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --rerun-tasks` passed (124 tests, 0 failures/errors/skips; revised AndroidTest source compiled). Exact-head hosted validation remains pending. No API36 emulator was run in Cloud.
+- Issue #2 remains OPEN. `USER_DEVICE_QA_PENDING` remains separate from engineering work.
+
+Next: commit and ordinary-fast-forward push on Main, verify artifact persistence on the hosted API36 runner, then reach all independent geometry/material ablations. Use measured framebuffer contributions to repair production appearance; keep the Goal open until F2 high fidelity and the final APK gates pass.

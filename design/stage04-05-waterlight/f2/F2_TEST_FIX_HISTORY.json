@@ -108,6 +108,12 @@
       "failure": "Exact Main 63e96fb868906b09f23e1edf3913ff5331363091 API36 run 47539370678 passed B02/P01 and Wireframe interactions but could not bring the Complete preset into view. Semantics showed target x=1028 with zero visible width; source inspection found the seven progress presets were iterated from chunked lists inside one Row. The same run could not recover Inspector files after connectedDebugAndroidTest uninstalled the app.",
       "fix": "Render each chunk as its own Row inside a Column. While instrumentation is still alive, mirror each Inspector report/screenshot via run-as to a shell-owned Download/FishMaskApi36/f2-evidence path and teach the host collector to retrieve it, including failure screenshots.",
       "verification": "Local :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin both pass (complete JVM/Robolectric suite; zero test failures). F2 runtime-contract verifier, JSON validation, shell syntax, and git diff --check pass. Shell-owned evidence copying and the row layout still require exact-head API36 Actions verification; no Cloud emulator is used."
+    },
+    {
+      "id": "F2-INSPECTOR-SHELL-DOWNLOAD-MIRROR-FAILURE",
+      "failure": "Exact Main 4668c7c94e27e3f669fdae9c9bac3a10c8319bdb API36 run 47542884285 successfully wrote the Inspector baseline PNG to MediaStore, then failed with F2_INSPECTOR_SCREENSHOT_DOWNLOAD_EXPORT_FAILED because the run-as-to-shell-owned-copy returned failure. The Android test stopped before B02/P01/Wireframe controls or GPU ablations; app-owned output collection after app uninstall still failed.",
+      "fix": "Copy the published Download file with shell cp first, fall back to reading the published MediaStore URI with the Android content command, then fall back to run-as reading the app-internal file. Capture failure stderr and output byte count in logcat; host collection checks both shell-owned and MediaStore paths.",
+      "verification": "Fresh forced :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin passed (124 JVM/Robolectric tests; 0 failures/errors/skips; AndroidTest helper recompiled). Exact-host API36 retry is pending; F2 high-fidelity remains FAIL."
     }
   ]
 }
