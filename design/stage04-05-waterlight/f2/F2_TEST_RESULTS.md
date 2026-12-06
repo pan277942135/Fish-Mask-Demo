@@ -177,3 +177,11 @@ Local validation complete for the v1.3 source geometry and Inspector frame-captu
 - AndroidTest removes `scenario.onActivity` idle synchronization from the additional lifecycle loop, writes the R1-R4 PASS report before running that loop, emits bounded progress receipts, and upserts same-name app-owned Downloads evidence.
 - JDK21 full JVM/Robolectric suite: **PASS**, 127 tests / 38 XML reports / zero failures, errors or skips. AndroidTest Kotlin compilation, targeted F2 contract tests, runtime contract verifier, JSON parsing and `git diff --check`: **PASS**. No local emulator was started.
 - Exact-head API36 rendering, interaction-tail regression and candidate APK are pending. G11 remains **FAIL**; Issue #2 remains open; F2-G15 remains `USER_DEVICE_QA_PENDING`.
+
+## Exact Main `17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e` — Actions run [47609678250](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47609678250)
+
+- Basic/JVM/ARM64 passed, including the full hosted unit suite and exact-source signed ARM64 APK checks. Four-photo API36 YOLOX/TFLite regression passed 4/4 detections and 4/4 classifier calls.
+- Production API36 logs show the complete same-session R1-R4 receipt chain and diagnostic ZIP, then three successful production-photo sessions, replay identity preservation, and cancellation cleanup. `API36_PRODUCTION_FULL_FLOW` and the standalone interaction report both contain PASS.
+- The production job failed only in post-run report verification: the collector selected the early snapshot, which intentionally predates the interaction report, so it did not match the separate PASS interaction JSON. I extracted the final JSON from the device log and reran `verify_api36_session_regression.py`; that verification passed.
+- Repair gives the early checkpoint `fish-mask-api36-runtime-flow-report.json` and keeps the completed result at `fish-mask-api36-runtime-report.json`; the shell collector reads final first and falls back to the early checkpoint if the interaction tail times out. Local AndroidTest Kotlin compilation, shell syntax, F2 runtime-contract check and diff check pass.
+- Native-resolution visual job for 17e32e8 is still running at this ledger update; G11 remains FAIL until the actual KF02 is reviewed. The collector repair requires another exact-head hosted run.

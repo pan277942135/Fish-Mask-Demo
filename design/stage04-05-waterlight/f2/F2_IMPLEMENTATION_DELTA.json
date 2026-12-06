@@ -74,6 +74,10 @@
     {
       "id": "API36-FULL-FLOW-INTERACTION-HANG-REPAIR",
       "change": "Publish the real R1-R4 PASS report and diagnostics before the additional replay/replacement/cancel checks; dispatch production ViewModel actions through Instrumentation.runOnMainSync without ActivityScenario.onActivity idle synchronization; emit bounded progress receipts; upsert app-owned MediaStore evidence so the collector reads the final report."
+    },
+    {
+      "id": "API36-DISTINCT-EARLY-AND-FINAL-FLOW-REPORTS",
+      "change": "Separate the durable pre-interaction R1-R4 checkpoint from the final full-flow report using distinct MediaStore filenames; the hosted collector prefers the final report and falls back to the early receipt snapshot only if the lifecycle tail does not finish."
     }
   ],
   "localSoftwareVerification": {
@@ -97,30 +101,30 @@
     "HUAWEI CMS-AL20 real-hardware acceptance."
   ],
   "latestHostedRun": {
-    "runId": "47604742656",
-    "sourceSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
-    "basicJvmArm64": "PASS",
-    "api36FourPhotoClassifier": "PASS",
-    "api36VisualInspectorAndAblations": "PASS; native visual artifact reports framebuffer checks PASS",
-    "api36ProductionR1R4": "R1-R4 receipt chain and diagnostic ZIP were captured in the visual job; the separate runtime job timed out in the following interaction-regression tail and its post-test collector could not recover the runtime report after app teardown.",
-    "evidencePackage": "PASS",
-    "kf02HighFidelity": "FAIL_MANUAL_REVIEW",
-    "evidenceArtifact": "15970131299",
-    "nativeVisualArtifact": "15969695605",
-    "apkArtifact": "15968925733",
-    "productionRuntimeArtifact": "15970420580",
-    "classifierArtifact": "15968776929",
-    "junitArtifact": "15968905768"
+    "runId": "47609678250",
+    "sourceSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
+    "basicJvmArm64": "PASS; exact-head hosted JVM suite and signed ARM64 APK identity/model/native closure passed.",
+    "api36FourPhotoClassifier": "PASS; four real YOLOX detections and four official TFLite calls.",
+    "api36ProductionR1R4": "Production logs contain R1-R4 PASS, a 34-entry diagnostics ZIP, three full photo sessions PASS, replay identity PASS and cancellation reset PASS; job failed only because the collector selected the early report without embedded lifecycle results.",
+    "api36VisualInspectorAndAblations": "IN_PROGRESS at checkpoint update; native-resolution production frame not yet available for manual review.",
+    "evidencePackage": "Basic APK/JUnit artifacts uploaded; API36 evidence collection still running.",
+    "kf02HighFidelity": "PENDING_NATIVE_ARTIFACT; last completed native review remains FAIL.",
+    "evidenceArtifact": "PENDING",
+    "nativeVisualArtifact": "PENDING",
+    "apkArtifact": "15971255529",
+    "productionRuntimeArtifact": "15971395646",
+    "classifierArtifact": "15971331272",
+    "junitArtifact": "15970459415"
   },
   "latestLocalCandidate": {
-    "basedOnMainSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
+    "basedOnMainSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.7",
     "materialContract": "fish-mask-f2-shader-material-v1.9",
     "rendererChanges": "Source-aligned B02-B06 display albedos; explicit gold/cyan B07-B10 material bindings; bounded B14/P04 optical profile.",
-    "instrumentationChanges": "Publish the R1-R4 report before lifecycle checks; dispatch ViewModel actions with Instrumentation.runOnMainSync; emit bounded progress logs; upsert app-owned MediaStore evidence.",
+    "instrumentationChanges": "Publish early R1-R4 receipt snapshot under a distinct filename; publish final report under the verifier canonical name; collect final first with early snapshot as fallback; dispatch interactions through runOnMainSync and preserve progress evidence.",
     "localVerification": "127 JVM/Robolectric tests / 38 reports pass; targeted F2RuntimeContractsTest, AndroidTest Kotlin compile, F2 runtime-contract verifier and git diff --check pass.",
-    "hostedExactHead": "PENDING_COMMIT_AND_API36",
+    "hostedExactHead": "PENDING_PUSH_AND_API36",
     "manualG11": "FAIL_UNTIL_NEW_NATIVE_CAPTURE_AND_REVIEW"
   },
-  "latestCandidateBaseSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695"
+  "latestCandidateBaseSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e"
 }

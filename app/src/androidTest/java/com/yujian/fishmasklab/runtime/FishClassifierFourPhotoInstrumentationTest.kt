@@ -393,7 +393,7 @@ class FishClassifierFourPhotoInstrumentationTest {
       publishFileToDownloads(
         context = targetContext,
         source = runtimeReportFile,
-        displayName = "fish-mask-api36-runtime-report.json",
+        displayName = "fish-mask-api36-runtime-flow-report.json",
         mimeType = "application/json",
       )
       Log.i(TAG, "API36_FULL_FLOW_RECEIPTS_PASS session=${state.activeContourGateIdentity?.sessionId.orEmpty()}")

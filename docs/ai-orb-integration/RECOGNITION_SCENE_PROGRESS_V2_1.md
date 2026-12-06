@@ -617,3 +617,10 @@ The 1080x2400 KF02 screenshot still fails the high-fidelity comparison: edge sup
 - Local JDK21 suite: 127/127 tests, 38 XML reports, zero failures/errors/skips; targeted F2 tests, AndroidTest Kotlin compile, runtime verifier, JSON parsing and `git diff --check` pass. Exact-head hosted validation is pending. Issue #2 stays OPEN; G11 remains FAIL; `USER_DEVICE_QA_PENDING` remains separate.
 
 Next: push the reviewed Main candidate by ordinary fast-forward, verify the complete API36 lifecycle tail and inspect the native KF02. Continue renderer calibration until manual comparison passes; keep the Goal and Issue #2 open.
+
+## F2 V1.1 exact Main `17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e` — run 47609678250
+
+- Exact-head hosted Basic/JVM/ARM64 and API36 real-model classifier passed. Production device logs and the separate report prove same-session R1-R4, diagnostics ZIP, three real-photo sessions, replay identity and cancellation reset all passed.
+- The runtime job failed because the collector selected the pre-interaction report instead of the final report; the final embedded JSON from device log independently passes the session-regression verifier.
+- Local fix separates the early and final report filenames, and collection prefers final with early-flow fallback. AndroidTest compilation, shell syntax, F2 contract verifier and diff check pass.
+- Native API36 visual job remains in progress; the last completed manual KF02 review is FAIL. New exact-head run required after this report collector fix. Issue #2 stays OPEN; `USER_DEVICE_QA_PENDING` remains separate.

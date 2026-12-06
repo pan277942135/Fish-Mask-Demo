@@ -669,6 +669,8 @@ elif [ "$run_mode" != classifier ]; then
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-full-flow.zip "$report_dir/full_flow_diagnostics.zip" zip ||
     capture_app_file files/api36_full_flow/full_flow_diagnostics.zip "$report_dir/full_flow_diagnostics.zip" zip
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-report.json "$report_dir/full_flow_runtime_report.json" json ||
+    pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-runtime-flow-report.json \
+      "$report_dir/full_flow_runtime_report.json" json ||
     capture_app_file files/api36_full_flow/runtime_run_report.json "$report_dir/full_flow_runtime_report.json" json
   pull_download_file /sdcard/Download/FishMaskApi36/fish-mask-api36-session-regression.json \
     "$report_dir/recognition_session_regression.json" json ||

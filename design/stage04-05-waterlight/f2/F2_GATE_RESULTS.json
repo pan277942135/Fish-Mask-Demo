@@ -89,40 +89,38 @@
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Exact Main e42a92086ac2f7bebb97a5838b4b7881b9127695, Actions run 47604742656: Basic/JVM/ARM64, four-photo classifier, native Inspector/ablation and evidence packaging jobs passed; native G11 manual review failed. The separate production runtime job reached R1-R4 but timed out during the interaction-regression tail and its collector did not recover reports after teardown. Current local v1.9 material and interaction-tail changes have not yet run on API36.",
-  "latestProductSourceSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
-  "lastHostedRun": "47604742656",
+  "evidenceIntegrity": "Exact Main 17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e, run 47609678250: Basic/JVM/ARM64 and API36 four-photo classifier passed. Production device logs independently show the same-session R1-R4 receipt chain, diagnostic ZIP, three photo sessions, replay and cancellation all PASS. The runtime job failed in its report verifier because the collector selected the early snapshot; the final embedded PASS exists in the production log and the regression JSON. Native visual job remains in progress.",
+  "latestProductSourceSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
+  "lastHostedRun": "47609678250",
   "workingTreeRepair": {
-    "basedOnMainSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
-    "localVerification": "JDK21 :app:testDebugUnitTest passed 127/127 across 38 XML reports; :app:compileDebugAndroidTestKotlin and targeted F2RuntimeContractsTest passed; F2 runtime-contract verifier and git diff --check passed.",
+    "basedOnMainSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
+    "localVerification": ":app:compileDebugAndroidTestKotlin passed after report-path repair; bash -n, F2 contract verifier and git diff --check passed. The exact 17e32e8 full JVM suite passed 127/127.",
     "changes": [
-      "Use the original SVG stroke colors for B02-B06 display-referred material albedos.",
-      "Bind B07/B10 to a new event-gated CORNER_GOLD_WATER material; keep B08/B09 cyan.",
-      "Raise only L1 water-body base alpha to 0.35 (maximum 0.38); preserve B05/B06 alpha and B15 strict zero coverage.",
-      "Set existing B14/P04 response to the profile bounds while leaving geometry widths and recognition timing unchanged.",
-      "Publish production R1-R4 evidence before lifecycle regression; remove Espresso idle synchronization around direct production ViewModel interactions; upsert same-name app-owned Downloads artifacts."
+      "Publish the early receipt report as fish-mask-api36-runtime-flow-report.json.",
+      "Publish the completed lifecycle report as fish-mask-api36-runtime-report.json.",
+      "Collector prefers the final report and falls back to the early snapshot on timeout, preventing stale duplicate MediaStore paths."
     ],
-    "hostedValidation": "PENDING_EXACT_HEAD_API36",
+    "hostedValidation": "PENDING_PUSH_AND_EXACT_HEAD_API36",
     "visualClaimsAllowed": false
   },
   "currentCandidate": {
-    "basedOnMainSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
-    "geometryRevision": "F2.1-reference-derived-v1.6 B02-B04; existing independent B05-B10 paths retained",
+    "basedOnMainSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
+    "geometryRevision": "v1.7 independent B02-B10 meshes and B15 anchors; source geometry unchanged in the reporting repair.",
     "meshContractRevision": "v1.7 per-path B15 anchor/cross-section",
-    "materialContractRevision": "v1.9 source-aligned display albedos, gold/cyan corner material binding and bounded optics",
-    "localValidation": "127 JVM/Robolectric tests / 38 reports; targeted F2 tests, AndroidTest compilation and contract verifier pass",
-    "exactHeadApi36": "PENDING_COMMIT_AND_HOSTED_RENDER",
-    "G11": "FAIL_UNTIL_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
+    "materialContractRevision": "v1.9 source-aligned display albedos, gold/cyan corner binding and bounded optics",
+    "runtimeEvidenceRepair": "Separate early receipt and final lifecycle report paths; final-first collection.",
+    "localValidation": "127 JVM/Robolectric tests / 38 reports passed on 17e32e8; latest AndroidTest compile, shell syntax, runtime contract verifier and diff check pass.",
+    "exactHeadApi36": "PENDING_NEW_COMMIT_AND_HOSTED_RUN",
+    "G11": "LAST_REVIEW_FAIL; 17e32e8 native capture still in progress"
   },
   "latestCheckpoint": {
-    "sourceBaseSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
-    "runId": "47604742656",
+    "sourceBaseSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
+    "runId": "47609678250",
     "api36BasicJvmArm64": "PASS",
-    "api36Classifier": "PASS",
-    "api36VisualInspectorAndAblations": "PASS",
-    "api36ProductionFullFlow": "RECEIPT_CHAIN_CAPTURED_BUT_INTERACTION_TAIL_TIMEOUT",
-    "evidencePackaging": "PASS",
-    "manualG11": "FAIL",
-    "candidateHostedValidation": "PENDING"
+    "api36Classifier": "PASS_4_OF_4",
+    "api36ProductionFullFlow": "R1_R4_AND_THREE_SESSION_REPLAY_CANCEL_PASS_IN_LOG; REPORT_COLLECTOR_MISMATCH_FAILED_JOB",
+    "api36VisualInspector": "IN_PROGRESS",
+    "manualG11": "PENDING_THIS_RUN; LAST_COMPLETED_REVIEW_FAIL",
+    "nextRun": "PENDING_REPORT_PATH_REPAIR_PUSH"
   }
 }
