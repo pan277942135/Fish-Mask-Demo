@@ -4,7 +4,7 @@
   "repository": "pan277942135/Fish-Mask-Demo",
   "remote": "https://github.com/pan277942135/Fish-Mask-Demo.git",
   "branch": "main",
-  "sourceBaseSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
+  "sourceBaseSha": "a52471cec5f263f8740259d6a89dda00944194a1",
   "knownF1BaselineSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
   "knownF1BaselineIsAncestor": true,
   "worktreeWasCleanAtLock": true,
@@ -47,5 +47,27 @@
     "photoLayoutAndCoordinates": true,
     "orbAndWaterWorldOwnership": true,
     "sessionIdentityAndReceiptContracts": true
+  },
+  "originMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+  "currentBranch": "main",
+  "f1KnownBaselineAncestorVerifiedAtStart": true,
+  "mainSync": {
+    "method": "anonymous read-only git fetch from public GitHub after configured GH_TOKEN returned 401",
+    "remoteMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "localHeadAtStart": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "worktreeCleanAtStart": true
+  },
+  "latestExactMainCheckpoint": {
+    "actionsRun": "47635552573",
+    "sourceSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "allFiveJobs": "PASS",
+    "manualF2G11": "FAIL",
+    "f2G15": "USER_DEVICE_QA_PENDING"
+  },
+  "githubWriteAccessAtStart": "BLOCKED_GH_TOKEN_INVALID_HTTP_401; no credential value logged",
+  "credentialRepairDraft": {
+    "status": "SAVED_REQUIRES_USER_REVIEW_AND_PUBLISH",
+    "draft": "GH_TOKEN as user-provided secret for github.com and api.github.com; no token value stored",
+    "purpose": "restore authenticated Git push, Actions exact-head execution/artifact access, and Issue #1/#2 updates"
   }
 }

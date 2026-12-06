@@ -1,3 +1,12 @@
+# Latest local candidate — RC-24 orientation-aware mesh mapping (2026-12-06), based on Main `a52471cec5f263f8740259d6a89dda00944194a1`
+
+- Full `:app:testDebugUnitTest`: **PASS**, 128 tests across 38 JUnit XML reports; 0 failures, 0 errors, 0 skipped.
+- Targeted `Stage04_05SvgPathCompilerTest`: **PASS**, 6/6; includes the portrait case proving a vertical-ribbon horizontal normal uses photo-width scaling.
+- `:app:compileDebugAndroidTestKotlin`: **PASS**.
+- `python3 scripts/verify_f2_runtime_contracts.py`: **PASS**; `git diff --check`: **PASS**; design/runtime mesh-contract copies match.
+- Exact Main `a52471cec5f263f8740259d6a89dda00944194a1` hosted run [47635552573](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47635552573) passed all five jobs: ARM64/JVM, four-photo classifier, same-session production R1-R4, native Renderer/Inspector with 33 ablations, and evidence packaging. Its KF02 was manually reviewed and **fails G11**.
+- The RC-24 candidate is local and uncommitted. Its API36 render, candidate APK, and evidence package have not been produced; no visual claim is allowed. GitHub authenticated push and new Actions run await repaired environment authentication.
+
 ## Latest exact-head API36 result — Main `0a28a200a610fb16d1d136b9ad4bd44681490eaa`, run 47564300672
 
 Basic/JVM/ARM64 package, four-photo classifier, same-session R1-R4 production flow and diagnostic ZIP verification passed. Native Inspector executed all B02-B10 GPU mesh ablations, B15 zero-coverage/gap checks, B13/B14/B17 material texture checks and P01-P08 pass contribution checks. It captured wireframe and source-mapped control-point overlays. It failed afterward while scrolling to the terminal profile-export button; the full chip bottom was 5px beyond the helper's safe-area boundary. A separate stale v1.1 profile assertion was found before retry.

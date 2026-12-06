@@ -40,8 +40,8 @@ internal object PerimeterIndependentMeshBuilder {
       referenceFrame.cornerRadius,
     )
     val referenceTable = PerimeterArcLengthTable(PerimeterPathGeometry(referencePhoto), 512)
-    val scaleT = liveTable.geometry.widthPx / referenceFrame.width.coerceAtLeast(1f)
-    val scaleN = liveTable.geometry.heightPx / referenceFrame.height.coerceAtLeast(1f)
+    val scaleX = liveTable.geometry.widthPx / referenceFrame.width.coerceAtLeast(1f)
+    val scaleY = liveTable.geometry.heightPx / referenceFrame.height.coerceAtLeast(1f)
 
     // SVG coordinates live in the full reference canvas. Keep that coordinate frame intact so
     // authored negative/positive edge offsets remain outside/inside the measured photo bounds.
@@ -58,7 +58,7 @@ internal object PerimeterIndependentMeshBuilder {
     }
     val corner = cornerId(spec.motionProfileId)
     val mapPoint: (Vec2) -> Vec2 = { point ->
-      mapSourcePoint(point, spec, referenceFrame, liveTable, referenceTable, scaleT, scaleN)
+      mapSourcePoint(point, spec, referenceFrame, liveTable, referenceTable, scaleX, scaleY)
     }
     // For perimeter-attached paths, projecting four Bézier control points independently and
     // rebuilding a cubic changes its shape near rounded corners. Instead, evaluate the authored
@@ -199,12 +199,12 @@ internal object PerimeterIndependentMeshBuilder {
     referenceFrame: F2ReferenceFrame,
     liveTable: PerimeterArcLengthTable,
     referenceTable: PerimeterArcLengthTable,
-    tangentScale: Float,
-    normalScale: Float,
+    scaleX: Float,
+    scaleY: Float,
   ): Vec2 {
     val corner = cornerId(spec.motionProfileId)
     if (corner == null) {
-      return mapControl(point, spec.logicalSide, referenceTable, liveTable, tangentScale, normalScale)
+      return mapControl(point, spec.logicalSide, referenceTable, liveTable, scaleX, scaleY)
     }
     // Corner loops retain their authored local shape under an affine photo-local transform.
     // Per-vertex nearest-edge projection compresses these loops onto the rounded boundary and
@@ -214,8 +214,8 @@ internal object PerimeterIndependentMeshBuilder {
     val referenceCenter = cornerCenter(referencePhoto, corner)
     val liveCenter = cornerCenter(livePhoto, corner)
     return Vec2(
-      liveCenter.x + (point.x - referenceCenter.x) * tangentScale,
-      liveCenter.y + (point.y - referenceCenter.y) * normalScale,
+      liveCenter.x + (point.x - referenceCenter.x) * scaleX,
+      liveCenter.y + (point.y - referenceCenter.y) * scaleY,
     )
   }
 
@@ -245,15 +245,22 @@ internal object PerimeterIndependentMeshBuilder {
     sideName: String,
     referenceTable: PerimeterArcLengthTable,
     liveTable: PerimeterArcLengthTable,
-    tangentScale: Float,
-    normalScale: Float,
+    scaleX: Float,
+    scaleY: Float,
   ): Vec2 {
     val referenceAnchor = closestAnchor(point, sideName, referenceTable)
     val tangentOffset = (point - referenceAnchor.position).dot(referenceAnchor.tangent)
     val normalOffset = (point - referenceAnchor.position).dot(referenceAnchor.outwardNormal)
     val liveAnchor = liveTable.sample(referenceAnchor.side, referenceAnchor.progress)
-    return liveAnchor.positionPx + liveAnchor.tangent * (tangentOffset * tangentScale) +
-      liveAnchor.outwardNormal * (normalOffset * normalScale)
+    // Scale offsets in the reference frame's X/Y axes before resolving them onto the live
+    // perimeter basis. A side edge has a horizontal normal and vertical tangent; applying
+    // width scale to every tangent and height scale to every normal swaps the two scales there.
+    val referenceOffset = referenceAnchor.tangent * tangentOffset + referenceAnchor.outwardNormal * normalOffset
+    val scaledOffset = Vec2(referenceOffset.x * scaleX, referenceOffset.y * scaleY)
+    val mappedTangentOffset = scaledOffset.dot(liveAnchor.tangent)
+    val mappedNormalOffset = scaledOffset.dot(liveAnchor.outwardNormal)
+    return liveAnchor.positionPx + liveAnchor.tangent * mappedTangentOffset +
+      liveAnchor.outwardNormal * mappedNormalOffset
   }
 
   private fun flattenMapped(

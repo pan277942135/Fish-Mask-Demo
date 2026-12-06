@@ -9,6 +9,44 @@ import org.junit.Test
 
 class Stage04_05SvgPathCompilerTest {
   @Test
+  fun `maps a vertical ribbon normal with live photo width scale`() {
+    val geometry = Stage04_05SvgPathCompiler.compile(
+      """
+        <svg width="1000" height="1200" viewBox="0 0 1000 1200">
+          <path id="B03" d="M 2 400 C 2 500 12 600 2 700"/>
+        </svg>
+      """.trimIndent(),
+    )
+    val spec = F2MeshSpec(
+      assetId = "B03",
+      sourcePath = "memory.svg",
+      sourcePathId = "B03",
+      sourceRevision = "test",
+      logicalSide = "LEFT",
+      materialId = "ICE_WATER_BODY",
+      materialLayer = 0,
+      coverageTexture = "secondary_l.png",
+      coverageAnchorMode = "LOGICAL_EDGE_ARC",
+      coverageLaneOffsetTexturePx = 9.5f,
+      baseWidthPhotoW = 0.01f,
+      widthVariation = 0f,
+      widthProfile = listOf(1f, 1f, 1f),
+      endTaper = 0f,
+      motionProfileId = "PERIMETER_SECONDARY_LEFT",
+    )
+    val referenceFrame = F2ReferenceFrame(22f, 28f, 978f, 1172f, 78f)
+    val livePhoto = PhotoFrameGeometry(50f, 80f, 650f, 1280f, 34f)
+    val liveTable = PerimeterArcLengthTable(PerimeterPathGeometry(livePhoto), 384)
+    val mesh = PerimeterIndependentMeshBuilder.build(
+      geometry, spec, referenceFrame, liveTable, 700, 1400, 0.5f, 2048, 1L,
+    )
+
+    val expectedOutsideOffsetPx = 20f * (livePhoto.widthPx / referenceFrame.width)
+    val actualOutsideOffsetPx = livePhoto.leftPx - mesh.centerlineSamples.first().x
+    assertEquals(expectedOutsideOffsetPx, actualOutsideOffsetPx, 0.25f)
+  }
+
+  @Test
   fun `compiles absolute and relative line cubic smooth quadratic arc and close commands`() {
     val svg = """
       <svg width="100" height="100" viewBox="0 0 100 100">

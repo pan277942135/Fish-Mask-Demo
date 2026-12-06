@@ -1,6 +1,6 @@
 {
   "schemaVersion": "fish-mask-f2-source-to-gpu-mapping-v1.1",
-  "sourceCommitAtStart": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+  "sourceCommitAtStart": "a52471cec5f263f8740259d6a89dda00944194a1",
   "mappingStages": [
     {
       "stage": "SVG parse",
@@ -19,10 +19,10 @@
     {
       "stage": "Live geometry mapping",
       "implementation": "PerimeterIndependentMeshBuilder.build",
-      "mapping": "reference-local signed tangent/normal offset mapped to live PerimeterArcLengthTable; corner loops use corner-local affine transform; logical projection is activation only",
+      "mapping": "reference-local signed tangent/normal offset is transformed componentwise by live/reference photo X/Y scale and projected into the live PerimeterArcLengthTable basis; corner loops use corner-local affine transform; logical projection is activation only",
       "adaptiveErrorTargetPx": 0.5,
       "maximumSamplesPerPath": 2048,
-      "evidence": "B02-B04 coverage anchors project to logical edge arcs while visual paths remain independent; B05/B06 map coverage from their admitted lane-fitted source centerlines; corner meshes use event support. F2 mesh/material contract schema v1.7/v1.8 is consumed by the builder and parser.",
+      "evidence": "Reference offset is decomposed in the source tangent/normal basis, scaled componentwise by live/reference photo X/Y, and projected into the live perimeter basis. Targeted portrait regression passes for vertical-side horizontal normals; exact-host candidate pixels remain pending.",
       "widthProfileConsumer": "F2RuntimeContracts.widthProfile -> PerimeterIndependentMeshBuilder.sampleWidthProfile -> per-sample ribbon vertex positions",
       "widthProfileInterpolation": "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS",
       "coverageMapping": "Per-path anchor mode + independent mesh cross-section U/normal/width + separate logical-edge normal in texture-pixel lane frame"

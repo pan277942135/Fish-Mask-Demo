@@ -20,8 +20,9 @@
   "mapping": {
     "anchor": "closest_reference_perimeter_arc_with_signed_tangent_normal_offsets",
     "runtime": "live_PhotoFrameGeometry_and_PerimeterArcLengthTable",
-    "tangentOffsetScale": "live_photo_width/reference_photo_width",
-    "normalOffsetScale": "live_photo_height/reference_photo_height",
+    "tangentOffsetScale": "orientation-aware: transform reference tangent/normal offset components by liveX/referencePhotoWidth and liveY/referencePhotoHeight, then resolve in the live tangent/normal frame",
+    "normalOffsetScale": "orientation-aware per-axis offset transform; vertical-side horizontal normals use live_photo_width/reference_photo_width",
+    "offsetTransform": "decompose the source offset in the reference tangent/normal basis; scale its X and Y components by live/reference photo width and height respectively; project the scaled offset into the live tangent/normal basis",
     "visualVerticesProjectedBackToLogicalPath": false,
     "logicalProjectionPurpose": "activation_arc_only",
     "adaptiveErrorTargetPx": 0.5,

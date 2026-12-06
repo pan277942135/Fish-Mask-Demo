@@ -196,6 +196,12 @@
       "evidence": "Run 47614594587 exact c676 native artifact 15974145441 and per-mesh/P01-P08 framebuffer ablations; manual review rejects G11. Separate c676 source inspection confirms the full reveal branch and the v1.6 paths.",
       "fix": "Separate the real logical propagation mask from post-completion local energy visibility. After propagation completes, B02-B04 use a contract-backed moving envelope on each independent source-normalized curve arc; body/highlight visibility is gated separately from B15 material coverage and event-local bloom. Add a source-preserving v1.7 derivative with aperiodic asymmetric B02-B04 turns and preserve the strict exterior bounds for B03/B04.",
       "verification": "The first targeted test compile found an ambiguous Kotlin sumOf selector in the new interval test; changed the measured interval sum to Double. Targeted F2RuntimeContractsTest and Stage04_05SvgPathCompilerTest passed; full :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin passed: 127 tests in 38 reports, 0 failures/errors/skips. Runtime contract verifier and git diff --check pass. Exact-head API36 rendering is pending the Main push."
+    },
+    {
+      "id": "RC-24-PORTRAIT-PER-AXIS-MESH-MAPPING",
+      "failure": "PerimeterIndependentMeshBuilder applied live/reference photo-height scaling to every reference normal offset. On vertical photo sides, the normal is horizontal, inflating lateral excursions by about 11.4% for the live/reference geometry ratios.",
+      "fix": "Scale decomposed reference offset X/Y components by their matching live/reference photo axes before projecting into the live tangent/normal basis; retain corner-local affine mapping and all independent mesh/material/receipt behavior.",
+      "verification": "Candidate based on Main a52471cec5f263f8740259d6a89dda00944194a1: 6/6 targeted geometry tests, 128 JVM/Robolectric tests / 38 reports, AndroidTest Kotlin compilation, F2 runtime contract verifier and git diff --check pass. Exact-head API36 capture is pending; latest Main run 47635552573 manually fails G11."
     }
   ]
 }
