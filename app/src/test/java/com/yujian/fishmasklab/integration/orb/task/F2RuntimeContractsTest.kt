@@ -58,7 +58,7 @@ class F2RuntimeContractsTest {
     assertEquals("INDEPENDENT_MESH_CENTERLINE", contracts.meshSpecs.single { it.assetId == "B05" }.coverageAnchorMode)
     assertEquals("INDEPENDENT_MESH_CENTERLINE", contracts.meshSpecs.single { it.assetId == "B06" }.coverageAnchorMode)
     assertEquals("EVENT_ACTIVATED_MESH", contracts.meshSpecs.single { it.assetId == "B10" }.coverageTexture)
-    assertEquals(0.038f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
+    assertEquals(0.028f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
     assertEquals(0.022f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
     assertEquals(0.022f, contracts.meshSpecs.single { it.assetId == "B04" }.baseWidthPhotoW, 0.000001f)
     assertEquals(0.014f, contracts.meshSpecs.single { it.assetId == "B05" }.baseWidthPhotoW, 0.000001f)

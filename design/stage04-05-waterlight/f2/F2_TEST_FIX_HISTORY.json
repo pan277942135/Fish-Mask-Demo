@@ -244,6 +244,17 @@
       "failure": "Exact Main bc85106 native 1080x2400 KF02 still read as a pale regular photo rim; B03/B04 remained weak and too straight. Source review found v2.0 clamped most B03 lateral controls at -24 and linearly compressed B04 excursions; post-propagation undercurrent was 0.06. The first v2.1 target test also referenced a removed v2.0 SVG start point.",
       "fix": "Create versioned v2.1 B03/B04 derivatives that restore unequal authored lateral cadence within the measured exterior bands; raise only the B02-B04 post-propagation minimum to 0.14 while preserving B15 multiplicative gating, local moving windows, zero-coverage gaps, receipts, and renderer ownership. Update active runtime manifest, parser and source-edit test.",
       "verification": "F2 contract verifier passes; locked asset/model verifier passes (180 runtime assets, 4 model assets); APK manifest Python tests pass 3/3; full JVM/Robolectric suite passes 129 tests across 38 reports with 0 failures/errors/skips; AndroidTest Kotlin compilation and targeted F2 geometry/contract tests pass. Exact-head API36 capture and manual G11 review are pending."
+    },
+    {
+      "id": "F2-V22-MAIN-BODY-CROSS-SECTION-BALANCE",
+      "failure": "Exact fe3ffdd native KF02 still read as a regular B02-dominated photo rim. The B02 GPU ablation changed 18.14% of target perimeter pixels (mean luma delta 3.1468), while B03/B04 side-ribbon target deltas were 0.2795/0.7821. Runtime source coordinates show the side meshes already have only 5.22/5.8 reference-unit P10 transparent gaps.",
+      "evidence": "Actions 47692091172, native artifact 16006631136, GPU framebuffer report; manual 1080x2400 KF02 review.",
+      "fix": "Create F2 mesh contract v2.2 and a source-preserving cross-section calibration record. Restore only B02 baseWidthPhotoW from 0.038 to its F0-authored 0.028 PhotoW. Do not move or widen B03/B04 without recalculating and preserving positive transparent inter-ribbon gaps; keep material, B15 coverage, event timing, receipts and F1 behavior unchanged.",
+      "verification": "PASS locally: targeted F2RuntimeContractsTest; full JDK21 :app:testDebugUnitTest (129 tests / 38 XML / 0 failures, errors or skips); :app:compileDebugAndroidTestKotlin; scripts/verify_f2_runtime_contracts.py; runtime/model asset closure (180/4); git diff --check. Exact-head API36 visual and ablations are pending."
     }
-  ]
+  ],
+  "latestExecutionSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+  "latestExactRun": "47692091172",
+  "latestManualG11": "FAIL",
+  "candidateVisualStatus": "PENDING_EXACT_HEAD_API36"
 }

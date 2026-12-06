@@ -102,8 +102,8 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.1",
-            "F2 mesh contract must include the v2.1 asymmetric side ribbons, independent B15 sampling, and compact corner curls")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.2",
+            "F2 mesh contract must include the v2.2 reference-balanced main cross-section, asymmetric side ribbons, independent B15 sampling, and compact corner curls")
     require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.1",
             "F2 material contract must declare pulsed P04 highlights, profiled P05/P06 emission and independent B15 lane UVs")
     require(material.get("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" and
@@ -115,6 +115,10 @@ def main() -> None:
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     path_by_id = {spec["assetId"]: spec for spec in path_specs}
+    require(path_by_id["B02"]["baseWidthPhotoW"] == 0.028 and
+            path_by_id["B03"]["baseWidthPhotoW"] == 0.022 and
+            path_by_id["B04"]["baseWidthPhotoW"] == 0.022,
+            "The v2.2 cross-section balance must restore B02 to its authored 0.028 PhotoW width while preserving independent B03/B04 widths")
     require(path_by_id["B07"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B10"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B08"]["materialId"] == "CORNER_ICE_WATER" and

@@ -58,11 +58,20 @@
     "worktreeCleanAtStart": true
   },
   "latestExactMainCheckpoint": {
-    "actionsRun": "47635552573",
-    "sourceSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "actionsRun": "47692091172",
+    "sourceSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
     "allFiveJobs": "PASS",
     "manualF2G11": "FAIL",
-    "f2G15": "USER_DEVICE_QA_PENDING"
+    "f2G15": "USER_DEVICE_QA_PENDING",
+    "artifacts": {
+      "apk": "16004983043",
+      "nativeVisual": "16006631136",
+      "productionRuntime": "16005997314",
+      "classifier": "16005757462",
+      "junit": "16005646557",
+      "evidence": "16006636306"
+    },
+    "manualFinding": "The photo perimeter still reads mainly as a broad regular rim; B03/B04 remain visually subordinate. Automated evidence PASS does not imply G11 PASS."
   },
   "githubWriteAccessAtStart": "BLOCKED_GH_TOKEN_INVALID_HTTP_401; no credential value logged",
   "credentialRepairDraft": {
@@ -89,5 +98,40 @@
       "assetClosure": "PASS"
     },
     "api36CandidateRender": "NOT_RUN; hosted Actions only"
+  },
+  "previousLockedExactMainCheckpoint": {
+    "actionsRun": "47635552573",
+    "sourceSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "allFiveJobs": "PASS",
+    "manualF2G11": "FAIL",
+    "f2G15": "USER_DEVICE_QA_PENDING"
+  },
+  "latestExecutionSnapshot": {
+    "sourceBaseSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "branch": "main",
+    "originMainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "worktreeCleanAtStart": true,
+    "f1KnownBaselineSha": "cb97d468c5e87db262c55b6ea753272c003cb045",
+    "f1KnownBaselineIsAncestor": true,
+    "referenceImagesDecoded": [
+      {
+        "path": "design/stage04-05-waterlight/references/03_灵动水能释放.png",
+        "width": 941,
+        "height": 1672,
+        "decoded": true,
+        "sha256Checked": false
+      },
+      {
+        "path": "design/stage04-05-waterlight/references/05_PATH_TO_FISH_光丝寻鱼.png",
+        "width": 941,
+        "height": 1672,
+        "decoded": true,
+        "sha256Checked": false
+      }
+    ],
+    "exactMainRun": "47692091172",
+    "exactMainVisualArtifact": "16006631136",
+    "manualG11": "FAIL",
+    "nextCandidate": "F2.1-main-ribbon-balance-v2.2: change B02 baseWidthPhotoW 0.038 to authored 0.028; leave side geometry, material and motion unchanged."
   }
 }

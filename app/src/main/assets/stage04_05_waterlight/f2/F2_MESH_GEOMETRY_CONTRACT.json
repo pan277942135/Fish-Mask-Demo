@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-mesh-geometry-v2.1",
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v2.2",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
   "sourceRevision": "F2.1-reference-derived-v2.1",
   "referenceFrame": {
@@ -77,7 +77,7 @@
       "materialId": "ICE_WATER_BODY",
       "materialLayer": 0,
       "coverageTexture": "main_l.png",
-      "baseWidthPhotoW": 0.038,
+      "baseWidthPhotoW": 0.028,
       "widthVariation": 0.55,
       "endTaper": 0.0,
       "motionProfileId": "PERIMETER_MAIN",
@@ -577,6 +577,92 @@
         },
         "reason": "Exact fc14 frame still shows weak separate ribbons/filaments; enlarge the independent cross-sections while keeping every B02-B10 path identity, authored source path and B15 multiplicative gate."
       }
+    },
+    {
+      "revision": "F2.1-main-ribbon-balance-v2.2",
+      "parentRevision": "F2.1-side-ribbon-shape-v2.1",
+      "basis": {
+        "mainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+        "actionsRun": "47692091172",
+        "nativeArtifact": "16006631136",
+        "capture": "1080x2400 exact-head production KF02_PERIMETER_COMPLETE; PerimeterWaterLightRenderer; API36 Pixel 6 emulator with llvmpipe",
+        "manualFinding": "G11 FAIL; the continuous B02 water body dominates as a regular photo frame while independent side-ribbon shapes remain visually subordinate.",
+        "gpuContribution": {
+          "B02TargetMeanAbsoluteLumaDelta": 3.1468276545,
+          "B03TargetMeanAbsoluteLumaDelta": 0.2794997831,
+          "B04TargetMeanAbsoluteLumaDelta": 0.7821070633,
+          "B02TargetChangedFraction": 0.1813705375,
+          "B03TargetChangedFraction": 0.0333669062,
+          "B04TargetChangedFraction": 0.0749395997
+        },
+        "mappedControlPointBoundsPx": {
+          "B03LeftXRange": [
+            25.39579,
+            58.42843
+          ],
+          "B03PhotoLeftEdgePx": 102.599976,
+          "B04RightXRange": [
+            1051.328,
+            1070.5331
+          ],
+          "B04PhotoRightEdgePx": 1020.6
+        },
+        "source": "runtime_breadcrumbs.jsonl MESH_GEOMETRY_MAPPED events; exact-run GPU framebuffer ablations; manually viewed native KF02 and the two frozen reference images"
+      },
+      "candidate": {
+        "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
+        "baseWidthPhotoW": {
+          "B02": 0.028,
+          "B03": 0.022,
+          "B04": 0.022
+        },
+        "B02SourceWidthReference": "F0 source width is 28/1000 PhotoW; v1.7 had expanded the continuous main ribbon to 38/1000 PhotoW.",
+        "expectedEffect": "Reduce the continuous main body width by 26.3% while preserving the measured independent B03/B04 cross-sections, transparent B15 gaps, source control points, per-path phase and all material/event logic.",
+        "visualClaimsAllowed": false,
+        "sideRibbonGuard": {
+          "measuredMinimumEdgeGapReferenceUnits": {
+            "B03": 5.22,
+            "B04": 5.8
+          },
+          "decision": "Keep B03/B04 positions and widths unchanged in this trial; inward shifts or wider cross-sections would consume the remaining authored transparent gap before new pixels are measured."
+        }
+      },
+      "constraints": [
+        "Change only the contract-authored B02 mesh width; retain the exact B02 source SVG and independent B03/B04 geometries.",
+        "Preserve B15 multiplicative coverage and zero-coverage equivalence.",
+        "Preserve authored transparent gaps, local energy windows, material order, receipts and event timing.",
+        "Do not tune alpha, color, shader or bloom in this geometry-only trial.",
+        "Exact-head API36 KF02 and framebuffer ablations must decide whether the visual frame dominance decreases without harming F1 or coverage gates."
+      ]
     }
-  ]
+  ],
+  "latestExactHeadReview": {
+    "mainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "actionsRun": "47692091172",
+    "nativeArtifact": "16006631136",
+    "capture": "1080x2400 production KF02_PERIMETER_COMPLETE, PerimeterWaterLightRenderer, Android Emulator llvmpipe",
+    "manualFinding": "G11 FAIL; the scene still reads mainly as a broad, regular photo rim. B03/B04 are separate production meshes but do not visually balance the B02 body.",
+    "diagnostics": {
+      "B02MeanAbsoluteLumaDelta": 3.1468276545,
+      "B03TargetMeanAbsoluteLumaDelta": 0.2794997831,
+      "B04TargetMeanAbsoluteLumaDelta": 0.7821070633,
+      "P01MeanAbsoluteLumaDelta": 3.9647220857,
+      "B15ZeroCoverageEqualsP01BodyOff": true,
+      "automatedVerifier": "PASS; not a visual pass"
+    },
+    "rootCause": "The production main water-body cross-section remains at 0.038 PhotoW despite the F0 source width of 0.028 PhotoW; its ablation changes 18.14% of the combined perimeter ROI while B03/B04 local mean luma deltas remain below 0.8. Existing B03/B04 P10 edge gaps are only 5.22/5.8 reference units, so moving or widening the side meshes now risks violating transparent separation. First test restoring B02 width alone."
+  },
+  "latestCandidate": {
+    "revision": "F2.1-main-ribbon-balance-v2.2",
+    "basedOnMainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "calibrationRecord": "F2_CROSS_SECTION_CALIBRATION_V2.2.json",
+    "widthsPhotoW": {
+      "B02": 0.028,
+      "B03": 0.022,
+      "B04": 0.022
+    },
+    "exactHeadApi36": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
+    "visualGate": "PENDING; do not claim G11",
+    "geometryChange": "B02 cross-section width only; no B02-B10 control-point source changes."
+  }
 }

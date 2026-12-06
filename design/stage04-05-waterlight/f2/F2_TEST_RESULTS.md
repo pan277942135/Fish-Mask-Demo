@@ -285,3 +285,12 @@ All five hosted jobs passed: exact-head JVM/ARM64 APK, four-photo API36 classifi
 Manual KF02 comparison still **fails G11**. Diagnostic deltas (not pass thresholds): P04/P05/P06/P07 = 0.924/1.200/1.035/0.080; B05/B06 target ROI = 3.595/2.999; B11 mean = 0.068. The top-left reference crop shows a bright corner glint that is nearly absent in the candidate. Source inspection found the direct-LDR particle shader applies its old shoulder curve to the display-referred B11 sprite/glint (1.0 maps to 0.6897). Local v2.6 clamps only B11 directly to sRGB and preserves the old curve for every other particle kind.
 
 Local verification of v2.6: 129 JVM/Robolectric tests in 38 reports, 0 failures/errors/skips; AndroidTest Kotlin compile; F2 runtime-contract verifier; design/runtime contract parity; `git diff --check` pass. Exact-head rendering of v2.6 is pending. G15 remains `USER_DEVICE_QA_PENDING`.
+
+
+## Exact Main `fe3ffdda44dd80f0cf590745775a3694203bb4dc` — run 47692091172; v2.2 candidate local validation
+
+- All five exact-head Actions jobs passed on `fe3ffdda44dd80f0cf590745775a3694203bb4dc`. Artifacts: ARM64 APK `16004983043`, native visual `16006631136`, runtime `16005997314`, classifier `16005757462`, JUnit `16005646557`, combined evidence `16006636306`. Same-session production R1-R4, real `snakehead / 黑鱼` Result Handoff, four-photo classifier and 34-entry app diagnostic ZIP passed.
+- Manual review of `KF02_PERIMETER_COMPLETE.png` still FAILS F2-G11: a broad regular B02 photo rim dominates the independent side-ribbon layers. GPU ablations measured B02 mean luma delta `3.1468`, B03 `0.2795`, B04 `0.7821`; B15-zero and P01 body-off are pixel-identical.
+- Candidate `f2/F2_CROSS_SECTION_CALIBRATION_V2.2.json` restores only B02 base width from `0.038` to the authored F0 `0.028 PhotoW`. B03/B04 move/widen adjustments were withheld because their measured P10 transparent gaps are only 5.22/5.8 reference units.
+- Local verification: targeted `F2RuntimeContractsTest` PASS; full `:app:testDebugUnitTest` PASS (129 tests / 38 XML reports / 0 failures, errors or skips); `:app:compileDebugAndroidTestKotlin` PASS; runtime contract verifier PASS; locked asset check PASS (180 runtime assets, 4 models); `git diff --check` PASS.
+- The local v2.2 candidate has no exact-head visual evidence yet. G11 remains FAIL, G15 remains `USER_DEVICE_QA_PENDING`.

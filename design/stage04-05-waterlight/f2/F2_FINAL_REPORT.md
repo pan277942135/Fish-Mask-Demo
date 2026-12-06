@@ -247,3 +247,10 @@ The local material v2.5 candidate narrows and arc-pulses P04, adds bounded B15/B
 Five hosted jobs passed. Exact ARM64 Debug APK artifact `15998232100` is `100053343` bytes (SHA256 `e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886`). The real API36 four-photo YOLOX/TFLite regression passed 4/4; the production same-session R1-R4 chain reached `snakehead / 黑鱼` Result Handoff and exported a verified 34-entry diagnostics ZIP. Native Inspector and framebuffer ablations completed. Manual G11 still **FAILS** because the frame remains too regular and its corner star/side strands are weak. F2-G07/G12 remain **PARTIAL** for target-Huawei hardware timing; F2-G15 remains `USER_DEVICE_QA_PENDING`.
 
 The local v2.6 repair fixes the confirmed B11 display-space tone-fit mismatch and passes 129/129 JVM/Robolectric tests, AndroidTest Kotlin compilation, contract verifier, mirror parity and diff checks. It has not yet been run at an exact Main head; no visual pass is claimed.
+
+
+## Continuing F2 V1.1 checkpoint — Main `fe3ffdda44dd80f0cf590745775a3694203bb4dc` / run 47692091172
+
+The exact Main pipeline passed compile/JVM/ARM64 packaging, API36 four-photo model regression, production full-flow runtime, native-resolution Inspector and all framebuffer ablations, plus evidence packaging. The real flow reached `snakehead / 黑鱼`; the emulator-generated 34-entry diagnostic ZIP verified. APK artifact 16004983043; native visual artifact 16006631136; runtime 16005997314; combined evidence 16006636306.
+
+The manual G11 visual gate remains FAIL. The v2.2 width-balance candidate is local and passes 129/129 JVM tests, AndroidTest Kotlin compilation, F2 runtime contracts, asset/model closure and diff checks. It has not yet run on API36. Continue the production renderer loop; no F2 completion is claimed. G15 remains `USER_DEVICE_QA_PENDING`.

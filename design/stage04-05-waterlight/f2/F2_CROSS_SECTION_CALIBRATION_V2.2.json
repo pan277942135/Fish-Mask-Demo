@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "fish-mask-f2-cross-section-calibration-v1.0",
+  "revision": "F2.1-main-ribbon-balance-v2.2",
+  "basedOnMainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+  "exactHeadActionsRun": "47692091172",
+  "reference": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json plus both frozen F0 reference images; source-reference PNG hashes were not recomputed.",
+  "runtimeCapture": {
+    "artifactId": "16006631136",
+    "image": "KF02_PERIMETER_COMPLETE.png",
+    "nativeSizePx": [
+      1080,
+      2400
+    ],
+    "photoFramePx": {
+      "left": 102.599976,
+      "top": 504.0,
+      "right": 1020.6,
+      "bottom": 1728.0,
+      "cornerRadius": 51.14178
+    },
+    "renderer": "PerimeterWaterLightRenderer",
+    "glesHost": "Tab2WaterWorldCanvas",
+    "gpuRenderer": "llvmpipe"
+  },
+  "diagnosis": {
+    "manualVisualGate": "FAIL",
+    "observation": "The broad B02 body and regular photo rim dominate; independent B03/B04 side ribbons are present but visually subordinate.",
+    "ablation": {
+      "B02": {
+        "targetChangedFraction": 0.1813705375,
+        "targetMeanAbsoluteLumaDelta": 3.1468276545
+      },
+      "B03": {
+        "targetChangedFraction": 0.0333669062,
+        "targetMeanAbsoluteLumaDelta": 0.2794997831
+      },
+      "B04": {
+        "targetChangedFraction": 0.0749395997,
+        "targetMeanAbsoluteLumaDelta": 0.7821070633
+      },
+      "P01": {
+        "targetChangedFraction": 0.2530949417,
+        "targetMeanAbsoluteLumaDelta": 3.9647220857
+      },
+      "B15ZeroCoverageEqualsP01BodyOff": true
+    },
+    "mappedSideGeometry": {
+      "B03MappedControlPointXRange": [
+        25.39579,
+        58.42843
+      ],
+      "B03PhotoLeftEdgePx": 102.599976,
+      "B04MappedControlPointXRange": [
+        1051.328,
+        1070.5331
+      ],
+      "B04PhotoRightEdgePx": 1020.6
+    }
+  },
+  "candidate": {
+    "geometryContractSchema": "fish-mask-f2-mesh-geometry-v2.2",
+    "baseWidthPhotoW": {
+      "B02": {
+        "from": 0.038,
+        "to": 0.028,
+        "sourceWidthReference": 0.028
+      },
+      "B03": 0.022,
+      "B04": 0.022
+    },
+    "changedRuntimeInput": "B02 baseWidthPhotoW only; exact B02 source SVG stays v1.7, B03/B04 stay v2.1.",
+    "unchanged": [
+      "B02-B10 source control points except none",
+      "B03/B04 independent source curves",
+      "B15 alpha and zero-coverage behavior",
+      "P01-P08 material/shader settings",
+      "motion/event contracts",
+      "receipt schema",
+      "F1 models and inference"
+    ],
+    "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
+    "visualClaimsAllowed": false
+  },
+  "acceptance": {
+    "required": [
+      "exact-head API36 native KF02 manual review",
+      "B02-B10 mesh and P01-P08 material framebuffer ablations",
+      "B15 zero-coverage and gap equivalence",
+      "real-model classifier regression",
+      "same-session production R1-R4 flow",
+      "ARM64 APK exact source identity"
+    ],
+    "G11": "PENDING_EXACT_HEAD_REVIEW"
+  }
+}

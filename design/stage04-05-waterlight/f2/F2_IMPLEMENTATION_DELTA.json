@@ -1,7 +1,7 @@
 {
   "schemaVersion": "fish-mask-f2-implementation-delta-v1.1",
   "taskId": "FISH_MASK_F2_V11_HIGH_FIDELITY_MESH_OPTICAL_RENDERING_ARM64",
-  "sourceBaseSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+  "sourceBaseSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
   "implementedChanges": [
     {
       "id": "RC-01/02",
@@ -98,60 +98,47 @@
     {
       "id": "V2.6-B11-DISPLAY-SPACE-STAR-COMPOSITE",
       "change": "Exact 64503b2 native KF02 showed a dim corner point. TASK_SPARKLE_FRAG applied the legacy HDR shoulder to the display-referred B11 atlas/glint, compressing 1.0 to 0.6897 before alpha blend. Local candidate clamps only the B11 atlas/glint branch and preserves the prior curve for all other particle kinds; contract, JVM test and Python verifier agree."
+    },
+    {
+      "id": "V2.2-MAIN-WATER-BODY-WIDTH-BALANCE",
+      "change": "Exact fe3ffdd API36 KF02 and framebuffer ablations show B02 main-body influence dominating B03/B04 side ribbons. Local candidate restores B02 baseWidthPhotoW from 0.038 to the F0 source value 0.028 while retaining all source SVGs, B03/B04 geometry, material, motion, B15 and receipt semantics. Side mesh movement/widening is withheld because measured P10 transparent gaps are 5.22/5.8 reference units."
     }
   ],
   "localSoftwareVerification": {
-    "jvmRobolectric": "PASS: 128 tests across 38 JUnit XML reports; 0 failures, 0 errors, 0 skipped.",
+    "jvmRobolectric": "PASS: 129 tests across 38 JUnit XML reports; 0 failures, 0 errors, 0 skipped.",
     "androidTestCompilation": "PASS: :app:compileDebugAndroidTestKotlin.",
-    "targetedMotionTest": "PASS: F2RuntimeContractsTest asserts the v1.5 .06 undercurrent and non-full-path moving intervals.",
+    "targetedGeometryContractTest": "PASS: F2RuntimeContractsTest parses the v2.2 mesh schema and contract-authored B02 width.",
     "runtimeContracts": "PASS: python3 scripts/verify_f2_runtime_contracts.py.",
-    "sourceDiff": "PASS: design/runtime motion JSON mirror, JSON parse, and git diff --check.",
-    "exactHeadApi36": "PENDING ordinary Main commit and new hosted run."
+    "runtimeAssetClosure": "PASS: 180 locked runtime assets, 4 model assets.",
+    "sourceDiff": "PASS: design/runtime mesh JSON mirror and git diff --check.",
+    "exactHeadApi36": "Latest Main fe3ffdda44dd80f0cf590745775a3694203bb4dc run 47692091172 is complete; the v2.2 candidate is pending commit and exact-head rerun."
   },
   "latestEditsRequireRerun": [
-    "Commit the locally validated F2 v2.4/v1.11 renderer/material candidate on main with ordinary fast-forward only.",
-    "Run exact-head Basic/JVM/ARM64, four-photo classifier, production R1-R4, native Inspector/ablation and evidence packaging on the new SHA.",
-    "Download the candidate KF02 and ablation report; continue source-targeted renderer repairs until manual F2-G11 review passes.",
-    "Deliver only the exact candidate APK/evidence identity; continue to report CMS-AL20 as USER_DEVICE_QA_PENDING until user acceptance."
+    "Commit the locally validated F2 v2.2 B02 width candidate on main by ordinary fast-forward.",
+    "Run exact-head Basic/JVM/ARM64, four-photo classifier, production R1-R4, native Inspector/ablation and evidence packaging.",
+    "Manually review the new native KF02; keep G11 FAIL unless the reference shape/strand separation improves.",
+    "Continue production geometry/material correction from exact-host evidence; preserve CMS-AL20 as USER_DEVICE_QA_PENDING."
   ],
   "knownUnverified": [
-    "Exact-head API36 render and B02-B10/P01-P08 ablations for the local v2.4/v1.11 candidate.",
-    "Manual G11 comparison of candidate KF02 against both frozen references.",
-    "Exact-candidate ARM64 APK identity/signature/closure and evidence ZIP.",
-    "Repeated target-device motion and GPU/frame-time performance; llvmpipe is software GLES.",
-    "HUAWEI CMS-AL20 / Android 16 user-device acceptance."
+    "Exact-head API36 render and B02-B10/P01-P08 ablations for local v2.2 candidate.",
+    "Manual G11 comparison of v2.2 candidate KF02 against both frozen references.",
+    "Exact-candidate ARM64 APK identity/signature/closure and combined evidence ZIP.",
+    "Target Huawei repeated motion/performance measurements and user-device acceptance."
   ],
   "latestHostedRun": {
-    "runId": "47674627370",
-    "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
-    "status": "ALL_FIVE_JOBS_PASS_MANUAL_G11_FAIL",
-    "basicJvmArm64": "PASS: exact-source JVM and signed ARM64 APK verification.",
-    "api36FourPhotoClassifier": "PASS_4_OF_4_DETECTIONS_AND_CLASSIFIER_CALLS",
-    "api36ProductionR1R4": "PASS: same-session R1-R4, snakehead / 黑鱼 Result Handoff and verified diagnostic ZIP.",
-    "api36VisualInspector": "PASS_CAPTURE_AND_ABLATIONS; MANUAL_G11_FAIL",
-    "nativeVisualArtifact": "15998079237",
-    "evidenceArtifact": "15999775069",
-    "apkArtifact": "15998232100",
-    "productionRuntimeArtifact": "15998412162",
-    "classifierArtifact": "15999075213",
-    "junitArtifact": "15998252971",
-    "apkSizeBytes": 100053343,
-    "apkSha256": "e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886",
-    "apkSupportedAbis": [
-      "arm64-v8a"
-    ],
-    "manualG11": "FAIL: regular pale rim remains; side filaments and corner glints remain too weak.",
-    "diagnostics": {
-      "P04MeanLocalLumaDelta": 0.9241031082,
-      "P05MeanLocalLumaDelta": 1.2001766621,
-      "P06MeanLocalLumaDelta": 1.0348583479,
-      "P07MeanLocalLumaDelta": 0.0804690739,
-      "B05TargetRoiMeanDelta": 3.5953074355,
-      "B06TargetRoiMeanDelta": 2.9988174782,
-      "B11MeanLocalLumaDelta": 0.0683503936,
-      "B15ZeroCoverageEquivalentToP01Off": true,
-      "legacyCoverageGate": "DIAGNOSTIC_ONLY"
-    }
+    "runId": "47692091172",
+    "sourceSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "status": "ALL_FIVE_JOBS_PASS; MANUAL_G11_FAIL",
+    "artifacts": {
+      "apk": "16004983043",
+      "visual": "16006631136",
+      "runtime": "16005997314",
+      "classifier": "16005757462",
+      "junit": "16005646557",
+      "evidence": "16006636306"
+    },
+    "apkSizeBytes": 100058665,
+    "apkSha256": "ab28ae4945e57c8c04ec754a71073467650e36fe85055fe4f10a0d6eebed73bd"
   },
   "latestLocalCandidate": {
     "basedOnMainSha": "64503b2a07929d1dd92301778de54a5dd415305c",
@@ -206,5 +193,27 @@
     "nextAction": "Commit the local v2.6 B11 direct-display star-composite repair by ordinary Main fast-forward; inspect exact-head native KF02 and continue geometry/material work if G11 remains FAIL."
   },
   "latestCandidateCommitSha": null,
-  "latestCandidateApk": null
+  "latestCandidateApk": null,
+  "currentLocalCandidate": {
+    "revision": "F2.1-main-ribbon-balance-v2.2",
+    "basedOnMainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
+    "changed": {
+      "B02BaseWidthPhotoW": {
+        "previous": 0.038,
+        "candidate": 0.028
+      }
+    },
+    "unchanged": [
+      "B02-B10 source SVGs and control points",
+      "B03/B04 widths and positions",
+      "P01-P08 materials",
+      "B15 alpha/gap behavior",
+      "motion and event receipts",
+      "F1 models and inference"
+    ],
+    "localValidation": "129 JVM/Robolectric tests PASS; AndroidTest Kotlin compile PASS; runtime-contract verifier PASS; 180/4 asset/model closure PASS; diff check PASS.",
+    "exactHeadApi36": "PENDING_COMMIT",
+    "visualClaimsAllowed": false
+  }
 }

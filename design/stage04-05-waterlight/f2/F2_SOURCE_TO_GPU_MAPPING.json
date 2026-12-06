@@ -61,7 +61,7 @@
         "sourceRevision": "F0-source or F0.2-revised-perimeter-candidate-v1",
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
-      "baseWidthPhotoW": 0.038,
+      "baseWidthPhotoW": 0.028,
       "widthVariation": 0.55,
       "widthProfile": [
         0.58,

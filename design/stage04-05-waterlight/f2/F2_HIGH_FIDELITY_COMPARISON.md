@@ -154,3 +154,12 @@ Native probe metrics (support 0.748335, longest gap 0.034253, mean local luma de
 The production frame was reviewed against both frozen 941×1672 references. G11 remains **FAIL**: its photo edge reads as a pale regular rim; the upper-left corner loop has only a dim center point where the references show a bright, localized star; the separate side strands still lack enough visual separation. B02-B10 all have unique production fingerprints and ablation output, so a submitted mesh is not being treated as appearance proof.
 
 The native B11 ablation changes 0.666% of perimeter probe pixels with mean luma delta 0.0684; P07 mean delta is 0.0805. Exact shader source inspection found that direct-display B11 atlas/glint color was sent through the legacy HDR shoulder (`1.0 → 0.6897`) before alpha blending on the pale scene. The local v2.6 candidate clamps only this B11 display-referred lane; exact-head API36 confirmation is pending. If the star improves but ribbon geometry remains regular, continue with the independent B02-B06/B07-B10 geometry and support correction. Diagnostic pixel metrics remain non-gating.
+
+
+## Exact Main `fe3ffdda44dd80f0cf590745775a3694203bb4dc` — v2.1 geometry review and v2.2 width candidate
+
+Run 47692091172 produced the native 1080×2400 production KF02 in artifact 16006631136. Manual review remains **FAIL**: the continuous main photo-water body reads as a regular rim and visually outweighs the independent side ribbons. Framebuffer ablations measured B02 mean target delta 3.1468 over 18.14% changed pixels, B03 0.2795 over 3.34%, and B04 0.7821 over 7.49%. P01 mean local delta is 3.9647. These measurements describe material/geometry influence and are not visual scores. B15 zero-coverage equals P01-off exactly.
+
+Runtime geometry receipts map B03 control points to x=25.4–58.4 px against the 102.6 px photo edge, and B04 to x=1051.3–1070.5 px against the 1020.6 px photo edge. Existing P10 inter-ribbon gaps are only 5.22/5.8 reference units. Moving or widening either secondary mesh is therefore deferred until a new geometry calculation proves a positive transparent gap.
+
+The local v2.2 trial restores B02 base width from 0.038 to the F0 source width 0.028 PhotoW. Source SVGs, B03/B04 paths, materials, event timing and B15 gates remain unchanged. Candidate-only; exact-head API36 visual evidence is pending and G11 remains **FAIL**.

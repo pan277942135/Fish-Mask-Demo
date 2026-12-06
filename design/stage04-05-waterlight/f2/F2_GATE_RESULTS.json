@@ -6,75 +6,75 @@
     {
       "id": "F2-G01",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. Exact-source JVM and signed ARM64 APK verification passed."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172: five-job exact-head build, JVM/APK, API36 classifier, full flow, native visual/Inspector and evidence package passed; artifacts APK 16004983043, native 16006631136, runtime 16005997314, evidence 16006636306."
     },
     {
       "id": "F2-G02",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. Both frozen reference/resource families and production renderer assets loaded; 1080x2400 native frame captured."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, native artifact 16006631136: both frozen references and runtime geometry were available; native 1080x2400 capture completed."
     },
     {
       "id": "F2-G03",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. B02-B10 have nine distinct production geometry fingerprints; framebuffer resource ablations passed."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, native artifact 16006631136: nine distinct B02-B10 production geometry identities and framebuffer mesh ablations passed."
     },
     {
       "id": "F2-G04",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. Production Inspector captured source-mapped controls, wireframe and current mesh geometry."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, native artifact 16006631136: production Inspector source-mapped controls, wireframe and current mesh geometry passed; exact visual high-fidelity still fails G11."
     },
     {
       "id": "F2-G05",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. P01-P08 framebuffer ablations completed on the production renderer."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, native artifact 16006631136: production P01-P08 framebuffer ablations completed."
     },
     {
       "id": "F2-G06",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. B15 zero coverage equals P01-off; zero-coverage and completed-lane-gap checks passed."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, native artifact 16006631136: B15-zero equals P01-body-off pixel-identically; completed-lane gap and flow/normal/LUT ablations were captured."
     },
     {
       "id": "F2-G07",
       "status": "PARTIAL",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: real event/perimeter/full-flow timing evidence was collected on hosted Mesa llvmpipe; target Huawei hardware cadence is not measured.",
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172: real hosted flow timings exist; target Huawei hardware cadence remains unmeasured.",
       "pending": "Collect repeated controller intervals and target Huawei frame/GPU data; do not treat llvmpipe cadence as a hardware proxy."
     },
     {
       "id": "F2-G08",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. Same-session FULL_FLOW_CHAIN_CAPTURED reached snakehead / 黑鱼 Result Handoff; replay, replacement and cancel lifecycle regressions passed."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, runtime artifact 16005997314: same-session full flow reached real snakehead / 黑鱼 Result Handoff; replay/replacement/cancel regressions passed."
     },
     {
       "id": "F2-G09",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. Inspector reused Tab2WaterWorldCanvas and PerimeterWaterLightRenderer and completed mesh/material ablations and profile/receipt-isolation checks."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, native artifact 16006631136: Inspector reused Tab2WaterWorldCanvas and PerimeterWaterLightRenderer; profile/reset/close/receipt-isolation checks passed."
     },
     {
       "id": "F2-G10",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. Hosted JVM suite and API36 four-photo YOLOX/TFLite regression passed 4/4."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, JUnit artifact 16005646557: exact-head CI JVM suite and API36 4/4 classifier passed; current local v2.2 candidate also passes 129/129 JVM tests and AndroidTest Kotlin compilation."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, native artifact 15998079237, 1080x2400 KF02: manual comparison FAIL. The crop shows a pale regular top/photo rim and a dim corner dot where both references have a localized bright glint; distinct side strands remain too weak. Diagnostics: P04MeanLocalLumaDelta=0.9241031082, P05MeanLocalLumaDelta=1.2001766621, P06MeanLocalLumaDelta=1.0348583479, P07MeanLocalLumaDelta=0.0804690739, B05TargetRoiMeanDelta=3.5953074355, B06TargetRoiMeanDelta=2.9988174782, B11MeanLocalLumaDelta=0.0683503936, B15ZeroCoverageEquivalentToP01Off=True.",
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, native artifact 16006631136, 1080x2400 KF02: manual FAIL. B02 target mean luma delta 3.1468 and 18.14% changed pixels; B03/B04 target mean luma deltas 0.2795/0.7821. The frame remains regular and dominates independent side ribbons.",
       "pending": "Review the v2.6 B11 direct-display candidate at the exact Main head; if corner contrast improves but geometry/strand separation still fails, correct those independent geometry/material lanes and rerun."
     },
     {
       "id": "F2-G12",
       "status": "PARTIAL",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, native artifact 15998079237: llvmpipe frame/memory evidence is available, but Huawei CMS-AL20 P50/P95/P99 and reliable GPU timing remain unmeasured.",
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, native artifact 16006631136: llvmpipe memory/frame evidence collected; Huawei P50/P95/P99 and reliable GPU timing remain unmeasured.",
       "pending": "Measure repeated frame-time and lifecycle on CMS-AL20; hosted software GLES is not a hardware proxy."
     },
     {
       "id": "F2-G13",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five-job exact-head build, classifier, production flow, native visual/Inspector, and evidence package passed; artifacts APK 15998232100, classifier 15999075213, runtime 15998412162, native 15998079237, evidence 15999775069. Production diagnostic ZIP (34 entries) and combined evidence artifact passed integrity verification."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, Actions 47692091172, runtime artifact 16005997314 and evidence 16006636306: production diagnostic ZIP and combined evidence packaging passed."
     },
     {
       "id": "F2-G14",
       "status": "PASS",
-      "evidence": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, APK artifact 15998232100: signed ARM64-only Debug APK, 100053343 bytes, SHA256 e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886; v2 signature, ZIP/model/native/geometry/source identity checks passed."
+      "evidence": "Exact Main fe3ffdda44dd80f0cf590745775a3694203bb4dc, APK artifact 16004983043: signed ARM64-only Debug APK 100058665 bytes; source identity, signature, ZIP, native and model closure passed; SHA256 ab28ae4945e57c8c04ec754a71073467650e36fe85055fe4f10a0d6eebed73bd."
     },
     {
       "id": "F2-G15",
@@ -85,8 +85,8 @@
   ],
   "visualClaimsAllowed": false,
   "evidenceIntegrity": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: all five hosted jobs PASS; four-photo API36 classifier 4/4, same-session production R1-R4 Result Handoff and verified 34-entry diagnostic ZIP, native Inspector/ablation, exact-source ARM64 APK and combined evidence ZIP. Manual G11 FAIL. Local v2.6 B11 output repair passes 129 JVM/Robolectric tests and AndroidTest Kotlin compilation; its exact-head render is pending.",
-  "latestProductSourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
-  "lastHostedRun": "47674627370",
+  "latestProductSourceSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+  "lastHostedRun": "47692091172",
   "workingTreeRepair": {
     "basedOnMainSha": "64503b2a07929d1dd92301778de54a5dd415305c",
     "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_6",
@@ -101,39 +101,46 @@
     "candidateCommitSha": null
   },
   "currentCandidate": {
-    "basedOnMainSha": "64503b2a07929d1dd92301778de54a5dd415305c",
-    "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_6",
-    "geometryRevision": "Independent production B02-B10 meshes unchanged.",
-    "materialRevision": "B11 display-referred atlas/glint clamp bypasses only the legacy HDR shoulder; all other particle kinds retain the prior tone fit.",
-    "motionRevision": "F2 motion v1.5 and all business/propagation gates unchanged.",
-    "localValidation": "129 JVM/Robolectric tests / 38 reports / 0 failures/errors/skips; AndroidTest Kotlin compilation; F2 verifier; design/runtime material contract mirror; git diff --check PASS.",
-    "exactHeadApi36": "PENDING_MAIN_COMMIT",
-    "G11": "FAIL_ON_64503B2_EXACT_HEAD; v2.6 pixels pending.",
+    "basedOnMainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "candidateState": "LOCAL_F2_CROSS_SECTION_BALANCE_V2_2",
+    "geometryRevision": "B02 baseWidthPhotoW 0.038 to 0.028, restoring the F0 source width; source SVG and B03-B10 geometry unchanged.",
+    "materialRevision": "Unchanged; F2 material contract v2.1.",
+    "motionRevision": "Unchanged; F2 motion contract v1.6.",
+    "localValidation": "PASS: 129 JVM/Robolectric tests across 38 XML reports, 0 failures/errors/skips; AndroidTest Kotlin compilation; targeted F2 runtime-contract test; F2 verifier; runtime/model asset closure 180/4; git diff --check.",
+    "exactHeadApi36": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
+    "G11": "FAIL_ON_fe3ffdd_EXACT_HEAD; v2.2 pixels pending.",
     "candidateCommitSha": null,
     "apk": "PENDING_EXACT_HEAD_ACTIONS"
   },
   "latestCheckpoint": {
-    "sourceBaseSha": "64503b2a07929d1dd92301778de54a5dd415305c",
-    "runId": "47674627370",
+    "sourceBaseSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "runId": "47692091172",
     "allFiveJobs": "PASS",
     "api36BasicJvmArm64": "PASS_EXACT_HEAD",
     "api36Classifier": "PASS_4_OF_4",
     "api36ProductionFullFlow": "PASS_SAME_SESSION_R1_R4_RESULT_HANDOFF_AND_34_ENTRY_DIAGNOSTICS_ZIP",
     "api36VisualInspector": "PASS_NATIVE_CAPTURE_INSPECTOR_AND_ABLATIONS; MANUAL_G11_FAIL",
-    "nativeVisualArtifact": "15998079237",
-    "evidenceArtifact": "15999775069",
-    "apkArtifact": "15998232100",
-    "productionRuntimeArtifact": "15998412162",
-    "classifierArtifact": "15999075213",
-    "junitArtifact": "15998252971",
-    "apkSizeBytes": 100053343,
-    "apkSha256": "e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886",
+    "nativeVisualArtifact": "16006631136",
+    "evidenceArtifact": "16006636306",
+    "apkArtifact": "16004983043",
+    "productionRuntimeArtifact": "16005997314",
+    "classifierArtifact": "16005757462",
+    "junitArtifact": "16005646557",
+    "apkSizeBytes": 100058665,
+    "apkSha256": "ab28ae4945e57c8c04ec754a71073467650e36fe85055fe4f10a0d6eebed73bd",
     "apkSupportedAbis": [
       "arm64-v8a"
     ],
     "manualG11": "FAIL",
     "f2G15": "USER_DEVICE_QA_PENDING",
-    "nextAction": "Commit the local v2.6 B11 direct-display star-composite repair by ordinary Main fast-forward; inspect exact-head native KF02 and continue geometry/material work if G11 remains FAIL."
+    "diagnostics": {
+      "B02TargetMeanLumaDelta": 3.1468276545,
+      "B03TargetMeanLumaDelta": 0.2794997831,
+      "B04TargetMeanLumaDelta": 0.7821070633,
+      "P01MeanLocalLumaDelta": 3.9647220857,
+      "B15ZeroCoverageEquivalentToP01Off": true
+    },
+    "nextAction": "Commit and run exact-head API36 on the local v2.2 B02 cross-section balance candidate; inspect KF02 and only then select the next geometry or optical repair."
   },
   "previousCheckpoint": {
     "sourceBaseSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
@@ -181,5 +188,15 @@
       "signature": "PASS_V2",
       "assetClosure": "PASS"
     }
-  }
+  },
+  "latestCandidate": {
+    "revision": "F2.1-main-ribbon-balance-v2.2",
+    "basedOnMainSha": "fe3ffdda44dd80f0cf590745775a3694203bb4dc",
+    "localCandidate": "B02 width 0.028 PhotoW; B03/B04 and materials unchanged.",
+    "localValidation": "129/129 JVM; AndroidTest Kotlin compile; F2 verifier; 180 runtime assets and 4 models; PASS.",
+    "hostedValidation": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
+    "visualClaimsAllowed": false,
+    "candidateCommitSha": null
+  },
+  "nextAction": "Commit the verified v2.2 B02 cross-section candidate on Main by ordinary fast-forward, run exact-head Actions, manually inspect KF02 and continue evidence-based production corrections while G11 remains FAIL."
 }
