@@ -57,10 +57,16 @@ def main() -> None:
     path_specs = mesh["paths"]
     require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.7",
             "F2 mesh contract must include independent logical-edge/cross-section B15 sampling and the v1.6 authored paths")
-    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.8",
-            "F2 material contract must declare bounded optics and independent B15 lane UVs")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.9",
+            "F2 material contract must declare source-aligned albedos, mixed corner materials, bounded optics and independent B15 lane UVs")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
+    path_by_id = {spec["assetId"]: spec for spec in path_specs}
+    require(path_by_id["B07"]["materialId"] == "CORNER_GOLD_WATER" and
+            path_by_id["B10"]["materialId"] == "CORNER_GOLD_WATER" and
+            path_by_id["B08"]["materialId"] == "CORNER_ICE_WATER" and
+            path_by_id["B09"]["materialId"] == "CORNER_ICE_WATER",
+            "F2 corner loop materials must preserve authored gold/cyan source roles")
     delta_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
     require(delta_path.is_file(), "Missing v1.1 source-to-derived control-point correspondence record")
     delta = json.loads(delta_path.read_text(encoding="utf-8"))
@@ -199,9 +205,10 @@ def main() -> None:
         mapped = source_map[spec["assetId"]]
         require(mapped["sourceAssetPath"] == "app/src/main/assets/" + path and
                 mapped["sourceRevision"] == spec["sourceRevision"] and
+                mapped.get("materialId") == spec["materialId"] and
                 mapped.get("derivedFromOriginalSourcePath") == spec["derivedFromOriginalSourcePath"] and
                 mapped.get("derivationRecord") == spec["derivationRecord"],
-                f"{spec['assetId']} source-to-GPU mapping is stale against the runtime mesh contract")
+                f"{spec['assetId']} source-to-GPU or material mapping is stale against the runtime mesh contract")
         design_relative = pathlib.Path("design/stage04-05-waterlight/f2") / pathlib.Path(path).relative_to("stage04_05_waterlight/f2")
         require(derivation["sourcePathId"] == spec["sourcePathId"] and
                 derivation["derivedSourcePath"] == design_relative.as_posix() and
@@ -343,8 +350,10 @@ def main() -> None:
     optics = material.get("opticalProfile", {})
     edge = optics.get("crossSectionEdge", {})
     flow = optics.get("continuousFlow", {})
-    require(edge.get("centerAbsU") == 0.78 and edge.get("maximumContribution") == 0.88 and
+    require(edge.get("centerAbsU") == 0.78 and 0.5 <= edge.get("maximumContribution", 0.0) <= 0.96 and
             0.5 <= edge.get("fresnelGain", 0.0) <= 8.0 and
+            0.0 < edge.get("normalSpecularGain", 0.0) <= 0.85 and
+            0.0 < edge.get("highlightAlphaGain", 0.0) <= 0.6 and
             0.0 < edge.get("specularEmissionGain", 0.0) <= 0.5,
             "F2 P04 cross-section highlight profile is missing or outside its bounded calibration")
     require(all(0.12 <= spec["baseAlpha"] <= 0.35 and

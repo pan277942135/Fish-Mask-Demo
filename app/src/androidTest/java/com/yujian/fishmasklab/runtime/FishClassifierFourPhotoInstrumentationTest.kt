@@ -1,6 +1,7 @@
 package com.yujian.fishmasklab.runtime
 
 import android.content.ContentValues
+import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -387,8 +388,16 @@ class FishClassifierFourPhotoInstrumentationTest {
       assertNotNull("Diagnostic ZIP was not persisted to emulator Downloads", downloadedDiagnosticZip)
       assertEquals("The runtime receipt chain is incomplete", "FULL_FLOW_CHAIN_CAPTURED", receiptStatus)
       assertRuntimeReceiptChain(checkNotNull(flowReceipts))
+      runtimeReport.put("status", "PASS")
+      runtimeReportFile.writeText(runtimeReport.toString(2) + "\n")
+      publishFileToDownloads(
+        context = targetContext,
+        source = runtimeReportFile,
+        displayName = "fish-mask-api36-runtime-report.json",
+        mimeType = "application/json",
+      )
+      Log.i(TAG, "API36_FULL_FLOW_RECEIPTS_PASS session=${state.activeContourGateIdentity?.sessionId.orEmpty()}")
       val interactionRegression = runInteractionRegression(
-        scenario = scenario,
         viewModel = viewModel,
         targetContext = targetContext,
         fixtureContext = instrumentation.context,
@@ -415,7 +424,6 @@ class FishClassifierFourPhotoInstrumentationTest {
       val failureReport = runCatching {
         if (runtimeReportFile.isFile) JSONObject(runtimeReportFile.readText()) else JSONObject()
       }.getOrDefault(JSONObject())
-        .put("status", "FAIL")
         .put("executionMode", "MAIN_ACTIVITY_PRODUCTION_PIPELINE")
         .put("gitBuildSha", BuildConfig.GIT_BUILD_SHA)
         .put("applicationId", targetContext.packageName)
@@ -424,6 +432,15 @@ class FishClassifierFourPhotoInstrumentationTest {
         .put("fixtureSha256", expectedFixtureSha)
         .put("failureType", failure.javaClass.name)
         .put("failureMessage", failure.message ?: "")
+      val fullFlowAlreadyPassed = failureReport.optString("receiptStatus") == "FULL_FLOW_CHAIN_CAPTURED" &&
+        failureReport.optString("status") == "PASS"
+      failureReport.put("status", if (fullFlowAlreadyPassed) "PASS" else "FAIL")
+      if (fullFlowAlreadyPassed) {
+        failureReport.put("interactionRegression", JSONObject()
+          .put("status", "FAIL")
+          .put("failureType", failure.javaClass.name)
+          .put("failureMessage", failure.message ?: ""))
+      }
       runtimeReportFile.writeText(failureReport.toString(2) + "\n")
       runCatching {
         publishFileToDownloads(
@@ -442,7 +459,6 @@ class FishClassifierFourPhotoInstrumentationTest {
   }
 
   private fun runInteractionRegression(
-    scenario: ActivityScenario<MainActivity>,
     viewModel: FishMaskViewModel,
     targetContext: Context,
     fixtureContext: Context,
@@ -454,7 +470,8 @@ class FishClassifierFourPhotoInstrumentationTest {
       "First photo result has no current contour gate identity"
     }
 
-    scenario.onActivity { viewModel.onReplayClicked() }
+    Log.i(TAG, "API36_INTERACTION replay request task=${firstIdentity.taskId} token=${firstIdentity.replayToken}")
+    InstrumentationRegistry.getInstrumentation().runOnMainSync { viewModel.onReplayClicked() }
     val replayState = awaitSuccessfulResult(
       viewModel = viewModel,
       label = "replay",
@@ -463,6 +480,7 @@ class FishClassifierFourPhotoInstrumentationTest {
     val replayIdentity = checkNotNull(replayState.activeContourGateIdentity) {
       "Replay did not restore a current contour gate identity"
     }
+    Log.i(TAG, "API36_INTERACTION replay result task=${replayIdentity.taskId} token=${replayIdentity.replayToken}")
     assertEquals("Replay changed the photo generation", firstIdentity.photoGenerationId, replayIdentity.photoGenerationId)
     assertEquals("Replay changed the recognition task", firstIdentity.taskId, replayIdentity.taskId)
     assertEquals("Replay changed the recognition session", firstIdentity.sessionId, replayIdentity.sessionId)
@@ -481,7 +499,10 @@ class FishClassifierFourPhotoInstrumentationTest {
       val fixtureFile = File(targetContext.cacheDir, "fishmask_api36_interaction_" + fixtureId + ".jpg")
       fixtureContext.assets.open(fixtureId + ".jpg").use { input -> fixtureFile.writeBytes(input.readBytes()) }
       val previousIdentity = checkNotNull(previous.activeContourGateIdentity)
-      scenario.onActivity { viewModel.onPhotoPicked(Uri.fromFile(fixtureFile)) }
+      Log.i(TAG, "API36_INTERACTION replacement request fixture=$fixtureId generation=${previousIdentity.photoGenerationId}")
+      InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        viewModel.onPhotoPicked(Uri.fromFile(fixtureFile))
+      }
       val next = awaitSuccessfulResult(
         viewModel = viewModel,
         label = "replacement " + fixtureId,
@@ -491,6 +512,7 @@ class FishClassifierFourPhotoInstrumentationTest {
       val nextIdentity = checkNotNull(next.activeContourGateIdentity) {
         "Replacement photo has no current contour gate identity"
       }
+      Log.i(TAG, "API36_INTERACTION replacement result fixture=$fixtureId generation=${nextIdentity.photoGenerationId} task=${nextIdentity.taskId}")
       assertTrue("Replacement photo generation did not advance", nextIdentity.photoGenerationId > previousIdentity.photoGenerationId)
       assertTrue("Replacement recognition task did not advance", nextIdentity.taskId > previousIdentity.taskId)
       assertTrue("Replacement reused a stale performance session", nextIdentity.sessionId != previousIdentity.sessionId)
@@ -504,7 +526,8 @@ class FishClassifierFourPhotoInstrumentationTest {
     assertEquals("The API36 scenario did not run three distinct photo sessions", 3, photoSessionIds.toSet().size)
 
     var stateDuringCancel = viewModel.uiState.value
-    scenario.onActivity {
+    Log.i(TAG, "API36_INTERACTION cancel request state=${stateDuringCancel.pipelineState.name}")
+    InstrumentationRegistry.getInstrumentation().runOnMainSync {
       viewModel.onReplayClicked()
       stateDuringCancel = viewModel.uiState.value
       viewModel.cancelAndResetToEmpty()
@@ -542,10 +565,23 @@ class FishClassifierFourPhotoInstrumentationTest {
     label: String,
     minimumReplayToken: Int,
   ): FishMaskUiState {
-    val deadlineMs = SystemClock.elapsedRealtime() + ADDITIONAL_FLOW_TIMEOUT_MS
+    val startedAtMs = SystemClock.elapsedRealtime()
+    val deadlineMs = startedAtMs + ADDITIONAL_FLOW_TIMEOUT_MS
+    var nextProgressLogAtMs = startedAtMs
     while (SystemClock.elapsedRealtime() < deadlineMs) {
       val state = viewModel.uiState.value
       val species = state.speciesRevealReceipt
+      val nowMs = SystemClock.elapsedRealtime()
+      if (nowMs >= nextProgressLogAtMs) {
+        Log.i(
+          TAG,
+          "API36_INTERACTION_PROGRESS label=$label elapsedMs=${nowMs - startedAtMs} " +
+            "pipeline=${state.pipelineState.name} generation=${state.photoGenerationId} task=${state.taskId} " +
+            "replayToken=${state.replayToken} classifier=${state.classifierStatus.name} " +
+            "handoff=${state.resultHandoffReceipt != null} actionsFrame=${state.resultActionsPresentationReceipt != null}",
+        )
+        nextProgressLogAtMs = nowMs + FLOW_PROGRESS_LOG_INTERVAL_MS
+      }
       if (state.pipelineState == PipelineState.ERROR) {
         throw AssertionError(label + " failed: " + state.errorReason + " " + state.diagnosticDetail)
       }
@@ -712,27 +748,56 @@ class FishClassifierFourPhotoInstrumentationTest {
     displayName: String,
     mimeType: String,
   ): Uri {
+    val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/FishMaskApi36"
+    val selection = "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
+      "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND " +
+      "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME} = ?"
+    val existingUris = mutableListOf<Uri>()
+    context.contentResolver.query(
+      MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+      arrayOf(MediaStore.MediaColumns._ID),
+      selection,
+      arrayOf(displayName, relativePath, context.packageName),
+      "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
+    )?.use { cursor ->
+      val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+      while (cursor.moveToNext()) {
+        existingUris += ContentUris.withAppendedId(
+          MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+          cursor.getLong(idColumn),
+        )
+      }
+    }
+    val uri = existingUris.firstOrNull()
+    existingUris.drop(1).forEach { context.contentResolver.delete(it, null, null) }
     val values = ContentValues().apply {
       put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
       put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-      put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/FishMaskApi36")
+      put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
       put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
-    val uri = requireNotNull(context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
+    val destination = uri ?: requireNotNull(
+      context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values),
+    ) {
       "Android Downloads could not create $displayName"
     }
     try {
-      val output = requireNotNull(context.contentResolver.openOutputStream(uri, "w")) {
+      if (uri != null) {
+        check(context.contentResolver.update(uri, values, null, null) == 1) {
+          "Android Downloads could not stage $displayName for replacement"
+        }
+      }
+      val output = requireNotNull(context.contentResolver.openOutputStream(destination, "w")) {
         "Android Downloads could not open $displayName"
       }
       output.use { stream -> source.inputStream().use { input -> input.copyTo(stream) } }
       val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-      check(context.contentResolver.update(uri, published, null, null) == 1) {
+      check(context.contentResolver.update(destination, published, null, null) == 1) {
         "Android Downloads could not publish $displayName"
       }
-      return uri
+      return destination
     } catch (failure: Throwable) {
-      context.contentResolver.delete(uri, null, null)
+      context.contentResolver.delete(destination, null, null)
       throw failure
     }
   }

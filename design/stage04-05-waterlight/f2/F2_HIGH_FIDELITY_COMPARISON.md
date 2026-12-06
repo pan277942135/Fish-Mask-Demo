@@ -94,6 +94,12 @@ The new source candidate replaces the fixed 17-cycle width oscillation with cont
 
 These edits are source and contract candidates until an exact-head API36 production capture runs. G11 remains **FAIL**. The next evidence needed is KF02 plus B02-B10/P01-P08 framebuffer ablations from the new Main SHA, followed by another manual ROI comparison. No source-only preview or software test can claim visual fidelity.
 
+## Exact Main `e42a920` native review and v1.9 material candidate
+
+Run `47604742656` completed the exact Main native-resolution renderer capture and all B02–B10/P01–P08 framebuffer ablations. Manual KF02 review still **fails** G11: the production water ribbons read pale and narrow compared with the bright cyan layered strands, separate green/gold filaments, and mixed-color corner loops in the reference. The real B15 zero-coverage/body-off frames are identical; B02 zero coverage changes 27.81% of the left-edge ROI with mean luma delta 9.82. Yet B03/B04 average only 1.04/0.88 luma levels in their target ROI, B05/B06 0.58/0.59, B14 changes 1.23% of perimeter samples, and P04 averages 1.79 luma levels. Thus the issue is weak material appearance rather than an absent production draw.
+
+The unhosted v1.9 candidate uses the frozen SVG stroke colors for B02–B06, assigns the source-gold B07/B10 loops a separate corner material while B08/B09 remain cyan, raises L1 base alpha to 0.35 (cap 0.38), and increases normal/Fresnel response within the validated profile ceiling. It does not change geometry widths, event progression, B15 alpha gates or business logic. This is a testable hypothesis, not a visual result; G11 remains **FAIL** until a new exact-head API36 screenshot, all material ablations, and manual reference review are complete.
+
 ## Local verification checkpoint — base Main `dd61ce010ad4a5ad1099bb34eb41803f3d575b69` — 2026-12-06
 
 The v1.5/v1.6 candidate passes the targeted F2 contract and SVG mesh tests, the complete JDK21 JVM/Robolectric suite (125 tests in 38 XML reports; 0 failures, errors, or skips), and `:app:compileDebugAndroidTestKotlin`. The runtime contract verifier confirms synchronized design/runtime contracts and all B02-B10 source-to-GPU paths; all 17 F2 JSON documents parse, and `git diff --check` passes. These checks confirm source consistency only. The candidate has not yet been rendered by the API36 production Renderer, so G11 stays **FAIL** and visual claims remain disallowed.

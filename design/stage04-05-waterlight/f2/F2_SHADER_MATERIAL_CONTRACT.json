@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v1.8",
+  "schemaVersion": "fish-mask-f2-shader-material-v1.9",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
@@ -10,11 +10,11 @@
       "centerAbsU": 0.78,
       "widthAbsU": 0.17,
       "viewCosineAtEdge": 0.1,
-      "fresnelGain": 7.2,
+      "fresnelGain": 8.0,
       "normalSpecularPower": 3.0,
-      "normalSpecularGain": 0.6,
-      "maximumContribution": 0.88,
-      "highlightAlphaGain": 0.55,
+      "normalSpecularGain": 0.85,
+      "maximumContribution": 0.96,
+      "highlightAlphaGain": 0.6,
       "specularEmissionGain": 0.5
     },
     "continuousFlow": {
@@ -27,7 +27,7 @@
     "localRefraction": {
       "normalMapSpace": "TANGENT_ARC_AND_OUTWARD_CROSS_SECTION",
       "normalMapUv": "B13_FLOW_ADVECTED_RIBBON_UV",
-      "normalOffsetGain": 1.9,
+      "normalOffsetGain": 2.0,
       "screenSampling": "LOCAL_PHOTO_AND_SCENE_FRAMEBUFFER",
       "flattenedReferenceIor": "NOT_DIRECTLY_OBSERVABLE"
     }
@@ -110,13 +110,13 @@
     "ICE_WATER_BODY": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.94,
-        0.99,
+        0.568627,
+        0.956863,
         1.0
       ],
       "sourceTextureMix": 0.14,
-      "baseAlpha": 0.34,
-      "alphaMax": 0.35,
+      "baseAlpha": 0.35,
+      "alphaMax": 0.38,
       "coverageTexture": "main_l.png",
       "flowContribution": 0.62,
       "normalContribution": 0.9,
@@ -129,13 +129,13 @@
     "SECONDARY_ICE_WATER": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.35,
-        0.82,
-        0.93
+        0.203922,
+        0.85098,
+        0.92549
       ],
       "sourceTextureMix": 0.18,
-      "baseAlpha": 0.3,
-      "alphaMax": 0.32,
+      "baseAlpha": 0.35,
+      "alphaMax": 0.38,
       "coverageTexture": "secondary_l.png",
       "flowContribution": 0.56,
       "normalContribution": 0.86,
@@ -148,9 +148,9 @@
     "EMERALD_FILAMENT": {
       "layer": 1,
       "displayAlbedoSrgb": [
-        0.08,
-        0.74,
-        0.34
+        0.156863,
+        0.839216,
+        0.631373
       ],
       "sourceTextureMix": 0.18,
       "baseAlpha": 0.22,
@@ -168,8 +168,8 @@
       "layer": 2,
       "displayAlbedoSrgb": [
         1.0,
-        0.69,
-        0.24
+        0.898039,
+        0.627451
       ],
       "sourceTextureMix": 0.14,
       "baseAlpha": 0.22,
@@ -186,13 +186,32 @@
     "CORNER_ICE_WATER": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.72,
-        0.95,
+        0.568627,
+        0.956863,
         1.0
       ],
       "sourceTextureMix": 0.16,
-      "baseAlpha": 0.3,
-      "alphaMax": 0.32,
+      "baseAlpha": 0.32,
+      "alphaMax": 0.38,
+      "coverageTexture": "EVENT_ACTIVATED_MESH",
+      "flowContribution": 0.64,
+      "normalContribution": 0.88,
+      "fresnelF0": 0.02,
+      "refractionScalePxAtPhotoW918": 4.0,
+      "lutContribution": 0.22,
+      "bodyVisibleWhenCoverageZero": false,
+      "coverageMode": "CORNER_EVENT_ACTIVATED_MESH"
+    },
+    "CORNER_GOLD_WATER": {
+      "layer": 0,
+      "displayAlbedoSrgb": [
+        1.0,
+        0.898039,
+        0.627451
+      ],
+      "sourceTextureMix": 0.14,
+      "baseAlpha": 0.32,
+      "alphaMax": 0.38,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
       "flowContribution": 0.64,
       "normalContribution": 0.88,
@@ -236,15 +255,16 @@
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
   "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
-  "sourceRevision": "F2.2-optical-profile-v1.7",
+  "sourceRevision": "F2.2-optical-profile-v1.9",
   "profileCalibration": {
-    "basis": "API36 exact-head run 47590337927 on source 3e823b315dd5dab9b74c240234117addb80de66d; manual native KF02 review and B02-B10/P01-P08 framebuffer ablations",
-    "observation": "B03/B04 mean local luma contributions were ~1.05; B05/B06 and P05/P06 remained visually weak; B14 changed 1.28% of perimeter samples; the rendered photo frame read as pale and regular despite all meshes being present.",
+    "basis": "API36 exact-head run 47604742656 on source e42a92086ac2f7bebb97a5838b4b7881b9127695; manual native KF02 review and B02-B10/P01-P08 framebuffer ablations",
+    "observation": "The native production KF02 remains pale and narrow. B15 zero/body-off frames are pixel-identical and zero coverage changes 27.81% of left-edge samples (mean luma delta 9.82). B03/B04 local mean luma deltas are 1.04/0.88, B05/B06 are 0.58/0.59, B14 is 1.23% changed, and P04 is 1.79 mean luma; their passes execute but are visually weak. B07-B10 currently share one cyan material despite mixed source gold/cyan corner colors. This points to display albedo mismatch, conservative bounded optics and missing corner material separation rather than absent draw submission.",
     "targetedChanges": [
-      "Increase B02/B03/B04 independent geometric separation and width only.",
-      "Saturate the secondary water albedo and strengthen existing B05/B06 filament alpha within frozen layer caps.",
-      "Increase normal-driven cross-section glints, local refraction and flow travel without adding a full-frame bloom.",
-      "Increase sparse L4 particle count from eight to ten per side while preserving deterministic event-gated placement."
+      "Use the original SVG stroke colors as display-referred material albedos for B02-B06.",
+      "Assign the B07/B10 gold source loops an explicit event-gated corner gold material while B08/B09 retain cyan.",
+      "Raise L1 body alpha to 0.35 with the F1 L1 cap at 0.38; keep B05/B06 alpha within their existing layer bounds.",
+      "Increase the existing B14/P04-gated cross-section response to the validated profile maxima without changing mesh width, alpha semantics or authored gaps.",
+      "Preserve strict B15 multiplicative coverage and all photo/Orb/recognition geometry and timing."
     ],
     "hardAlphaBounds": {
       "transparentWaterBodyBaseAlpha": [

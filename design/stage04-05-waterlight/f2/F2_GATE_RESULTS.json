@@ -60,8 +60,9 @@
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, native artifact 15965717728, KF02 1080x2400: manual review FAIL. The frame remains pale and thin; B03/B04 target changes are weak. The current candidate replaces shared framebuffer coverage UV with per-path anchor and mesh cross-section sampling but has not yet rendered on API36.",
-      "pending": "Run exact-head API36 on the current Main candidate; inspect KF02, B02-B10 mesh and P01-P08 ablations, then continue source-driven repairs until manual review supports fidelity."
+      "evidence": "Exact Main e42a92086ac2f7bebb97a5838b4b7881b9127695, run 47604742656, native artifact 15969695605, 1080x2400 KF02: manual review FAIL. The native image remains a thin pale frame; only 60.85% of the local contrast probes meet the diagnostic minimum versus the 80% reference-comparison threshold. B15 zero coverage equals P01-off, and independent mesh ablations execute, but visible B03-B06 and B14/P04 contributions remain weak.",
+      "pending": "Validate v1.9 source-aligned material colors/corner bindings and bounded optics on exact-head API36, then manually compare native KF02 with both frozen references.",
+      "localFollowup": "Source-aligned albedo mapping, B07/B10 gold versus B08/B09 cyan, and API36 interaction-tail report-capture repairs are local; full JVM/Robolectric 127/127, AndroidTest compile, F2 verifier and diff check pass."
     },
     {
       "id": "F2-G12",
@@ -88,28 +89,40 @@
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, Actions run 47596636730, passed all five hosted jobs including API36 classifier, same-session production flow, native Inspector/ablation and evidence packaging. Manual KF02 high-fidelity review failed. Native visual artifact 15965717728; production runtime artifact 15965318596; ARM64 APK artifact 15964649902 is intermediate relative to the current source candidate.",
-  "latestProductSourceSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
-  "lastHostedRun": "47596636730",
+  "evidenceIntegrity": "Exact Main e42a92086ac2f7bebb97a5838b4b7881b9127695, Actions run 47604742656: Basic/JVM/ARM64, four-photo classifier, native Inspector/ablation and evidence packaging jobs passed; native G11 manual review failed. The separate production runtime job reached R1-R4 but timed out during the interaction-regression tail and its collector did not recover reports after teardown. Current local v1.9 material and interaction-tail changes have not yet run on API36.",
+  "latestProductSourceSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
+  "lastHostedRun": "47604742656",
   "workingTreeRepair": {
-    "basedOnMainSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
-    "localVerification": "JDK21 full :app:testDebugUnitTest passed 127 tests / 38 reports / 0 failures, errors or skips; :app:compileDebugAndroidTestKotlin passed; F2 contract verifier and git diff --check passed.",
+    "basedOnMainSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
+    "localVerification": "JDK21 :app:testDebugUnitTest passed 127/127 across 38 XML reports; :app:compileDebugAndroidTestKotlin and targeted F2RuntimeContractsTest passed; F2 runtime-contract verifier and git diff --check passed.",
     "changes": [
-      "Add per-path coverageAnchorMode: B02-B04 logical edge arc; B05/B06 existing lane-fitted source centerline; B07-B10 event mesh support.",
-      "Expand F2-only vertex layout to 15 floats with separate logical edge UV, independent mesh normal/width and logical-edge normal.",
-      "Map B03/B04 secondary lane displacement inward in B15 texture-pixel normal space; keep zero B15 alpha as a strict body gate.",
-      "Update mesh/material schemas to v1.7/v1.8 and synchronize runtime assets and source-to-GPU checks."
+      "Use the original SVG stroke colors for B02-B06 display-referred material albedos.",
+      "Bind B07/B10 to a new event-gated CORNER_GOLD_WATER material; keep B08/B09 cyan.",
+      "Raise only L1 water-body base alpha to 0.35 (maximum 0.38); preserve B05/B06 alpha and B15 strict zero coverage.",
+      "Set existing B14/P04 response to the profile bounds while leaving geometry widths and recognition timing unchanged.",
+      "Publish production R1-R4 evidence before lifecycle regression; remove Espresso idle synchronization around direct production ViewModel interactions; upsert same-name app-owned Downloads artifacts."
     ],
     "hostedValidation": "PENDING_EXACT_HEAD_API36",
     "visualClaimsAllowed": false
   },
   "currentCandidate": {
-    "basedOnMainSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
-    "geometryRevision": "F2.1-reference-derived-v1.6 B02-B04; prior independent B05-B10 source paths retained",
+    "basedOnMainSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
+    "geometryRevision": "F2.1-reference-derived-v1.6 B02-B04; existing independent B05-B10 paths retained",
     "meshContractRevision": "v1.7 per-path B15 anchor/cross-section",
-    "materialContractRevision": "v1.8 local-normal B15 lane mapping",
-    "localValidation": "127 JVM/Robolectric tests / 38 reports; AndroidTest Kotlin compilation and contract verifier pass",
-    "exactHeadApi36": "PENDING",
+    "materialContractRevision": "v1.9 source-aligned display albedos, gold/cyan corner material binding and bounded optics",
+    "localValidation": "127 JVM/Robolectric tests / 38 reports; targeted F2 tests, AndroidTest compilation and contract verifier pass",
+    "exactHeadApi36": "PENDING_COMMIT_AND_HOSTED_RENDER",
     "G11": "FAIL_UNTIL_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
+  },
+  "latestCheckpoint": {
+    "sourceBaseSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
+    "runId": "47604742656",
+    "api36BasicJvmArm64": "PASS",
+    "api36Classifier": "PASS",
+    "api36VisualInspectorAndAblations": "PASS",
+    "api36ProductionFullFlow": "RECEIPT_CHAIN_CAPTURED_BUT_INTERACTION_TAIL_TIMEOUT",
+    "evidencePackaging": "PASS",
+    "manualG11": "FAIL",
+    "candidateHostedValidation": "PENDING"
   }
 }

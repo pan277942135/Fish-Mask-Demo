@@ -223,7 +223,7 @@
       "sourcePathId": "B07",
       "sourceRevision": "F2.1-reference-derived-v1.5",
       "logicalSide": "LEFT",
-      "materialId": "CORNER_ICE_WATER",
+      "materialId": "CORNER_GOLD_WATER",
       "materialLayer": 0,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
       "baseWidthPhotoW": 0.014,
@@ -313,7 +313,7 @@
       "sourcePathId": "B10",
       "sourceRevision": "F2.1-reference-derived-v1.5",
       "logicalSide": "RIGHT",
-      "materialId": "CORNER_ICE_WATER",
+      "materialId": "CORNER_GOLD_WATER",
       "materialLayer": 0,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
       "baseWidthPhotoW": 0.014,
@@ -378,5 +378,6 @@
     "zeroAlphaRemainsZero": true,
     "corners": "B07-B10 use event-activated mesh support and do not sample B15",
     "laneOffsetDirection": "INWARD_ALONG_PROJECTED_LOGICAL_EDGE_NORMAL_IN_MASK_TEXEL_SPACE"
-  }
+  },
+  "materialBindingRevision": "F2.2-optical-profile-v1.9"
 }

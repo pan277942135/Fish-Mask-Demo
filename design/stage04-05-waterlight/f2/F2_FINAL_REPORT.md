@@ -155,3 +155,18 @@ The prior exact-head hosted KF02 still showed a thin pale frame and weak side-ri
 The local candidate adds per-path coverage anchor modes, a 15-float F2-only vertex stream, a mesh normal for cross-section coverage, and a separate logical-edge normal for B03/B04 lane movement in B15 texel space. B05/B06 retain their independent lane-fitted centerlines with zero extra offset; B07-B10 remain event-activated. B15 alpha is still the strict multiplicative body gate.
 
 Local verification passes: 127 JVM/Robolectric tests across 38 reports with zero failures/errors/skips, AndroidTest Kotlin compilation, the F2 contract verifier, and JSON/diff checks. API36 hosted rendering of this candidate is pending. The latest exact Main baseline run `47596636730` passed the runtime and Inspector jobs, but manual review rejected its KF02, so G11 remains FAIL and no final APK is claimed. F2-G15 remains `USER_DEVICE_QA_PENDING` for Huawei CMS-AL20 / Android 16.
+
+
+
+## Exact Main `e42a92086ac2f7bebb97a5838b4b7881b9127695` checkpoint — Actions run [47604742656](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47604742656)
+
+- Basic/JVM/ARM64 build, API36 four-photo real-model classifier, native visual/Inspector ablations, and evidence packaging passed. Artifact IDs: APK `15968925733`, classifier `15968776929`, native visual `15969695605`, package evidence `15970131299`, production runtime `15970420580`.
+- The visual run captured a 1080×2400 production KF02. B15 zero coverage matched P01-off exactly; all B02-B10/P01-P08 ablations executed. Diagnostic coverage was 0.9710, longest gap 0.0219, mean local luma delta 12.43, but only 60.85% of edge probes met minimum contrast (80% comparison threshold). Manual review still rejects the pale, narrow perimeter and weakly separated corner/water ribbons: **G11 FAIL**.
+- The separate production runtime test completed real same-session R1-R4 receipts and exported a diagnostic ZIP, then hung in replay/replacement/cancel regression. The runner timed out and uninstalled the app before its collector recovered the final runtime report. This is a test-harness completion/reporting failure after a real production-flow receipt, not a product pass for the lifecycle tail.
+
+## Current local candidate — based on Main `e42a920`
+
+- Material contract v1.9 maps B02-B06 to frozen SVG stroke colors, gives B07/B10 a dedicated event-gated gold material while B08/B09 stay cyan, raises only L1 water-body alpha to 0.35 (maximum 0.38), and moves the existing B14/P04 optical response to declared profile bounds. Geometry widths, B05/B06 alpha, B15 zero-alpha semantics and recognition/event timing are unchanged.
+- AndroidTest removes `scenario.onActivity` idle synchronization from the additional lifecycle loop, writes the R1-R4 PASS report before running that loop, emits bounded progress receipts, and upserts same-name app-owned Downloads evidence.
+- JDK21 full JVM/Robolectric suite: **PASS**, 127 tests / 38 XML reports / zero failures, errors or skips. AndroidTest Kotlin compilation, targeted F2 contract tests, runtime contract verifier, JSON parsing and `git diff --check`: **PASS**. No local emulator was started.
+- Exact-head API36 rendering, interaction-tail regression and candidate APK are pending. G11 remains **FAIL**; Issue #2 remains open; F2-G15 remains `USER_DEVICE_QA_PENDING`.

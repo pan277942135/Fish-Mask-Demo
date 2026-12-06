@@ -216,20 +216,43 @@
   },
   "visualClaimsAllowed": false,
   "activeCandidate": {
-    "basedOnMainSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
-    "geometry": "v1.6 B02-B04 and previously declared independent B05-B10 paths",
-    "meshContract": "fish-mask-f2-mesh-geometry-v1.7: per-path anchor modes, independent cross-section and logical-edge normal",
-    "materialContract": "fish-mask-f2-shader-material-v1.8: B15 texture-space lane remapping",
-    "localTests": "127 JVM/Robolectric pass; AndroidTest Kotlin compilation and contract verifier pass",
-    "exactHeadApi36": "PENDING_PUSH_AND_HOSTED_RENDER",
+    "basedOnMainSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
+    "geometry": "v1.7 independent B02-B10 meshes and per-path B15 edge/cross-section anchors retained; no new geometry widening in this calibration.",
+    "meshContract": "fish-mask-f2-mesh-geometry-v1.7",
+    "materialContract": "fish-mask-f2-shader-material-v1.9: source SVG display albedos, split gold/cyan corner roles, bounded B14/P04 optics.",
+    "localTests": "127 JVM/Robolectric tests / 38 XML reports; targeted F2 contract tests and AndroidTest Kotlin compile pass; static contract check passes.",
+    "exactHeadApi36": "PENDING_COMMIT_AND_HOSTED_RENDER",
     "G11": "FAIL_UNTIL_NEW_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
   },
   "lastExactHeadVisualOutcome": {
-    "run": "47596636730",
-    "sourceSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
-    "nativeArtifact": "15965717728",
+    "run": "47604742656",
+    "sourceSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
+    "nativeArtifact": "15969695605",
     "image": "KF02_PERIMETER_COMPLETE.png",
-    "manualReview": "FAIL: pale thin rounded frame; B03/B04 contributions weak against the two references.",
-    "nextAction": "Render the current B15 mapping candidate on exact-head hosted API36 and manually compare the native KF02 and path/material ablations."
+    "nativeSizePx": [
+      1080,
+      2400
+    ],
+    "diagnostics": {
+      "perimeterSupportFraction": 0.970980019,
+      "longestUnlitArcFraction": 0.0218839201,
+      "meanLocalLumaDelta": 12.4268011893,
+      "fractionMeetingMinimumContrast": 0.6084681256,
+      "minimumContrastFractionRequired": 0.8,
+      "B15ZeroCoverageMatchesP01Zero": true,
+      "B15ZeroCoverageChangedPixels": 0,
+      "B03B04MeanLumaDelta": [
+        1.035234379,
+        0.8832683478
+      ],
+      "B05B06MeanLumaDelta": [
+        0.5757988949,
+        0.5902424269
+      ],
+      "B14ChangedFraction": 0.0123124158,
+      "P04MeanLumaDelta": 1.786
+    },
+    "manualReview": "FAIL: thin pale perimeter and weakly separated water ribbons/corner loops remain materially below both references. Coverage and ablation PASS values are diagnostic and do not establish visual fidelity.",
+    "nextAction": "Render and manually compare the source-aligned v1.9 material candidate on exact-head API36; verify the interaction-tail report capture and continue calibration from the new framebuffer evidence."
   }
 }
