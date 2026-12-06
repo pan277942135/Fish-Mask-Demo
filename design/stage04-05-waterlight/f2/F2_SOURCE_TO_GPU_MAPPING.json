@@ -39,9 +39,9 @@
   "meshes": [
     {
       "assetId": "B02",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_6/B02_main_perimeter_ribbon_v1_6.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_7/B02_main_perimeter_ribbon_v1_7.svg",
       "sourcePathId": "B02",
-      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -53,7 +53,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -80,9 +80,9 @@
     },
     {
       "assetId": "B03",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_6/B03_secondary_ribbon_left_v1_6.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_7/B03_secondary_ribbon_left_v1_7.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -94,7 +94,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -121,9 +121,9 @@
     },
     {
       "assetId": "B04",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_6/B04_secondary_ribbon_right_v1_6.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_7/B04_secondary_ribbon_right_v1_7.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -135,7 +135,7 @@
       "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
@@ -408,18 +408,21 @@
     }
   ],
   "latestHostedEvidence": {
-    "run": "47596636730",
-    "sourceSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
-    "runtimeArtifact": "15965318596",
-    "visualArtifact": "15965717728",
-    "classifierArtifact": "15965456788",
-    "apkArtifact": "15964649902",
-    "runtimeFlow": "PASS",
-    "currentDerivedGeometry": "v1.6 B02-B04 with v1.7/v1.8 B15 mapping candidate not yet hosted",
-    "inspector": "PASS; manual high-fidelity review FAIL (G11 remains open)",
-    "nextCandidate": "F2 mesh v1.7 per-path B15 mapping and shader material v1.8"
+    "run": "47614594587",
+    "sourceSha": "c676286667b3f375a1559c0f56596d4fc682f733",
+    "runtimeArtifact": "15972958871",
+    "visualArtifact": "15974145441",
+    "classifierArtifact": "15972837832",
+    "apkArtifact": "15973255416",
+    "evidenceArtifact": "15973443609",
+    "runtimeFlow": "PASS_SAME_SESSION_R1_R4_RESULT_DIAGNOSTIC_ZIP",
+    "classifier": "PASS_4_OF_4",
+    "inspector": "CAPTURE_AND_33_ABLATIONS_COMPLETED; FINAL_C25_GOLD_THRESHOLD_FAILURE_REPAIRED_LOCALLY",
+    "manualG11": "FAIL; pale regular frame and weak emerald/gold separation",
+    "currentHostedGeometry": "v1.6 B02-B04 with v1.10 independent source-arc spatial motion; exact c676 API36",
+    "nextCandidate": "Unhosted v1.7 B02-B04 geometry + motion v1.3 post-propagation active intervals"
   },
-  "activeGeometryRevision": "F2.1-reference-derived-v1.6 for B02-B04; v1.5 for B07-B10; B05 v1.1; B06 v1.2",
-  "candidateSourceBaseSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+  "activeGeometryRevision": "F2.1-reference-derived-v1.7 for B02-B04; v1.5 for B07-B10; B05 v1.1; B06 v1.2",
+  "candidateSourceBaseSha": "c676286667b3f375a1559c0f56596d4fc682f733",
   "activeCoverageMappingRevision": "logical edge/source centerline + independent mesh cross-section + inward logical-edge normal lane offset; local candidate pending exact-head API36"
 }

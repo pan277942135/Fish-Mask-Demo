@@ -603,6 +603,9 @@ uniform float uF2FlowContribution;
 uniform float uF2NormalContribution;
 uniform float uF2FresnelF0;
 uniform float uF2LutContribution;
+uniform float uF2PathMotionPhase;
+uniform float uF2PathMotionCyclesA;
+uniform float uF2PathMotionCyclesB;
 uniform float uF2RefractionScalePx;
 uniform vec4 uPhotoFramePx; // left, top, width, height in top-left-origin surface pixels
 uniform float uF2EventActivation;
@@ -627,6 +630,14 @@ uniform float uF2CoverageEnabled;
 uniform vec2 uF2CoverageFrameScale;
 uniform vec2 uF2CoverageTextureSizePx;
 uniform float uF2CoverageLaneOffsetTexturePx;
+uniform float uF2PostPropagationVisibilityEnabled;
+uniform float uF2VisibilityPrimaryWeight;
+uniform float uF2VisibilitySecondaryWeight;
+uniform float uF2VisibilityPrimarySpeed;
+uniform float uF2VisibilitySecondarySpeed;
+uniform float uF2VisibilitySecondaryPhaseScale;
+uniform float uF2VisibilityThreshold;
+uniform float uF2VisibilityTransitionWidth;
 uniform int uF2DebugPassMask;
 uniform int uF2DebugWireframe;
 uniform int uF2ResourceSeed;
@@ -677,8 +688,8 @@ void main() {
 
     if (uRevealProgress <= 0.001 && uCoverageComplete < 0.5) discard;
 
-    // P0-1: When real coverageComplete is true (left>=0.999 && right>=0.999), revealMask = 1.0 everywhere
-    // so KF06 has ZERO top-center endpoint clipping! During KF02-KF05 keep exact smooth progressive front.
+    // Completion releases the logical propagation mask so KF06 has no endpoint clipping.
+    // Post-completion visual intervals are evaluated separately from propagation and B15 coverage.
     float revealMask;
     if (uCoverageComplete > 0.5) {
         revealMask = 1.0;
@@ -756,6 +767,25 @@ void main() {
         f2CoverageForRefraction = bodyCoverage;
         vec3 lutColor = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
 
+        // Once both real propagation fronts have completed, B02-B04 keep flowing as separate
+        // source-arc energy windows. This gate does not alter the causal reveal, B15 material
+        // coverage, corner-event bloom, or any receipt state. The independent curve coordinate
+        // prevents the three ribbons from becoming one shared full-frame outline.
+        float localEnergyEnvelope = 1.0;
+        if (uCoverageComplete > 0.5 && uF2PostPropagationVisibilityEnabled > 0.5) {
+            float primaryPhase = vCurveU * 6.28318530718 * uF2PathMotionCyclesA -
+                uFlowTime * uF2VisibilityPrimarySpeed + uF2PathMotionPhase;
+            float secondaryPhase = vCurveU * 6.28318530718 * uF2PathMotionCyclesB +
+                uFlowTime * uF2VisibilitySecondarySpeed + uF2PathMotionPhase * uF2VisibilitySecondaryPhaseScale;
+            float localEnergy = uF2VisibilityPrimaryWeight * sin(primaryPhase) +
+                uF2VisibilitySecondaryWeight * sin(secondaryPhase);
+            localEnergyEnvelope = smoothstep(
+                uF2VisibilityThreshold,
+                uF2VisibilityThreshold + uF2VisibilityTransitionWidth,
+                localEnergy
+            );
+        }
+
         vec3 texturedColor = mix(
             uF2DisplayAlbedoSrgb,
             source.rgb * (0.78 + 0.42 * normalLight),
@@ -788,10 +818,10 @@ void main() {
         if (f2PassEnabled(0) && !(uF2ResourceSeed == 5 && !f2PassEnabled(4)) &&
             !(uF2ResourceSeed == 6 && !f2PassEnabled(5))) {
             // B15 is an authored alpha/coverage field. A zero texel must leave a clear gap.
-            bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv);
+            bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv) * localEnergyEnvelope;
         }
         float opticalHighlightAlpha = f2PassEnabled(3)
-            ? bodyCoverage * bodyEnv * f2OpticalHighlight * uF2EdgeHighlightAlphaGain
+            ? bodyCoverage * bodyEnv * f2OpticalHighlight * uF2EdgeHighlightAlphaGain * localEnergyEnvelope
             : 0.0;
         float eventBloom = 0.0;
         if (f2PassEnabled(7) && uF2EventActivation > 0.0) {

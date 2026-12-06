@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-motion-curve-v1.2",
+  "schemaVersion": "fish-mask-f2-motion-curve-v1.3",
   "contractId": "F2_MOTION_CURVE_CONTRACT",
   "clock": "single_monotonic_scene_clock",
   "easing": "quintic_smootherstep_6u5_minus_15u4_plus_10u3",
@@ -7,6 +7,21 @@
   "rightSidePhaseOffsetMs": 45,
   "localStretch": { "amplitude": 0.28, "radiusNormalizedArc": 0.035, "normalDisplacementPhotoW": 0.0022, "onlyAtActiveFront": true },
   "materialFlow": { "independentPhasePerMesh": true, "flowSpeed": 1.0, "continueAfterPropagation": true },
+  "postPropagationVisibility": {
+    "enabledAssetIds": ["B02", "B03", "B04"],
+    "coordinate": "INDEPENDENT_SOURCE_NORMALIZED_ARC",
+    "phaseSource": "MATERIAL_FLOW_CLOCK_PLUS_STABLE_PATH_ASSET_PHASE",
+    "primaryWeight": 0.72,
+    "secondaryWeight": 0.28,
+    "primaryRadiansPerSecond": 1.35,
+    "secondaryRadiansPerSecond": 0.78,
+    "secondaryPhaseScale": -0.37,
+    "threshold": 0.08,
+    "transitionWidth": 0.32,
+    "applyTo": "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT",
+    "preserveEventLocalBloom": true,
+    "purpose": "Propagation completion unlocks the complete logical perimeter. It does not keep every source curve continuously visible; flowing local energy windows continue along the independent main and secondary ribbons while authored B15 coverage remains multiplicative."
+  },
   "spatialRibbonMotion": {
     "coordinate": "INDEPENDENT_SOURCE_NORMALIZED_ARC",
     "phaseSource": "STABLE_PATH_ASSET_PHASE",

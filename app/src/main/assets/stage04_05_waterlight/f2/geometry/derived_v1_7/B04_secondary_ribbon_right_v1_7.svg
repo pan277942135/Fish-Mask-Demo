@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Right Secondary Water Ribbon v1.7</title>
+  <desc>Independent right exterior current with a distinct long-turn cadence and lower-edge lift, derived from v1.6. Every control point remains strictly beyond the frozen right photo edge.</desc>
+  <path id="B04" d="M 990 140 C 1012 184 1048 222 1034 274 C 1020 320 984 357 986 408 C 988 454 1032 491 1048 538 C 1062 582 1025 617 990 654 C 982 695 1002 739 1031 778 C 1060 818 1064 861 1029 903 C 1002 937 980 974 992 1018 C 1004 1057 995 1086 982 1102" fill="none" stroke="#34D9EC" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

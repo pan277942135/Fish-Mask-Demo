@@ -31,12 +31,12 @@ class F2RuntimeContractsTest {
 
     assertEquals((2..10).map { "B" + it.toString().padStart(2, '0') }.toSet(),
       contracts.meshSpecs.map { it.assetId }.toSet())
-    assertEquals("B02_main_perimeter_ribbon_v1_6.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v1.6", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
-    assertEquals("B03_secondary_ribbon_left_v1_6.svg", contracts.meshSpecs.single { it.assetId == "B03" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v1.6", contracts.meshSpecs.single { it.assetId == "B03" }.sourceRevision)
-    assertEquals("B04_secondary_ribbon_right_v1_6.svg", contracts.meshSpecs.single { it.assetId == "B04" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v1.6", contracts.meshSpecs.single { it.assetId == "B04" }.sourceRevision)
+    assertEquals("B02_main_perimeter_ribbon_v1_7.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.7", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
+    assertEquals("B03_secondary_ribbon_left_v1_7.svg", contracts.meshSpecs.single { it.assetId == "B03" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.7", contracts.meshSpecs.single { it.assetId == "B03" }.sourceRevision)
+    assertEquals("B04_secondary_ribbon_right_v1_7.svg", contracts.meshSpecs.single { it.assetId == "B04" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.7", contracts.meshSpecs.single { it.assetId == "B04" }.sourceRevision)
     val expectedLaneOffsets = mapOf("B02" to 0f, "B03" to 9.5f, "B04" to 9.5f, "B05" to 0f, "B06" to 0f)
     expectedLaneOffsets.forEach { (id, offsetPx) ->
       val mapping = contracts.meshSpecs.single { it.assetId == id }.coverageShaderMapping(
@@ -68,6 +68,22 @@ class F2RuntimeContractsTest {
       contracts.spatialRibbonMotionProfiles.getValue("SECONDARY_LEFT"),
       contracts.spatialRibbonMotionProfiles.getValue("SECONDARY_RIGHT"),
     )
+    val postVisibility = contracts.postPropagationVisibility
+    assertEquals(setOf("B02", "B03", "B04"), postVisibility.enabledAssetIds)
+    assertEquals("INDEPENDENT_SOURCE_NORMALIZED_ARC", postVisibility.coordinate)
+    val mainMotion = contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN")
+    val activeAtZero = postVisibility.activeIntervals(
+      flowTimeSec = 0f, phaseRadians = 0.4f,
+      cyclesA = mainMotion.waveCyclesA, cyclesB = mainMotion.waveCyclesB,
+    )
+    val activeLater = postVisibility.activeIntervals(
+      flowTimeSec = 2.5f, phaseRadians = 0.4f,
+      cyclesA = mainMotion.waveCyclesA, cyclesB = mainMotion.waveCyclesB,
+    )
+    assertTrue("post-propagation energy must leave visible intervals and genuine gaps", activeAtZero.size >= 3)
+    assertTrue("post-propagation energy must not fill the full independent curve",
+      activeAtZero.sumOf { (it[1] - it[0]).toDouble() } < 0.85)
+    assertNotEquals("local visibility windows must travel with the material clock", activeAtZero, activeLater)
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B13"])
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B14"])
     assertEquals("LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B15"])
@@ -129,6 +145,10 @@ class F2RuntimeContractsTest {
     assertTrue(perimeterShader.contains("uF2NormalRefractionGain"))
     assertTrue(perimeterShader.contains("uF2FlowPulseRadiansPerSecond"))
     assertTrue(perimeterShader.contains("uF2FlowUvTravelPerSecond"))
+    assertTrue(perimeterShader.contains("uF2PostPropagationVisibilityEnabled"))
+    assertTrue(perimeterShader.contains("float localEnergyEnvelope = 1.0;"))
+    assertTrue(perimeterShader.contains("bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv) * localEnergyEnvelope;"))
+    assertTrue(perimeterShader.contains("opticalHighlightAlpha = f2PassEnabled(3)"))
     assertTrue(perimeterShader.contains("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;"))
     val legacyMaterialBranch = perimeterShader.substringAfter("} else if (uUseV2Material == 1) {")
       .substringBefore("} else if (uLayerKind == 0) {")

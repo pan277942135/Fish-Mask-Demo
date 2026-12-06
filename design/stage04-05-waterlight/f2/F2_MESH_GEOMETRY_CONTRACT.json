@@ -1,7 +1,7 @@
 {
   "schemaVersion": "fish-mask-f2-mesh-geometry-v1.7",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v1.6",
+  "sourceRevision": "F2.1-reference-derived-v1.7",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -69,9 +69,9 @@
   "paths": [
     {
       "assetId": "B02",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_6/B02_main_perimeter_ribbon_v1_6.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B02_main_perimeter_ribbon_v1_7.svg",
       "sourcePathId": "B02",
-      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
       "logicalSide": "BOTH",
       "materialId": "ICE_WATER_BODY",
       "materialLayer": 0,
@@ -81,7 +81,7 @@
       "endTaper": 0.0,
       "motionProfileId": "PERIMETER_MAIN",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "coverageLaneOffsetTexturePx": 0.0,
       "coverageMappingRationale": "Sample main B15 coverage along its own logical edge arc and independent mesh cross-section; preserve source alpha on exterior contour excursions.",
       "widthProfile": [
@@ -99,9 +99,9 @@
     },
     {
       "assetId": "B03",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_6/B03_secondary_ribbon_left_v1_6.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B03_secondary_ribbon_left_v1_7.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
       "logicalSide": "LEFT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -111,7 +111,7 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "coverageLaneOffsetTexturePx": 9.5,
       "coverageMappingRationale": "Use the independent left mesh cross-section and the measured +9.5 px offset into the authored secondary B15 lane.",
       "widthProfile": [
@@ -129,9 +129,9 @@
     },
     {
       "assetId": "B04",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_6/B04_secondary_ribbon_right_v1_6.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B04_secondary_ribbon_right_v1_7.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
       "logicalSide": "RIGHT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -141,7 +141,7 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "coverageLaneOffsetTexturePx": 9.5,
       "coverageMappingRationale": "Use the independent right mesh cross-section and move inward by the measured 9.5 px distance along its logical-edge normal into the authored secondary B15 lane.",
       "widthProfile": [
@@ -339,22 +339,25 @@
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v1.6",
+    "version": "F2.1-reference-derived-v1.7",
     "originalsPreserved": true,
     "v1_1HistoryPreserved": true,
     "v1_2HistoryPreserved": true,
     "v1_3HistoryPreserved": true,
     "v1_4HistoryPreserved": true,
-    "runtimeDirectory": "derived_v1_6 for B02-B04; derived_v1_5 for B07-B10; derived_v1_1 B05; derived_v1_2 B06",
+    "runtimeDirectory": "derived_v1_7 for B02-B04; derived_v1_5 for B07-B10; derived_v1_1 B05; derived_v1_2 B06",
     "activeDerivationRecords": [
       "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.3.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
-      "F2_DERIVED_GEOMETRY_DELTA_V1.6.json"
+      "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V1.7.json"
     ],
-    "purpose": "Use exact-head API36 ablations and manual review to increase visible main-edge irregularity and separate the weak B03/B04 water ribbons while preserving all frozen source geometry and authored B15 coverage."
+    "purpose": "Use exact-head API36 evidence and manual review to remove repeated frame-like side cadence from B02-B04 while preserving the frozen original geometry history, authored B15 coverage, and path-specific GPU meshes.",
+    "v1_5HistoryPreserved": true,
+    "v1_6HistoryPreserved": true
   },
   "coverageRemap": {
     "scope": [

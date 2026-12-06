@@ -182,6 +182,20 @@
       "failure": "Exact Main 3547214 API36 still showed a thin frame and weak B03/B04 contribution. A first logical-edge/cross-section repair used fixed texture-X lane offsets; B06 coverage fell to 38.9%. Applying the lane offset along the independent SVG normal improved support only to 72.2%, because B05/B06 are already lane-fitted source centerlines and the independent curve normal differs from the logical edge normal at the lower-right turn.",
       "fix": "Store separate independent mesh and logical-edge normals in the F2 vertex stream. Declare per-path coverage anchor modes: B02-B04 use logical edge arcs with lane distance applied inward along the transformed logical-edge normal in B15 texel space; B05/B06 use their already-calibrated independent mesh centerlines with zero extra lane offset; B07-B10 use event-activated mesh support. Keep B15 alpha multiplicative.",
       "verification": "B03/B04 measured stripe UV tests and B05/B06 actual centerline-to-mask tests pass after the mode correction. Full local regression, AndroidTest compilation and exact-head API36 revalidation are pending."
+    },
+    {
+      "id": "F2-C25-CONTOUR-COLOR-GRADIENT-VERIFIER",
+      "failure": "Exact c676 API36 visual run 47614594587 captured the real C25 contour draw and 2,071 changed blue-or-gold pixels, but failed because the verifier required at least 50 gold pixels at every milestone. C25 is still in the blue portion of the measured contour gradient; the screenshot contains no gold, while gold appears from C50 onward.",
+      "evidence": "Native visual artifact 15974145441; c676 corrected motion report reports C25 blueOrGold=2071/gold=0 and C50 blueOrGold=6942/gold=2642.",
+      "fix": "Keep the >=300 changed blue-or-gold stroke requirement at every milestone; require >=50 changed gold pixels only from C50 onward. Keep the real draw receipt, native screenshot freshness and longer C100-than-C25 checks.",
+      "verification": "The repository verifier passed against the exact c676 captured artifact after this threshold correction. This verifies the harness diagnosis only; c676 manual G11 remains FAIL."
+    },
+    {
+      "id": "F2-POST-PROPAGATION-FULL-RIBBON-AND-REGULAR-GEOMETRY",
+      "failure": "Exact c676 KF02 still looked like a continuous pale frame. The production fragment shader sets revealMask=1 when real coverageComplete becomes true, so B02-B04 retain full visible support indefinitely. Their independent source geometry also has repeated, similar edge cadence.",
+      "evidence": "Run 47614594587 exact c676 native artifact 15974145441 and per-mesh/P01-P08 framebuffer ablations; manual review rejects G11. Separate c676 source inspection confirms the full reveal branch and the v1.6 paths.",
+      "fix": "Separate the real logical propagation mask from post-completion local energy visibility. After propagation completes, B02-B04 use a contract-backed moving envelope on each independent source-normalized curve arc; body/highlight visibility is gated separately from B15 material coverage and event-local bloom. Add a source-preserving v1.7 derivative with aperiodic asymmetric B02-B04 turns and preserve the strict exterior bounds for B03/B04.",
+      "verification": "The first targeted test compile found an ambiguous Kotlin sumOf selector in the new interval test; changed the measured interval sum to Double. Targeted F2RuntimeContractsTest and Stage04_05SvgPathCompilerTest passed; full :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin passed: 127 tests in 38 reports, 0 failures/errors/skips. Runtime contract verifier and git diff --check pass. Exact-head API36 rendering is pending the Main push."
     }
   ]
 }

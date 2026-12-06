@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Main Water Rim v1.7</title>
+  <desc>Measured derivative of v1.6. Aperiodic broad turns vary independently on the upper, right, lower and left edge while retaining the same photo-local frame and B15 main lane.</desc>
+  <path id="B02" d="M 105 42 C 193 12 264 57 346 39 C 416 22 472 10 536 30 C 604 52 652 74 724 45 C 788 19 856 40 916 63 C 956 70 981 96 975 137 C 967 193 1001 232 970 287 C 940 338 986 378 973 431 C 954 487 1005 534 977 596 C 948 654 997 716 974 781 C 952 844 989 905 967 965 C 950 1014 986 1060 965 1100 C 953 1138 933 1155 899 1164 C 838 1184 774 1143 706 1169 C 641 1195 581 1163 514 1179 C 444 1196 375 1151 303 1175 C 242 1194 179 1154 118 1176 C 78 1188 43 1169 27 1134 C 10 1093 32 1047 13 997 C -8 946 39 892 17 829 C -2 773 44 714 18 651 C -5 588 38 528 16 462 C -5 402 42 352 18 289 C -1 231 40 194 21 140 C 9 97 55 44 105 42 Z" fill="none" stroke="#91F4FF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

@@ -206,20 +206,20 @@
   },
   "visualClaimsAllowed": false,
   "activeCandidate": {
-    "basedOnMainSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
-    "geometry": "Production v1.9 source paths retain independent IDs; exact native image remains too regular/pale.",
+    "basedOnMainSha": "c676286667b3f375a1559c0f56596d4fc682f733",
+    "geometry": "Unhosted v1.7 B02-B04 aperiodic independent paths; exact c676 still too regular/pale.",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.7",
     "materialContract": "fish-mask-f2-shader-material-v1.9",
-    "motionContract": "Local v1.10 / fish-mask-f2-motion-curve-v1.2 moves spatial deformation to independent source normalized arc; logical reveal still uses s.",
-    "localTests": "127 JVM/Robolectric tests / 38 reports; AndroidTest Kotlin compilation and runtime contract verifier pass.",
+    "motionContract": "fish-mask-f2-motion-curve-v1.3 separates logical propagation completion from path-local post-completion visibility; B15 coverage and event bloom remain independent.",
+    "localTests": "127 JVM/Robolectric tests in 38 reports / 0 failures/errors/skips; AndroidTest Kotlin compile, targeted F2 tests, runtime-contract verifier and diff check pass.",
     "exactHeadApi36": "PENDING_COMMIT_AND_HOSTED_RUN",
-    "G11": "FAIL_UNTIL_MANUAL_REVIEW_OF_EXACT_V1_10_CAPTURE"
+    "G11": "FAIL_UNTIL_MANUAL_REVIEW_OF_EXACT_V1_7_V1_3_CAPTURE"
   },
   "lastExactHeadVisualOutcome": {
-    "run": "47611301447",
-    "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
-    "nativeArtifact": "15971874047",
-    "evidenceArtifact": "15972656187",
+    "run": "47614594587",
+    "sourceSha": "c676286667b3f375a1559c0f56596d4fc682f733",
+    "nativeArtifact": "15974145441",
+    "evidenceArtifact": "15973443609",
     "image": "KF02_PERIMETER_COMPLETE.png",
     "nativeSizePx": [
       1080,
@@ -228,30 +228,31 @@
     "renderer": "Android Emulator OpenGL ES Translator / Mesa llvmpipe",
     "densityDpi": 420,
     "diagnostics": {
-      "perimeterSupportFraction": 0.9628924833491912,
-      "longestUnlitArcFraction": 0.009039010466222646,
-      "meanLocalLumaDelta": 12.715148334919125,
-      "fractionMeetingMinimumContrast": 0.6246431969552807,
+      "perimeterSupportFraction": 0.9662226450999049,
+      "longestUnlitArcFraction": 0.014272121788772598,
+      "meanLocalLumaDelta": 13.333357207421502,
+      "fractionMeetingMinimumContrast": 0.6493815413891532,
       "minimumContrastFractionRequired": 0.8,
-      "B15ZeroCoverageMatchesP01Zero": true,
-      "B15ZeroCoverageChangedPixels": 0,
-      "B03B04MeanLumaDelta": [
-        1.224171332884389,
-        1.044252340317714
-      ],
-      "B05B06MeanLumaDelta": [
-        0.6803853958868574,
-        0.6711124164621626
-      ],
-      "B14ChangedFraction": 0.01943983207493969,
-      "P05P06MeanLumaDelta": [
-        0.16835783924386002,
-        0.18136641292781483
-      ],
-      "P04MeanLumaDelta": 2.4280202579583303,
-      "legacyCoverageGate": "DIAGNOSTIC_ONLY"
+      "legacyCoverageGate": "DIAGNOSTIC_ONLY",
+      "C25ContourPixels": {
+        "blueOrGoldChanged": 2071,
+        "goldChanged": 0
+      },
+      "C50ContourPixels": {
+        "blueOrGoldChanged": 6942,
+        "goldChanged": 2642
+      },
+      "C75ContourPixels": {
+        "blueOrGoldChanged": 8450,
+        "goldChanged": 3951
+      },
+      "C100ContourPixels": {
+        "blueOrGoldChanged": 14578,
+        "goldChanged": 5327
+      }
     },
-    "manualReview": "FAIL: the production KF02 still reads as a pale, regular cyan rounded frame; the corner spirals are tight and symmetrical; separate emerald/gold strands and local water highlights remain weaker than the frozen reference panel.",
-    "nextAction": "Run exact-head API36 for the local v1.10 source-arc motion candidate, then continue with measured geometry and P05/P06 visual contribution if G11 remains failed."
+    "automatedEvidence": "PASS_AFTER_C25_COLOR_THRESHOLD_CORRECTION; the visual/Inspector methods and framebuffer captures completed.",
+    "manualReview": "FAIL: production KF02 remains a pale regular cyan perimeter with tight symmetric curls and weak separate emerald/gold strands.",
+    "nextAction": "Commit/push v1.7 geometry and motion-contract v1.3; run exact-head API36 and manually compare the new native KF02 and per-resource ablations."
   }
 }

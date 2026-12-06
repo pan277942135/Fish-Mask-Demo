@@ -124,6 +124,18 @@ def main() -> None:
                 "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
                 "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged")),
             "v1.6 must preserve all prior geometry and override only its declared main/secondary ribbons")
+    delta_v17_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.7.json"
+    require(delta_v17_path.is_file(), "Missing exact-head-review-driven v1.7 aperiodic perimeter geometry revision")
+    delta_v17 = json.loads(delta_v17_path.read_text(encoding="utf-8"))
+    derivations_v17 = {row["assetId"]: row for row in delta_v17["derivations"]}
+    expected_v17_ids = {"B02", "B03", "B04"}
+    require(delta_v17.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.6.json" and
+            set(derivations_v17) == expected_v17_ids and
+            all(delta_v17["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
+                "v1_6HistoryIsUnchanged")),
+            "v1.7 must preserve frozen geometry history and override only B02-B04")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -198,6 +210,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v1.6",
                     f"{spec['assetId']} is not a declared v1.6 geometry override")
             derivation = derivations_v16[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.7.json":
+            require(spec["assetId"] in expected_v17_ids and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v1.7",
+                    f"{spec['assetId']} is not a declared v1.7 geometry override")
+            derivation = derivations_v17[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -246,12 +263,18 @@ def main() -> None:
                 tuple(float(value) for value in row["derivedV1_5"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.5 correspondence must identify actual SVG control points")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.6.json":
             require(correspondence and all(
                 len(row["parentV1_5"]) == 2 and len(row["derivedV1_6"]) == 2 and
                 tuple(float(value) for value in row["derivedV1_6"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.6 correspondence must identify actual SVG control points")
+        else:
+            require(correspondence and all(
+                len(row["parentV1_6"]) == 2 and len(row["derivedV1_7"]) == 2 and
+                tuple(float(value) for value in row["derivedV1_7"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v1.7 correspondence must identify actual SVG control points")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
@@ -378,7 +401,8 @@ def main() -> None:
     spatial_motion = motion.get("spatialRibbonMotion", {})
     spatial_profiles = spatial_motion.get("profiles", {})
     required_motion_profiles = {spec["motionProfileId"] for spec in path_specs}
-    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.2" and
+    post_visibility = motion.get("postPropagationVisibility", {})
+    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.3" and
             spatial_motion.get("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" and
             spatial_motion.get("phaseSource") == "STABLE_PATH_ASSET_PHASE" and
             set(spatial_profiles) == required_motion_profiles and
@@ -386,7 +410,13 @@ def main() -> None:
                 1.0 <= profile["waveCyclesB"] <= 16.0 and
                 0.001 <= profile["displacementPhotoW"] <= 0.008
                 for profile in spatial_profiles.values()) and
-            spatial_profiles["SECONDARY_LEFT"] != spatial_profiles["SECONDARY_RIGHT"],
+            spatial_profiles["SECONDARY_LEFT"] != spatial_profiles["SECONDARY_RIGHT"] and
+            post_visibility.get("enabledAssetIds") == ["B02", "B03", "B04"] and
+            post_visibility.get("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" and
+            post_visibility.get("phaseSource") == "MATERIAL_FLOW_CLOCK_PLUS_STABLE_PATH_ASSET_PHASE" and
+            abs(post_visibility.get("primaryWeight", 0.0) + post_visibility.get("secondaryWeight", 0.0) - 1.0) < 1e-6 and
+            0.0 < post_visibility.get("transitionWidth", 0.0) <= 0.6 and
+            post_visibility.get("preserveEventLocalBloom") is True,
             "Independent B02-B10 path-motion coordinates, phases or profiles are incomplete")
 
     runtime_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterWaterLightRenderer.kt").read_text()
@@ -439,6 +469,15 @@ def main() -> None:
     require("float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;" in shader_source and
             "bodyAlpha = uF2BaseAlpha * bodyCoverage" in shader_source,
             "F2 body must use B15 for perimeter lanes and real event-activated mesh support for corner loops")
+    require("uF2PostPropagationVisibilityEnabled" in shader_source and
+            "float localEnergyEnvelope = 1.0;" in shader_source and
+            "vCurveU * 6.28318530718 * uF2PathMotionCyclesA" in shader_source and
+            "* localEnergyEnvelope" in shader_source and
+            'rProg.setFloat("uF2PostPropagationVisibilityEnabled", if (postVisibilityEnabled) 1f else 0f)' in runtime_source and
+            '"activeVisibleIntervals" to activeVisibleIntervals' in runtime_source and
+            '"propagationVisitedIntervals" to listOf(listOf(0f, progress))' in runtime_source and
+            '"materialCoverage" to mapOf(' in runtime_source,
+            "Completed propagation must release independent path-local visibility windows without replacing B15 material coverage or event receipts")
     require("uF2CoverageEnabled" in shader_source and "uF2FlowContribution" in shader_source and
             "uF2NormalContribution" in shader_source and "uF2LutContribution" in shader_source,
             "F2 material texture contributions are not connected to shader uniforms")

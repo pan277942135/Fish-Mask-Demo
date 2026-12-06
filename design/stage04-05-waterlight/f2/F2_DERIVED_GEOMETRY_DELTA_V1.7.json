@@ -1,0 +1,388 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.7",
+  "sourceRevision": "F2.1-reference-derived-v1.7",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+  "referenceEvidence": {
+    "sourceSha": "c676286667b3f375a1559c0f56596d4fc682f733",
+    "api36Run": "47614594587",
+    "capture": "Exact-head 1080x2400 production KF02 plus per-mesh/pass framebuffer ablations; G11 remains FAIL because the independent strands read as a regular pale frame."
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "v1_5HistoryIsUnchanged": true,
+    "v1_6HistoryIsUnchanged": true,
+    "changeScope": [
+      "B02",
+      "B03",
+      "B04"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_7/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_7/"
+  },
+  "geometryCalibration": {
+    "B02": "Retain the 0.034 photo-width strip and B15 main lane; replace repeated near-periodic turns with aperiodic top, side and lower-edge excursions.",
+    "B03": "Retain the 0.028 photo-width strip and measured secondary B15 lane; use long irregular sweeps with every control point left of the frozen photo bound x=22.",
+    "B04": "Retain the 0.028 photo-width strip and measured secondary B15 lane; use a distinct right-side cadence with every control point right of the frozen photo bound x=978.",
+    "motion": "Completed propagation now drives separately timed local-energy windows on B02-B04 source arcs; B15 coverage remains a separate multiplicative material gate."
+  },
+  "derivations": [
+    {
+      "assetId": "B02",
+      "sourcePathId": "B02",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_6/B02_main_perimeter_ribbon_v1_6.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_7/B02_main_perimeter_ribbon_v1_7.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B02_main_perimeter_ribbon_v1_7.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "Exact-head c676 KF02 still read as a regular pale frame. Replace repeated side cadence with broader unequal turns and visible negative space while preserving each lane and the strict exterior bounds for B03/B04.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "normalized-control-landmark-01",
+          "parentV1_6": [
+            102.0,
+            31.0
+          ],
+          "derivedV1_7": [
+            105.0,
+            42.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-02",
+          "parentV1_6": [
+            680.0,
+            26.0
+          ],
+          "derivedV1_7": [
+            724.0,
+            45.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-03",
+          "parentV1_6": [
+            978.0,
+            290.0
+          ],
+          "derivedV1_7": [
+            970.0,
+            287.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-04",
+          "parentV1_6": [
+            999.0,
+            806.0
+          ],
+          "derivedV1_7": [
+            974.0,
+            781.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-05",
+          "parentV1_6": [
+            919.0,
+            1167.0
+          ],
+          "derivedV1_7": [
+            899.0,
+            1164.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-06",
+          "parentV1_6": [
+            330.0,
+            1195.0
+          ],
+          "derivedV1_7": [
+            303.0,
+            1175.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-07",
+          "parentV1_6": [
+            38.0,
+            1015.0
+          ],
+          "derivedV1_7": [
+            13.0,
+            997.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-08",
+          "parentV1_6": [
+            23.0,
+            444.0
+          ],
+          "derivedV1_7": [
+            16.0,
+            462.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-09",
+          "parentV1_6": [
+            102.0,
+            31.0
+          ],
+          "derivedV1_7": [
+            105.0,
+            42.0
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_6/B03_secondary_ribbon_left_v1_6.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_7/B03_secondary_ribbon_left_v1_7.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B03_secondary_ribbon_left_v1_7.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "Exact-head c676 KF02 still read as a regular pale frame. Replace repeated side cadence with broader unequal turns and visible negative space while preserving each lane and the strict exterior bounds for B03/B04.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "normalized-control-landmark-01",
+          "parentV1_6": [
+            6.0,
+            132.0
+          ],
+          "derivedV1_7": [
+            8.0,
+            148.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-02",
+          "parentV1_6": [
+            -24.0,
+            302.0
+          ],
+          "derivedV1_7": [
+            -32.0,
+            278.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-03",
+          "parentV1_6": [
+            -8.0,
+            398.0
+          ],
+          "derivedV1_7": [
+            17.0,
+            401.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-04",
+          "parentV1_6": [
+            -32.0,
+            563.0
+          ],
+          "derivedV1_7": [
+            -27.0,
+            526.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-05",
+          "parentV1_6": [
+            7.0,
+            690.0
+          ],
+          "derivedV1_7": [
+            2.0,
+            666.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-06",
+          "parentV1_6": [
+            -18.0,
+            803.0
+          ],
+          "derivedV1_7": [
+            -24.0,
+            783.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-07",
+          "parentV1_6": [
+            -4.0,
+            914.0
+          ],
+          "derivedV1_7": [
+            -10.0,
+            907.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-08",
+          "parentV1_6": [
+            -38.0,
+            1019.0
+          ],
+          "derivedV1_7": [
+            -2.0,
+            1027.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-09",
+          "parentV1_6": [
+            4.0,
+            1091.0
+          ],
+          "derivedV1_7": [
+            11.0,
+            1101.0
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_6/B04_secondary_ribbon_right_v1_6.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_7/B04_secondary_ribbon_right_v1_7.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B04_secondary_ribbon_right_v1_7.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.7",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "Exact-head c676 KF02 still read as a regular pale frame. Replace repeated side cadence with broader unequal turns and visible negative space while preserving each lane and the strict exterior bounds for B03/B04.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "normalized-control-landmark-01",
+          "parentV1_6": [
+            995.0,
+            126.0
+          ],
+          "derivedV1_7": [
+            990.0,
+            140.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-02",
+          "parentV1_6": [
+            1023.0,
+            284.0
+          ],
+          "derivedV1_7": [
+            1034.0,
+            274.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-03",
+          "parentV1_6": [
+            987.0,
+            395.0
+          ],
+          "derivedV1_7": [
+            986.0,
+            408.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-04",
+          "parentV1_6": [
+            1052.0,
+            566.0
+          ],
+          "derivedV1_7": [
+            1048.0,
+            538.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-05",
+          "parentV1_6": [
+            985.0,
+            683.0
+          ],
+          "derivedV1_7": [
+            990.0,
+            654.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-06",
+          "parentV1_6": [
+            1040.0,
+            790.0
+          ],
+          "derivedV1_7": [
+            1031.0,
+            778.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-07",
+          "parentV1_6": [
+            1008.0,
+            903.0
+          ],
+          "derivedV1_7": [
+            1029.0,
+            903.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-08",
+          "parentV1_6": [
+            979.0,
+            1010.0
+          ],
+          "derivedV1_7": [
+            992.0,
+            1018.0
+          ]
+        },
+        {
+          "landmark": "normalized-control-landmark-09",
+          "parentV1_6": [
+            997.0,
+            1098.0
+          ],
+          "derivedV1_7": [
+            982.0,
+            1102.0
+          ]
+        }
+      ]
+    }
+  ]
+}

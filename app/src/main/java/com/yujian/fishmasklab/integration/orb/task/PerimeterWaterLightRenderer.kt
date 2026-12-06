@@ -957,6 +957,16 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2PathMotionCyclesA", spatialMotion.waveCyclesA)
           rProg.setFloat("uF2PathMotionCyclesB", spatialMotion.waveCyclesB)
           rProg.setFloat("uF2PathMotionAmplitudePhotoW", spatialMotion.displacementPhotoW)
+          val postVisibility = contracts.postPropagationVisibility
+          val postVisibilityEnabled = snapshot.coverageComplete && spec.assetId in postVisibility.enabledAssetIds
+          rProg.setFloat("uF2PostPropagationVisibilityEnabled", if (postVisibilityEnabled) 1f else 0f)
+          rProg.setFloat("uF2VisibilityPrimaryWeight", postVisibility.primaryWeight)
+          rProg.setFloat("uF2VisibilitySecondaryWeight", postVisibility.secondaryWeight)
+          rProg.setFloat("uF2VisibilityPrimarySpeed", postVisibility.primaryRadiansPerSecond)
+          rProg.setFloat("uF2VisibilitySecondarySpeed", postVisibility.secondaryRadiansPerSecond)
+          rProg.setFloat("uF2VisibilitySecondaryPhaseScale", postVisibility.secondaryPhaseScale)
+          rProg.setFloat("uF2VisibilityThreshold", postVisibility.threshold)
+          rProg.setFloat("uF2VisibilityTransitionWidth", postVisibility.transitionWidth)
           rProg.setFloat("uF2MotionStretch", contracts.motion.stretchAmplitude * debugOptions.localStretchScale.coerceIn(0f, 1.5f))
           rProg.setFloat("uF2MotionRadius", contracts.motion.stretchRadiusNormalizedArc)
           rProg.setFloat("uF2NormalDisplacement", contracts.motion.normalDisplacementPhotoW)
@@ -1134,6 +1144,17 @@ class PerimeterWaterLightRenderer(
           val previousBucket = f2DrawCounts[spec.assetId] ?: -1
           if (assetIdentity != null && reportBucket > previousBucket) {
             f2DrawCounts[spec.assetId] = reportBucket
+            val materialFlowClock = materialFlowTime + sideSign * debugOptions.leftRightPhaseOffsetMs.coerceIn(0f, 100f) / 1000f
+            val activeVisibleIntervals = if (postVisibilityEnabled) {
+              postVisibility.activeIntervals(
+                flowTimeSec = materialFlowClock,
+                phaseRadians = phase,
+                cyclesA = spatialMotion.waveCyclesA,
+                cyclesB = spatialMotion.waveCyclesB,
+              )
+            } else {
+              emptyList()
+            }
             RuntimeBreadcrumbStore.record(
               event = "WATERLIGHT_MESH_DRAW",
               status = "GPU_DRAW_SUBMITTED",
@@ -1153,6 +1174,32 @@ class PerimeterWaterLightRenderer(
                 "vertexCount" to mesh.vertexCount, "indexCount" to 0,
                 "pathLengthPx" to built.pathLengthPx, "materialId" to spec.materialId,
                 "activeArcIntervals" to listOf(listOf(0f, progress)),
+                "propagationComplete" to snapshot.coverageComplete,
+                "propagationVisitedIntervals" to listOf(listOf(0f, progress)),
+                "activeVisibleIntervals" to activeVisibleIntervals,
+                "activeVisibilityCoordinate" to "INDEPENDENT_SOURCE_NORMALIZED_ARC",
+                "activeVisibilityMode" to if (postVisibilityEnabled) "POST_PROPAGATION_FLOWING_LOCAL_ENERGY" else "LOGICAL_PROPAGATION_FRONT",
+                "localEnergyEnvelope" to mapOf(
+                  "enabled" to postVisibilityEnabled,
+                  "phaseSource" to postVisibility.phaseSource,
+                  "flowTimeSec" to materialFlowClock,
+                  "pathPhaseRadians" to phase,
+                  "cyclesA" to spatialMotion.waveCyclesA,
+                  "cyclesB" to spatialMotion.waveCyclesB,
+                  "weights" to listOf(postVisibility.primaryWeight, postVisibility.secondaryWeight),
+                  "travelRadiansPerSecond" to listOf(
+                    postVisibility.primaryRadiansPerSecond, postVisibility.secondaryRadiansPerSecond,
+                  ),
+                  "threshold" to postVisibility.threshold,
+                  "transitionWidth" to postVisibility.transitionWidth,
+                  "gatedPasses" to postVisibility.applyTo,
+                ),
+                "materialCoverage" to mapOf(
+                  "mode" to if (isCornerMesh) "EVENT_ACTIVATED_MESH" else "B15_MULTIPLICATIVE",
+                  "coverageResource" to coverageLane,
+                  "coverageEnabled" to (isCornerMesh || coverageEnabled),
+                  "zeroCoverageRemainsZero" to !isCornerMesh,
+                ),
                 "widthMinPx" to built.widthSamplesPx.minOrNull(),
                 "widthMaxPx" to built.widthSamplesPx.maxOrNull(),
                 "widthProfileKnotCount" to spec.widthProfile.size,

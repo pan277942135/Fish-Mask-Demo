@@ -731,7 +731,7 @@ def main() -> None:
             screenshots[stage], baseline_frame, draw_metrics.get("photoRectPx") or perimeter_photo,
         )
         require(pixels["blueOrGoldPixelsChangedFromPreContour"] >= 300 and
-                pixels["goldPixelsChangedFromPreContour"] >= 50,
+                (milestone < 50 or pixels["goldPixelsChangedFromPreContour"] >= 50),
                 f"{stage} native image contains no visible real fish-contour stroke: {pixels}")
         contour_progress_pixels[stage] = {
             "receiptDrawnProgress": drawn_progress,

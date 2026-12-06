@@ -2,6 +2,8 @@ package com.yujian.fishmasklab.integration.orb.task
 
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.PI
+import kotlin.math.sin
 
 internal data class F2MeshSpec(
   val assetId: String,
@@ -157,6 +159,7 @@ internal data class F2RuntimeContracts(
   val compositeOrder: List<String>,
   val motion: F2MotionCurveProfile,
   val spatialRibbonMotionProfiles: Map<String, F2SpatialRibbonMotionProfile>,
+  val postPropagationVisibility: F2PostPropagationVisibilityProfile,
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
@@ -166,7 +169,7 @@ internal data class F2RuntimeContracts(
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
       check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.1") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.2") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.3") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
       val bounds = reference.getJSONArray("photoBounds").floatList()
@@ -337,6 +340,23 @@ internal data class F2RuntimeContracts(
       check(spatialProfiles.values.all(F2SpatialRibbonMotionProfile::isValid) &&
         specs.all { it.motionProfileId in spatialProfiles }
       ) { "F2_SPATIAL_RIBBON_MOTION_PROFILE_INVALID" }
+      val rawPostVisibility = motion.getJSONObject("postPropagationVisibility")
+      val postVisibility = F2PostPropagationVisibilityProfile(
+        enabledAssetIds = rawPostVisibility.getJSONArray("enabledAssetIds").stringList().toSet(),
+        coordinate = rawPostVisibility.getString("coordinate"),
+        phaseSource = rawPostVisibility.getString("phaseSource"),
+        primaryWeight = rawPostVisibility.getDouble("primaryWeight").toFloat(),
+        secondaryWeight = rawPostVisibility.getDouble("secondaryWeight").toFloat(),
+        primaryRadiansPerSecond = rawPostVisibility.getDouble("primaryRadiansPerSecond").toFloat(),
+        secondaryRadiansPerSecond = rawPostVisibility.getDouble("secondaryRadiansPerSecond").toFloat(),
+        secondaryPhaseScale = rawPostVisibility.getDouble("secondaryPhaseScale").toFloat(),
+        threshold = rawPostVisibility.getDouble("threshold").toFloat(),
+        transitionWidth = rawPostVisibility.getDouble("transitionWidth").toFloat(),
+        applyTo = rawPostVisibility.getString("applyTo"),
+        preserveEventLocalBloom = rawPostVisibility.getBoolean("preserveEventLocalBloom"),
+      )
+      check(postVisibility.isValid() && specs.filter { it.assetId in postVisibility.enabledAssetIds }
+        .all { it.assetId in setOf("B02", "B03", "B04") }) { "F2_POST_PROPAGATION_VISIBILITY_INVALID" }
       return F2RuntimeContracts(
         meshSpecs = specs,
         referenceFrame = F2ReferenceFrame(
@@ -355,6 +375,7 @@ internal data class F2RuntimeContracts(
         compositeOrder = drawOrder,
         motion = profile,
         spatialRibbonMotionProfiles = spatialProfiles,
+        postPropagationVisibility = postVisibility,
       )
     }
   }
@@ -387,6 +408,70 @@ internal data class F2SpatialRibbonMotionProfile(
     waveCyclesA.isFinite() && waveCyclesA in 0.75f..12f &&
       waveCyclesB.isFinite() && waveCyclesB in 1f..16f &&
       displacementPhotoW.isFinite() && displacementPhotoW in 0.001f..0.008f
+}
+
+internal data class F2PostPropagationVisibilityProfile(
+  val enabledAssetIds: Set<String>,
+  val coordinate: String,
+  val phaseSource: String,
+  val primaryWeight: Float,
+  val secondaryWeight: Float,
+  val primaryRadiansPerSecond: Float,
+  val secondaryRadiansPerSecond: Float,
+  val secondaryPhaseScale: Float,
+  val threshold: Float,
+  val transitionWidth: Float,
+  val applyTo: String,
+  val preserveEventLocalBloom: Boolean,
+) {
+  fun isValid(): Boolean = enabledAssetIds == setOf("B02", "B03", "B04") &&
+    coordinate == "INDEPENDENT_SOURCE_NORMALIZED_ARC" &&
+    phaseSource == "MATERIAL_FLOW_CLOCK_PLUS_STABLE_PATH_ASSET_PHASE" &&
+    primaryWeight.isFinite() && secondaryWeight.isFinite() &&
+    primaryWeight in 0.5f..0.9f && secondaryWeight in 0.1f..0.5f &&
+    kotlin.math.abs(primaryWeight + secondaryWeight - 1f) <= 0.0001f &&
+    primaryRadiansPerSecond.isFinite() && primaryRadiansPerSecond in 0.1f..4f &&
+    secondaryRadiansPerSecond.isFinite() && secondaryRadiansPerSecond in 0.1f..4f &&
+    secondaryPhaseScale.isFinite() && secondaryPhaseScale in -1.5f..1.5f &&
+    threshold.isFinite() && threshold in -0.2f..0.4f &&
+    transitionWidth.isFinite() && transitionWidth in 0.1f..0.6f &&
+    applyTo == "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT" && preserveEventLocalBloom
+
+  fun envelope(normalizedArc: Float, flowTimeSec: Float, phaseRadians: Float, cyclesA: Float, cyclesB: Float): Float {
+    val tau = (2.0 * PI).toFloat()
+    val primaryPhase = normalizedArc * cyclesA * tau - flowTimeSec * primaryRadiansPerSecond + phaseRadians
+    val secondaryPhase = normalizedArc * cyclesB * tau + flowTimeSec * secondaryRadiansPerSecond +
+      phaseRadians * secondaryPhaseScale
+    val energy = primaryWeight * sin(primaryPhase) + secondaryWeight * sin(secondaryPhase)
+    val t = ((energy - threshold) / transitionWidth).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+  }
+
+  /** Core visible windows at the current material-flow phase, matching the shader smoothstep. */
+  fun activeIntervals(
+    flowTimeSec: Float,
+    phaseRadians: Float,
+    cyclesA: Float,
+    cyclesB: Float,
+    sampleCount: Int = 256,
+  ): List<List<Float>> {
+    require(sampleCount >= 32)
+    val active = (0..sampleCount).map { index ->
+      envelope(index.toFloat() / sampleCount, flowTimeSec, phaseRadians, cyclesA, cyclesB) >= 0.5f
+    }
+    val intervals = ArrayList<List<Float>>()
+    var start: Float? = if (active.first()) 0f else null
+    for (index in 1..sampleCount) {
+      val value = active[index]
+      if (value && !active[index - 1]) start = (index - 1).toFloat() / sampleCount
+      if (!value && active[index - 1]) {
+        intervals += listOf(start ?: (index - 1).toFloat() / sampleCount, (index - 1).toFloat() / sampleCount)
+        start = null
+      }
+    }
+    if (active.last()) intervals += listOf(start ?: 1f, 1f)
+    return intervals
+  }
 }
 
 private fun JSONArray.floatList(): List<Float> = (0 until length()).map { getDouble(it).toFloat() }
