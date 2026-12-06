@@ -624,6 +624,15 @@ def main() -> None:
             0.001 <= flow.get("displacementPhotoW", 0.0) <= 0.012,
             "F2 P03 continuous-flow profile is missing or outside its bounded calibration")
     require(composite["runtimeConsumesThisOrder"] is True, "B18 order is not designated for runtime consumption")
+    photo_edge_cue = composite.get("photoEdgeCue", {})
+    require(composite.get("schemaVersion") == "fish-mask-f2-layer-composite-v1.3" and
+            0.05 <= photo_edge_cue.get("hairlineAlpha", -1.0) <= 0.25 and
+            0.0 <= photo_edge_cue.get("outerShadowAlpha", -1.0) <= 0.06 and
+            photo_edge_cue.get("purpose") == "LOW_CONTRAST_CLIP_SEAM_F2_MESHES_DEFINE_WATER_PERIMETER" and
+            photo_edge_cue.get("drawOrder") == "PHOTO_BEFORE_F2_WATER_MESHES" and
+            photo_edge_cue.get("limits", {}).get("hairlineAlphaMax") == 0.25 and
+            photo_edge_cue.get("limits", {}).get("outerShadowAlphaMax") == 0.06,
+            "F2 composite must bound the static photo seam below the independent mesh perimeter")
     require(set(composite["runtimeConsumptionMapping"]) >= {"B01", "B16", "B02-B10", "B11-B12", "B13-B15", "B17"},
             "B18 runtime mapping is incomplete")
     require(motion["durationMs"]["orbReleaseToPhotoContact"] == 350,
@@ -654,7 +663,21 @@ def main() -> None:
     scene_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt").read_text()
     independent_mesh_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt").read_text()
     contract_parser_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/F2RuntimeContracts.kt").read_text()
+    photo_shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
+    photo_renderer_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PhotoTextureRenderer.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
+    require('"fish-mask-f2-layer-composite-v1.3"' in contract_parser_source and
+            'rawPhotoEdgeCue.getDouble("hairlineAlpha")' in contract_parser_source and
+            'rawPhotoEdgeCue.getDouble("outerShadowAlpha")' in contract_parser_source and
+            "photoEdgeCue.isValid()" in contract_parser_source and
+            "uniform float uPhotoEdgeHairlineAlpha;" in photo_shader_source and
+            "uniform float uPhotoEdgeShadowAlpha;" in photo_shader_source and
+            "clamp(uPhotoEdgeHairlineAlpha, 0.0, 0.25)" in photo_shader_source and
+            "clamp(uPhotoEdgeShadowAlpha, 0.0, 0.06)" in photo_shader_source and
+            'photoEdgeCue = stage04_05Assets?.f2Contracts?.photoEdgeCue' in scene_source and
+            'prog.setFloat("uPhotoEdgeHairlineAlpha", photoEdgeCue?.hairlineAlpha ?: LEGACY_PHOTO_EDGE_HAIRLINE_ALPHA)' in photo_renderer_source and
+            'prog.setFloat("uPhotoEdgeShadowAlpha", photoEdgeCue?.outerShadowAlpha ?: LEGACY_PHOTO_EDGE_SHADOW_ALPHA)' in photo_renderer_source,
+            "The bounded F2 photo-edge cue is not parsed, bound to the photo shader, or supplied by the production scene")
     require('rProg.setFloat("uF2VisibilityMinimum", postVisibility.minimumVisibility)' in runtime_source and
             "uF2VisibilityMinimum" in shader_source and
             "visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope" in shader_source,

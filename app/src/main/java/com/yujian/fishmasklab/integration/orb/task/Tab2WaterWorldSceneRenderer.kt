@@ -1325,6 +1325,7 @@ class Tab2WaterWorldSceneRenderer(
         expectedPhotoGenerationId = currentPhotoGenerationId,
         colorMode = PhotoDisplayColorMode.DIRECT_DISPLAY_SRGB,
         useCenterCropUv = false,
+        photoEdgeCue = stage04_05Assets?.f2Contracts?.photoEdgeCue,
       ).also { if (it) checkGlError("PhotoTexture") }
     } ?: false
     photoDisplayReady = photoDrawn

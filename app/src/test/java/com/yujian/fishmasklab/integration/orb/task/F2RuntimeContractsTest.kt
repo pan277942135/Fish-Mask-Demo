@@ -65,6 +65,9 @@ class F2RuntimeContractsTest {
     assertEquals(0.012f, contracts.meshSpecs.single { it.assetId == "B06" }.baseWidthPhotoW, 0.000001f)
     assertEquals(listOf("B01", "B16", "B03", "B04", "B02", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B17"),
       contracts.compositeOrder)
+    assertEquals(0.14f, contracts.photoEdgeCue.hairlineAlpha, 0.000001f)
+    assertEquals(0.025f, contracts.photoEdgeCue.outerShadowAlpha, 0.000001f)
+    assertTrue(contracts.photoEdgeCue.isValid())
     assertEquals(350L, contracts.motion.contactMs)
     assertEquals(45L, contracts.motion.rightSidePhaseOffsetMs)
     assertEquals(setOf("PERIMETER_MAIN", "SECONDARY_LEFT", "SECONDARY_RIGHT", "EMERALD_LEFT", "GOLD_RIGHT",
@@ -231,6 +234,27 @@ class F2RuntimeContractsTest {
     assertTrue(displayOutput.contains(
       "outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));"
     ))
+  }
+
+  @Test
+  fun `F2 photo shader consumes bounded low contrast edge cue from the composite profile`() {
+    val shader = TaskWaterLightShaders.PHOTO_QUAD_FRAG
+    val cwd = File(".").canonicalFile
+    val root = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile
+    val renderer = File(
+      root,
+      "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PhotoTextureRenderer.kt",
+    ).readText()
+    val scene = File(
+      root,
+      "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt",
+    ).readText()
+
+    assertTrue(shader.contains("clamp(uPhotoEdgeHairlineAlpha, 0.0, 0.25)"))
+    assertTrue(shader.contains("clamp(uPhotoEdgeShadowAlpha, 0.0, 0.06)"))
+    assertTrue(renderer.contains("photoEdgeCue?.hairlineAlpha ?: LEGACY_PHOTO_EDGE_HAIRLINE_ALPHA"))
+    assertTrue(renderer.contains("photoEdgeCue?.outerShadowAlpha ?: LEGACY_PHOTO_EDGE_SHADOW_ALPHA"))
+    assertTrue(scene.contains("photoEdgeCue = stage04_05Assets?.f2Contracts?.photoEdgeCue"))
   }
 
   @Test

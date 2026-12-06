@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-layer-composite-v1.2",
+  "schemaVersion": "fish-mask-f2-layer-composite-v1.3",
   "contractId": "F2_LAYER_COMPOSITE_CONTRACT",
   "sourceOrder": "design/stage04-05-waterlight/f0.2/materials/B18_layer_order_material_v1.1.json",
   "alphaConvention": "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION",
@@ -17,6 +17,16 @@
   },
   "materialPasses": ["P01_TRANSPARENT_WATER_BODY", "P02_LOCAL_REFRACTION", "P03_INTERNAL_FLOW", "P04_FRESNEL_HIGHLIGHT", "P05_EMERALD_FILAMENT", "P06_GOLD_FILAMENT", "P07_DROPLET_SPARKLE", "P08_EVENT_LOCAL_BLOOM"],
   "backgroundCapture": "same-frame standalone refraction snapshot after underwater background, Orb, task energy and photo draw receipts are valid",
+  "photoEdgeCue": {
+    "hairlineAlpha": 0.14,
+    "outerShadowAlpha": 0.025,
+    "purpose": "LOW_CONTRAST_CLIP_SEAM_F2_MESHES_DEFINE_WATER_PERIMETER",
+    "drawOrder": "PHOTO_BEFORE_F2_WATER_MESHES",
+    "limits": {
+      "hairlineAlphaMax": 0.25,
+      "outerShadowAlphaMax": 0.06
+    }
+  },
   "photoAndShadow": "existing photo pass precedes waterlight; waterlight composites after photo shadow to keep transparent water optically visible",
   "localBloom": "B16 texture AND corresponding real contact/corner/join activation required",
   "particlePlacement": "sparse event-active path intervals only",

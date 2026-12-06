@@ -203,6 +203,7 @@ class PhotoTextureRenderer {
     expectedPhotoGenerationId: Long,
     colorMode: PhotoDisplayColorMode = PhotoDisplayColorMode.LEGACY_HDR_POST_COMP,
     useCenterCropUv: Boolean = false,
+    photoEdgeCue: F2PhotoEdgeCueProfile? = null,
   ): Boolean {
     if (!isPhotoTextureLoadedFor(expectedPhotoGenerationId) || photoTextureId == 0 || photoVao == 0) return false
     val prog = photoProgram ?: return false
@@ -235,6 +236,10 @@ class PhotoTextureRenderer {
     prog.setVec2("uPhotoSizePx", photo.widthPx, photo.heightPx)
     prog.setFloat("uCornerRadiusPx", photo.clampedCornerRadiusPx)
     prog.setFloat("uPadPx", photoQuadPadPx)
+    // Keep the F1 photo edge defaults for callers without F2 assets. Stage 04-05 passes its
+    // validated composite-contract profile so the static seam cannot dominate F2 water meshes.
+    prog.setFloat("uPhotoEdgeHairlineAlpha", photoEdgeCue?.hairlineAlpha ?: LEGACY_PHOTO_EDGE_HAIRLINE_ALPHA)
+    prog.setFloat("uPhotoEdgeShadowAlpha", photoEdgeCue?.outerShadowAlpha ?: LEGACY_PHOTO_EDGE_SHADOW_ALPHA)
     prog.setFloat("uHdrScale", hdrScale)
     prog.setInt("uDirectDisplaySrgb", colorMode.shaderFlag)
     prog.setVec4("uPhotoUvRect", uvRect.uMin, uvRect.vMin, uvRect.uMax, uvRect.vMax)
@@ -309,6 +314,8 @@ class PhotoTextureRenderer {
   }
 
   companion object {
+    private const val LEGACY_PHOTO_EDGE_HAIRLINE_ALPHA = 0.42f
+    private const val LEGACY_PHOTO_EDGE_SHADOW_ALPHA = 0.10f
     private const val MAX_GL_ERRORS = 16
     private const val GL_CONTEXT_LOST = 0x0507
   }

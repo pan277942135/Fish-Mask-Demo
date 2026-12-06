@@ -201,6 +201,7 @@ internal data class F2RuntimeContracts(
   val coverageTextureWidthPx: Float,
   val coverageTextureHeightPx: Float,
   val compositeOrder: List<String>,
+  val photoEdgeCue: F2PhotoEdgeCueProfile,
   val motion: F2MotionCurveProfile,
   val spatialRibbonMotionProfiles: Map<String, F2SpatialRibbonMotionProfile>,
   val postPropagationVisibility: F2PostPropagationVisibilityProfile,
@@ -215,7 +216,7 @@ internal data class F2RuntimeContracts(
       check(material.optString("f2DirectDisplayOutput").contains("premultiply the water body")) {
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
-      check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.2") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.3") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(composite.optString("alphaConvention") == material.optString("alphaConvention") &&
         composite.optString("blendMode") == material.optString("blendMode") &&
         composite.optString("legacyBlendModeRestoredAfterF2Mesh") == "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
@@ -400,6 +401,14 @@ internal data class F2RuntimeContracts(
       }
       val drawOrder = composite.getJSONArray("layersBackToFront").stringList()
       check(composite.optBoolean("runtimeConsumesThisOrder", false)) { "F2_COMPOSITE_ORDER_NOT_RUNTIME" }
+      val rawPhotoEdgeCue = composite.getJSONObject("photoEdgeCue")
+      val photoEdgeCue = F2PhotoEdgeCueProfile(
+        hairlineAlpha = rawPhotoEdgeCue.getDouble("hairlineAlpha").toFloat(),
+        outerShadowAlpha = rawPhotoEdgeCue.getDouble("outerShadowAlpha").toFloat(),
+      )
+      check(photoEdgeCue.isValid() &&
+        rawPhotoEdgeCue.optString("purpose") == "LOW_CONTRAST_CLIP_SEAM_F2_MESHES_DEFINE_WATER_PERIMETER"
+      ) { "F2_PHOTO_EDGE_CUE_INVALID" }
       val duration = motion.getJSONObject("durationMs")
       val stretch = motion.getJSONObject("localStretch")
       val profile = F2MotionCurveProfile(
@@ -466,12 +475,22 @@ internal data class F2RuntimeContracts(
         coverageTextureWidthPx = coverageTextureSize[0],
         coverageTextureHeightPx = coverageTextureSize[1],
         compositeOrder = drawOrder,
+        photoEdgeCue = photoEdgeCue,
         motion = profile,
         spatialRibbonMotionProfiles = spatialProfiles,
         postPropagationVisibility = postVisibility,
       )
     }
   }
+}
+
+class F2PhotoEdgeCueProfile internal constructor(
+  val hairlineAlpha: Float,
+  val outerShadowAlpha: Float,
+) {
+  internal fun isValid(): Boolean =
+    hairlineAlpha.isFinite() && hairlineAlpha in 0.05f..0.25f &&
+      outerShadowAlpha.isFinite() && outerShadowAlpha in 0f..0.06f
 }
 
 internal data class F2MotionCurveProfile(

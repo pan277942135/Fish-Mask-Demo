@@ -141,6 +141,8 @@ uniform sampler2D uPhotoTex;
 uniform vec2 uPhotoSizePx;
 uniform float uCornerRadiusPx;
 uniform float uPadPx;
+uniform float uPhotoEdgeHairlineAlpha;
+uniform float uPhotoEdgeShadowAlpha;
 uniform float uHdrScale;
 uniform int uDirectDisplaySrgb; // 0=legacy HDR+ACES FBO, 1=Tab 2 direct sRGB display framebuffer
 uniform vec4 uPhotoUvRect;      // (uMin, vMin, uMax, vMax) in top-down Bitmap UV space
@@ -173,11 +175,12 @@ void main() {
     vec2 sampleUv = clamp(mix(uPhotoUvRect.xy, uPhotoUvRect.zw, topDownUv), vec2(0.0), vec2(1.0));
 
     float insideAlpha = 1.0 - smoothstep(-0.75, 0.75, sdf);
-    // Retain a restrained photo-edge cue while leaving the animated B02 water body to define
-    // the visible perimeter; the previous constant 0.76 line read as a static HUD frame.
-    float hairline = exp(-pow((sdf - 0.35) / 1.15, 2.0)) * 0.42;
-    // Keep only a light separation shadow so it does not muddy the translucent exterior water.
-    float outerShadow = (1.0 - smoothstep(0.0, uPadPx * 0.92, max(sdf, 0.0))) * (1.0 - insideAlpha) * 0.10;
+    // The photo pass supplies only a low-contrast clipping seam. The independent F2 meshes
+    // define the visible water perimeter; a strong static hairline/shadow made every completed
+    // scene read like a rounded HUD card even when B02-B10 were ablated.
+    float hairline = exp(-pow((sdf - 0.35) / 1.15, 2.0)) * clamp(uPhotoEdgeHairlineAlpha, 0.0, 0.25);
+    float outerShadow = (1.0 - smoothstep(0.0, uPadPx * 0.92, max(sdf, 0.0))) *
+        (1.0 - insideAlpha) * clamp(uPhotoEdgeShadowAlpha, 0.0, 0.06);
 
     vec3 photoSrgb = texture(uPhotoTex, sampleUv).rgb;
     vec3 photoCol = (uDirectDisplaySrgb == 1) ? photoSrgb : photoSrgbToPostCompLinear(photoSrgb);
