@@ -98,7 +98,7 @@ class Stage04_05SvgPathCompilerTest {
         materialId = body.stringField("materialId"),
         materialLayer = body.numberField("materialLayer").toInt(),
         coverageTexture = body.stringField("coverageTexture"),
-        coveragePhotoEdgeAnchor = body.stringField("coveragePhotoEdgeAnchor"),
+        coverageAnchorMode = body.stringField("coverageAnchorMode"),
         coverageLaneOffsetTexturePx = body.numberField("coverageLaneOffsetTexturePx"),
         baseWidthPhotoW = body.numberField("baseWidthPhotoW"),
         widthVariation = body.numberField("widthVariation"),
@@ -120,11 +120,13 @@ class Stage04_05SvgPathCompilerTest {
       )
       assertTrue(mesh.vertices.isNotEmpty())
       assertTrue(mesh.vertices.all(Float::isFinite))
-      assertEquals(PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX, 8)
+      assertEquals(15, PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX)
       assertEquals(0f, mesh.vertices[5], 0.0001f)
-      val lastSampleInnerVertex = mesh.vertices.size - 2 * PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX
+      val lastSampleInnerVertex = mesh.vertices.size - 2 * PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
       assertEquals(1f, mesh.vertices[lastSampleInnerVertex + 5], 0.0001f)
-      assertEquals(1f, mesh.vertices[lastSampleInnerVertex + PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX + 5], 0.0001f)
+      assertEquals(1f, mesh.vertices[lastSampleInnerVertex + PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX + 5], 0.0001f)
+      assertTrue(mesh.vertices.filterIndexed { index, _ -> index % PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX in 8..14 }
+        .all(Float::isFinite))
       assertTrue(mesh.centerlineSamples.size >= 3)
       mesh
     }
@@ -169,12 +171,14 @@ class Stage04_05SvgPathCompilerTest {
       val mesh = meshes[specs.indexOfFirst { it.assetId == id }]
       val signedOffsets = mesh.centerlineSamples.map(table.geometry.photo::signedDistancePx)
       assertTrue("$id exterior secondary ribbon must stay outside the photo edge", signedOffsets.minOrNull()!! > 0f)
-      val mapping = specs.single { it.assetId == id }.coverageShaderMapping(512f)
-      assertEquals("$id must anchor to its corresponding photo edge", if (id == "B03") -1f else 1f, mapping.photoEdgeAnchor, 0f)
-      assertEquals("$id must apply the measured B15 lane offset", if (id == "B03") 9.5f / 512f else -9.5f / 512f,
-        mapping.uvOffset.x, 0.000001f)
-      assertEquals(0f, mapping.uvOffset.y, 0f)
+      val mapping = specs.single { it.assetId == id }.coverageShaderMapping(512f, 640f)
+      assertEquals("$id must apply the measured B15 lane offset", 9.5f / 512f,
+        mapping.laneOffsetTexturePx / 512f, 0.000001f)
     }
+    assertEquals("INDEPENDENT_MESH_CENTERLINE", specs.single { it.assetId == "B05" }.coverageAnchorMode)
+    assertEquals("INDEPENDENT_MESH_CENTERLINE", specs.single { it.assetId == "B06" }.coverageAnchorMode)
+    assertEquals(0f, specs.single { it.assetId == "B05" }.coverageShaderMapping(512f, 640f).laneOffsetTexturePx, 0.000001f)
+    assertEquals(0f, specs.single { it.assetId == "B06" }.coverageShaderMapping(512f, 640f).laneOffsetTexturePx, 0.000001f)
 
     // Verify the same source contract maps into a second live layout with different size/radius.
     val secondLayout = PerimeterArcLengthTable(

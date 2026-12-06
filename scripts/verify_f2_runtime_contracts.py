@@ -55,10 +55,10 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.6",
-            "F2 mesh contract must include the API36-reviewed v1.6 B02-B04 derivatives, authored arc-width profiles and B15 photo-edge anchors")
-    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.7",
-            "F2 material contract must declare the bounded v1.7 optical calibration")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.7",
+            "F2 mesh contract must include independent logical-edge/cross-section B15 sampling and the v1.6 authored paths")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.8",
+            "F2 material contract must declare bounded optics and independent B15 lane UVs")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     delta_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
@@ -260,41 +260,48 @@ def main() -> None:
     photo_width = bounds[2] - bounds[0]
     coverage_scale_x = coverage_sampling["photoFrameScale"][0]
     texture_width = coverage_sampling["sourceTextureSizePx"][0]
-    anchors = {spec["assetId"]: (spec["coveragePhotoEdgeAnchor"], spec["coverageLaneOffsetTexturePx"])
-               for spec in path_specs}
-    require(anchors["B03"] == ("LEFT", 9.5) and anchors["B04"] == ("RIGHT", -9.5) and
-            all(anchors[asset_id] == ("NONE", 0.0)
-                for asset_id in expected_ids - {"B03", "B04"}),
-            "Only exterior B03/B04 paths may remap into their corresponding B15 secondary lanes")
-    contract_anchors = material["textureCoordinates"]["coverageSampling"]["pathSpecificPhotoEdgeLaneMappings"]
-    require(contract_anchors["B03"] == {"photoEdgeAnchor": "LEFT", "laneCenterlineOffsetTexturePx": 9.5} and
-            contract_anchors["B04"] == {"photoEdgeAnchor": "RIGHT", "laneCenterlineOffsetTexturePx": -9.5},
-            "F2 material documentation and mesh edge/lane mappings disagree")
-    for asset_id, edge_x, band, outward in (
-        ("B03", bounds[0], stripe_runs["secondaryLeftPx"], "left"),
-        ("B04", bounds[2], stripe_runs["secondaryRightPx"], "right"),
-    ):
+    lane_offsets = {spec["assetId"]: spec["coverageLaneOffsetTexturePx"] for spec in path_specs}
+    expected_lane_offsets = {"B02": 0.0, "B03": 9.5, "B04": 9.5, "B05": 0.0, "B06": 0.0}
+    require({asset_id: lane_offsets[asset_id] for asset_id in expected_lane_offsets} == expected_lane_offsets,
+            "B02-B06 must sample their measured main, secondary, emerald and gold B15 lane centers")
+    contract_offsets = coverage_sampling.get("pathSpecificLaneCenterlineOffsetsTexturePx", {})
+    require({asset_id: contract_offsets.get(asset_id) for asset_id in expected_lane_offsets} == expected_lane_offsets,
+            "F2 material and mesh contracts disagree on B15 lane offsets")
+    expected_anchor_modes = {
+        "B02": "LOGICAL_EDGE_ARC", "B03": "LOGICAL_EDGE_ARC", "B04": "LOGICAL_EDGE_ARC",
+        "B05": "INDEPENDENT_MESH_CENTERLINE", "B06": "INDEPENDENT_MESH_CENTERLINE",
+    }
+    all_anchor_modes = expected_anchor_modes | {
+        "B07": "EVENT_ACTIVATED_MESH", "B08": "EVENT_ACTIVATED_MESH",
+        "B09": "EVENT_ACTIVATED_MESH", "B10": "EVENT_ACTIVATED_MESH",
+    }
+    require({spec["assetId"]: spec.get("coverageAnchorMode") for spec in path_specs} == all_anchor_modes and
+            coverage_sampling.get("pathSpecificAnchorModes") == all_anchor_modes,
+            "F2 path-specific B15 anchor modes disagree across mesh and material contracts")
+    lane_samples = (
+        ("B02", 0.0, 0.0, 1.0, [25, 48]),
+        ("B03", 0.0, 9.5, 1.0, stripe_runs["secondaryLeftPx"]),
+        ("B04", 1.0, 9.5, -1.0, stripe_runs["secondaryRightPx"]),
+    )
+    for asset_id, edge_u, offset_px, inward_x, measured_band in lane_samples:
+        sample_u = 0.5 + (edge_u - 0.5) * coverage_scale_x
+        mask_x = sample_u * texture_width + inward_x * offset_px
+        require(measured_band[0] <= mask_x <= measured_band[1],
+                f"{asset_id} logical edge plus B15 lane offset misses its measured lane at x={mask_x}")
+    for asset_id, edge_x, outward in (("B03", bounds[0], "left"), ("B04", bounds[2], "right")):
         xs = [point[0] for point in source_control_points[asset_id]]
         require(max(xs) < edge_x if outward == "left" else min(xs) > edge_x,
                 f"{asset_id} exterior strand must remain outside its photo edge")
-        expected_edge_u = 0.0 if outward == "left" else 1.0
-        expected_lane_x = 0.5 + (expected_edge_u - 0.5) * coverage_scale_x
-        expected_lane_x = expected_lane_x * texture_width + anchors[asset_id][1]
-        require(band[0] <= expected_lane_x <= band[1],
-                f"{asset_id} B15 edge anchor misses its authored lane center")
-        # Check representative narrow/wide layouts. The raw outside-photo UV changes with
-        # live height/width scaling, but the shader's explicit edge anchor restores the same
-        # authored secondary lane at every aspect ratio.
+        edge_u = 0.0 if outward == "left" else 1.0
+        expected_lane_x = (0.5 + (edge_u - 0.5) * coverage_scale_x) * texture_width + (1.0 if outward == "left" else -1.0) * lane_offsets[asset_id]
         for live_width, live_height in ((356.0, 640.0), (600.0, 1200.0), (900.0, 1200.0)):
             for source_x in xs:
-                raw_photo_u = expected_edge_u + (source_x - edge_x) * (live_height / (bounds[3] - bounds[1])) / live_width
-                anchored_photo_u = 0.0 if anchors[asset_id][0] == "LEFT" else 1.0
+                raw_photo_u = edge_u + (source_x - edge_x) * (live_height / (bounds[3] - bounds[1])) / live_width
                 require(raw_photo_u < 0.0 if outward == "left" else raw_photo_u > 1.0,
-                        f"{asset_id} geometry is not outside the live photo edge in {live_width}x{live_height}")
-                sample_u = 0.5 + (anchored_photo_u - 0.5) * coverage_scale_x + anchors[asset_id][1] / texture_width
-                mask_x = sample_u * texture_width
-                require(abs(mask_x - expected_lane_x) < 1e-9 and band[0] <= mask_x <= band[1],
-                        f"{asset_id} edge-anchored B15 lane changed with live aspect ratio")
+                        f"{asset_id} visual geometry is no longer outside the photo edge in {live_width}x{live_height}")
+                sample_u = (0.5 + (edge_u - 0.5) * coverage_scale_x) * texture_width + (1.0 if outward == "left" else -1.0) * lane_offsets[asset_id]
+                require(abs(sample_u - expected_lane_x) < 1e-9,
+                        f"{asset_id} logical-edge B15 mapping changed with live aspect ratio")
     require({pathlib.Path(spec["derivedFromOriginalSourcePath"]).name for spec in path_specs if spec["assetId"] in {"B05", "B06"}} == {
         "B05_perimeter_lane_candidate_v1.svg", "B06_perimeter_lane_candidate_v1.svg"
     }, "B05/B06 derived geometry does not preserve the admitted F0.2 perimeter candidates")
@@ -320,16 +327,19 @@ def main() -> None:
     require(all(uv_spaces.get(resource_id) == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
                 for resource_id in ("B13", "B14")),
             "B13/B14 must use the authored independent-curve s/u material coordinate")
-    require(uv_spaces.get("B15") == "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV",
-            "B15 must retain the authored photo-frame coverage mask space")
+    require(uv_spaces.get("B15") == "LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV",
+            "B15 must follow the logical edge arc and independent mesh cross-section")
     coverage = material["textureCoordinates"].get("coverageSampling", {})
-    require(coverage.get("inputSpace") == "UNCLAMPED_LIVE_PHOTO_FRAME_NORMALIZED" and
+    require(coverage.get("inputSpace") == "LOGICAL_PHOTO_EDGE_ANCHOR_PLUS_MESH_CROSS_SECTION" and
             coverage.get("outsidePhotoClamp") == "NONE_BEFORE_TEXTURE_LOOKUP" and
-            coverage.get("photoFrameScale") == [0.857421875, 0.8859375],
-            "B15 source mask must map the live photo frame to its authored centerline without pre-clamping")
-    require(coverage.get("meshUvOffsetApplication") ==
-            "For B03/B04, anchor the B15 sample X coordinate to the declared live photo edge and apply the signed lane pixel offset divided by sourceTextureSizePx.x; preserve the live Y coordinate and keep authored B15 alpha multiplicative.",
-            "B15 per-path photo-edge remap must preserve authored coverage")
+            coverage.get("photoFrameScale") == [0.857421875, 0.8859375] and
+            coverage.get("pathSpecificLaneCenterlineOffsetsTexturePx") == expected_lane_offsets,
+            "B15 source mask must consume the logical edge, mesh cross-section and per-path lane offsets")
+    require("crossSectionU - 0.5" in coverage.get("formula", "") and
+            "meshWidthPx" in coverage.get("formula", "") and
+            "uF2WidthScale" in coverage.get("formula", "") and
+            "Preserve B15 alpha multiplicatively" in coverage.get("meshUvOffsetApplication", ""),
+            "B15 coverage mapping must follow the independent rendered mesh width and preserve authored alpha")
     optics = material.get("opticalProfile", {})
     edge = optics.get("crossSectionEdge", {})
     flow = optics.get("continuousFlow", {})
@@ -360,6 +370,7 @@ def main() -> None:
     runtime_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterWaterLightRenderer.kt").read_text()
     scene_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt").read_text()
     independent_mesh_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt").read_text()
+    contract_parser_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/F2RuntimeContracts.kt").read_text()
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
     require("sampleWidthProfile(spec.widthProfile, sourceProgress)" in independent_mesh_source and
@@ -368,15 +379,28 @@ def main() -> None:
             "Production mesh builder does not consume and report the authored per-path width profile")
     require('contracts.coverageFrameScaleX' in runtime_source and
             'contracts.coverageFrameScaleY' in runtime_source and
-            'spec.coverageShaderMapping(contracts.coverageTextureWidthPx)' in runtime_source and
-            'rProg.setFloat("uF2CoveragePhotoEdgeAnchor", coverageMapping.photoEdgeAnchor)' in runtime_source,
+            'spec.coverageShaderMapping(' in runtime_source and
+            'contracts.coverageTextureWidthPx' in runtime_source and
+            'contracts.coverageTextureHeightPx' in runtime_source and
+            'rProg.setFloat("uF2CoverageLaneOffsetTexturePx", coverageMapping.laneOffsetTexturePx)' in runtime_source and
+            '"uF2CoverageTextureSizePx",' in runtime_source and
+            'GLES30.glVertexAttribPointer(3, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 32)' in runtime_source and
+            'GLES30.glVertexAttribPointer(5, 1, GLES30.GL_FLOAT, false, f2StrideBytes, 48)' in runtime_source and
+            'GLES30.glVertexAttribPointer(6, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 52)' in runtime_source,
             "Production Renderer does not consume the B15 photo-frame coverage mapping")
-    require("livePhotoFrameUvUnclamped()" in shader_source and
-            "uF2CoverageFrameScale" in shader_source and
-            "if (uF2CoveragePhotoEdgeAnchor < -0.5) f2CoveragePhotoUv.x = 0.0" in shader_source and
-            "else if (uF2CoveragePhotoEdgeAnchor > 0.5) f2CoveragePhotoUv.x = 1.0" in shader_source and
-            "texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source,
-            "Production shader does not use the unclamped source-defined B15 coverage mapping")
+    require("uF2CoverageFrameScale" in shader_source and
+            "vCoverageEdgeUv +" in shader_source and
+            "(u - 0.5) * vCoverageWidthPx" in shader_source and
+            "f2CoverageTextureNormal" in shader_source and
+            "vCoverageLaneNormal * (uF2CoverageFrameScale * uF2CoverageTextureSizePx" in shader_source and
+            "f2CoverageLaneOffsetUv = -f2CoverageTextureNormal" in shader_source and
+            "vCoverageWidthPx = aCoverageWidthPx * (uUseF2Material == 1 ? uF2WidthScale : 1.0)" in shader_source and
+            "texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source and
+            "uF2CoveragePhotoEdgeAnchor" not in shader_source,
+            "Production shader does not use independent logical-edge/cross-section B15 coverage mapping")
+    require('coverageAnchorMode == "INDEPENDENT_MESH_CENTERLINE"' in independent_mesh_source and
+            'raw.getString("coverageAnchorMode")' in contract_parser_source,
+            "B05/B06 lane-fitted source centerline modes are not consumed")
     require("contracts.compositeOrder.indexOf(mesh.spec.assetId)" in runtime_source,
             "Production Renderer does not consume B18 mesh order")
     require("taskEnergyTimeline.controller.applyMotionProfile(profile)" in scene_source,
@@ -406,8 +430,13 @@ def main() -> None:
     require("vCurveU = aArcU.w" in shader_source and "curveProgress" in independent_mesh_source,
             "F2 independent source-curve progress is not passed to the production material shader")
     require("texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source and
-            "(f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale" in shader_source,
-            "B15 coverage is not sampled in the authored live-photo frame mapping")
+            "(f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale" in shader_source and
+            "edgePhotoUv" in independent_mesh_source and
+            "coverageNormal" in independent_mesh_source and
+            "anchor.outwardNormal" in independent_mesh_source and
+            "coverageLaneOffsetTexturePx" in contract_parser_source and
+            "F2_COVERAGE_MESH_MATERIAL_LANE_OFFSET_MISMATCH" in contract_parser_source,
+            "B15 coverage is not sampled from each independent mesh edge/cross-section mapping")
     require("stageFlow.rg" in shader_source and "stageFlow.b" in shader_source and "flowDirection" in shader_source,
             "B13 direction/strength do not alter F2 UV advection and flow envelope")
     require("texture(uStageNormalTex, animatedUv)" in shader_source and

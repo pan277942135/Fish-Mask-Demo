@@ -1,6 +1,6 @@
 {
   "schemaVersion": "fish-mask-f2-source-to-gpu-mapping-v1.1",
-  "sourceCommitAtStart": "cb97d468c5e87db262c55b6ea753272c003cb045",
+  "sourceCommitAtStart": "3547214b2566ed3458c545cf9c0e48e08e15130a",
   "mappingStages": [
     {
       "stage": "SVG parse",
@@ -14,7 +14,7 @@
         "closed/open state",
         "geometry fingerprint"
       ],
-      "evidence": "Local Stage04_05SvgPathCompiler checks all active source SVGs; v1.6 control-point correspondence is recorded against v1.5. Exact-head API36 verification is pending."
+      "evidence": "Local Stage04_05SvgPathCompiler tests preserve source command/control-point identity; exact-head API36 for the current B15 mapping candidate is pending."
     },
     {
       "stage": "Live geometry mapping",
@@ -22,16 +22,18 @@
       "mapping": "reference-local signed tangent/normal offset mapped to live PerimeterArcLengthTable; corner loops use corner-local affine transform; logical projection is activation only",
       "adaptiveErrorTargetPx": 0.5,
       "maximumSamplesPerPath": 2048,
-      "evidence": "v1.6 strengthens B02 edge excursions and gives B03/B04 larger independent exterior wave separation; B15 secondary edge anchoring and zero-alpha semantics remain. Exact-head production pixel validation is pending.",
+      "evidence": "B02-B04 coverage anchors project to logical edge arcs while visual paths remain independent; B05/B06 map coverage from their admitted lane-fitted source centerlines; corner meshes use event support. F2 mesh/material contract schema v1.7/v1.8 is consumed by the builder and parser.",
       "widthProfileConsumer": "F2RuntimeContracts.widthProfile -> PerimeterIndependentMeshBuilder.sampleWidthProfile -> per-sample ribbon vertex positions",
-      "widthProfileInterpolation": "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS"
+      "widthProfileInterpolation": "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS",
+      "coverageMapping": "Per-path anchor mode + independent mesh cross-section U/normal/width + separate logical-edge normal in texture-pixel lane frame"
     },
     {
       "stage": "GPU buffers and production draw",
       "implementation": "PerimeterWaterLightRenderer.rebuildStripsIfNeeded/draw",
       "buffer": "one VAO/VBO range per B02-B10 mesh; GL_TRIANGLE_STRIP",
       "shader": "TaskWaterLightShaders.PERIMETER_RIBBON_VERT/FRAG",
-      "evidence": "The existing PerimeterWaterLightRenderer compiles and submits nine independent B02-B10 VAO/VBO ranges; exact-head API36 capture of the v1.6 B02-B04 geometry is pending."
+      "evidence": "PerimeterWaterLightRenderer submits independent B02-B10 VAO/VBO ranges using a 15-float F2-only stride and binds attributes 0-6; exact-head API36 render remains pending.",
+      "vertexLayout": "position2, arcU4, ndcNormal2, coverageAnchorUv2, independentMeshNormal2, mappedWidthPx1, logicalEdgeOutwardNormal2"
     }
   ],
   "meshes": [
@@ -71,7 +73,10 @@
         0.76,
         1.42,
         0.52
-      ]
+      ],
+      "coverageAnchorMode": "LOGICAL_EDGE_ARC",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B03",
@@ -97,7 +102,6 @@
         "sourceRevision": "F0-source or F0.2-revised-perimeter-candidate-v1",
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
-      "coveragePhotoEdgeAnchor": "LEFT",
       "coverageLaneOffsetTexturePx": 9.5,
       "baseWidthPhotoW": 0.028,
       "widthVariation": 0.8,
@@ -111,7 +115,9 @@
         1.78,
         0.84,
         0.36
-      ]
+      ],
+      "coverageAnchorMode": "LOGICAL_EDGE_ARC",
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B04",
@@ -137,8 +143,7 @@
         "sourceRevision": "F0-source or F0.2-revised-perimeter-candidate-v1",
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
-      "coveragePhotoEdgeAnchor": "RIGHT",
-      "coverageLaneOffsetTexturePx": -9.5,
+      "coverageLaneOffsetTexturePx": 9.5,
       "baseWidthPhotoW": 0.028,
       "widthVariation": 0.78,
       "widthProfile": [
@@ -151,7 +156,9 @@
         1.38,
         0.58,
         0.96
-      ]
+      ],
+      "coverageAnchorMode": "LOGICAL_EDGE_ARC",
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B05",
@@ -189,7 +196,10 @@
         0.78,
         1.2,
         0.72
-      ]
+      ],
+      "coverageAnchorMode": "INDEPENDENT_MESH_CENTERLINE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B06",
@@ -227,7 +237,10 @@
         0.7,
         1.26,
         0.62
-      ]
+      ],
+      "coverageAnchorMode": "INDEPENDENT_MESH_CENTERLINE",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B07",
@@ -265,7 +278,10 @@
         1.22,
         0.82,
         0.46
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B08",
@@ -303,7 +319,10 @@
         0.72,
         1.22,
         0.48
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B09",
@@ -341,7 +360,10 @@
         1.54,
         0.76,
         0.42
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     },
     {
       "assetId": "B10",
@@ -379,18 +401,25 @@
         0.64,
         1.16,
         0.46
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
+      "coverageLaneOffsetTexturePx": 0.0,
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
     }
   ],
   "latestHostedEvidence": {
-    "run": "47590337927",
-    "sourceSha": "3e823b315dd5dab9b74c240234117addb80de66d",
-    "runtimeArtifact": "15963221685",
-    "visualArtifact": "15962454684",
+    "run": "47596636730",
+    "sourceSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+    "runtimeArtifact": "15965318596",
+    "visualArtifact": "15965717728",
+    "classifierArtifact": "15965456788",
+    "apkArtifact": "15964649902",
     "runtimeFlow": "PASS",
-    "currentDerivedGeometry": "v1.5 B02-B04/B07-B10 and v1.6 material calibration rendered; latest v1.6 geometry candidate pending exact-head API36",
+    "currentDerivedGeometry": "v1.6 B02-B04 with v1.7/v1.8 B15 mapping candidate not yet hosted",
     "inspector": "PASS; manual high-fidelity review FAIL (G11 remains open)",
-    "nextCandidate": "F2.1-reference-derived-v1.6 for B02-B04 and F2.2-optical-profile-v1.7"
+    "nextCandidate": "F2 mesh v1.7 per-path B15 mapping and shader material v1.8"
   },
-  "activeGeometryRevision": "F2.1-reference-derived-v1.6 for B02-B04; v1.5 for B07-B10; B05 v1.1; B06 v1.2"
+  "activeGeometryRevision": "F2.1-reference-derived-v1.6 for B02-B04; v1.5 for B07-B10; B05 v1.1; B06 v1.2",
+  "candidateSourceBaseSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+  "activeCoverageMappingRevision": "logical edge/source centerline + independent mesh cross-section + inward logical-edge normal lane offset; local candidate pending exact-head API36"
 }

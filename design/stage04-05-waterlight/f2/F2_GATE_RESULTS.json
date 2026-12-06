@@ -1,12 +1,12 @@
 {
   "schemaVersion": "fish-mask-f2-gate-results-v1.1",
-  "sourceBaseSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+  "sourceBaseSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
   "status": "PARTIAL",
   "gates": [
     {
       "id": "F2-G01",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, Actions run 47585185516: all five jobs passed (JDK21/JVM/ARM64, API36 four-photo classifier, production R1-R4, native visual/Inspector, and evidence packaging). The exact-head runtime APK and production session are tied to Main."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, Actions run 47596636730: all five jobs passed (Basic/JVM/ARM64, API36 four-photo classifier, production R1-R4, native visual/Inspector, evidence package). This is the baseline before the current local B15 mapping repair."
     },
     {
       "id": "F2-G02",
@@ -16,22 +16,22 @@
     {
       "id": "F2-G03",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, run 47585185516, native visual artifact 15961176011: B02-B10 submitted nine distinct production mesh identities/fingerprints and all per-resource framebuffer ablations completed. This proves independent contribution, not visual fidelity."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, native artifact 15965717728: B02-B10 independent mesh IDs/fingerprints and mesh/material ablations passed. Their appearance remains weak; this contribution PASS does not prove high fidelity."
     },
     {
       "id": "F2-G04",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011: production Renderer Inspector completed baseline/tuned/wireframe captures, source/mapped controls, profile export/reset/close and receipt isolation. The Inspector sequence is technically PASS; the production appearance remains below reference."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, native artifact 15965717728: production Renderer Inspector and profile/receipt isolation passed. The KF02 appearance remains below reference."
     },
     {
       "id": "F2-G05",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011: B02-B10 and P01-P08 framebuffer ablations passed. The contribution levels remain weak in several ROIs; the ablation PASS is not a visual pass."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, native artifact 15965717728: B02-B10 and P01-P08 framebuffer ablations completed successfully; several ROI contributions remain weak."
     },
     {
       "id": "F2-G06",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011: B15 zero-coverage/gap behavior and B12/B13/B14/B17 material contribution were validated. B15 alpha remains multiplicative in production."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, native artifact 15965717728: B15 zero-coverage/gap behavior and texture/material contributions passed. B15 alpha remains multiplicative in the current source repair."
     },
     {
       "id": "F2-G07",
@@ -42,26 +42,26 @@
     {
       "id": "F2-G08",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, Actions run 47585185516, API36 production artifact 15960573308: same-session R1-R4 chain, classifier result and diagnostic ZIP independently verified."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, production artifact 15965318596: same-session R1-R4, Result Handoff and diagnostic ZIP export passed."
     },
     {
       "id": "F2-G09",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011: Inspector capture, B02-B10/P01-P08 ablations, profile export, reset/close and production receipt isolation passed.",
-      "pending": "Capture exact-head API36 evidence for the active v1.6 B02-B04 geometry, v1.7 optical contract and controller event-time receipts.",
-      "localFollowup": "JDK 21 :app:compileDebugAndroidTestKotlin passed; focused :app:testDebugUnitTest --tests *F2RuntimeContractsTest passed BUILD SUCCESSFUL. Gradle printed the existing missing app/google-services.json warning; no placeholder config was added."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, native artifact 15965717728: Inspector capture, B02-B10/P01-P08 ablations, profile export/reset/close and production receipt isolation passed.",
+      "pending": "Hosted exact-head API36 validation for the v1.7/v1.8 B15 anchor/cross-section mapping candidate.",
+      "localFollowup": "JDK21 full JVM/Robolectric suite passed 127/127 with 38 reports; AndroidTest Kotlin compile and F2 runtime-contract verifier passed."
     },
     {
       "id": "F2-G10",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, run 47585185516: Basic/JVM/ARM64, four-photo classifier, production full flow, native Inspector/ablation and evidence package jobs all passed.",
-      "pending": "Publish the current candidate on Main and rerun exact-head Basic/JVM/ARM64, API36 classifier, production flow, native visualization, Inspector and evidence packaging."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, run 47596636730: Basic/JVM/ARM64, API36 classifier, production full flow, native visual/Inspector and evidence packaging passed for this source SHA.",
+      "pending": "Commit and push the current Main candidate; rerun all hosted jobs on its exact SHA."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011, KF02 production screenshot 1080x2400: manual review FAIL. B03/B04 target ROI mean luma deltas are 0.5618/0.5454; top corner mesh deltas are 0.4690/0.6282. Diagnostic edge support=0.883444, longest unlit arc=0.073264, mean local luma delta=7.869525, and 37.3929% of probes reach delta 10. The frame still reads as a pale regular photo rim with oversized fine corner curls and side strands too weak for the reference. All are diagnostics; the manual decision rejects G11.",
-      "pending": "Render the active v1.6 B02-B04 geometry and v1.7 optics on exact-head API36, inspect KF02 and ROI ablations, then continue source-driven correction until manual review supports fidelity."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, native artifact 15965717728, KF02 1080x2400: manual review FAIL. The frame remains pale and thin; B03/B04 target changes are weak. The current candidate replaces shared framebuffer coverage UV with per-path anchor and mesh cross-section sampling but has not yet rendered on API36.",
+      "pending": "Run exact-head API36 on the current Main candidate; inspect KF02, B02-B10 mesh and P01-P08 ablations, then continue source-driven repairs until manual review supports fidelity."
     },
     {
       "id": "F2-G12",
@@ -72,13 +72,13 @@
     {
       "id": "F2-G13",
       "status": "PASS",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, production artifact 15960573308: API36 runtime diagnostics ZIP independently verified with 34 files (172,728 bytes). Archive SHA256 23928c01c9f11b3a03530cce1dc976d5ba775f4a949ef43459d7fa8295949eea."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, production artifact 15965318596, evidence artifact 15965339096: diagnostic ZIP export and archive contents verified in the hosted run."
     },
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, run 47585185516, artifact 15960880104 built an ARM64-only signed Debug APK, 100,013,694 bytes, signature and API36 manifest verified. This intermediate APK predates the active v1.6/v1.7 candidate and the G11 gate remains FAIL.",
-      "pending": "Build and publish an exact-head ARM64 APK for the active candidate; final acceptance remains gated on G11 visual review."
+      "evidence": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, run 47596636730, artifact 15964649902 built an ARM64-only signed Debug APK. It predates the current local candidate and is intermediate.",
+      "pending": "Build and publish an exact-head ARM64 APK for the accepted visual source; G11 remains FAIL."
     },
     {
       "id": "F2-G15",
@@ -88,26 +88,27 @@
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, Actions run 47585185516, concluded all five jobs successfully. API36 runtime and Inspector tests passed, but native KF02 manual review fails F2-G11. The hosted ARM64 APK and evidence are intermediate relative to the local v1.5/v1.6 repair. Hosted visual artifact 15961176011; production runtime artifact 15960573308; ARM64 APK artifact 15960880104.",
-  "latestProductSourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
-  "lastHostedRun": "47585185516",
+  "evidenceIntegrity": "Exact Main 3547214b2566ed3458c545cf9c0e48e08e15130a, Actions run 47596636730, passed all five hosted jobs including API36 classifier, same-session production flow, native Inspector/ablation and evidence packaging. Manual KF02 high-fidelity review failed. Native visual artifact 15965717728; production runtime artifact 15965318596; ARM64 APK artifact 15964649902 is intermediate relative to the current source candidate.",
+  "latestProductSourceSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+  "lastHostedRun": "47596636730",
   "workingTreeRepair": {
-    "basedOnMainSha": "3e823b315dd5dab9b74c240234117addb80de66d",
-    "localVerification": "Based on Main 3e823b315dd5dab9b74c240234117addb80de66d: JDK21 full :app:testDebugUnitTest passed 126 tests / 38 XML reports / 0 failures, errors, or skips; :app:compileDebugAndroidTestKotlin passed; F2 runtime-contract verifier passed; 18 design JSON and 67 SVG files parsed; git diff --check passed. Exact-head API36 validation for this worktree candidate is pending.",
+    "basedOnMainSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+    "localVerification": "JDK21 full :app:testDebugUnitTest passed 127 tests / 38 reports / 0 failures, errors or skips; :app:compileDebugAndroidTestKotlin passed; F2 contract verifier and git diff --check passed.",
     "changes": [
-      "Preserve all prior F2 source geometry and add v1.6 derivatives only for B02-B04 with per-control-point correspondence records.",
-      "Tune the v1.7 bounded optics, normal/refraction, motion and local sparkle contributions; reduce static photo hairline and shadow so live B02 defines the edge.",
-      "Record controller milestone event elapsed time separately from render observation time; assert coarse-frame ordering and phase timing.",
-      "Update the stale SVG path-edit fixture to target the active B03 v1.6 anchor."
+      "Add per-path coverageAnchorMode: B02-B04 logical edge arc; B05/B06 existing lane-fitted source centerline; B07-B10 event mesh support.",
+      "Expand F2-only vertex layout to 15 floats with separate logical edge UV, independent mesh normal/width and logical-edge normal.",
+      "Map B03/B04 secondary lane displacement inward in B15 texture-pixel normal space; keep zero B15 alpha as a strict body gate.",
+      "Update mesh/material schemas to v1.7/v1.8 and synchronize runtime assets and source-to-GPU checks."
     ],
     "hostedValidation": "PENDING_EXACT_HEAD_API36",
     "visualClaimsAllowed": false
   },
   "currentCandidate": {
-    "basedOnMainSha": "3e823b315dd5dab9b74c240234117addb80de66d",
-    "geometryRevision": "F2.1-reference-derived-v1.6 for B02-B04; prior declared revisions for B05-B10",
-    "materialRevision": "F2.2-optical-profile-v1.7",
-    "localValidation": "126 JVM/Robolectric tests and AndroidTest Kotlin compilation pass; runtime contract verifier pass",
+    "basedOnMainSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+    "geometryRevision": "F2.1-reference-derived-v1.6 B02-B04; prior independent B05-B10 source paths retained",
+    "meshContractRevision": "v1.7 per-path B15 anchor/cross-section",
+    "materialContractRevision": "v1.8 local-normal B15 lane mapping",
+    "localValidation": "127 JVM/Robolectric tests / 38 reports; AndroidTest Kotlin compilation and contract verifier pass",
     "exactHeadApi36": "PENDING",
     "G11": "FAIL_UNTIL_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
   }

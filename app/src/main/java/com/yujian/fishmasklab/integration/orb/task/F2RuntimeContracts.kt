@@ -2,7 +2,6 @@ package com.yujian.fishmasklab.integration.orb.task
 
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.abs
 
 internal data class F2MeshSpec(
   val assetId: String,
@@ -13,7 +12,7 @@ internal data class F2MeshSpec(
   val materialId: String,
   val materialLayer: Int,
   val coverageTexture: String,
-  val coveragePhotoEdgeAnchor: String,
+  val coverageAnchorMode: String,
   val coverageLaneOffsetTexturePx: Float,
   val baseWidthPhotoW: Float,
   val widthVariation: Float,
@@ -23,21 +22,65 @@ internal data class F2MeshSpec(
 )
 
 internal data class F2CoverageShaderMapping(
-  val photoEdgeAnchor: Float,
-  val uvOffset: Vec2,
+  val laneOffsetTexturePx: Float,
 )
 
-internal fun F2MeshSpec.coverageShaderMapping(textureWidthPx: Float): F2CoverageShaderMapping {
-  check(textureWidthPx.isFinite() && textureWidthPx > 0f) { "F2_COVERAGE_TEXTURE_WIDTH_INVALID" }
-  val anchor = when (coveragePhotoEdgeAnchor) {
-    "NONE" -> 0f
-    "LEFT" -> -1f
-    "RIGHT" -> 1f
-    else -> error("F2_COVERAGE_PHOTO_EDGE_ANCHOR_INVALID:$assetId:$coveragePhotoEdgeAnchor")
+internal fun F2MeshSpec.coverageShaderMapping(textureWidthPx: Float, textureHeightPx: Float): F2CoverageShaderMapping {
+  check(textureWidthPx.isFinite() && textureWidthPx > 0f && textureHeightPx.isFinite() && textureHeightPx > 0f) {
+    "F2_COVERAGE_TEXTURE_SIZE_INVALID"
+  }
+  check(coverageLaneOffsetTexturePx.isFinite() && coverageLaneOffsetTexturePx in 0f..16f) {
+    "F2_COVERAGE_LANE_OFFSET_INVALID:$assetId"
   }
   return F2CoverageShaderMapping(
-    photoEdgeAnchor = anchor,
-    uvOffset = Vec2(coverageLaneOffsetTexturePx / textureWidthPx, 0f),
+    laneOffsetTexturePx = coverageLaneOffsetTexturePx,
+  )
+}
+
+/** Maps B15 through the logical photo-edge anchor and this mesh's own normal/cross-section. */
+internal fun F2MeshSpec.coverageTextureUv(
+  logicalEdgePhotoUv: Vec2,
+  outwardNormalTopLeft: Vec2,
+  crossSectionU: Float,
+  meshWidthPx: Float,
+  photoWidthPx: Float,
+  photoHeightPx: Float,
+  frameScaleX: Float,
+  frameScaleY: Float,
+  textureWidthPx: Float,
+  textureHeightPx: Float,
+  logicalEdgeOutwardNormalTopLeft: Vec2 = outwardNormalTopLeft,
+  dynamicWidthScale: Float = 1f,
+): Vec2 {
+  check(logicalEdgePhotoUv.isFinite() && outwardNormalTopLeft.isFinite() && logicalEdgeOutwardNormalTopLeft.isFinite()) {
+    "F2_COVERAGE_ANCHOR_NONFINITE:$assetId"
+  }
+  check(crossSectionU.isFinite() && crossSectionU in 0f..1f && meshWidthPx.isFinite() && meshWidthPx >= 0f) {
+    "F2_COVERAGE_CROSS_SECTION_INVALID:$assetId"
+  }
+  check(photoWidthPx.isFinite() && photoWidthPx > 0f && photoHeightPx.isFinite() && photoHeightPx > 0f &&
+    frameScaleX.isFinite() && frameScaleX in 0f..1f && frameScaleY.isFinite() && frameScaleY in 0f..1f &&
+    textureWidthPx.isFinite() && textureWidthPx > 0f && textureHeightPx.isFinite() && textureHeightPx > 0f &&
+    dynamicWidthScale.isFinite() && dynamicWidthScale in 0.25f..4f) {
+    "F2_COVERAGE_FRAME_MAPPING_INVALID:$assetId"
+  }
+  val offsetPx = (crossSectionU - 0.5f) * meshWidthPx * dynamicWidthScale
+  val photoUv = Vec2(
+    logicalEdgePhotoUv.x + outwardNormalTopLeft.x * offsetPx / photoWidthPx,
+    logicalEdgePhotoUv.y + outwardNormalTopLeft.y * offsetPx / photoHeightPx,
+  )
+  val baseUv = Vec2(
+    0.5f + (photoUv.x - 0.5f) * frameScaleX,
+    0.5f + (photoUv.y - 0.5f) * frameScaleY,
+  )
+  val textureNormal = Vec2(
+    logicalEdgeOutwardNormalTopLeft.x * frameScaleX * textureWidthPx / photoWidthPx,
+    logicalEdgeOutwardNormalTopLeft.y * frameScaleY * textureHeightPx / photoHeightPx,
+  ).normalized()
+  val laneOffset = coverageShaderMapping(textureWidthPx, textureHeightPx).laneOffsetTexturePx
+  return Vec2(
+    baseUv.x - textureNormal.x * laneOffset / textureWidthPx,
+    baseUv.y - textureNormal.y * laneOffset / textureHeightPx,
   )
 }
 
@@ -110,13 +153,14 @@ internal data class F2RuntimeContracts(
   val coverageFrameScaleX: Float,
   val coverageFrameScaleY: Float,
   val coverageTextureWidthPx: Float,
+  val coverageTextureHeightPx: Float,
   val compositeOrder: List<String>,
   val motion: F2MotionCurveProfile,
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
-      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.6") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.7") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.7") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.8") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("f2DirectDisplayOutput").contains("without applying the legacy HDR shoulder")) {
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
@@ -132,11 +176,10 @@ internal data class F2RuntimeContracts(
       check(geometry.optBoolean("visualVerticesProjectedBackToLogicalPath", true).not()) { "F2_SHARED_PATH_PROJECTION_FORBIDDEN" }
       check(geometry.optString("logicalProjectionPurpose") == "activation_arc_only") { "F2_LOGICAL_PATH_ROLE_INVALID" }
       val specs = mesh.getJSONArray("paths").mapObjects { raw ->
-        val edgeAnchor = raw.getString("coveragePhotoEdgeAnchor")
         val laneOffsetPx = raw.getDouble("coverageLaneOffsetTexturePx").toFloat()
-        check(edgeAnchor in setOf("NONE", "LEFT", "RIGHT") && laneOffsetPx.isFinite() &&
-          abs(laneOffsetPx) <= 16f && (edgeAnchor != "NONE" || laneOffsetPx == 0f)
-        ) { "F2_COVERAGE_LANE_MAPPING_INVALID:${raw.optString("assetId")}" }
+        check(laneOffsetPx.isFinite() && laneOffsetPx in 0f..16f) {
+          "F2_COVERAGE_LANE_MAPPING_INVALID:${raw.optString("assetId")}"
+        }
         F2MeshSpec(
           assetId = raw.getString("assetId"),
           sourcePath = raw.getString("sourcePath"),
@@ -146,7 +189,7 @@ internal data class F2RuntimeContracts(
           materialId = raw.getString("materialId"),
           materialLayer = raw.getInt("materialLayer"),
           coverageTexture = raw.getString("coverageTexture"),
-          coveragePhotoEdgeAnchor = edgeAnchor,
+          coverageAnchorMode = raw.getString("coverageAnchorMode"),
           coverageLaneOffsetTexturePx = laneOffsetPx,
           baseWidthPhotoW = raw.getDouble("baseWidthPhotoW").toFloat(),
           widthVariation = raw.getDouble("widthVariation").toFloat(),
@@ -161,6 +204,12 @@ internal data class F2RuntimeContracts(
       check(specs.all { it.baseWidthPhotoW > 0f && it.baseWidthPhotoW <= 0.04f && it.materialLayer in 0..2 }) {
         "F2_MESH_SPEC_RANGE_INVALID"
       }
+      check(specs.all { spec ->
+        when (spec.coverageTexture) {
+          "EVENT_ACTIVATED_MESH" -> spec.coverageAnchorMode == "EVENT_ACTIVATED_MESH"
+          else -> spec.coverageAnchorMode in setOf("LOGICAL_EDGE_ARC", "INDEPENDENT_MESH_CENTERLINE")
+        }
+      }) { "F2_COVERAGE_ANCHOR_MODE_INVALID" }
       check(specs.all { spec ->
         spec.widthVariation.isFinite() && spec.widthVariation in 0f..1f &&
           spec.widthProfile.size in 3..33 && spec.widthProfile.all { it.isFinite() && it in 0.2f..1.8f }
@@ -228,14 +277,14 @@ internal data class F2RuntimeContracts(
       check(listOf("B13", "B14").all {
         textureCoordinateSpaces[it] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
       }) { "F2_FLOW_NORMAL_TEXTURE_UV_CONTRACT_INVALID" }
-      check(textureCoordinateSpaces["B15"] == "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV") {
+      check(textureCoordinateSpaces["B15"] == "LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV") {
         "F2_COVERAGE_TEXTURE_UV_CONTRACT_INVALID"
       }
       check(textureCoordinateSpaces["B16"] == "EVENT_LOCAL_RIBBON_UV" &&
         textureCoordinateSpaces["B17"] == "LIVE_PERIMETER_ARC_NORMALIZED"
       ) { "F2_LOCAL_TEXTURE_UV_CONTRACT_INVALID" }
       val coverageSampling = material.getJSONObject("textureCoordinates").getJSONObject("coverageSampling")
-      check(coverageSampling.optString("inputSpace") == "UNCLAMPED_LIVE_PHOTO_FRAME_NORMALIZED" &&
+      check(coverageSampling.optString("inputSpace") == "LOGICAL_PHOTO_EDGE_ANCHOR_PLUS_MESH_CROSS_SECTION" &&
         coverageSampling.optString("outsidePhotoClamp") == "NONE_BEFORE_TEXTURE_LOOKUP"
       ) { "F2_COVERAGE_MAPPING_INPUT_INVALID" }
       val coverageScale = coverageSampling.getJSONArray("photoFrameScale").floatList()
@@ -245,6 +294,14 @@ internal data class F2RuntimeContracts(
       val coverageTextureSize = coverageSampling.getJSONArray("sourceTextureSizePx").floatList()
       check(coverageTextureSize.size == 2 && coverageTextureSize.all { it.isFinite() && it > 0f }) {
         "F2_COVERAGE_TEXTURE_SIZE_INVALID"
+      }
+      val laneOffsets = coverageSampling.getJSONObject("pathSpecificLaneCenterlineOffsetsTexturePx")
+      check(specs.filter { it.assetId in setOf("B02", "B03", "B04", "B05", "B06") }.all { spec ->
+        laneOffsets.optDouble(spec.assetId, Double.NaN).toFloat() == spec.coverageLaneOffsetTexturePx
+      }) { "F2_COVERAGE_MESH_MATERIAL_LANE_OFFSET_MISMATCH" }
+      val anchorModes = coverageSampling.getJSONObject("pathSpecificAnchorModes")
+      check(specs.all { spec -> anchorModes.optString(spec.assetId) == spec.coverageAnchorMode }) {
+        "F2_COVERAGE_MESH_MATERIAL_ANCHOR_MODE_MISMATCH"
       }
       val drawOrder = composite.getJSONArray("layersBackToFront").stringList()
       check(composite.optBoolean("runtimeConsumesThisOrder", false)) { "F2_COMPOSITE_ORDER_NOT_RUNTIME" }
@@ -277,6 +334,7 @@ internal data class F2RuntimeContracts(
         coverageFrameScaleX = coverageScale[0],
         coverageFrameScaleY = coverageScale[1],
         coverageTextureWidthPx = coverageTextureSize[0],
+        coverageTextureHeightPx = coverageTextureSize[1],
         compositeOrder = drawOrder,
         motion = profile,
       )

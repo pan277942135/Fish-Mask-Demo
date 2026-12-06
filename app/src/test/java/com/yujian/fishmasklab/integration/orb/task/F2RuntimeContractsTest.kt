@@ -37,18 +37,19 @@ class F2RuntimeContractsTest {
     assertEquals("F2.1-reference-derived-v1.6", contracts.meshSpecs.single { it.assetId == "B03" }.sourceRevision)
     assertEquals("B04_secondary_ribbon_right_v1_6.svg", contracts.meshSpecs.single { it.assetId == "B04" }.sourcePath.substringAfterLast('/'))
     assertEquals("F2.1-reference-derived-v1.6", contracts.meshSpecs.single { it.assetId == "B04" }.sourceRevision)
-    val leftCoverage = contracts.meshSpecs.single { it.assetId == "B03" }.coverageShaderMapping(contracts.coverageTextureWidthPx)
-    val rightCoverage = contracts.meshSpecs.single { it.assetId == "B04" }.coverageShaderMapping(contracts.coverageTextureWidthPx)
-    assertEquals(-1f, leftCoverage.photoEdgeAnchor, 0f)
-    assertEquals(1f, rightCoverage.photoEdgeAnchor, 0f)
-    assertEquals(9.5f / 512f, leftCoverage.uvOffset.x, 0.000001f)
-    assertEquals(-9.5f / 512f, rightCoverage.uvOffset.x, 0.000001f)
-    assertEquals(0f, contracts.meshSpecs.single { it.assetId == "B02" }
-      .coverageShaderMapping(contracts.coverageTextureWidthPx).photoEdgeAnchor, 0f)
+    val expectedLaneOffsets = mapOf("B02" to 0f, "B03" to 9.5f, "B04" to 9.5f, "B05" to 0f, "B06" to 0f)
+    expectedLaneOffsets.forEach { (id, offsetPx) ->
+      val mapping = contracts.meshSpecs.single { it.assetId == id }.coverageShaderMapping(
+        contracts.coverageTextureWidthPx, contracts.coverageTextureHeightPx,
+      )
+      assertEquals("$id inward B15 lane offset", offsetPx, mapping.laneOffsetTexturePx, 0.000001f)
+    }
     assertEquals(512f, contracts.coverageTextureWidthPx, 0f)
     assertEquals("B08_corner_loop_top_right_v1_5.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
     assertEquals("B06_gold_perimeter_lane_v1_2.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
     assertEquals("F2.1-reference-derived-v1.2", contracts.meshSpecs.single { it.assetId == "B06" }.sourceRevision)
+    assertEquals("INDEPENDENT_MESH_CENTERLINE", contracts.meshSpecs.single { it.assetId == "B05" }.coverageAnchorMode)
+    assertEquals("INDEPENDENT_MESH_CENTERLINE", contracts.meshSpecs.single { it.assetId == "B06" }.coverageAnchorMode)
     assertEquals("EVENT_ACTIVATED_MESH", contracts.meshSpecs.single { it.assetId == "B10" }.coverageTexture)
     assertEquals(0.034f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
     assertEquals(0.028f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
@@ -60,7 +61,7 @@ class F2RuntimeContractsTest {
     assertEquals(45L, contracts.motion.rightSidePhaseOffsetMs)
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B13"])
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B14"])
-    assertEquals("LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV", contracts.textureCoordinateSpaces["B15"])
+    assertEquals("LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B15"])
     assertEquals(0.857421875f, contracts.coverageFrameScaleX, 0.000001f)
     assertEquals(0.8859375f, contracts.coverageFrameScaleY, 0.000001f)
     assertEquals("LIVE_PERIMETER_ARC_NORMALIZED", contracts.textureCoordinateSpaces["B17"])
@@ -88,11 +89,12 @@ class F2RuntimeContractsTest {
     )
     val perimeterShader = TaskWaterLightShaders.PERIMETER_RIBBON_FRAG
     assertTrue(perimeterShader.contains("float androidY = uFboSize.y - gl_FragCoord.y"))
-    assertTrue(perimeterShader.contains("vec2 f2CoveragePhotoUv = livePhotoFrameUvUnclamped()"))
-    assertTrue(perimeterShader.contains("if (uF2CoveragePhotoEdgeAnchor < -0.5) f2CoveragePhotoUv.x = 0.0"))
-    assertTrue(perimeterShader.contains("else if (uF2CoveragePhotoEdgeAnchor > 0.5) f2CoveragePhotoUv.x = 1.0"))
+    assertTrue(perimeterShader.contains("vec2 f2CoveragePhotoUv = vCoverageEdgeUv +"))
+    assertTrue(perimeterShader.contains("vCoverageNormal * (coverageOffsetPx / max(uPhotoFramePx.zw, vec2(1.0)))"))
+    assertTrue(perimeterShader.contains("vCoverageLaneNormal * (uF2CoverageFrameScale * uF2CoverageTextureSizePx"))
+    assertFalse(perimeterShader.contains("uF2CoveragePhotoEdgeAnchor"))
     assertTrue(perimeterShader.contains("(f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale"))
-    assertTrue(perimeterShader.contains("+ uF2CoverageUvOffset"))
+    assertTrue(perimeterShader.contains("uF2CoverageLaneOffsetTexturePx / max(uF2CoverageTextureSizePx, vec2(1.0))"))
     assertTrue(perimeterShader.contains("texture(uLayerCoverageTex, f2CoverageUv).r"))
     assertTrue(perimeterShader.contains("float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;"))
     assertTrue(perimeterShader.contains("float coverage = clamp(texture(uLayerCoverageTex, f2CoverageUv).r, 0.0, 1.0) * uF2CoverageEnabled"))
@@ -114,6 +116,9 @@ class F2RuntimeContractsTest {
     assertTrue(ldrOutput.contains("outRgb = mix(outRgb, vec3(1.0), f2OpticalHighlight);"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2AmbientDisplacementPhotoW"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2FlowOscillationScale"))
+    assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains(
+      "vCoverageWidthPx = aCoverageWidthPx * (uUseF2Material == 1 ? uF2WidthScale : 1.0)"
+    ))
     assertTrue(perimeterShader.contains("outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("vCurveU = aArcU.w"))
     assertTrue(contracts.motion.isValid())
@@ -122,7 +127,7 @@ class F2RuntimeContractsTest {
   }
 
   @Test
-  fun `B06 v1_2 centerline follows the authored B15 gold coverage lane`() {
+  fun `B05 and B06 independent centerlines follow their authored B15 color lanes`() {
     val cwd = File(".").canonicalFile
     val root = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile
     val assetRoot = File(root, "app/src/main/assets")
@@ -134,39 +139,113 @@ class F2RuntimeContractsTest {
       composite = json("F2_LAYER_COMPOSITE_CONTRACT.json"),
       motion = json("F2_MOTION_CURVE_CONTRACT.json"),
     )
-    val spec = contracts.meshSpecs.single { it.assetId == "B06" }
-    val svg = File(assetRoot, spec.sourcePath).readText()
-    val geometry = Stage04_05SvgPathCompiler.compile(svg)
     val frame = contracts.referenceFrame
     val table = PerimeterArcLengthTable(
       PerimeterPathGeometry(PhotoFrameGeometry(frame.minX, frame.minY, frame.maxX, frame.maxY, frame.cornerRadius)),
       512,
     )
-    val mesh = PerimeterIndependentMeshBuilder.build(
-      geometry, spec, frame, table, 1000, 1200,
-      contracts.adaptiveErrorTargetPx, contracts.maximumSamplesPerPath, 1L,
-    )
-    val coverage = BitmapFactory.decodeFile(
-      File(assetRoot, "stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_gold_l.png").absolutePath,
-    )
-    assertNotNull("B15 gold alpha mask must decode", coverage)
-    coverage!!
-    try {
-      val alpha = mesh.centerlineSamples.map { point ->
-        val photoU = (point.x - frame.minX) / frame.width
-        val photoV = (point.y - frame.minY) / frame.height
-        val u = 0.5f + (photoU - 0.5f) * contracts.coverageFrameScaleX
-        val v = 0.5f + (photoV - 0.5f) * contracts.coverageFrameScaleY
-        val x = (u * coverage.width).toInt().coerceIn(0, coverage.width - 1)
-        val y = (v * coverage.height).toInt().coerceIn(0, coverage.height - 1)
-        Color.red(coverage.getPixel(x, y))
+    for ((assetId, colorLane, maskName) in listOf(
+      Triple("B05", "emerald", "B15_alpha_coverage_emerald_l.png"),
+      Triple("B06", "gold", "B15_alpha_coverage_gold_l.png"),
+    )) {
+      val spec = contracts.meshSpecs.single { it.assetId == assetId }
+      val geometry = Stage04_05SvgPathCompiler.compile(File(assetRoot, spec.sourcePath).readText())
+      val mesh = PerimeterIndependentMeshBuilder.build(
+        geometry, spec, frame, table, 1000, 1200,
+        contracts.adaptiveErrorTargetPx, contracts.maximumSamplesPerPath, 1L,
+      )
+      val coverage = BitmapFactory.decodeFile(
+        File(assetRoot, "stage04_05_waterlight/photo_perimeter/textures/$maskName").absolutePath,
+      )
+      assertNotNull("B15 $colorLane alpha mask must decode", coverage)
+      coverage!!
+      try {
+        val stride = PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
+        val coverageSamples = mesh.centerlineSamples.indices.map { sampleIndex ->
+          val vertex = sampleIndex * 2 * stride
+          val edgeUv = Vec2(mesh.vertices[vertex + 8], mesh.vertices[vertex + 9])
+          val normal = Vec2(mesh.vertices[vertex + 10], mesh.vertices[vertex + 11])
+          val widthPx = mesh.vertices[vertex + 12]
+          val laneNormal = Vec2(mesh.vertices[vertex + 13], mesh.vertices[vertex + 14])
+          val uv = spec.coverageTextureUv(
+            logicalEdgePhotoUv = edgeUv,
+            outwardNormalTopLeft = normal,
+            crossSectionU = 0.5f,
+            meshWidthPx = widthPx,
+            photoWidthPx = frame.width,
+            photoHeightPx = frame.height,
+            frameScaleX = contracts.coverageFrameScaleX,
+            frameScaleY = contracts.coverageFrameScaleY,
+            textureWidthPx = contracts.coverageTextureWidthPx,
+            textureHeightPx = contracts.coverageTextureHeightPx,
+            logicalEdgeOutwardNormalTopLeft = laneNormal,
+          )
+          val x = (uv.x * coverage.width).toInt().coerceIn(0, coverage.width - 1)
+          val y = (uv.y * coverage.height).toInt().coerceIn(0, coverage.height - 1)
+          Triple(mesh.centerlineSamples[sampleIndex], uv, Color.red(coverage.getPixel(x, y)))
+        }
+        val alpha = coverageSamples.map { it.third }
+        val mean = alpha.average()
+        val supportedFraction = alpha.count { it >= 128 }.toDouble() / alpha.size
+        assertTrue("$assetId should follow the authored $colorLane lane: mean=$mean supported=$supportedFraction unsupported=${coverageSamples.filter { it.third < 128 }.take(12)}", mean >= 215.0)
+        assertTrue("$assetId should retain alpha>=128 along >=95% of its curve: $supportedFraction", supportedFraction >= 0.95)
+      } finally {
+        coverage.recycle()
       }
-      val mean = alpha.average()
-      val supportedFraction = alpha.count { it >= 128 }.toDouble() / alpha.size
-      assertTrue("B06 should stay within its authored gold lane: mean=$mean supported=$supportedFraction", mean >= 215.0)
-      assertTrue("B06 should retain alpha>=128 along >=95% of its curve: $supportedFraction", supportedFraction >= 0.95)
-    } finally {
-      coverage.recycle()
+    }
+  }
+
+  @Test
+  fun `B15 lane UV follows the independent mesh cross section and measured source lane`() {
+    val cwd = File(".").canonicalFile
+    val root = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile
+    val assetRoot = File(root, "app/src/main/assets")
+    val contractDir = File(assetRoot, "stage04_05_waterlight/f2")
+    fun json(name: String) = JSONObject(File(contractDir, name).readText())
+    val contracts = F2RuntimeContracts.parse(
+      mesh = json("F2_MESH_GEOMETRY_CONTRACT.json"),
+      material = json("F2_SHADER_MATERIAL_CONTRACT.json"),
+      composite = json("F2_LAYER_COMPOSITE_CONTRACT.json"),
+      motion = json("F2_MOTION_CURVE_CONTRACT.json"),
+    )
+    val samples = listOf(
+      Triple("B03", "secondary_l.png", 0f),
+      Triple("B04", "secondary_l.png", 1f),
+    )
+    val frameWidth = contracts.referenceFrame.width
+    val frameHeight = contracts.referenceFrame.height
+    for ((assetId, textureName, edgeX) in samples) {
+      val spec = contracts.meshSpecs.single { it.assetId == assetId }
+      val normal = Vec2(if (edgeX == 0f) -1f else 1f, 0f)
+      val edgeUv = Vec2(edgeX, 0.5f)
+      val centerUv = spec.coverageTextureUv(
+        edgeUv, normal, 0.5f, 0f, frameWidth, frameHeight,
+        contracts.coverageFrameScaleX, contracts.coverageFrameScaleY,
+        contracts.coverageTextureWidthPx, contracts.coverageTextureHeightPx,
+      )
+      val innerUv = spec.coverageTextureUv(
+        edgeUv, normal, 0f, 20f, frameWidth, frameHeight,
+        contracts.coverageFrameScaleX, contracts.coverageFrameScaleY,
+        contracts.coverageTextureWidthPx, contracts.coverageTextureHeightPx,
+      )
+      val outerUv = spec.coverageTextureUv(
+        edgeUv, normal, 1f, 20f, frameWidth, frameHeight,
+        contracts.coverageFrameScaleX, contracts.coverageFrameScaleY,
+        contracts.coverageTextureWidthPx, contracts.coverageTextureHeightPx,
+      )
+      assertTrue("$assetId coverage must span its own mesh width", kotlin.math.abs(outerUv.x - innerUv.x) > 0.01f)
+      val mask = BitmapFactory.decodeFile(
+        File(assetRoot, "stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_$textureName").absolutePath,
+      )
+      assertNotNull("B15 $textureName must decode", mask)
+      mask!!
+      try {
+        val x = (centerUv.x * mask.width).toInt().coerceIn(0, mask.width - 1)
+        val y = (centerUv.y * mask.height).toInt().coerceIn(0, mask.height - 1)
+      assertTrue("$assetId lane offset must land on the measured B15 stripe at x=$x", Color.red(mask.getPixel(x, y)) >= 128)
+      } finally {
+        mask.recycle()
+      }
     }
   }
 }

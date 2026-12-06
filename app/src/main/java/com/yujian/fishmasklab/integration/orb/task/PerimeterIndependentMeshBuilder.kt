@@ -20,7 +20,7 @@ internal data class PerimeterIndependentMesh(
 
 /** Builds the F2 visual meshes from their own SVG cubic streams; logical-path projection supplies activation only. */
 internal object PerimeterIndependentMeshBuilder {
-  private const val FLOATS_PER_VERTEX = PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX
+  const val FLOATS_PER_VERTEX = 15
 
   fun build(
     asset: CompiledSvgAsset,
@@ -81,6 +81,8 @@ internal object PerimeterIndependentMeshBuilder {
     val sw = surfaceWidthPx.coerceAtLeast(1).toFloat()
     val sh = surfaceHeightPx.coerceAtLeast(1).toFloat()
     val photoW = liveTable.geometry.widthPx.coerceAtLeast(1f)
+    val photoH = liveTable.geometry.heightPx.coerceAtLeast(1f)
+    val livePhoto = liveTable.geometry.photo
     val baseWidth = spec.baseWidthPhotoW * photoW
     val vertices = FloatArray(samples.size * 2 * FLOATS_PER_VERTEX)
     val widthSamplesPx = FloatArray(samples.size)
@@ -127,9 +129,21 @@ internal object PerimeterIndependentMeshBuilder {
       val ny = -normal.y * 2f / sh
       val progress = anchor.progress.coerceIn(0f, 1f)
       val loopU = PerimeterRibbonMeshBuilder.closedLoopU(anchor.side, progress)
+      val edgePhotoUv = Vec2(
+        ((if (spec.coverageAnchorMode == "INDEPENDENT_MESH_CENTERLINE") center.x else anchor.position.x) - livePhoto.leftPx)
+          .div(photoW).coerceIn(-0.25f, 1.25f),
+        ((if (spec.coverageAnchorMode == "INDEPENDENT_MESH_CENTERLINE") center.y else anchor.position.y) - livePhoto.topPx)
+          .div(photoH).coerceIn(-0.25f, 1.25f),
+      )
 
-      write = putVertex(vertices, write, pInner, progress, 0f, loopU, sourceProgress, nx, ny, sw, sh)
-      write = putVertex(vertices, write, pOuter, progress, 1f, loopU, sourceProgress, nx, ny, sw, sh)
+      write = putVertex(
+        vertices, write, pInner, progress, 0f, loopU, sourceProgress, nx, ny,
+        edgePhotoUv, normal, anchor.outwardNormal, totalWidth, sw, sh,
+      )
+      write = putVertex(
+        vertices, write, pOuter, progress, 1f, loopU, sourceProgress, nx, ny,
+        edgePhotoUv, normal, anchor.outwardNormal, totalWidth, sw, sh,
+      )
     }
     check(write == vertices.size && vertices.all(Float::isFinite)) { "F2_MESH_VERTEX_DATA_INVALID:${spec.assetId}" }
     val mappedControls = referenceCubics.flatMap { listOf(it.p0, it.p1, it.p2, it.p3) }.map(mapPoint)
@@ -348,6 +362,10 @@ internal object PerimeterIndependentMeshBuilder {
     curveProgress: Float,
     nx: Float,
     ny: Float,
+    edgePhotoUv: Vec2,
+    coverageNormal: Vec2,
+    logicalEdgeOutwardNormal: Vec2,
+    coverageWidthPx: Float,
     width: Float,
     height: Float,
   ): Int {
@@ -360,6 +378,13 @@ internal object PerimeterIndependentMeshBuilder {
     target[index++] = curveProgress
     target[index++] = nx
     target[index++] = ny
+    target[index++] = edgePhotoUv.x
+    target[index++] = edgePhotoUv.y
+    target[index++] = coverageNormal.x
+    target[index++] = coverageNormal.y
+    target[index++] = coverageWidthPx
+    target[index++] = logicalEdgeOutwardNormal.x
+    target[index++] = logicalEdgeOutwardNormal.y
     return index
   }
 }

@@ -176,6 +176,12 @@
       "failure": "The existing source-edit regression tried to mutate the previous B03 M 8 132 literal, which is absent from the new active v1.6 path starting at M 6 132.",
       "fix": "Update the test fixture to replace the active M 6 132 anchor with M 12 127 while keeping its source-edit fingerprint assertion.",
       "verification": "Targeted Stage04_05SvgPathCompilerTest passed, followed by the full 126-test JVM/Robolectric suite and AndroidTest Kotlin compilation."
+    },
+    {
+      "id": "F2-B15-PER-PATH-ANCHOR-CROSS-SECTION-AND-TEXEL-NORMAL",
+      "failure": "Exact Main 3547214 API36 still showed a thin frame and weak B03/B04 contribution. A first logical-edge/cross-section repair used fixed texture-X lane offsets; B06 coverage fell to 38.9%. Applying the lane offset along the independent SVG normal improved support only to 72.2%, because B05/B06 are already lane-fitted source centerlines and the independent curve normal differs from the logical edge normal at the lower-right turn.",
+      "fix": "Store separate independent mesh and logical-edge normals in the F2 vertex stream. Declare per-path coverage anchor modes: B02-B04 use logical edge arcs with lane distance applied inward along the transformed logical-edge normal in B15 texel space; B05/B06 use their already-calibrated independent mesh centerlines with zero extra lane offset; B07-B10 use event-activated mesh support. Keep B15 alpha multiplicative.",
+      "verification": "B03/B04 measured stripe UV tests and B05/B06 actual centerline-to-mask tests pass after the mode correction. Full local regression, AndroidTest compilation and exact-head API36 revalidation are pending."
     }
   ]
 }

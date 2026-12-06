@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v1.7",
+  "schemaVersion": "fish-mask-f2-shader-material-v1.8",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
@@ -38,14 +38,14 @@
     "spaces": {
       "B13": "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV",
       "B14": "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV",
-      "B15": "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV",
+      "B15": "LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV",
       "B16": "EVENT_LOCAL_RIBBON_UV",
       "B17": "LIVE_PERIMETER_ARC_NORMALIZED"
     },
     "coverageSampling": {
-      "inputSpace": "UNCLAMPED_LIVE_PHOTO_FRAME_NORMALIZED",
-      "outputSpace": "B15_AUTHORED_MAIN_LANE_CENTERLINE",
-      "formula": "0.5 + (photoUv - 0.5) * photoFrameScale",
+      "inputSpace": "LOGICAL_PHOTO_EDGE_ANCHOR_PLUS_MESH_CROSS_SECTION",
+      "outputSpace": "PER_PATH_B15_LANE_CENTERLINE_UV",
+      "formula": "edgePhotoUv = logicalEdgeAnchorUv + meshOutwardNormalTopLeft * ((crossSectionU - 0.5) * meshWidthPx * uF2WidthScale / photoFramePx.zw); baseUv = 0.5 + (edgePhotoUv - 0.5) * photoFrameScale; textureNormal = normalize(logicalEdgeOutwardNormalTopLeft * (photoFrameScale * sourceTextureSizePx / photoFramePx.zw)); coverageUv = baseUv - textureNormal * laneOffsetTexturePx / sourceTextureSizePx",
       "sourceMask": "B15_alpha_coverage_main_l.png",
       "sourceTextureSizePx": [
         512,
@@ -71,7 +71,7 @@
         "gold": 13.5
       },
       "alignmentMethod": "alpha>=128 run midpoint at the central horizontal/vertical cross; photo-space geometry offset is derived from centerline offset divided by photoFrameScale and scaled to the live photo dimensions",
-      "meshUvOffsetApplication": "For B03/B04, anchor the B15 sample X coordinate to the declared live photo edge and apply the signed lane pixel offset divided by sourceTextureSizePx.x; preserve the live Y coordinate and keep authored B15 alpha multiplicative.",
+      "meshUvOffsetApplication": "For B02-B04, apply the measured lane distance inward along the projected logical-edge normal in B15 texel space: B02=0, B03/B04=9.5 texture pixels. B05/B06 follow their already-calibrated independent source centerlines with zero extra offset. Preserve B15 alpha multiplicatively.",
       "alphaThresholdRunsAtCenter": {
         "sourceAlphaThreshold": 128,
         "secondaryLeftPx": [
@@ -84,20 +84,25 @@
         ],
         "measurement": "actual B15_alpha_coverage_secondary_l.png alpha>=128 runs at the central horizontal cross; unmodified authored texture"
       },
-      "pathSpecificPhotoEdgeLaneMappings": {
-        "B03": {
-          "photoEdgeAnchor": "LEFT",
-          "laneCenterlineOffsetTexturePx": 9.5
-        },
-        "B04": {
-          "photoEdgeAnchor": "RIGHT",
-          "laneCenterlineOffsetTexturePx": -9.5
-        },
-        "otherPaths": {
-          "photoEdgeAnchor": "NONE",
-          "laneCenterlineOffsetTexturePx": 0.0
-        },
-        "application": "After live photo-frame UV calculation, anchor X to the declared photo edge, preserve Y, then add laneCenterlineOffsetTexturePx/sourceTextureSizePx.x. This maps the exterior path into the measured secondary lane independent of live aspect ratio; B15 alpha is still multiplied."
+      "pathSpecificLaneCenterlineOffsetsTexturePx": {
+        "B02": 0.0,
+        "B03": 9.5,
+        "B04": 9.5,
+        "B05": 0.0,
+        "B06": 0.0
+      },
+      "geometrySeparation": "B02-B04 coverage coordinates follow the logical edge arc plus independent mesh cross-section; B05/B06 follow their admitted, lane-fitted independent mesh centerlines; corners use event-local mesh support.",
+      "laneOffsetDirection": "INWARD_ALONG_PROJECTED_LOGICAL_EDGE_NORMAL_IN_MASK_TEXEL_SPACE",
+      "pathSpecificAnchorModes": {
+        "B02": "LOGICAL_EDGE_ARC",
+        "B03": "LOGICAL_EDGE_ARC",
+        "B04": "LOGICAL_EDGE_ARC",
+        "B05": "INDEPENDENT_MESH_CENTERLINE",
+        "B06": "INDEPENDENT_MESH_CENTERLINE",
+        "B07": "EVENT_ACTIVATED_MESH",
+        "B08": "EVENT_ACTIVATED_MESH",
+        "B09": "EVENT_ACTIVATED_MESH",
+        "B10": "EVENT_ACTIVATED_MESH"
       }
     }
   },
@@ -208,7 +213,7 @@
     "P07_DROPLET_SPARKLE": true,
     "P08_EVENT_LOCAL_BLOOM": true
   },
-  "coverageRule": "B02-B06 water-body alpha is multiplied by the selected B15 lane after the path-specific photo-edge-to-lane mapping. The mapping preserves authored zero-alpha gaps. B07-B10 use their bounded independent mesh geometry multiplied by real corner-arrival activation; B16 bloom remains a separate event-gated highlight.",
+  "coverageRule": "B02-B06 water-body alpha is multiplied by the selected B15 lane sampled at the per-path anchor mode and independent mesh cross-section. B02-B04 use logical-edge anchors and measured inward lane distance; B05/B06 use their already-calibrated independent source centerlines without additional offset. Zero B15 coverage remains zero. B07-B10 use their bounded independent mesh geometry multiplied by real corner-arrival activation; B16 bloom remains a separate event-gated highlight.",
   "flowMap": {
     "assetId": "B13",
     "channels": {

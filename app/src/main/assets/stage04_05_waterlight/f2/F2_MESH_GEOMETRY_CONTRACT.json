@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.6",
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.7",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
   "sourceRevision": "F2.1-reference-derived-v1.6",
   "referenceFrame": {
@@ -27,7 +27,7 @@
     "adaptiveErrorTargetPx": 0.5,
     "maximumSamplesPerPath": 2048,
     "zeroLengthThresholdPx": 0.01,
-    "coverageRemapApplication": "after_path_specific_photo_edge_anchor_before_B15_texture_lookup",
+    "coverageRemapApplication": "from each sample logical edge arc plus the independent mesh cross-section, then apply the path-specific B15 lane-centerline offset before texture lookup",
     "widthProfile": {
       "coordinate": "INDEPENDENT_SOURCE_PATH_NORMALIZED_ARC_0_TO_1",
       "interpolation": "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS",
@@ -37,6 +37,19 @@
         0.2,
         1.8
       ]
+    },
+    "coverageVertexAttributes": {
+      "logicalPhotoEdgeAnchorUv": "live_photo_frame_normalized_from_nearest_logical_edge_arc_for_B02-B04",
+      "outwardNormal": "independent_mesh_unit_normal_in_top_left_pixel_space",
+      "crossSection": "independent_mesh_u_0_to_1_and_mapped_width_px",
+      "coverageUvFormula": "edgeUv=coverageAnchorMode(anchorPosition); photoUv=edgeUv+meshOutwardNormal*((u-0.5)*meshWidthPx*dynamicWidthScale/photoFramePx.zw); baseUv=0.5+(photoUv-0.5)*photoFrameScale; textureNormal=normalize(logicalEdgeOutwardNormal*(photoFrameScale*sourceTextureSizePx/photoFramePx.zw)); coverageUv=baseUv-textureNormal*laneOffsetTexturePx/sourceTextureSizePx",
+      "dynamicWidthScale": "uF2WidthScale",
+      "outsidePhotoGeometry": "sample logical edge anchor; preserve independent visual vertex outside the photo frame",
+      "logicalEdgeOutwardNormal": "per-sample outward unit normal from the nearest live logical perimeter arc, distinct from the independent visual mesh normal",
+      "crossSectionNormal": "independent mesh unit normal in top-left pixel coordinates",
+      "laneOffsetNormal": "logical edge unit normal in top-left pixel coordinates",
+      "independentMeshCenterlineUv": "live_photo_frame_normalized_from_B05-B06_independent_mesh_centerline",
+      "coverageAnchorMode": "per-path contract selects logical edge arc or already-calibrated independent source centerline"
     }
   },
   "requiredSvgCommands": [
@@ -69,9 +82,8 @@
       "motionProfileId": "PERIMETER_MAIN",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
-      "coveragePhotoEdgeAnchor": "NONE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "Keep B15 main-lane alpha multiplicative while the v1.6 contour adds larger, unequal low-frequency edge excursions in the same live photo-local frame.",
+      "coverageMappingRationale": "Sample main B15 coverage along its own logical edge arc and independent mesh cross-section; preserve source alpha on exterior contour excursions.",
       "widthProfile": [
         0.58,
         1.08,
@@ -82,7 +94,8 @@
         0.76,
         1.42,
         0.52
-      ]
+      ],
+      "coverageAnchorMode": "LOGICAL_EDGE_ARC"
     },
     {
       "assetId": "B03",
@@ -99,9 +112,8 @@
       "motionProfileId": "SECONDARY_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
-      "coveragePhotoEdgeAnchor": "LEFT",
       "coverageLaneOffsetTexturePx": 9.5,
-      "coverageMappingRationale": "Preserve the authored B15 secondary alpha and edge anchor while v1.6 moves the independent exterior ribbon farther from the main edge and broadens its authored mesh width.",
+      "coverageMappingRationale": "Use the independent left mesh cross-section and the measured +9.5 px offset into the authored secondary B15 lane.",
       "widthProfile": [
         0.42,
         1.18,
@@ -112,7 +124,8 @@
         1.78,
         0.84,
         0.36
-      ]
+      ],
+      "coverageAnchorMode": "LOGICAL_EDGE_ARC"
     },
     {
       "assetId": "B04",
@@ -129,9 +142,8 @@
       "motionProfileId": "SECONDARY_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
-      "coveragePhotoEdgeAnchor": "RIGHT",
-      "coverageLaneOffsetTexturePx": -9.5,
-      "coverageMappingRationale": "Preserve the authored B15 secondary alpha and edge anchor while v1.6 moves the independent exterior ribbon farther from the main edge and broadens its authored mesh width.",
+      "coverageLaneOffsetTexturePx": 9.5,
+      "coverageMappingRationale": "Use the independent right mesh cross-section and move inward by the measured 9.5 px distance along its logical-edge normal into the authored secondary B15 lane.",
       "widthProfile": [
         0.6,
         1.62,
@@ -142,7 +154,8 @@
         1.38,
         0.58,
         0.96
-      ]
+      ],
+      "coverageAnchorMode": "LOGICAL_EDGE_ARC"
     },
     {
       "assetId": "B05",
@@ -159,9 +172,8 @@
       "motionProfileId": "EMERALD_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
-      "coveragePhotoEdgeAnchor": "NONE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping. v1.5 retains this frozen path source and uses a mild authored width profile.",
+      "coverageMappingRationale": "The admitted B05 source candidate is already authored on the emerald B15 lane; follow its independent mesh centerline and cross-section with zero extra lane displacement.",
       "widthProfile": [
         0.72,
         1.08,
@@ -172,7 +184,8 @@
         0.78,
         1.2,
         0.72
-      ]
+      ],
+      "coverageAnchorMode": "INDEPENDENT_MESH_CENTERLINE"
     },
     {
       "assetId": "B06",
@@ -189,9 +202,8 @@
       "motionProfileId": "GOLD_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
-      "coveragePhotoEdgeAnchor": "NONE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping. v1.5 retains this frozen path source and uses a mild authored width profile.",
+      "coverageMappingRationale": "The admitted B06 v1.2 source candidate is already fitted to the gold B15 lane, including the lower-right turn; follow its independent mesh centerline and cross-section with zero extra lane displacement.",
       "widthProfile": [
         0.65,
         1.16,
@@ -202,7 +214,8 @@
         0.7,
         1.26,
         0.62
-      ]
+      ],
+      "coverageAnchorMode": "INDEPENDENT_MESH_CENTERLINE"
     },
     {
       "assetId": "B07",
@@ -219,9 +232,8 @@
       "motionProfileId": "CORNER_TOP_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
-      "coveragePhotoEdgeAnchor": "NONE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping.",
+      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
       "widthProfile": [
         0.48,
         1.12,
@@ -232,7 +244,8 @@
         1.22,
         0.82,
         0.46
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH"
     },
     {
       "assetId": "B08",
@@ -249,9 +262,8 @@
       "motionProfileId": "CORNER_TOP_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
-      "coveragePhotoEdgeAnchor": "NONE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping.",
+      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
       "widthProfile": [
         0.5,
         1.4,
@@ -262,7 +274,8 @@
         0.72,
         1.22,
         0.48
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH"
     },
     {
       "assetId": "B09",
@@ -279,9 +292,8 @@
       "motionProfileId": "CORNER_BOTTOM_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
-      "coveragePhotoEdgeAnchor": "NONE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping.",
+      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
       "widthProfile": [
         0.44,
         0.96,
@@ -292,7 +304,8 @@
         1.54,
         0.76,
         0.42
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH"
     },
     {
       "assetId": "B10",
@@ -309,9 +322,8 @@
       "motionProfileId": "CORNER_BOTTOM_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
-      "coveragePhotoEdgeAnchor": "NONE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "Use the unmodified live photo-frame B15 mapping.",
+      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
       "widthProfile": [
         0.48,
         1.36,
@@ -322,7 +334,8 @@
         0.64,
         1.16,
         0.46
-      ]
+      ],
+      "coverageAnchorMode": "EVENT_ACTIVATED_MESH"
     }
   ],
   "derivedGeometry": {
@@ -345,18 +358,25 @@
   },
   "coverageRemap": {
     "scope": [
+      "B02",
       "B03",
-      "B04"
+      "B04",
+      "B05",
+      "B06"
     ],
-    "semantics": "Set only the B15 sample X coordinate to the corresponding live photo edge, then move by the signed authored lane-centerline offset in texture pixels. Preserve the live normalized Y coordinate and multiply the sampled B15 alpha normally.",
-    "edgeMap": [
-      "LEFT -> photoUv.x = 0",
-      "RIGHT -> photoUv.x = 1"
-    ],
-    "textureWidthPx": 512,
-    "leftLaneOffsetTexturePx": 9.5,
-    "rightLaneOffsetTexturePx": -9.5,
+    "semantics": "B02-B04 interpolate each mesh vertex logical edge anchor, independent mesh outward normal, cross-section U and mapped width, then sample B15 after the lane distance is applied inward along the local logical-edge normal. B05/B06 use their already-calibrated independent source centerline and cross-section with zero additional lane offset. Preserve authored B15 alpha multiplicatively; zero coverage remains zero.",
+    "logicalEdgeAnchor": "project each independent source sample onto its nearest declared logical photo-edge arc for coverage coordinates only; do not move or clip the visual mesh vertex",
+    "crossSection": "mesh outward normal in top-left pixel coordinates times (u-0.5)*mappedWidthPx*uF2WidthScale",
+    "laneOffsetsTexturePx": {
+      "B02": 0.0,
+      "B03": 9.5,
+      "B04": 9.5,
+      "B05": 0.0,
+      "B06": 0.0
+    },
     "aspectRatioInvariant": true,
-    "zeroAlphaRemainsZero": true
+    "zeroAlphaRemainsZero": true,
+    "corners": "B07-B10 use event-activated mesh support and do not sample B15",
+    "laneOffsetDirection": "INWARD_ALONG_PROJECTED_LOGICAL_EDGE_NORMAL_IN_MASK_TEXEL_SPACE"
   }
 }

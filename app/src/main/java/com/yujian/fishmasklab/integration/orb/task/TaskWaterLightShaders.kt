@@ -445,6 +445,10 @@ precision highp int;
 layout(location = 0) in vec2 aPosNdc;
 layout(location = 1) in vec4 aArcU;      // x = logical side progress, y = crossU, z = closed-loop U, w = authored curve progress
 layout(location = 2) in vec2 aNormalNdc; // Outward unit normal scaled into NDC per px
+layout(location = 3) in vec2 aCoverageEdgeUv; // Logical photo-edge anchor in live photo-normalized coordinates
+layout(location = 4) in vec2 aCoverageNormal; // Mesh-local outward normal in top-left pixel coordinates
+layout(location = 5) in float aCoverageWidthPx; // Actual mapped width at this independent curve sample
+layout(location = 6) in vec2 aCoverageLaneNormal; // Projected logical photo-edge normal in top-left pixel coordinates
 
 uniform float uFlowTime;
 uniform int uLayerKind;  // 0=L1 IceBlue, 1=L2 EmeraldVeil, 2=L3 GoldFilament
@@ -466,6 +470,10 @@ out float vLoopU;
 out float vCurveU;
 out float vWave;
 out vec2 vNormalDir;
+out vec2 vCoverageEdgeUv;
+out vec2 vCoverageNormal;
+out float vCoverageWidthPx;
+out vec2 vCoverageLaneNormal;
 
 void main() {
     vArcU = aArcU.xy;
@@ -473,6 +481,10 @@ void main() {
     float u = aArcU.y;
     vLoopU = aArcU.z;
     vCurveU = aArcU.w;
+    vCoverageEdgeUv = aCoverageEdgeUv;
+    vCoverageNormal = normalize(aCoverageNormal + vec2(1e-5, 0.0));
+    vCoverageWidthPx = aCoverageWidthPx * (uUseF2Material == 1 ? uF2WidthScale : 1.0);
+    vCoverageLaneNormal = normalize(aCoverageLaneNormal + vec2(1e-5, 0.0));
 
     // True outward unit normal in OpenGL UV orientation (+X right, +Y up) for P0-4 liquid refraction
     vNormalDir = normalize(aNormalNdc + vec2(1e-5, 0.0));
@@ -525,6 +537,10 @@ in float vLoopU;
 in float vCurveU;
 in float vWave;
 in vec2 vNormalDir;
+in vec2 vCoverageEdgeUv;
+in vec2 vCoverageNormal;
+in float vCoverageWidthPx;
+in vec2 vCoverageLaneNormal;
 
 out vec4 fragColor;
 
@@ -598,8 +614,8 @@ uniform float uBottomContactActivation;
 uniform float uTopJoinActivation;
 uniform float uF2CoverageEnabled;
 uniform vec2 uF2CoverageFrameScale;
-uniform vec2 uF2CoverageUvOffset;
-uniform float uF2CoveragePhotoEdgeAnchor;
+uniform vec2 uF2CoverageTextureSizePx;
+uniform float uF2CoverageLaneOffsetTexturePx;
 uniform int uF2DebugPassMask;
 uniform int uF2DebugWireframe;
 uniform int uF2ResourceSeed;
@@ -628,24 +644,24 @@ vec2 livePhotoFrameUv() {
     ), vec2(0.0), vec2(1.0));
 }
 
-vec2 livePhotoFrameUvUnclamped() {
-    vec2 photoSize = max(uPhotoFramePx.zw, vec2(1.0));
-    float androidY = uFboSize.y - gl_FragCoord.y;
-    return vec2(
-        (gl_FragCoord.x - uPhotoFramePx.x) / photoSize.x,
-        (androidY - uPhotoFramePx.y) / photoSize.y
-    );
-}
-
 void main() {
     float s = vArcU.x;
     float u = vArcU.y;
     vec2 ribbonUv = vec2(fract(vLoopU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
     vec2 f2MaterialUv = vec2(fract(vCurveU + uGeometryPhase * 0.15915494), clamp(1.0 - u, 0.0, 1.0));
-    vec2 f2CoveragePhotoUv = livePhotoFrameUvUnclamped();
-    if (uF2CoveragePhotoEdgeAnchor < -0.5) f2CoveragePhotoUv.x = 0.0;
-    else if (uF2CoveragePhotoEdgeAnchor > 0.5) f2CoveragePhotoUv.x = 1.0;
-    vec2 f2CoverageUv = vec2(0.5) + (f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale + uF2CoverageUvOffset;
+    // B15 is a lane-local coverage field. Resolve it from the logical edge arc and this
+    // independent mesh's own cross-section so source-curve excursions are not clipped
+    // back to the shared rounded-photo raster edge.
+    float coverageOffsetPx = (u - 0.5) * vCoverageWidthPx;
+    vec2 f2CoveragePhotoUv = vCoverageEdgeUv +
+        vCoverageNormal * (coverageOffsetPx / max(uPhotoFramePx.zw, vec2(1.0)));
+    vec2 f2CoverageBaseUv = vec2(0.5) + (f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale;
+    vec2 f2CoverageTextureNormal = normalize(
+        vCoverageLaneNormal * (uF2CoverageFrameScale * uF2CoverageTextureSizePx / max(uPhotoFramePx.zw, vec2(1.0)))
+        + vec2(1e-5, 0.0));
+    vec2 f2CoverageLaneOffsetUv = -f2CoverageTextureNormal *
+        (uF2CoverageLaneOffsetTexturePx / max(uF2CoverageTextureSizePx, vec2(1.0)));
+    vec2 f2CoverageUv = f2CoverageBaseUv + f2CoverageLaneOffsetUv;
     vec2 photoUv = livePhotoFrameUv();
 
     if (uRevealProgress <= 0.001 && uCoverageComplete < 0.5) discard;

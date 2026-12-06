@@ -988,12 +988,19 @@ class PerimeterWaterLightRenderer(
           val uvSpaces = contracts.textureCoordinateSpaces
           check(uvSpaces["B13"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV" &&
             uvSpaces["B14"] == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV" &&
-            uvSpaces["B15"] == "LIVE_PHOTO_FRAME_TO_AUTHORED_MASK_CENTERLINE_UV"
+            uvSpaces["B15"] == "LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV"
           ) { "F2_MATERIAL_UV_CONTRACT_INVALID" }
           rProg.setVec2("uF2CoverageFrameScale", contracts.coverageFrameScaleX, contracts.coverageFrameScaleY)
-          val coverageMapping = spec.coverageShaderMapping(contracts.coverageTextureWidthPx)
-          rProg.setFloat("uF2CoveragePhotoEdgeAnchor", coverageMapping.photoEdgeAnchor)
-          rProg.setVec2("uF2CoverageUvOffset", coverageMapping.uvOffset.x, coverageMapping.uvOffset.y)
+          val coverageMapping = spec.coverageShaderMapping(
+            contracts.coverageTextureWidthPx,
+            contracts.coverageTextureHeightPx,
+          )
+          rProg.setVec2(
+            "uF2CoverageTextureSizePx",
+            contracts.coverageTextureWidthPx,
+            contracts.coverageTextureHeightPx,
+          )
+          rProg.setFloat("uF2CoverageLaneOffsetTexturePx", coverageMapping.laneOffsetTexturePx)
           rProg.setInt("uF2DebugPassMask", f2MaterialPassMask(enabledMaterialPasses))
           rProg.setInt("uF2DebugWireframe", if (debugOptions.showF2Wireframe) 1 else 0)
           rProg.setFloat("uBottomContactActivation", snapshot.contactIntensity)
@@ -1680,7 +1687,8 @@ class PerimeterWaterLightRenderer(
         )
         gpuMesh.builtMesh = mesh
         gpuMesh.lastIdentity = identity
-        gpuMesh.vertexCount = mesh.vertices.size / PerimeterRibbonMeshBuilder.FLOATS_PER_VERTEX
+        gpuMesh.vertexCount = mesh.vertices.size / PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
+        val f2StrideBytes = PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX * 4
         GLES30.glBindVertexArray(gpuMesh.vao)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, gpuMesh.vbo)
         GLES30.glBufferData(
@@ -1690,11 +1698,19 @@ class PerimeterWaterLightRenderer(
           GLES30.GL_STATIC_DRAW,
         )
         GLES30.glEnableVertexAttribArray(0)
-        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
+        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 0)
         GLES30.glEnableVertexAttribArray(1)
-        GLES30.glVertexAttribPointer(1, 4, GLES30.GL_FLOAT, false, strideBytes, 8)
+        GLES30.glVertexAttribPointer(1, 4, GLES30.GL_FLOAT, false, f2StrideBytes, 8)
         GLES30.glEnableVertexAttribArray(2)
-        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, strideBytes, 24)
+        GLES30.glVertexAttribPointer(2, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 24)
+        GLES30.glEnableVertexAttribArray(3)
+        GLES30.glVertexAttribPointer(3, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 32)
+        GLES30.glEnableVertexAttribArray(4)
+        GLES30.glVertexAttribPointer(4, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 40)
+        GLES30.glEnableVertexAttribArray(5)
+        GLES30.glVertexAttribPointer(5, 1, GLES30.GL_FLOAT, false, f2StrideBytes, 48)
+        GLES30.glEnableVertexAttribArray(6)
+        GLES30.glVertexAttribPointer(6, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 52)
         val elapsedMs = (android.os.SystemClock.elapsedRealtimeNanos() - buildStartNs) / 1_000_000f
         val sourcePath = source.paths.single { it.pathId == mesh.sourcePathId }
         RuntimeBreadcrumbStore.record(

@@ -216,11 +216,20 @@
   },
   "visualClaimsAllowed": false,
   "activeCandidate": {
-    "basedOnMainSha": "3e823b315dd5dab9b74c240234117addb80de66d",
-    "geometry": "v1.6 B02-B04; prior versioned geometry retained for other meshes",
-    "optics": "v1.7",
-    "localTests": "126 JVM/Robolectric pass; AndroidTest Kotlin compilation pass",
-    "exactHeadApi36": "PENDING",
-    "G11": "FAIL_UNTIL_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
+    "basedOnMainSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+    "geometry": "v1.6 B02-B04 and previously declared independent B05-B10 paths",
+    "meshContract": "fish-mask-f2-mesh-geometry-v1.7: per-path anchor modes, independent cross-section and logical-edge normal",
+    "materialContract": "fish-mask-f2-shader-material-v1.8: B15 texture-space lane remapping",
+    "localTests": "127 JVM/Robolectric pass; AndroidTest Kotlin compilation and contract verifier pass",
+    "exactHeadApi36": "PENDING_PUSH_AND_HOSTED_RENDER",
+    "G11": "FAIL_UNTIL_NEW_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
+  },
+  "lastExactHeadVisualOutcome": {
+    "run": "47596636730",
+    "sourceSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+    "nativeArtifact": "15965717728",
+    "image": "KF02_PERIMETER_COMPLETE.png",
+    "manualReview": "FAIL: pale thin rounded frame; B03/B04 contributions weak against the two references.",
+    "nextAction": "Render the current B15 mapping candidate on exact-head hosted API36 and manually compare the native KF02 and path/material ablations."
   }
 }

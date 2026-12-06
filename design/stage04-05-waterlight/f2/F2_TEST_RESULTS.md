@@ -155,3 +155,12 @@ Local validation complete for the v1.3 source geometry and Inspector frame-captu
 - 18 F2 design JSON files and 67 SVG files parsed; `git diff --check` — PASS.
 - Android SDK metadata v4 compatibility and missing `app/google-services.json` warnings remain present; no temporary SDK package or Google Services config was installed/created. No local emulator was started.
 - This validates source/contracts only. The API36 exact-head renderer capture, GPU ablations and manual G11 review are pending; no visual pass is claimed.
+
+## Local v1.7/v1.8 B15 coverage mapping candidate — base Main `3547214b2566ed3458c545cf9c0e48e08e15130a` — 2026-12-06
+
+- Full JDK21 `:app:testDebugUnitTest` — PASS: 127 tests across 38 XML reports, 0 failures, 0 errors, 0 skipped.
+- `:app:compileDebugAndroidTestKotlin` — PASS.
+- `python scripts/verify_f2_runtime_contracts.py` — PASS; design contracts and APK runtime contracts synchronize.
+- B03/B04 edge lane checks — PASS against measured secondary-mask alpha runs; B05/B06 mapped Mesh centerlines — PASS against the actual emerald/gold L8 mask pixels at >=95% support.
+- F2 JSON parsing and `git diff --check` — PASS.
+- Local source now carries B15 anchor modes, independent mesh cross-section and separate logical-edge normals. No local emulator was run. Exact-head hosted API36 render and manual G11 review remain pending; the previous exact Main KF02 still fails manual fidelity review.

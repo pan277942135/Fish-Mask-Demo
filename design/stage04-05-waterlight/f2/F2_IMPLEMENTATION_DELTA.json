@@ -1,7 +1,7 @@
 {
   "schemaVersion": "fish-mask-f2-implementation-delta-v1.1",
   "taskId": "FISH_MASK_F2_V11_HIGH_FIDELITY_MESH_OPTICAL_RENDERING_ARM64",
-  "sourceBaseSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+  "sourceBaseSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
   "implementedChanges": [
     {
       "id": "RC-01/02",
@@ -62,30 +62,35 @@
     {
       "id": "V1.6-BOUNDED-WATER-EDGE-OPTICS-CANDIDATE",
       "change": "Raise ICE/secondary/corner base alpha within the task range and F1 frozen layer caps, then tune the local P04 cross-section highlight profile within its contract ceiling. B15 remains strictly multiplicative and zero coverage stays transparent. Exact-head framebuffer verification is pending."
+    },
+    {
+      "id": "V1.7-INDEPENDENT-B15-ANCHOR-CROSS-SECTION-AND-LANE-NORMAL",
+      "change": "Replace shared gl_FragCoord B15 sampling with per-vertex logical-edge or authored mesh-centerline anchors, independent mesh cross-section normal/width, separate logical-edge normal and measured inward mask-texel lane distance. B02-B04 use logical anchors; B05/B06 use their already lane-fitted source centers; B07-B10 retain event support. B15 zero-alpha remains multiplicative."
     }
   ],
   "localSoftwareVerification": {
-    "jvmRobolectric": "JDK21 :app:testDebugUnitTest passed 125 tests across 38 XML reports; 0 failures, errors, or skips. Includes F2RuntimeContractsTest and Stage04_05SvgPathCompilerTest.",
-    "androidTestCompilation": ":app:compileDebugAndroidTestKotlin passed on the v1.5/v1.6 worktree.",
-    "targetedRuntimeTests": "F2RuntimeContractsTest and Stage04_05SvgPathCompilerTest passed; F2 runtime-contract/source-to-manifest verifier passed.",
-    "runtimeContracts": "Four authority contracts synchronized to APK assets; all v1.5 source paths and path-to-GPU manifest entries are connected.",
-    "sourceDiff": "git diff --check passed; 17 F2 JSON documents parsed.",
-    "apkInventory": "Current Main dd61 ARM64 artifact is intermediate; the local v1.5/v1.6 worktree has not yet produced an APK."
+    "jvmRobolectric": "JDK21 full :app:testDebugUnitTest passed 127 tests in 38 XML reports; 0 failures, errors or skips.",
+    "androidTestCompilation": ":app:compileDebugAndroidTestKotlin passed after the 15-float F2 mesh layout and B15 anchor-mode changes.",
+    "targetedRuntimeTests": "F2RuntimeContractsTest and Stage04_05SvgPathCompilerTest pass, including B03/B04 measured secondary-mask UV checks and B05/B06 actual source-centerline support checks.",
+    "runtimeContracts": "F2 mesh schema v1.7 and shader material schema v1.8 synchronize into APK assets; scripts/verify_f2_runtime_contracts.py passes.",
+    "sourceDiff": "All F2 JSON documents parse; git diff --check passed. No emulator run was started in Cloud.",
+    "apkInventory": "This candidate has not yet produced an APK. The prior exact Main ARM64 artifact predates this source change."
   },
   "latestEditsRequireRerun": [
-    "Run exact-head API36 after a normal fast-forward Main push; inspect the native KF02 and B02-B10/P01-P08 framebuffer ablations.",
-    "Continue geometry-first remediation if G11 remains visually deficient; package final ARM64 APK/evidence only from the accepted final source."
+    "Commit and fast-forward push this candidate on Main, then run exact-head GitHub Actions with hosted KVM/API36.",
+    "Inspect the native KF02 against both reference images and review B02-B10/P01-P08 framebuffer ablations; G11 remains FAIL until manual review passes.",
+    "Package the final exact-head ARM64 Debug APK and diagnostic evidence only after accepted final source; keep Issue #2 open meanwhile."
   ],
   "knownUnverified": [
-    "Exact-head API36 production screenshot, B02-B10 pixels, and P01-P08 ablations for v1.5/v1.6",
-    "Final geometry/control-point-to-runtime pixel fidelity",
+    "Exact-head API36 shader compile, production screenshot and B02-B10/P01-P08 ablations for v1.7/v1.8 candidate",
+    "Manual high-fidelity review of the new production KF02 against both frozen reference images",
     "Repeated controller milestone interval bounds and hardware GPU performance",
     "Final exact-head ARM64 APK/evidence package after G11 passes",
     "HUAWEI CMS-AL20 real hardware acceptance"
   ],
   "latestHostedRun": {
-    "runId": "47585185516",
-    "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+    "runId": "47596636730",
+    "sourceSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
     "basicJvmArm64": "PASS",
     "api36FourPhotoClassifier": "PASS",
     "api36ProductionR1R4": "PASS",
@@ -93,9 +98,19 @@
     "visualInspectorInstrumentation": "PASS",
     "nativeContourCapture": "PASS C25/C50/C75/C100",
     "kf02HighFidelity": "FAIL_MANUAL_REVIEW",
-    "evidenceArtifact": "15960573308",
-    "nativeVisualArtifact": "15961176011",
-    "apkArtifact": "15960880104",
-    "productionRuntimeArtifact": "15960573308"
+    "evidenceArtifact": "15965339096",
+    "nativeVisualArtifact": "15965717728",
+    "apkArtifact": "15964649902",
+    "productionRuntimeArtifact": "15965318596",
+    "classifierArtifact": "15965456788",
+    "junitArtifact": "15965620262"
+  },
+  "latestLocalCandidate": {
+    "basedOnMainSha": "3547214b2566ed3458c545cf9c0e48e08e15130a",
+    "meshContract": "fish-mask-f2-mesh-geometry-v1.7",
+    "materialContract": "fish-mask-f2-shader-material-v1.8",
+    "localVerification": "127 JVM/Robolectric tests / 38 reports pass; AndroidTest Kotlin compilation and F2 contract verifier pass.",
+    "hostedExactHead": "PENDING_PUSH_AND_API36",
+    "manualG11": "FAIL_UNTIL_NEW_NATIVE_CAPTURE_AND_REVIEW"
   }
 }

@@ -147,3 +147,11 @@ The current worktree contains versioned v1.5 paths and per-curve width profiles 
 ## Local verification checkpoint — v1.5 geometry / v1.6 material candidate — 2026-12-06
 
 Based on exact Main `dd61ce010ad4a5ad1099bb34eb41803f3d575b69`, the candidate passes the focused `F2RuntimeContractsTest` and `Stage04_05SvgPathCompilerTest`, the full JDK21 JVM/Robolectric suite (125 tests across 38 XML reports, with 0 failures, errors, or skips), and `:app:compileDebugAndroidTestKotlin`. The F2 contract verifier passes, all 17 F2 JSON documents parse, and `git diff --check` passes. No APK has been built from this worktree yet. The API36 production screenshot and B02-B10/P01-P08 ablations remain pending exact-head Actions; F2-G11 is still FAIL, Issue #2 remains OPEN, and `F2-G15` remains separately `USER_DEVICE_QA_PENDING`.
+
+## Local v1.7/v1.8 B15 mapping repair — based on Main `3547214b2566ed3458c545cf9c0e48e08e15130a` — 2026-12-06
+
+The prior exact-head hosted KF02 still showed a thin pale frame and weak side-ribbon contribution. Source review found the B15 fragment coordinates followed the shared framebuffer/photo frame rather than each independent mesh cross-section. The former B03/B04 X-only anchor also could not define the inward lane direction around the bottom turn. B05/B06 had already-calibrated source centerlines, so projecting them to the main edge and applying a second lane displacement moved them away from their masks.
+
+The local candidate adds per-path coverage anchor modes, a 15-float F2-only vertex stream, a mesh normal for cross-section coverage, and a separate logical-edge normal for B03/B04 lane movement in B15 texel space. B05/B06 retain their independent lane-fitted centerlines with zero extra offset; B07-B10 remain event-activated. B15 alpha is still the strict multiplicative body gate.
+
+Local verification passes: 127 JVM/Robolectric tests across 38 reports with zero failures/errors/skips, AndroidTest Kotlin compilation, the F2 contract verifier, and JSON/diff checks. API36 hosted rendering of this candidate is pending. The latest exact Main baseline run `47596636730` passed the runtime and Inspector jobs, but manual review rejected its KF02, so G11 remains FAIL and no final APK is claimed. F2-G15 remains `USER_DEVICE_QA_PENDING` for Huawei CMS-AL20 / Android 16.
