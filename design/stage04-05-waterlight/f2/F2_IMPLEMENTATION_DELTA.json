@@ -118,77 +118,84 @@
     "HUAWEI CMS-AL20 / Android 16 user-device acceptance."
   ],
   "latestHostedRun": {
-    "runId": "47657642299",
-    "sourceSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+    "runId": "47668472951",
+    "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
     "status": "ALL_FIVE_JOBS_PASS_MANUAL_G11_FAIL",
-    "basicJvmArm64": "PASS; exact-Main build/full JVM and signed ARM64 package checks passed.",
+    "basicJvmArm64": "PASS: exact-source JVM and signed ARM64 APK verification.",
     "api36FourPhotoClassifier": "PASS_4_OF_4_DETECTIONS_AND_CLASSIFIER_CALLS",
-    "api36ProductionR1R4": "PASS; real same-session R1-R4, snakehead / 黑鱼 handoff and 34-entry diagnostic ZIP verified.",
-    "api36VisualInspector": "PASS_CAPTURE_AND_33_ABLATIONS; manually reviewed native KF02 fails G11.",
-    "nativeVisualArtifact": "15991733130",
-    "evidenceArtifact": "15991603547",
-    "apkArtifact": "15991223217",
-    "productionRuntimeArtifact": "15991511615",
-    "classifierArtifact": "15991701716",
-    "junitArtifact": "15990659265",
-    "kf02HighFidelity": "FAIL; narrow regular cyan perimeter and weak green/gold strands and local glints."
-  },
-  "latestLocalCandidate": {
-    "basedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
-    "candidateState": "LOCAL_UNCOMMITTED_WORKTREE_CHANGE",
-    "geometryRevision": "F2.1-local-support-v1.11; independent B02-B06 widths 0.038/0.036/0.036/0.014/0.012 PhotoW.",
-    "materialRevision": "F2.2-visual-support-profile-v2.4; P01 alpha <=0.35, refraction 0.6-2.5px, P05/P06 gains <=0.50/0.55, event/progress-gated glints.",
-    "localVerification": "128/128 JVM/Robolectric tests / 38 XML reports / 0 failures, errors or skips; AndroidTest Kotlin compile; F2 runtime verifier; JSON mirror parity; git diff --check PASS.",
-    "hostedExactHead": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
-    "manualG11": "FAIL_ON_FC14_EXACT_HEAD; candidate frame remains unverified.",
-    "candidateCommitSha": null,
-    "candidateApkIdentity": "No APK has been built from the local candidate."
-  },
-  "latestCandidateBaseSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
-  "latestProductSourceSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
-  "lastHostedRun": "47657642299",
-  "evidenceIntegrity": "Exact Main fc14cfc19dd0adc3c5913a08e2a18eace756cc66, Actions 47657642299: all five jobs passed. Full real flow, classifier, native capture/Inspector, ARM64 APK and evidence package passed their automated checks. Manual G11 remains FAIL. Local v2.4/v1.11 candidate passed software checks but is not yet committed, hosted, or packaged.",
-  "workingTreeRepair": {
-    "basedOnMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
-    "localVerification": "128 JVM/Robolectric tests across 38 reports (0 failures/errors/skips); 6/6 targeted SVG/mesh tests; AndroidTest Kotlin compile, F2 runtime contract verifier, git diff --check, and exact local commit ARM64 APK signature/closure/manifest pass.",
-    "changes": [
-      "Map source tangent/normal offset components in photo X/Y before resolving into the live perimeter basis, correcting width-vs-height scaling on vertical sides.",
-      "Add an asymmetric portrait-layout regression for a known left-side horizontal normal offset.",
-      "Update the mesh mapping contract and source-to-GPU evidence; no recognition, renderer shader, material, receipt or F1 business behavior changed."
+    "api36ProductionR1R4": "PASS: same-session R1-R4, snakehead / 黑鱼 Result Handoff, verified diagnostic ZIP.",
+    "api36VisualInspector": "PASS_CAPTURE_AND_ABLATIONS; MANUAL_G11_FAIL",
+    "nativeVisualArtifact": "15996662092",
+    "evidenceArtifact": "15996601812",
+    "apkArtifact": "15995991447",
+    "productionRuntimeArtifact": "15996262144",
+    "classifierArtifact": "15996351449",
+    "junitArtifact": "15995782175",
+    "apkSizeBytes": 100052375,
+    "apkSha256": "801847f58d0c54319095f82bcf7f92b1c27102f7080cb3bdaeea5f8153594b42",
+    "apkSupportedAbis": [
+      "arm64-v8a"
     ],
-    "hostedValidation": "BLOCKED_AUTHENTICATED_PUSH_AND_EXACT_HEAD_API36",
-    "visualClaimsAllowed": false,
-    "candidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
-    "candidateApk": {
-      "path": "app/build/outputs/apk/debug/app-debug.apk",
-      "sizeBytes": 100468711,
-      "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
-      "supportedAbis": [
-        "arm64-v8a"
-      ],
-      "nativeLibraries": 6,
-      "lockedRuntimeAssets": 180,
-      "modelAssets": 4,
-      "signature": "PASS_V2",
-      "assetClosure": "PASS"
+    "manualG11": "FAIL: pale regular outline; separate green/gold filaments and localized corner glints remain weak.",
+    "diagnostics": {
+      "P04MeanLocalLumaDelta": 4.4074239875,
+      "P05MeanLocalLumaDelta": 0.9020582381,
+      "P06MeanLocalLumaDelta": 0.8450928935,
+      "P07MeanLocalLumaDelta": 0.0476979486,
+      "B05TargetRoiMeanDelta": 3.9748442171,
+      "B06TargetRoiMeanDelta": 3.4930174419
     }
   },
+  "latestLocalCandidate": {
+    "basedOnMainSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+    "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_5",
+    "geometryRevision": "Independent B02-B10 source meshes and mapping unchanged.",
+    "materialRevision": "F2 shader-material v2.1 / F2.2-localized-waterlight-profile-v2.5: pulsed narrow P04 edge highlight, B15/B17-gated emerald/gold emissive tint, per-corner B11 atlas cells/sizes and diagonal rays.",
+    "localVerification": "128/128 JVM/Robolectric tests / 38 reports / 0 failures, errors or skips; AndroidTest Kotlin compile; F2 contract verifier; design/runtime contract mirror; git diff --check PASS.",
+    "hostedExactHead": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
+    "manualG11": "FAIL_ON_F0D2_EXACT_HEAD; candidate pixels pending.",
+    "candidateCommitSha": null,
+    "candidateApkIdentity": "PENDING_EXACT_HEAD_ACTIONS"
+  },
+  "latestCandidateBaseSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+  "latestProductSourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+  "lastHostedRun": "47668472951",
+  "evidenceIntegrity": "Exact Main f0d2d99cbab3d01d9505bf87838c025d0f3be56a, Actions 47668472951: all five jobs PASS; API36 classifier 4/4, same-session production R1-R4 Result Handoff and verified diagnostic ZIP, native production Renderer/Inspector ablations, signed ARM64 APK and evidence package. Manual G11 FAIL. Local material v2.5 passed software validation; exact-head render and candidate APK pending.",
+  "workingTreeRepair": {
+    "basedOnMainSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+    "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_5",
+    "localVerification": "128 JVM/Robolectric tests / 38 XML reports / 0 failures, errors or skips; :app:compileDebugAndroidTestKotlin; F2 runtime verifier; JSON validation; design/runtime contract mirror parity; git diff --check PASS.",
+    "changes": [
+      "Narrow P04 cross-section support and add a contract-driven source-arc pulse so the highlight no longer forms a broad, nearly continuous edge strip.",
+      "Add bounded B15/B17-gated P05/P06 emissive tints while retaining an authored B17/material-albedo blend.",
+      "Use per-corner B11 cross-sparkle atlas cells and per-asset sizes; add diagonal star rays and preserve event/progress anchoring."
+    ],
+    "hostedValidation": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
+    "visualClaimsAllowed": false,
+    "candidateCommitSha": null
+  },
   "latestCheckpoint": {
-    "sourceBaseSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
-    "runId": "47657642299",
-    "status": "ALL_FIVE_JOBS_PASS_MANUAL_G11_FAIL",
-    "api36BasicJvmArm64": "PASS",
+    "sourceBaseSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+    "runId": "47668472951",
+    "allFiveJobs": "PASS",
+    "api36BasicJvmArm64": "PASS_EXACT_HEAD",
     "api36Classifier": "PASS_4_OF_4",
-    "api36ProductionFullFlow": "PASS_SAME_SESSION_R1_R4_RESULT_HANDOFF_AND_34_ENTRY_DIAGNOSTICS_ZIP",
-    "api36VisualInspector": "PASS_CAPTURE_AND_33_ABLATIONS; MANUAL_KF02_G11_FAIL",
-    "nativeVisualArtifact": "15991733130",
-    "evidenceArtifact": "15991603547",
-    "apkArtifact": "15991223217",
-    "productionRuntimeArtifact": "15991511615",
-    "classifierArtifact": "15991701716",
-    "junitArtifact": "15990659265",
-    "manualG11": "FAIL; weakly separated ribbons/strands/glints; metrics are diagnostic only.",
-    "nextRun": "PENDING_EXACT_HEAD_API36_FOR_LOCAL_V2_4_V1_11_CANDIDATE"
+    "api36ProductionFullFlow": "PASS_SAME_SESSION_R1_R4_RESULT_HANDOFF_AND_DIAGNOSTIC_ZIP_VERIFIED",
+    "api36VisualInspector": "PASS_NATIVE_CAPTURE_AND_GPU_ABLATIONS; MANUAL_G11_FAIL",
+    "nativeVisualArtifact": "15996662092",
+    "evidenceArtifact": "15996601812",
+    "apkArtifact": "15995991447",
+    "productionRuntimeArtifact": "15996262144",
+    "classifierArtifact": "15996351449",
+    "junitArtifact": "15995782175",
+    "apkSizeBytes": 100052375,
+    "apkSha256": "801847f58d0c54319095f82bcf7f92b1c27102f7080cb3bdaeea5f8153594b42",
+    "apkSupportedAbis": [
+      "arm64-v8a"
+    ],
+    "manualG11": "FAIL",
+    "f2G15": "USER_DEVICE_QA_PENDING",
+    "nextAction": "Commit local material v2.5 candidate to Main by normal fast-forward; rerun exact-head API36 and manually review KF02 plus pass ablations."
   },
   "latestCandidateCommitSha": null,
   "latestCandidateApk": null

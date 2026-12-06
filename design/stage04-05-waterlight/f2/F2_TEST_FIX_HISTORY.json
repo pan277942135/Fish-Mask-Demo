@@ -226,6 +226,12 @@
       "failure": "The first post-capture local suite ran with 224 MB available after downloading the 254 MB native visual artifact; 17 Robolectric cases could not create /tmp/robolectric-* directories (No space left on device), alongside the stale .30 assertion.",
       "fix": "Remove the downloaded outer visual/APK artifact archives and obsolete temporary F2 Actions extractions; retain current screenshot/reports and the extracted exact-source APK.",
       "verification": "After cleanup free space increased to 19 GB; a complete rerun passed 128 tests across 38 reports, AndroidTest Kotlin compilation, F2 verifier and diff checks."
+    },
+    {
+      "id": "F2-VISUAL-MATERIAL-V2_5-LOCALIZED-OPTICS",
+      "failure": "Exact Main f0d2 KF02 remained a pale regular outline; P04 delta was 4.407 while P05/P06/P07 were 0.902/0.845/0.048, leaving distinct filaments and local corner highlights weak.",
+      "fix": "Narrow and arc-pulse P04 support; apply bounded B15/B17-gated emerald/gold emission profiles to P05/P06 while retaining authored material tint; select larger non-round corner sparkle atlas cells and add diagonal rays.",
+      "verification": "Local 128 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 contract verifier, design/runtime material contract parity and diff check pass. Exact-head API36 rendering and manual G11 review are pending."
     }
   ]
 }

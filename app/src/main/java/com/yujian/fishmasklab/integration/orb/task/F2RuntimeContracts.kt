@@ -111,6 +111,10 @@ internal data class F2OpticalProfile(
   val edgeHighlightAlphaGain: Float,
   val edgeSpecularEmissionGain: Float,
   val edgeMaximumContribution: Float,
+  val edgeArcPulseCycles: Float,
+  val edgeArcPulseRadiansPerSecond: Float,
+  val edgeArcPulseMinimum: Float,
+  val edgeArcPulsePower: Float,
   val normalMapRefractionGain: Float,
   val flowUvTravelPerSecond: Float,
   val flowPulseRadiansPerSecond: Float,
@@ -124,7 +128,9 @@ internal data class F2OpticalProfile(
       edgeNormalSpecularPower in 1f..24f && edgeNormalSpecularGain in 0f..1f &&
       edgeHighlightAlphaGain in 0f..0.6f && edgeSpecularEmissionGain in 0f..0.5f &&
       normalMapRefractionGain in 0f..2f &&
-      edgeMaximumContribution in 0f..1f && flowUvTravelPerSecond in 0f..0.5f &&
+      edgeMaximumContribution in 0f..1f && edgeArcPulseCycles in 0.25f..6f &&
+      edgeArcPulseRadiansPerSecond in 0.1f..6f && edgeArcPulseMinimum in 0f..0.25f &&
+      edgeArcPulsePower in 1f..8f && flowUvTravelPerSecond in 0f..0.5f &&
       flowPulseRadiansPerSecond in 0.5f..12f && flowCrestRadiansPerSecond in 0.5f..12f &&
       vertexOscillationScale in 0.5f..3f && displacementPhotoW in 0.001f..0.012f
 }
@@ -132,6 +138,8 @@ internal data class F2OpticalProfile(
 internal data class F2BoundedEmissionProfile(
   val p05EmeraldGain: Float,
   val p06GoldGain: Float,
+  val p05EmeraldDisplaySrgb: List<Float>,
+  val p06GoldDisplaySrgb: List<Float>,
   val crossSectionSigma: Float,
   val centerTravel: Float,
   val emeraldArcCycles: Float,
@@ -140,10 +148,15 @@ internal data class F2BoundedEmissionProfile(
   val goldTravelRadiansPerSecond: Float,
   val flowFloor: Float,
   val goldSegmentFloor: Float,
+  val cornerSparkleSizePhotoWByAssetId: Map<String, Float>,
+  val cornerSparkleAtlasCellByAssetId: Map<String, Int>,
+  val sideGlintSizePhotoW: Float,
 ) {
   fun isValid(): Boolean =
     p05EmeraldGain.isFinite() && p05EmeraldGain in 0f..0.50f &&
       p06GoldGain.isFinite() && p06GoldGain in 0f..0.55f &&
+      p05EmeraldDisplaySrgb.size == 3 && p05EmeraldDisplaySrgb.all { it.isFinite() && it in 0f..1f } &&
+      p06GoldDisplaySrgb.size == 3 && p06GoldDisplaySrgb.all { it.isFinite() && it in 0f..1f } &&
       crossSectionSigma.isFinite() && crossSectionSigma in 0.08f..0.50f &&
       centerTravel.isFinite() && centerTravel in 0.05f..0.32f &&
       emeraldArcCycles.isFinite() && emeraldArcCycles in 1f..8f &&
@@ -151,7 +164,12 @@ internal data class F2BoundedEmissionProfile(
       emeraldTravelRadiansPerSecond.isFinite() && emeraldTravelRadiansPerSecond in 0.5f..6f &&
       goldTravelRadiansPerSecond.isFinite() && goldTravelRadiansPerSecond in 0.5f..6f &&
       flowFloor.isFinite() && flowFloor in 0f..0.8f &&
-      goldSegmentFloor.isFinite() && goldSegmentFloor in 0f..0.6f
+      goldSegmentFloor.isFinite() && goldSegmentFloor in 0f..0.6f &&
+      cornerSparkleSizePhotoWByAssetId.keys == setOf("B07", "B08", "B09", "B10") &&
+      cornerSparkleSizePhotoWByAssetId.values.all { it.isFinite() && it in 0.02f..0.08f } &&
+      cornerSparkleAtlasCellByAssetId.keys == setOf("B07", "B08", "B09", "B10") &&
+      cornerSparkleAtlasCellByAssetId.values.all { it in 0..15 } &&
+      sideGlintSizePhotoW.isFinite() && sideGlintSizePhotoW in 0.02f..0.08f
 }
 
 internal data class F2ReferenceFrame(
@@ -190,7 +208,7 @@ internal data class F2RuntimeContracts(
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
       check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v2.0") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v2.1") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" &&
         material.optString("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA"
       ) { "F2_MATERIAL_ALPHA_BLEND_CONTRACT_INVALID" }
@@ -303,6 +321,10 @@ internal data class F2RuntimeContracts(
         edgeHighlightAlphaGain = edge.getDouble("highlightAlphaGain").toFloat(),
         edgeSpecularEmissionGain = edge.getDouble("specularEmissionGain").toFloat(),
         edgeMaximumContribution = edge.getDouble("maximumContribution").toFloat(),
+        edgeArcPulseCycles = edge.getDouble("arcPulseCycles").toFloat(),
+        edgeArcPulseRadiansPerSecond = edge.getDouble("arcPulseRadiansPerSecond").toFloat(),
+        edgeArcPulseMinimum = edge.getDouble("arcPulseMinimum").toFloat(),
+        edgeArcPulsePower = edge.getDouble("arcPulsePower").toFloat(),
         normalMapRefractionGain = optical.getJSONObject("localRefraction").getDouble("normalOffsetGain").toFloat(),
         flowUvTravelPerSecond = flow.getDouble("uvTravelPerSecond").toFloat(),
         flowPulseRadiansPerSecond = flow.getDouble("pulseRadiansPerSecond").toFloat(),
@@ -314,7 +336,7 @@ internal data class F2RuntimeContracts(
       val rawEmission = material.getJSONObject("boundedEmission")
       check(rawEmission.optString("bodyFormula") == "C_premult = A_body * C_water + boundedSpecular + boundedFilament" &&
         rawEmission.optString("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" &&
-        rawEmission.optString("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO" &&
+        rawEmission.optString("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_MATERIAL_ALBEDO_AND_EMISSIVE_PROFILE" &&
         rawEmission.optString("coverageGate").contains("B15_TEXTURE_ALPHA") &&
         rawEmission.optBoolean("alphaScaleCoupled") &&
         rawEmission.optBoolean("emissionDoesNotRaiseAlpha") &&
@@ -323,6 +345,8 @@ internal data class F2RuntimeContracts(
       val boundedEmission = F2BoundedEmissionProfile(
         p05EmeraldGain = rawEmission.getDouble("p05EmeraldGain").toFloat(),
         p06GoldGain = rawEmission.getDouble("p06GoldGain").toFloat(),
+        p05EmeraldDisplaySrgb = rawEmission.getJSONArray("p05EmeraldDisplaySrgb").floatList(),
+        p06GoldDisplaySrgb = rawEmission.getJSONArray("p06GoldDisplaySrgb").floatList(),
         crossSectionSigma = rawEmission.getDouble("crossSectionSigma").toFloat(),
         centerTravel = rawEmission.getDouble("centerTravel").toFloat(),
         emeraldArcCycles = rawEmission.getDouble("emeraldArcCycles").toFloat(),
@@ -331,6 +355,11 @@ internal data class F2RuntimeContracts(
         goldTravelRadiansPerSecond = rawEmission.getDouble("goldTravelRadiansPerSecond").toFloat(),
         flowFloor = rawEmission.getDouble("flowFloor").toFloat(),
         goldSegmentFloor = rawEmission.getDouble("goldSegmentFloor").toFloat(),
+        cornerSparkleSizePhotoWByAssetId = rawEmission.getJSONObject("cornerSparkleSizePhotoWByAssetId")
+          .floatMap(),
+        cornerSparkleAtlasCellByAssetId = rawEmission.getJSONObject("cornerSparkleAtlasCellByAssetId")
+          .intMap(),
+        sideGlintSizePhotoW = rawEmission.getDouble("sideGlintSizePhotoW").toFloat(),
       )
       check(boundedEmission.isValid()) { "F2_BOUNDED_EMISSION_PROFILE_INVALID" }
       check(specs.all { it.materialId in materials && materials.getValue(it.materialId).layer == it.materialLayer }) {
@@ -543,5 +572,7 @@ internal data class F2PostPropagationVisibilityProfile(
 
 private fun JSONArray.floatList(): List<Float> = (0 until length()).map { getDouble(it).toFloat() }
 private fun JSONArray.stringList(): List<String> = (0 until length()).map { getString(it) }
+private fun JSONObject.floatMap(): Map<String, Float> = keys().asSequence().associateWith { getDouble(it).toFloat() }
+private fun JSONObject.intMap(): Map<String, Int> = keys().asSequence().associateWith { getInt(it) }
 private inline fun JSONArray.mapObjects(block: (JSONObject) -> F2MeshSpec): List<F2MeshSpec> =
   (0 until length()).map { block(getJSONObject(it)) }

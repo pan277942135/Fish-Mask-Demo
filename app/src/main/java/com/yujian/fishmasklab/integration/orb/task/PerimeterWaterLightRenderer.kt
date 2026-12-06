@@ -223,6 +223,7 @@ class PerimeterWaterLightParticles(
     dropletRelativeSpeed: Float = 1f,
     dropletDensityScale: Float = 1f,
     independentPaths: List<PerimeterParticlePath> = emptyList(),
+    sparkleProfile: F2BoundedEmissionProfile? = null,
     includeTaskChannelDroplets: Boolean = true,
     includePerimeterDroplets: Boolean = true,
     includeCornerSparkles: Boolean = true,
@@ -355,10 +356,10 @@ class PerimeterWaterLightParticles(
         val pulse = 0.70f + 0.30f * sin(t * 2.2f + index * 3f)
         if (emit(
           geometry.centerlineSamples[sampleIndex] + geometry.outwardNormals[sampleIndex] * (path.baseWidthPx * 0.72f),
-          table.geometry.widthPx * 0.034f,
+          table.geometry.widthPx * (sparkleProfile?.cornerSparkleSizePhotoWByAssetId?.get(path.assetId) ?: 0.034f),
           0.92f * pulse,
           3f,
-          index.toFloat(),
+          (sparkleProfile?.cornerSparkleAtlasCellByAssetId?.get(path.assetId) ?: index).toFloat(),
         )) cornerSparkleCount++
       }
     } else if (includeCornerSparkles) for ((side, fraction, sprite) in cornerSeeds) {
@@ -387,7 +388,7 @@ class PerimeterWaterLightParticles(
         val pulse = 0.72f + 0.28f * sin(t * 1.9f + sprite)
         if (emit(
           sample.positionPx + sample.outwardNormal * (photoW * 0.008f),
-          photoW * 0.028f,
+          photoW * (sparkleProfile?.sideGlintSizePhotoW ?: 0.028f),
           0.88f * pulse,
           3f,
           sprite,
@@ -1012,11 +1013,20 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2EdgeHighlightAlphaGain", opticalProfile.edgeHighlightAlphaGain)
           rProg.setFloat("uF2EdgeSpecularEmissionGain", opticalProfile.edgeSpecularEmissionGain)
           rProg.setFloat("uF2EdgeMaximumContribution", opticalProfile.edgeMaximumContribution)
+          rProg.setFloat("uF2EdgeArcPulseCycles", opticalProfile.edgeArcPulseCycles)
+          rProg.setFloat("uF2EdgeArcPulseRadiansPerSecond", opticalProfile.edgeArcPulseRadiansPerSecond)
+          rProg.setFloat("uF2EdgeArcPulseMinimum", opticalProfile.edgeArcPulseMinimum)
+          rProg.setFloat("uF2EdgeArcPulsePower", opticalProfile.edgeArcPulsePower)
           val boundedEmission = contracts.boundedEmission
           rProg.setFloat("uF2FilamentEmissionGain", when (spec.assetId) {
             "B05" -> boundedEmission.p05EmeraldGain
             "B06" -> boundedEmission.p06GoldGain
             else -> 0f
+          })
+          rProg.setVec3("uF2FilamentDisplayColor", when (spec.assetId) {
+            "B05" -> boundedEmission.p05EmeraldDisplaySrgb.toFloatArray()
+            "B06" -> boundedEmission.p06GoldDisplaySrgb.toFloatArray()
+            else -> floatArrayOf(0f, 0f, 0f)
           })
           rProg.setFloat("uF2FilamentCrossSectionSigma", boundedEmission.crossSectionSigma)
           rProg.setFloat("uF2FilamentCenterTravel", boundedEmission.centerTravel)
@@ -1431,6 +1441,7 @@ class PerimeterWaterLightRenderer(
         dropletRelativeSpeed = gpuMaterials?.dropletRelativeSpeed ?: 1f,
         dropletDensityScale = debugOptions.particleDensityScale.coerceIn(0f, 2f),
         independentPaths = f2ParticlePaths,
+        sparkleProfile = f1Assets?.f2Contracts?.boundedEmission,
         includeTaskChannelDroplets = stageAssets == null && particlesEnabled && "B12" in debugOptions.enabledF2TextureAssets,
         includePerimeterDroplets = particlesEnabled && "B12" in debugOptions.enabledF2TextureAssets,
         includeCornerSparkles = particlesEnabled && "B11" in debugOptions.enabledF2TextureAssets,

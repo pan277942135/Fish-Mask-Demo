@@ -104,8 +104,8 @@ def main() -> None:
     path_specs = mesh["paths"]
     require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9",
             "F2 mesh contract must include independent B15 sampling and the compact v1.9 corner curls")
-    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.0",
-            "F2 material contract must declare premultiplied body output, bounded B15-gated emission and independent B15 lane UVs")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.1",
+            "F2 material contract must declare pulsed P04 highlights, profiled P05/P06 emission and independent B15 lane UVs")
     require(material.get("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" and
             material.get("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" and
             composite.get("alphaConvention") == material.get("alphaConvention") and
@@ -476,7 +476,12 @@ def main() -> None:
             0.0 < bounded_emission.get("p05EmeraldGain", 0.0) <= 0.50 and
             0.0 < bounded_emission.get("p06GoldGain", 0.0) <= 0.55 and
             0.08 <= bounded_emission.get("crossSectionSigma", 0.0) <= 0.50 and
-            bounded_emission.get("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO" and
+            bounded_emission.get("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_MATERIAL_ALBEDO_AND_EMISSIVE_PROFILE" and
+            len(bounded_emission.get("p05EmeraldDisplaySrgb", [])) == 3 and
+            len(bounded_emission.get("p06GoldDisplaySrgb", [])) == 3 and
+            all(0.0 <= channel <= 1.0 for color in (
+                bounded_emission.get("p05EmeraldDisplaySrgb", []),
+                bounded_emission.get("p06GoldDisplaySrgb", [])) for channel in color) and
             "B15_TEXTURE_ALPHA" in bounded_emission.get("coverageGate", "") and
             bounded_emission.get("alphaScaleCoupled") is True and
             bounded_emission.get("emissionDoesNotRaiseAlpha") is True and
@@ -505,12 +510,17 @@ def main() -> None:
     optics = material.get("opticalProfile", {})
     edge = optics.get("crossSectionEdge", {})
     flow = optics.get("continuousFlow", {})
-    require(edge.get("centerAbsU") == 0.78 and 0.5 <= edge.get("maximumContribution", 0.0) <= 0.96 and
+    require(edge.get("centerAbsU") == 0.86 and edge.get("widthAbsU") == 0.105 and
+            edge.get("maximumContribution") == 0.85 and
             0.5 <= edge.get("fresnelGain", 0.0) <= 8.0 and
             0.0 < edge.get("normalSpecularGain", 0.0) <= 0.85 and
-            0.0 < edge.get("highlightAlphaGain", 0.0) <= 0.6 and
-            0.0 < edge.get("specularEmissionGain", 0.0) <= 0.5,
-            "F2 P04 cross-section highlight profile is missing or outside its bounded calibration")
+            0.0 < edge.get("highlightAlphaGain", 0.0) <= 0.32 and
+            0.0 < edge.get("specularEmissionGain", 0.0) <= 0.5 and
+            0.25 <= edge.get("arcPulseCycles", 0.0) <= 6.0 and
+            0.1 <= edge.get("arcPulseRadiansPerSecond", 0.0) <= 6.0 and
+            0.0 <= edge.get("arcPulseMinimum", -1.0) <= 0.25 and
+            1.0 <= edge.get("arcPulsePower", 0.0) <= 8.0,
+            "F2 P04 must be a narrow, moving, bounded cross-section highlight")
     alpha_ranges = {0: (0.12, 0.35), 1: (0.12, 0.30), 2: (0.08, 0.22)}
     require(all(alpha_ranges[spec["layer"]][0] <= spec["baseAlpha"] <= alpha_ranges[spec["layer"]][1] and
                 spec["baseAlpha"] <= spec["alphaMax"] <= {0: 0.38, 1: 0.24, 2: 0.5}[spec["layer"]]
@@ -665,9 +675,18 @@ def main() -> None:
             'rProg.setFloat("uF2EdgeFresnelGain", opticalProfile.edgeFresnelGain)' in runtime_source and
             'rProg.setFloat("uF2EdgeHighlightAlphaGain", opticalProfile.edgeHighlightAlphaGain)' in runtime_source and
             'rProg.setFloat("uF2EdgeSpecularEmissionGain", opticalProfile.edgeSpecularEmissionGain)' in runtime_source and
+            'rProg.setFloat("uF2EdgeArcPulseCycles", opticalProfile.edgeArcPulseCycles)' in runtime_source and
+            'rProg.setFloat("uF2EdgeArcPulseRadiansPerSecond", opticalProfile.edgeArcPulseRadiansPerSecond)' in runtime_source and
+            'rProg.setFloat("uF2EdgeArcPulseMinimum", opticalProfile.edgeArcPulseMinimum)' in runtime_source and
+            'rProg.setFloat("uF2EdgeArcPulsePower", opticalProfile.edgeArcPulsePower)' in runtime_source and
             'rProg.setFloat("uF2NormalRefractionGain", opticalProfile.normalMapRefractionGain)' in runtime_source and
             'rProg.setFloat("uF2AmbientDisplacementPhotoW", opticalProfile.displacementPhotoW)' in runtime_source,
             "F2 optical profile is not consumed by the production Renderer uniforms")
+    require('rProg.setVec3("uF2FilamentDisplayColor"' in runtime_source and
+            'boundedEmission.p05EmeraldDisplaySrgb.toFloatArray()' in runtime_source and
+            'boundedEmission.p06GoldDisplaySrgb.toFloatArray()' in runtime_source and
+            'mix(f2FilamentTint, uF2FilamentDisplayColor, 0.72)' in shader_source,
+            "P05/P06 must consume their profiled emission tint while retaining authored B17 tint contribution")
     require("float opticalHighlightAlpha = f2PassEnabled(3)" in shader_source and
             "crossSectionFresnel" in shader_source and "uF2FlowPulseRadiansPerSecond" in shader_source and
             "f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope" in shader_source and
@@ -678,12 +697,14 @@ def main() -> None:
             "if (alpha < 0.002 && uUseF2Material == 0) discard;" in shader_source,
             "F2 P03/P04 do not produce their independently gated flow and cross-section optics")
     require("float glintCore = exp(-dot(glintUv, glintUv) * 36.0)" in shader_source and
-            "float glintRays =" in shader_source and "alpha = max(sprite.a, glint * 0.92) * vAlpha;" in shader_source,
-            "P07 B11 sprites must retain their authored atlas and add calibrated localized production glints")
-    require("table.geometry.widthPx * 0.034f" in runtime_source and
-            "photoW * 0.034f" in runtime_source and "photoW * 0.028f" in runtime_source and
+            "float diagonalRays =" in shader_source and "alpha = max(sprite.a, glint * 0.92) * vAlpha;" in shader_source,
+            "P07 B11 sprites must retain their authored atlas and add eight-ray localized production glints")
+    require('cornerSparkleSizePhotoWByAssetId?.get(path.assetId)' in runtime_source and
+            'cornerSparkleAtlasCellByAssetId?.get(path.assetId)' in runtime_source and
+            'sparkleProfile?.sideGlintSizePhotoW' in runtime_source and
+            'sparkleProfile = f1Assets?.f2Contracts?.boundedEmission' in runtime_source and
             "if (progress < 0.52f) continue" in runtime_source,
-            "P07 photo-edge glints must be larger while remaining localized and receipt-progress gated")
+            "P07 corner/side glints must consume the material profile and remain localized and receipt-progress gated")
     require("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;" in shader_source and
             "float crestU = 0.42 + 0.14 * sin(crestCoordinate * 18.0 - uFlowTime * crestRate + crestPhase);" in shader_source,
             "F2 continuous crest motion is not driven by its authoritative optical profile")

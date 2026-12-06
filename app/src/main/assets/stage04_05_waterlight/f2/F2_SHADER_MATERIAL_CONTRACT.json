@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v2.0",
+  "schemaVersion": "fish-mask-f2-shader-material-v2.1",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION",
   "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
@@ -7,15 +7,19 @@
   "f2DirectDisplayOutput": "F2 material albedo is display-referred sRGB; clamp without the legacy HDR shoulder, premultiply the water body by its capped alpha, then add bounded B14/B15/P04 or B15/P05-P06 emission before ONE,ONE_MINUS_SRC_ALPHA blending",
   "opticalProfile": {
     "crossSectionEdge": {
-      "centerAbsU": 0.78,
-      "widthAbsU": 0.17,
+      "centerAbsU": 0.86,
+      "widthAbsU": 0.105,
       "viewCosineAtEdge": 0.1,
-      "fresnelGain": 8.0,
+      "fresnelGain": 4.2,
       "normalSpecularPower": 3.0,
       "normalSpecularGain": 0.85,
-      "maximumContribution": 0.96,
-      "highlightAlphaGain": 0.6,
-      "specularEmissionGain": 0.5
+      "maximumContribution": 0.85,
+      "highlightAlphaGain": 0.32,
+      "specularEmissionGain": 0.5,
+      "arcPulseCycles": 1.7,
+      "arcPulseRadiansPerSecond": 1.25,
+      "arcPulseMinimum": 0.08,
+      "arcPulsePower": 3.0
     },
     "continuousFlow": {
       "uvTravelPerSecond": 0.12,
@@ -37,6 +41,16 @@
     "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
     "p05EmeraldGain": 0.5,
     "p06GoldGain": 0.55,
+    "p05EmeraldDisplaySrgb": [
+      0.18,
+      1.0,
+      0.52
+    ],
+    "p06GoldDisplaySrgb": [
+      1.0,
+      0.86,
+      0.52
+    ],
     "crossSectionSigma": 0.42,
     "centerTravel": 0.22,
     "emeraldArcCycles": 3.0,
@@ -45,7 +59,20 @@
     "goldTravelRadiansPerSecond": 2.8,
     "flowFloor": 0.78,
     "goldSegmentFloor": 0.54,
-    "colorSource": "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO",
+    "cornerSparkleSizePhotoWByAssetId": {
+      "B07": 0.038,
+      "B08": 0.052,
+      "B09": 0.046,
+      "B10": 0.04
+    },
+    "cornerSparkleAtlasCellByAssetId": {
+      "B07": 0,
+      "B08": 2,
+      "B09": 2,
+      "B10": 0
+    },
+    "sideGlintSizePhotoW": 0.036,
+    "colorSource": "B17_LUT_MIXED_WITH_AUTHORED_MATERIAL_ALBEDO_AND_EMISSIVE_PROFILE",
     "coverageGate": "B15_TEXTURE_ALPHA_MULTIPLIED_BY_BODY_ENVELOPE_REVEAL_LOCAL_ENERGY_AND_FILAMENT_PROFILE",
     "alphaScaleCoupled": true,
     "emissionDoesNotRaiseAlpha": true,
@@ -274,7 +301,7 @@
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
   "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
-  "sourceRevision": "F2.2-visual-support-profile-v2.4",
+  "sourceRevision": "F2.2-localized-waterlight-profile-v2.5",
   "profileCalibration": {
     "basis": "Exact Main fc14cfc19dd0adc3c5913a08e2a18eace756cc66, Actions run 47657642299, native 1080x2400 KF02 plus independent-mesh/material framebuffer ablations; manual G11 review.",
     "observation": "The candidate improved B05/B06/P05/P06 contributions but still fails G11: the completed photo frame reads as a regular pale cyan outline; P05/P06 mean local luma deltas are 0.468/0.456, P07 is 0.029, and B05/B06 target-ROI mean deltas are 2.294/2.071. The current P01 base alpha values 0.37/0.36 and refraction scales up to 7.2 px also exceeded the F2 initial calibration ranges (A_base <=0.35; refraction 0.6-2.5 px). This profile widens independent water/strand meshes, broadens narrow filament support and corner glints, and restores alpha/refraction values to F2 ranges.",
@@ -324,14 +351,45 @@
         "independentMeshAlphaCapsRemainWithinF1FrozenLayerCaps": true
       }
     },
-    "candidateState": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
-    "candidateBasedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+    "candidateState": "LOCAL_V2_5_CANDIDATE_PENDING_EXACT_HEAD_API36",
+    "candidateBasedOnMainSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
     "candidateTargetedChanges": [
       "Keep ICE_WATER_BODY and SECONDARY_ICE_WATER baseAlpha at 0.35, inside the F2 P01 search range and frozen L1 alpha cap.",
       "Bound all local refractionScalePxAtPhotoW918 values to 0.6-2.5px.",
       "Set P05/P06 emission gains to their existing 0.50/0.55 shader bounds, expand the mesh cross-section calibration, and scale filament sigma to 0.42.",
       "Enlarge event-gated corner and propagation-gated midpoint sparkle glints while preserving independent B11 sprites and receipt gates.",
       "Preserve B15 zero coverage, alpha caps, all real event/recognition receipts and the F1 GLES host."
-    ]
+    ],
+    "latestCandidateV2_5": {
+      "basedOnMainSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+      "hostedFailureEvidence": {
+        "runId": "47668472951",
+        "nativeArtifact": "15996662092",
+        "image": "KF02_PERIMETER_COMPLETE.png",
+        "manualFinding": "G11 FAIL: the frame still reads as a pale regular outline; green/gold filaments and localized corner glints are weakly separated.",
+        "diagnostics": {
+          "P04MeanLocalLumaDelta": 4.4074239875,
+          "P05MeanLocalLumaDelta": 0.9020582381,
+          "P06MeanLocalLumaDelta": 0.8450928935,
+          "P07MeanLocalLumaDelta": 0.0476979486,
+          "B05TargetRoiMeanDelta": 3.9748442171,
+          "B06TargetRoiMeanDelta": 3.4930174419
+        }
+      },
+      "targetedChanges": [
+        "Narrow P04 cross-section support and add a contract-driven source-arc pulse so the highlight no longer forms a broad, nearly continuous edge strip.",
+        "Add bounded B15/B17-gated P05/P06 emissive tints while retaining an authored B17/material-albedo blend.",
+        "Use per-corner B11 cross-sparkle atlas cells and per-asset sizes; add diagonal star rays and preserve event/progress anchoring."
+      ],
+      "localVerification": {
+        "jvmRobolectric": "PASS: 128 tests in 38 reports; 0 failures, errors, or skips.",
+        "androidTestCompilation": "PASS: :app:compileDebugAndroidTestKotlin.",
+        "runtimeContracts": "PASS: scripts/verify_f2_runtime_contracts.py.",
+        "jsonMirror": "PASS: design and runtime shader material contract copies are byte-identical.",
+        "diffCheck": "PASS: git diff --check."
+      },
+      "exactHeadApi36": "PENDING_MAIN_COMMIT",
+      "manualG11": "FAIL on base Main f0d2d99; candidate image review pending."
+    }
   }
 }

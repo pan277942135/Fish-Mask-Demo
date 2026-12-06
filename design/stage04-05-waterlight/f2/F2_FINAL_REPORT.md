@@ -231,3 +231,12 @@ The local uncommitted RC-24 repair fixes a concrete aspect-ratio mapping error: 
 GitHub credential repair was saved as a Cloud environment configuration draft, declaring a user-provided `GH_TOKEN` for `github.com` and `api.github.com`; the value is not present in the draft. The environment settings must be reviewed, populated securely and published before authenticated push, Issue updates, artifact access and candidate Actions can proceed.
 
 F2-G11 remains **FAIL**, F2-G14 remains **PARTIAL**, and F2-G15 remains **USER_DEVICE_QA_PENDING**. The queued F1 closeout is not started until F2's engineering gate is resolved.
+
+
+## Exact Main `f0d2d99` checkpoint and local F2.2 material v2.5 candidate — 2026-12-06
+
+Actions run [47668472951](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47668472951) passed all five jobs. Artifacts: ARM64 APK `15995991447`, classifier `15996351449`, runtime `15996262144`, native visual `15996662092`, evidence `15996601812`, JUnit `15995782175`. The four-photo classifier passed 4/4; production API36 reached same-session R1-R4 `snakehead` / `黑鱼` Result Handoff and verified the diagnostics ZIP; native production Renderer and Inspector ablations completed.
+
+Manual review of exact-head 1080×2400 KF02 still fails G11: the photo frame reads as a pale, regular outline, and separate emerald/gold filaments and corner glints remain weak. P04/P05/P06/P07 mean luma deltas were 4.407/0.902/0.845/0.048; B05/B06 target ROI means were 3.975/3.493. These are diagnostic values and do not establish visual acceptance.
+
+The local material v2.5 candidate narrows and arc-pulses P04, adds bounded B15/B17-gated P05/P06 emissive tint while retaining authored B17/material color, and profiles B11 corner atlas cells/sizes plus diagonal rays. Independent geometry, business receipts, B15-zero semantics and recognition behavior are unchanged. Local verification: 128 JVM/Robolectric tests / 38 reports / 0 failures, AndroidTest Kotlin compilation, F2 runtime verifier, byte-identical design/runtime material contract and `git diff --check` PASS. Candidate exact-head rendering and manual G11 review are pending. No final APK is claimed; F2-G15 remains `USER_DEVICE_QA_PENDING`.

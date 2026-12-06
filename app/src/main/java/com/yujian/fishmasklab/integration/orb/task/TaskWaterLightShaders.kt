@@ -619,7 +619,12 @@ uniform float uF2EdgeNormalSpecularGain;
 uniform float uF2EdgeHighlightAlphaGain;
 uniform float uF2EdgeSpecularEmissionGain;
 uniform float uF2EdgeMaximumContribution;
+uniform float uF2EdgeArcPulseCycles;
+uniform float uF2EdgeArcPulseRadiansPerSecond;
+uniform float uF2EdgeArcPulseMinimum;
+uniform float uF2EdgeArcPulsePower;
 uniform float uF2FilamentEmissionGain;
+uniform vec3 uF2FilamentDisplayColor;
 uniform float uF2FilamentCrossSectionSigma;
 uniform float uF2FilamentCenterTravel;
 uniform float uF2FilamentArcCycles;
@@ -824,8 +829,15 @@ void main() {
         float normalSpecular = pow(max(normalLight, 0.0), uF2EdgeNormalSpecularPower) * uF2EdgeNormalSpecularGain;
         float edgeEnergy = 0.58 + 0.42 * flowPulse;
         if (f2PassEnabled(3)) {
+            float edgePulsePhase = vCurveU * uF2EdgeArcPulseCycles * 6.28318530718 -
+                uFlowTime * uF2EdgeArcPulseRadiansPerSecond + uGeometryPhase;
+            float edgePulse = mix(
+                clamp(uF2EdgeArcPulseMinimum, 0.0, 0.25),
+                1.0,
+                pow(0.5 + 0.5 * sin(edgePulsePhase), clamp(uF2EdgeArcPulsePower, 1.0, 8.0))
+            );
             float edgeProfile = (crossSectionFresnel * uF2EdgeFresnelGain + normalSpecular) *
-                crossSectionEdge * bodyEnv * bodyCoverage * edgeEnergy * uF2FresnelScale;
+                crossSectionEdge * bodyEnv * bodyCoverage * edgeEnergy * edgePulse * uF2FresnelScale;
             f2OpticalHighlight = clamp(edgeProfile, 0.0, uF2EdgeMaximumContribution);
         }
 
@@ -851,7 +863,8 @@ void main() {
             }
             f2FilamentEmissionMask = bodyCoverage * bodyEnv * f2LocalEnergyEnvelope *
                 filamentCore * filamentFlow * filamentSegment;
-            f2FilamentEmissionColor = clamp(f2FilamentTint, vec3(0.0), vec3(1.0));
+            f2FilamentEmissionColor = clamp(
+                mix(f2FilamentTint, uF2FilamentDisplayColor, 0.72), vec3(0.0), vec3(1.0));
         }
 
         float bodyAlpha = 0.0;
@@ -1250,8 +1263,13 @@ void main() {
         vec4 sprite = texture(uPerimeterSparkleAtlas, (cell + localUv) / vec2(columns, rows));
         vec2 glintUv = uv * 2.0 - 1.0;
         float glintCore = exp(-dot(glintUv, glintUv) * 36.0);
-        float glintRays = exp(-abs(glintUv.x) * 14.0) * exp(-abs(glintUv.y) * 2.8) +
+        float cardinalRays = exp(-abs(glintUv.x) * 14.0) * exp(-abs(glintUv.y) * 2.8) +
             exp(-abs(glintUv.y) * 14.0) * exp(-abs(glintUv.x) * 2.8);
+        float diagonalRays = exp(-abs(glintUv.x - glintUv.y) * 17.0) *
+            exp(-min(abs(glintUv.x), abs(glintUv.y)) * 3.2) +
+            exp(-abs(glintUv.x + glintUv.y) * 17.0) *
+            exp(-min(abs(glintUv.x), abs(glintUv.y)) * 3.2);
+        float glintRays = cardinalRays + diagonalRays * 0.58;
         float glint = clamp(glintCore * 0.72 + glintRays * 0.46, 0.0, 1.0);
         col = max(sprite.rgb, vec3(1.0, 0.96, 0.82) * glint);
         alpha = max(sprite.a, glint * 0.92) * vAlpha;
