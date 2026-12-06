@@ -1,0 +1,270 @@
+{
+  "schemaVersion": "fish-mask-f2-apk-manifest-v1.1",
+  "repository": "pan277942135/Fish-Mask-Demo",
+  "branch": "main",
+  "sourceCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
+  "buildVariant": "debug (F2 arm64-only package)",
+  "applicationId": "com.yujian.fishmasklab",
+  "versionCode": 1,
+  "versionName": "1.0",
+  "apkFileName": "Fish-Mask-Demo-F2-V1.1-arm64-v8a-debug.apk",
+  "apkSizeBytes": 100468711,
+  "apkSha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+  "supportedAbis": [
+    "arm64-v8a"
+  ],
+  "nativeLibraryInventory": [
+    {
+      "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "sizeBytes": 10096,
+      "compressedSizeBytes": 10096
+    },
+    {
+      "path": "lib/arm64-v8a/libimage_processing_util_jni.so",
+      "sizeBytes": 32544,
+      "compressedSizeBytes": 32544
+    },
+    {
+      "path": "lib/arm64-v8a/libonnxruntime.so",
+      "sizeBytes": 34208680,
+      "compressedSizeBytes": 34208680
+    },
+    {
+      "path": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+      "sizeBytes": 122576,
+      "compressedSizeBytes": 122576
+    },
+    {
+      "path": "lib/arm64-v8a/libsurface_util_jni.so",
+      "sizeBytes": 4896,
+      "compressedSizeBytes": 4896
+    },
+    {
+      "path": "lib/arm64-v8a/libtensorflowlite_jni.so",
+      "sizeBytes": 3401672,
+      "compressedSizeBytes": 3401672
+    }
+  ],
+  "nativeDependencyCheck": {
+    "status": "PASS",
+    "libraries": [
+      {
+        "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ],
+        "unresolved": []
+      },
+      {
+        "path": "lib/arm64-v8a/libimage_processing_util_jni.so",
+        "needed": [
+          "libandroid.so",
+          "libc.so",
+          "libdl.so",
+          "libjnigraphics.so",
+          "liblog.so",
+          "libm.so"
+        ],
+        "unresolved": []
+      },
+      {
+        "path": "lib/arm64-v8a/libonnxruntime.so",
+        "needed": [
+          "libandroid.so",
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libm.so"
+        ],
+        "unresolved": []
+      },
+      {
+        "path": "lib/arm64-v8a/libonnxruntime4j_jni.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libonnxruntime.so"
+        ],
+        "unresolved": []
+      },
+      {
+        "path": "lib/arm64-v8a/libsurface_util_jni.so",
+        "needed": [
+          "libandroid.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ],
+        "unresolved": []
+      },
+      {
+        "path": "lib/arm64-v8a/libtensorflowlite_jni.so",
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libm.so"
+        ],
+        "unresolved": []
+      }
+    ]
+  },
+  "modelInventory": [
+    {
+      "path": "assets/models/class_map.json",
+      "sizeBytes": 2594,
+      "compressedSizeBytes": 501
+    },
+    {
+      "path": "assets/models/export_report.json",
+      "sizeBytes": 825,
+      "compressedSizeBytes": 467
+    },
+    {
+      "path": "assets/models/fish_classifier_v0_2.metadata.json",
+      "sizeBytes": 880,
+      "compressedSizeBytes": 505
+    },
+    {
+      "path": "assets/models/fish_classifier_v0_2.tflite",
+      "sizeBytes": 6244908,
+      "compressedSizeBytes": 6244908
+    },
+    {
+      "path": "assets/models/fish_detector_yolox_nano_v0_1.onnx",
+      "sizeBytes": 3753998,
+      "compressedSizeBytes": 3753998
+    },
+    {
+      "path": "assets/models/metrics.json",
+      "sizeBytes": 14249,
+      "compressedSizeBytes": 2851
+    },
+    {
+      "path": "assets/models/model_release_contract.json",
+      "sizeBytes": 2029,
+      "compressedSizeBytes": 714
+    },
+    {
+      "path": "assets/models/parity_report.json",
+      "sizeBytes": 1996,
+      "compressedSizeBytes": 833
+    },
+    {
+      "path": "assets/models/preprocess_comparison.json",
+      "sizeBytes": 929,
+      "compressedSizeBytes": 447
+    },
+    {
+      "path": "assets/models/recognition_pipeline_v1.json",
+      "sizeBytes": 733,
+      "compressedSizeBytes": 387
+    },
+    {
+      "path": "assets/models/slimsam/README.md",
+      "sizeBytes": 2987,
+      "compressedSizeBytes": 1450
+    },
+    {
+      "path": "assets/models/slimsam/config.json",
+      "sizeBytes": 379,
+      "compressedSizeBytes": 216
+    },
+    {
+      "path": "assets/models/slimsam/onnx/prompt_encoder_mask_decoder_quantized.onnx",
+      "sizeBytes": 4903810,
+      "compressedSizeBytes": 4903810
+    },
+    {
+      "path": "assets/models/slimsam/onnx/vision_encoder_quantized.onnx",
+      "sizeBytes": 8882165,
+      "compressedSizeBytes": 8882165
+    },
+    {
+      "path": "assets/models/slimsam/preprocessor_config.json",
+      "sizeBytes": 466,
+      "compressedSizeBytes": 235
+    },
+    {
+      "path": "assets/models/slimsam/quantize_config.json",
+      "sizeBytes": 2017,
+      "compressedSizeBytes": 410
+    },
+    {
+      "path": "assets/models/slimsam/slimsam_model_manifest.json",
+      "sizeBytes": 2607,
+      "compressedSizeBytes": 885
+    },
+    {
+      "path": "assets/models/tensor_contract.json",
+      "sizeBytes": 357,
+      "compressedSizeBytes": 146
+    }
+  ],
+  "geometryInventory": [
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_7/B02_main_perimeter_ribbon_v1_7.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_7/B03_secondary_ribbon_left_v1_7.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_7/B04_secondary_ribbon_right_v1_7.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_1/B05_emerald_perimeter_lane_v1_1.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_2/B06_gold_perimeter_lane_v1_2.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_9/B07_corner_loop_top_left_v1_9.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_9/B08_corner_loop_top_right_v1_9.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_9/B09_corner_loop_bottom_left_v1_9.svg",
+    "assets/stage04_05_waterlight/f2/geometry/derived_v1_9/B10_corner_loop_bottom_right_v1_9.svg"
+  ],
+  "materialInventory": {
+    "runtimeContracts": [
+      "assets/stage04_05_waterlight/f2/F2_MESH_GEOMETRY_CONTRACT.json",
+      "assets/stage04_05_waterlight/f2/F2_SHADER_MATERIAL_CONTRACT.json",
+      "assets/stage04_05_waterlight/f2/F2_LAYER_COMPOSITE_CONTRACT.json",
+      "assets/stage04_05_waterlight/f2/F2_MOTION_CURVE_CONTRACT.json"
+    ],
+    "textureAssets": [
+      "assets/stage04_05_waterlight/orb_energy_release/sprites/A06_energy_particle_atlas_4x4.png",
+      "assets/stage04_05_waterlight/orb_energy_release/sprites/A07_water_droplet_atlas_4x2.png",
+      "assets/stage04_05_waterlight/orb_energy_release/textures/A08_source_glow_mask_rgba.png",
+      "assets/stage04_05_waterlight/orb_energy_release/textures/A09_photo_contact_glow_mask_rgba.png",
+      "assets/stage04_05_waterlight/orb_energy_release/textures/A10_energy_flow_map_rgb.png",
+      "assets/stage04_05_waterlight/orb_energy_release/textures/A11_water_normal_map_rgb.png",
+      "assets/stage04_05_waterlight/orb_energy_release/textures/A12_energy_alpha_mask_l.png",
+      "assets/stage04_05_waterlight/orb_energy_release/textures/A13_energy_color_lut_rgba.png",
+      "assets/stage04_05_waterlight/photo_perimeter/sprites/B11_sparkle_atlas_4x4.png",
+      "assets/stage04_05_waterlight/photo_perimeter/sprites/B12_droplet_atlas_4x2.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B13_perimeter_flow_map_rgb.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B14_perimeter_normal_map_rgb.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_emerald_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_gold_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_main_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B15_alpha_coverage_secondary_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B16_local_bloom_bottom_contact_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B16_local_bloom_bottom_left_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B16_local_bloom_bottom_right_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B16_local_bloom_top_join_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B16_local_bloom_top_left_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B16_local_bloom_top_right_l.png",
+      "assets/stage04_05_waterlight/photo_perimeter/textures/B17_perimeter_color_lut_rgba.png"
+    ],
+    "shaderSource": "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt"
+  },
+  "debugInspectorInventory": {
+    "embeddedTag": "f2_renderer_inspector",
+    "present": true
+  },
+  "signatureStatus": "PASS",
+  "signatureToolOutput": [
+    "Verifies",
+    "Verified using v1 scheme (JAR signing): false",
+    "Verified using v2 scheme (APK Signature Scheme v2): true",
+    "Verified using v3 scheme (APK Signature Scheme v3): false",
+    "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+    "Verified using v4 scheme (APK Signature Scheme v4): false",
+    "Verified for SourceStamp: false",
+    "Number of signers: 1"
+  ],
+  "zipIntegrityStatus": "PASS",
+  "embeddedSourceIdentityStatus": "PASS (full 40-character SHA in DEX)",
+  "buildTimestampUtc": "2026-12-06T11:12:16.385096+00:00"
+}

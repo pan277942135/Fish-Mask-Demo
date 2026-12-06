@@ -5,7 +5,7 @@
 - `:app:compileDebugAndroidTestKotlin`: **PASS**.
 - `python3 scripts/verify_f2_runtime_contracts.py`: **PASS**; `git diff --check`: **PASS**; design/runtime mesh-contract copies match.
 - Exact Main `a52471cec5f263f8740259d6a89dda00944194a1` hosted run [47635552573](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47635552573) passed all five jobs: ARM64/JVM, four-photo classifier, same-session production R1-R4, native Renderer/Inspector with 33 ablations, and evidence packaging. Its KF02 was manually reviewed and **fails G11**.
-- The RC-24 candidate is local and uncommitted. Its API36 render, candidate APK, and evidence package have not been produced; no visual claim is allowed. GitHub authenticated push and new Actions run await repaired environment authentication.
+- RC-24 is committed on local `main` as `b5e514454b457ada452306b055c157d39992aebd` (parent Main `a52471cec5f263f8740259d6a89dda00944194a1`); the ordinary remote push and exact-head Actions run await repaired authentication. `:app:assembleDebug -Pf2Arm64Only=true` and `create_f2_apk_manifest.py` pass for that commit. The APK is 100,468,711 bytes, arm64-v8a only, signed v2, 180 locked runtime assets / 4 models / 6 native libraries verified; SHA256 `b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35`. It is a local candidate, not a hosted artifact. Its API36 render and evidence package remain pending; no visual claim is allowed.
 
 ## Latest exact-head API36 result — Main `0a28a200a610fb16d1d136b9ad4bd44681490eaa`, run 47564300672
 

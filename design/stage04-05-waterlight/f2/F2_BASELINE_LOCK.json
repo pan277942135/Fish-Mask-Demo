@@ -69,5 +69,25 @@
     "status": "SAVED_REQUIRES_USER_REVIEW_AND_PUBLISH",
     "draft": "GH_TOKEN as user-provided secret for github.com and api.github.com; no token value stored",
     "purpose": "restore authenticated Git push, Actions exact-head execution/artifact access, and Issue #1/#2 updates"
+  },
+  "latestLocalCandidate": {
+    "commitSha": "b5e514454b457ada452306b055c157d39992aebd",
+    "parentMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "branch": "main",
+    "remotePush": "PENDING_AUTHENTICATION",
+    "apk": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "sizeBytes": 100468711,
+      "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+      "supportedAbis": [
+        "arm64-v8a"
+      ],
+      "nativeLibraries": 6,
+      "lockedRuntimeAssets": 180,
+      "modelAssets": 4,
+      "signature": "PASS_V2",
+      "assetClosure": "PASS"
+    },
+    "api36CandidateRender": "NOT_RUN; hosted Actions only"
   }
 }

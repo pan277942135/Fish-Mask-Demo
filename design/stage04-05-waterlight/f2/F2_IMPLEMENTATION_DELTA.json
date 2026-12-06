@@ -98,7 +98,7 @@
     "targetedGeometryTest": "PASS: Stage04_05SvgPathCompilerTest, 6 tests; 0 failures, errors, or skips, including the vertical-ribbon normal using photo-width scale.",
     "runtimeContracts": "PASS: python3 scripts/verify_f2_runtime_contracts.py.",
     "sourceDiff": "PASS: git diff --check; design/runtime mesh contract JSON copies match.",
-    "candidateApk": "NOT_BUILT_FROM_THIS_CANDIDATE_YET."
+    "candidateApk": "PASS on local Main commit b5e514454b457ada452306b055c157d39992aebd: signed ARM64-only Debug APK, v2 signature, 180 locked runtime assets and 4 model assets verified; size 100468711 bytes; APK SHA256 b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35. Exact-host API36 render is still pending."
   },
   "latestEditsRequireRerun": [
     "Commit the orientation-aware live-photo X/Y offset mapping and its regression on main using an ordinary fast-forward push.",
@@ -135,10 +135,24 @@
     "geometryRevision": "Existing active geometry v1.9; this candidate changes its orientation-aware reference-offset mapping only.",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.9 with updated mapping semantics in design/runtime copies.",
     "mappingFix": "Scale decomposed SVG offset components in photo X/Y; resolve against the live tangent/normal basis. Vertical-side horizontal offsets use width ratio.",
-    "localVerification": "128/128 JVM/Robolectric tests, 6/6 targeted geometry tests, AndroidTest Kotlin compilation, runtime contract verifier, and diff check pass.",
-    "candidateApk": "NOT_BUILT_YET",
-    "hostedExactHead": "BLOCKED_GITHUB_AUTH; authenticated push and Actions retry pending environment credential repair.",
-    "manualG11": "FAIL_ON_LATEST_EXACT_MAIN_CAPTURE; candidate render remains unverified."
+    "localVerification": "128 JVM/Robolectric tests / 38 reports / 0 failures-errors-skips; 6/6 targeted mapping tests; AndroidTest Kotlin compile; F2 contract verifier; diff check; exact-local-commit ARM64 APK manifest, signature and asset closure all pass.",
+    "candidateApk": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "sizeBytes": 100468711,
+      "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+      "supportedAbis": [
+        "arm64-v8a"
+      ],
+      "nativeLibraries": 6,
+      "lockedRuntimeAssets": 180,
+      "modelAssets": 4,
+      "signature": "PASS_V2",
+      "assetClosure": "PASS"
+    },
+    "hostedExactHead": "BLOCKED_AUTHENTICATED_PUSH_AND_EXACT_HEAD_API36",
+    "manualG11": "FAIL_ON_LATEST_EXACT_MAIN_CAPTURE; candidate render remains unverified.",
+    "candidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
+    "candidateApkIdentity": "BuildConfig source identity is exact local commit b5e514454b457ada452306b055c157d39992aebd; manifest at F2_APK_MANIFEST.json. Artifact is not yet in remote Main or hosted Actions."
   },
   "latestCandidateBaseSha": "a52471cec5f263f8740259d6a89dda00944194a1",
   "latestProductSourceSha": "a52471cec5f263f8740259d6a89dda00944194a1",
@@ -146,14 +160,28 @@
   "evidenceIntegrity": "Exact Main a52471cec5f263f8740259d6a89dda00944194a1, Actions run 47635552573. All five hosted jobs passed (ARM64/JVM, classifier, production R1-R4, native Inspector/33 ablations, evidence packaging). Manual KF02 review fails G11. The axis-mapping candidate is local and uncommitted; it has not been rendered or packaged by Actions.",
   "workingTreeRepair": {
     "basedOnMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
-    "localVerification": "128 JVM/Robolectric tests across 38 reports (0 failures/errors/skips); 6/6 targeted SVG/mesh tests; AndroidTest Kotlin compile, F2 runtime contract verifier and git diff --check pass.",
+    "localVerification": "128 JVM/Robolectric tests across 38 reports (0 failures/errors/skips); 6/6 targeted SVG/mesh tests; AndroidTest Kotlin compile, F2 runtime contract verifier, git diff --check, and exact local commit ARM64 APK signature/closure/manifest pass.",
     "changes": [
       "Map source tangent/normal offset components in photo X/Y before resolving into the live perimeter basis, correcting width-vs-height scaling on vertical sides.",
       "Add an asymmetric portrait-layout regression for a known left-side horizontal normal offset.",
       "Update the mesh mapping contract and source-to-GPU evidence; no recognition, renderer shader, material, receipt or F1 business behavior changed."
     ],
     "hostedValidation": "BLOCKED_AUTHENTICATED_PUSH_AND_EXACT_HEAD_API36",
-    "visualClaimsAllowed": false
+    "visualClaimsAllowed": false,
+    "candidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
+    "candidateApk": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "sizeBytes": 100468711,
+      "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+      "supportedAbis": [
+        "arm64-v8a"
+      ],
+      "nativeLibraries": 6,
+      "lockedRuntimeAssets": 180,
+      "modelAssets": 4,
+      "signature": "PASS_V2",
+      "assetClosure": "PASS"
+    }
   },
   "latestCheckpoint": {
     "sourceBaseSha": "a52471cec5f263f8740259d6a89dda00944194a1",
@@ -170,5 +198,19 @@
     "junitArtifact": "15981941554",
     "manualG11": "FAIL; pale/regular edge and weakly separated bands/glints. Metrics do not substitute for comparison.",
     "nextRun": "PENDING_AUTH_REPAIR_PUSH_AND_EXACT_HEAD_API36_FOR_RC24_AXIS_MAPPING_CANDIDATE"
+  },
+  "latestCandidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
+  "latestCandidateApk": {
+    "path": "app/build/outputs/apk/debug/app-debug.apk",
+    "sizeBytes": 100468711,
+    "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+    "supportedAbis": [
+      "arm64-v8a"
+    ],
+    "nativeLibraries": 6,
+    "lockedRuntimeAssets": 180,
+    "modelAssets": 4,
+    "signature": "PASS_V2",
+    "assetClosure": "PASS"
   }
 }

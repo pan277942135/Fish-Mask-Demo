@@ -78,8 +78,8 @@
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Exact Main a52471cec5f263f8740259d6a89dda00944194a1, APK artifact 15982085820: exact-Main ARM64 Debug APK passed hosted signature/closure checks. It predates the local RC-24 mapping candidate, so the current candidate still needs its own exact-head APK.",
-      "pending": "Build/download exact-head APK and evidence for the repaired candidate after authenticated Main push and hosted run."
+      "evidence": "Exact Main a52471cec5f263f8740259d6a89dda00944194a1, APK artifact 15982085820: exact-Main ARM64 Debug APK passed hosted signature/closure checks. It predates the local RC-24 mapping candidate, so the current candidate still needs its own exact-head APK. Local Main commit b5e514454b457ada452306b055c157d39992aebd also builds a signed ARM64-only APK (100468711 bytes; manifest/model/native closure and v2 signature PASS; artifact SHA256 b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35). It is not a hosted Actions artifact and still needs exact-head API36 visual/runtime validation.",
+      "pending": "Push local Main commit after credential repair; rerun exact-head hosted visual/runtime, then publish/download the Actions APK and evidence package."
     },
     {
       "id": "F2-G15",
@@ -100,7 +100,21 @@
       "Regression confirms a vertical ribbon normal uses the live/reference photo-width ratio."
     ],
     "hostedValidation": "BLOCKED_AUTHENTICATED_PUSH_AND_EXACT_HEAD_API36",
-    "visualClaimsAllowed": false
+    "visualClaimsAllowed": false,
+    "candidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
+    "candidateApk": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "sizeBytes": 100468711,
+      "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+      "supportedAbis": [
+        "arm64-v8a"
+      ],
+      "nativeLibraries": 6,
+      "lockedRuntimeAssets": 180,
+      "modelAssets": 4,
+      "signature": "PASS_V2",
+      "assetClosure": "PASS"
+    }
   },
   "currentCandidate": {
     "basedOnMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
@@ -108,7 +122,22 @@
     "mappingRevision": "RC-24 orientation-aware per-axis offset transform; mesh schema remains v1.9.",
     "localValidation": "128/128 JVM, 6/6 targeted geometry, AndroidTest compile, F2 contracts and diff check pass.",
     "exactHeadApi36": "BLOCKED_GITHUB_AUTH",
-    "G11": "FAIL_ON_EXACT_MAIN_1080x2400_KF02; local candidate pixels not yet captured."
+    "G11": "FAIL_ON_EXACT_MAIN_1080x2400_KF02; local candidate pixels not yet captured.",
+    "candidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
+    "apk": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "sizeBytes": 100468711,
+      "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+      "supportedAbis": [
+        "arm64-v8a"
+      ],
+      "nativeLibraries": 6,
+      "lockedRuntimeAssets": 180,
+      "modelAssets": 4,
+      "signature": "PASS_V2",
+      "assetClosure": "PASS"
+    },
+    "G14": "LOCAL_EXACT-COMMIT_ARM64_APK_VERIFIED; HOSTED_EXACT-HEAD_ARTIFACT_PENDING"
   },
   "latestCheckpoint": {
     "sourceBaseSha": "a52471cec5f263f8740259d6a89dda00944194a1",
