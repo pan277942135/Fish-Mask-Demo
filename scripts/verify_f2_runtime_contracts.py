@@ -470,6 +470,14 @@ def main() -> None:
     require("premultiply the water body" in material.get("f2DirectDisplayOutput", ""),
             "F2 display output must premultiply the water body and keep bounded emission separate")
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
+    sparkle_shader = shader_source.split("const val TASK_SPARKLE_FRAG =", 1)[1]
+    sparkle_output = sparkle_shader.split("vec3 outRgb = col * uHdrScale;", 1)[1]
+    particle_output = material.get("particleDirectDisplayOutput", {})
+    require("clamp to sRGB [0,1] without the legacy HDR shoulder" in particle_output.get("B11", "") and
+            "vKind > 2.5 && uUseSparkleAtlas == 1" in sparkle_output and
+            "outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));" in sparkle_output and
+            "outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));" in sparkle_output,
+            "B11 display-referred star lane must bypass the legacy HDR shoulder without changing other particle kinds")
     bounded_emission = material.get("boundedEmission", {})
     require(bounded_emission.get("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" and
             bounded_emission.get("bodyFormula") == "C_premult = A_body * C_water + boundedSpecular + boundedFilament" and

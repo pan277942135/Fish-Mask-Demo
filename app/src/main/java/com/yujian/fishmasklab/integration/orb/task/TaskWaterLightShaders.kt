@@ -1330,7 +1330,16 @@ void main() {
     if (alpha < 0.005) discard;
     vec3 outRgb = col * uHdrScale;
     if (uDirectDisplayLdr == 1) {
-        outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
+        // B11 atlas colors and its generated cross-glint are already display-referred.
+        // Applying the legacy HDR shoulder maps a white star core from 1.0 to ~0.69
+        // before alpha blending, which erases its contrast on the pale cyan scene.
+        // Keep this exception scoped to the B11 sprite lane; Orb, branch, contact,
+        // and legacy particle kinds retain their established soft tone fit.
+        if (vKind > 2.5 && uUseSparkleAtlas == 1) {
+            outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));
+        } else {
+            outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
+        }
     }
     fragColor = vec4(outRgb, alpha);
 }

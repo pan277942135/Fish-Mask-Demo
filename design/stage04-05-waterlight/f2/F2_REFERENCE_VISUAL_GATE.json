@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47668472951",
-        "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+        "run": "47674627370",
+        "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
         "meshIds": [
           "B02",
           "B03",
@@ -31,7 +31,7 @@
         "geometryFingerprintsCompleteAndDistinct": true,
         "framebufferMeshAblations": "PASS"
       },
-      "evidencePath": "Actions 47668472951, native artifact 15996662092; production Renderer Inspector and GPU framebuffer ablations.",
+      "evidencePath": "Actions 47674627370, native artifact 15998079237; production Renderer mesh draws and ablations.",
       "result": "PASS",
       "failureReason": null
     },
@@ -44,15 +44,15 @@
       "expectedRange": "source cubic flatten error <=0.5 target pixels; no shared centerline substitution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47668472951",
-        "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+        "run": "47674627370",
+        "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
         "mappedControlAndMeshEvidence": "PASS",
-        "manualShapeReview": "FAIL; photo water still reads as a pale regular outline with weakly separated green/gold strands and corner glints.",
-        "nextCandidate": "Contract v2.1 / profile v2.5 narrows and pulses P04, adds bounded emissive tint to P05/P06, and profiles B11 corner sparkle atlas. Exact render pending."
+        "manualShapeReview": "FAIL: photo water still reads as a regular pale rim; side strands remain weak and corner point is dim.",
+        "nextCandidate": "Local v2.6 clamps only the B11 display-referred star lane before alpha blending; exact-head visual review pending."
       },
-      "evidencePath": "Actions 47668472951, native artifact 15996662092; production Renderer Inspector and GPU framebuffer ablations.",
+      "evidencePath": "Actions 47674627370, native artifact 15998079237; exact KF02 and production mesh evidence.",
       "result": "PARTIAL",
-      "failureReason": "Exact f0d2 KF02 still does not visually correspond closely enough to both references."
+      "failureReason": "Exact 64503b2 image remains visibly short of both references."
     },
     {
       "id": "V03",
@@ -63,23 +63,26 @@
       "expectedRange": "zero B15 coverage gives zero water-body alpha; authored gaps remain clear; each resource ablation changes only its dependent contribution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47668472951",
-        "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+        "run": "47674627370",
+        "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
         "B15ZeroCoverageAndGap": "PASS",
         "B02B10MeshAblations": "PASS",
         "P01P08PassAblations": "PASS",
         "perResourceContributionStrength": {
-          "B05TargetMeanLumaDelta": 3.9748442171,
-          "B06TargetMeanLumaDelta": 3.4930174419,
-          "P04MeanLumaDelta": 4.4074239875,
-          "P05MeanLumaDelta": 0.9020582381,
-          "P06MeanLumaDelta": 0.8450928935,
-          "P07MeanLumaDelta": 0.0476979486
+          "P04MeanLocalLumaDelta": 0.9241031082,
+          "P05MeanLocalLumaDelta": 1.2001766621,
+          "P06MeanLocalLumaDelta": 1.0348583479,
+          "P07MeanLocalLumaDelta": 0.0804690739,
+          "B05TargetRoiMeanDelta": 3.5953074355,
+          "B06TargetRoiMeanDelta": 2.9988174782,
+          "B11MeanLocalLumaDelta": 0.0683503936,
+          "B15ZeroCoverageEquivalentToP01Off": true,
+          "legacyCoverageGate": "DIAGNOSTIC_ONLY"
         }
       },
-      "evidencePath": "Actions 47668472951, native artifact 15996662092; production Renderer Inspector and GPU framebuffer ablations.",
+      "evidencePath": "Actions 47674627370, native artifact 15998079237; framebuffer ablation report.",
       "result": "PARTIAL",
-      "failureReason": "Independent resources contribute, but green/gold strands and local points remain too weak and the perimeter reads too regularly."
+      "failureReason": "Independent resources contribute, but visible strand and star separation remains below reference correspondence."
     },
     {
       "id": "V04",
@@ -90,14 +93,15 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47668472951",
-        "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+        "run": "47674627370",
+        "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
-        "productionDiagnosticsArtifact": "15996262144",
+        "productionDiagnosticsArtifact": "15998412162",
         "diagnosticZipEntriesVerified": 34,
-        "resultHandoff": "snakehead / 黑鱼"
+        "resultHandoff": "snakehead / 黑鱼",
+        "classifier": "4/4 real photo detections and classifier calls"
       },
-      "evidencePath": "Actions 47668472951, native artifact 15996662092; production Renderer Inspector and GPU framebuffer ablations.",
+      "evidencePath": "Actions 47674627370, runtime artifact 15998412162; same-session production receipts and diagnostic ZIP.",
       "result": "PASS",
       "failureReason": null
     },
@@ -125,7 +129,7 @@
       "actualValue": null,
       "evidencePath": null,
       "result": "NOT_RUN",
-      "failureReason": "flattened references do not provide an isolated alpha ground truth"
+      "failureReason": "Reference alpha/isolated visible coverage ground truth remains unavailable."
     },
     {
       "id": "V07",
@@ -136,8 +140,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47668472951",
-        "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+        "run": "47674627370",
+        "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
         "meshIds": [
           "B02",
           "B03",
@@ -152,7 +156,7 @@
         "geometryFingerprintsCompleteAndDistinct": true,
         "independentMeshAblations": "PASS"
       },
-      "evidencePath": "Actions 47668472951, native artifact 15996662092; production Renderer Inspector and GPU framebuffer ablations.",
+      "evidencePath": "Actions 47674627370, native artifact 15998079237; exact KF02 GPU mesh ablations.",
       "result": "PASS",
       "failureReason": null
     },
@@ -165,16 +169,27 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "run": "47668472951",
-        "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+        "run": "47674627370",
+        "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
         "legacyProbe": "DIAGNOSTIC_ONLY",
         "manualG11": "FAIL",
         "G11": "FAIL",
-        "nativeArtifact": "15996662092"
+        "nativeArtifact": "15998079237",
+        "diagnostics": {
+          "P04MeanLocalLumaDelta": 0.9241031082,
+          "P05MeanLocalLumaDelta": 1.2001766621,
+          "P06MeanLocalLumaDelta": 1.0348583479,
+          "P07MeanLocalLumaDelta": 0.0804690739,
+          "B05TargetRoiMeanDelta": 3.5953074355,
+          "B06TargetRoiMeanDelta": 2.9988174782,
+          "B11MeanLocalLumaDelta": 0.0683503936,
+          "B15ZeroCoverageEquivalentToP01Off": true,
+          "legacyCoverageGate": "DIAGNOSTIC_ONLY"
+        }
       },
-      "evidencePath": "Actions 47668472951, native artifact 15996662092; production Renderer Inspector and GPU framebuffer ablations.",
+      "evidencePath": "Actions 47674627370, native artifact 15998079237; manual review of exact KF02 against both frozen references.",
       "result": "FAIL",
-      "failureReason": "Legacy support/contrast metrics are diagnostic only; manual visual correspondence remains below G11."
+      "failureReason": "Manual reference correspondence remains below G11 despite successful contribution ablations."
     },
     {
       "id": "V09",
@@ -185,8 +200,8 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47668472951",
-        "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+        "run": "47674627370",
+        "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
         "inspectorCapture": "PASS",
         "renderer": "PerimeterWaterLightRenderer",
         "glesHost": "Tab2WaterWorldCanvas",
@@ -196,9 +211,9 @@
         "profileExportResetCloseReceiptIsolation": "PASS",
         "manualG11": "FAIL"
       },
-      "evidencePath": "Actions 47668472951, native artifact 15996662092; production Renderer Inspector and GPU framebuffer ablations.",
+      "evidencePath": "Actions 47674627370, native artifact 15998079237; production Inspector and ablation evidence.",
       "result": "PARTIAL",
-      "failureReason": "Historical Inspector evidence is valid for 9d797e6; current fc14cfc candidate is running exact-head verification."
+      "failureReason": "Inspector functionality passed; production visual correspondence remains below G11."
     }
   ],
   "legacyF1CoverageGate": {
@@ -209,24 +224,24 @@
   },
   "visualClaimsAllowed": false,
   "activeCandidate": {
-    "basedOnMainSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
-    "latestExactHostedRun": "47668472951",
-    "latestExactVisualArtifact": "15996662092",
-    "geometry": "Exact Main B02-B10 remain independent and production rendered; current KF02 still fails high-fidelity visual review.",
+    "basedOnMainSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+    "latestExactHostedRun": "47674627370",
+    "latestExactVisualArtifact": "15998079237",
+    "geometry": "Nine distinct B02-B10 production mesh IDs/fingerprints and framebuffer ablations PASS; geometry unchanged by local v2.6.",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.9 / independent production meshes",
-    "materialContract": "fish-mask-f2-shader-material-v2.1 / local profile v2.5 candidate",
+    "materialContract": "fish-mask-f2-shader-material-v2.1 / local B11 direct-display profile v2.6 candidate",
     "motionContract": "fish-mask-f2-motion-curve-v1.5",
-    "localCandidate": "P04 source-arc pulse and narrower support; B15/B17-gated emissive colors for P05/P06; contract-driven B11 per-corner size/atlas and diagonal rays.",
-    "localTests": "128/128 JVM/Robolectric tests; AndroidTest Kotlin compile; F2 verifier; design/runtime contract mirror; JSON parsing; git diff check PASS.",
+    "localCandidate": "Clamp B11 atlas/glint directly to display sRGB before alpha blending; retain legacy soft tone fit for every other particle kind.",
+    "localTests": "129 JVM/Robolectric tests; AndroidTest Kotlin compilation; F2 verifier; design/runtime contract parity; diff check PASS.",
     "exactHeadApi36": "PENDING_MAIN_COMMIT",
-    "manualG11": "FAIL_ON_F0D2_EXACT_HEAD; candidate requires hosted render and manual review."
+    "manualG11": "FAIL_ON_64503B2_EXACT_HEAD; v2.6 capture pending."
   },
   "lastExactHeadVisualOutcome": {
-    "run": "47668472951",
-    "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
-    "nativeArtifact": "15996662092",
-    "evidenceArtifact": "15996601812",
-    "apkArtifact": "15995991447",
+    "run": "47674627370",
+    "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+    "nativeArtifact": "15998079237",
+    "evidenceArtifact": "15999775069",
+    "apkArtifact": "15998232100",
     "image": "KF02_PERIMETER_COMPLETE.png",
     "nativeSizePx": [
       1080,
@@ -235,17 +250,18 @@
     "renderer": "Android Emulator OpenGL ES Translator / Mesa llvmpipe",
     "densityDpi": 420,
     "diagnostics": {
-      "P04MeanLocalLumaDelta": 4.4074239875,
-      "P05MeanLocalLumaDelta": 0.9020582381,
-      "P06MeanLocalLumaDelta": 0.8450928935,
-      "P07MeanLocalLumaDelta": 0.0476979486,
-      "B05TargetRoiMeanDelta": 3.9748442171,
-      "B06TargetRoiMeanDelta": 3.4930174419,
+      "P04MeanLocalLumaDelta": 0.9241031082,
+      "P05MeanLocalLumaDelta": 1.2001766621,
+      "P06MeanLocalLumaDelta": 1.0348583479,
+      "P07MeanLocalLumaDelta": 0.0804690739,
+      "B05TargetRoiMeanDelta": 3.5953074355,
+      "B06TargetRoiMeanDelta": 2.9988174782,
+      "B11MeanLocalLumaDelta": 0.0683503936,
       "B15ZeroCoverageEquivalentToP01Off": true,
       "legacyCoverageGate": "DIAGNOSTIC_ONLY"
     },
     "automatedEvidence": "PASS: exact-head runtime, native capture, Inspector and framebuffer ablations completed.",
-    "manualReview": "FAIL: pale regular perimeter remains dominant; emerald/gold filaments and localized corner glints remain weak.",
-    "nextAction": "Render local material v2.5 at exact Main HEAD, compare native KF02 with both frozen references, and iterate based on its pixels and pass ablations."
+    "manualReview": "FAIL: pale regular photo rim dominates; separated emerald/gold strands and local corner glints remain weaker than both frozen references.",
+    "nextAction": "Commit the local v2.6 B11 display-space output fix and inspect exact-head KF02; continue the independent geometry/strand repair loop if G11 remains FAIL."
   }
 }

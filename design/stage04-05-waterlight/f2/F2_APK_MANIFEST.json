@@ -2,14 +2,14 @@
   "schemaVersion": "fish-mask-f2-apk-manifest-v1.1",
   "repository": "pan277942135/Fish-Mask-Demo",
   "branch": "main",
-  "sourceCommitSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+  "sourceCommitSha": "64503b2a07929d1dd92301778de54a5dd415305c",
   "buildVariant": "debug (F2 arm64-only package)",
   "applicationId": "com.yujian.fishmasklab",
   "versionCode": 1,
   "versionName": "1.0",
   "apkFileName": "Fish-Mask-Demo-F2-V1.1-arm64-v8a-debug.apk",
-  "apkSizeBytes": 100052375,
-  "apkSha256": "801847f58d0c54319095f82bcf7f92b1c27102f7080cb3bdaeea5f8153594b42",
+  "apkSizeBytes": 100053343,
+  "apkSha256": "e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886",
   "supportedAbis": [
     "arm64-v8a"
   ],
@@ -267,5 +267,5 @@
   ],
   "zipIntegrityStatus": "PASS",
   "embeddedSourceIdentityStatus": "PASS (full 40-character SHA in DEX)",
-  "buildTimestampUtc": "2026-12-06T15:46:47.286667+00:00"
+  "buildTimestampUtc": "2026-12-06T16:45:35.535833+00:00"
 }

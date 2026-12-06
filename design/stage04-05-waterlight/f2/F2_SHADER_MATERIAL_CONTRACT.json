@@ -5,6 +5,10 @@
   "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
   "colorSpace": "existing direct-display sRGB Renderer path",
   "f2DirectDisplayOutput": "F2 material albedo is display-referred sRGB; clamp without the legacy HDR shoulder, premultiply the water body by its capped alpha, then add bounded B14/B15/P04 or B15/P05-P06 emission before ONE,ONE_MINUS_SRC_ALPHA blending",
+  "particleDirectDisplayOutput": {
+    "B11": "Display-referred sparkle atlas and generated cross-glint clamp to sRGB [0,1] without the legacy HDR shoulder before straight-alpha compositing.",
+    "otherKinds": "Retain the established direct-display soft tone fit for Orb, fish-branch, contact and legacy particle kinds."
+  },
   "opticalProfile": {
     "crossSectionEdge": {
       "centerAbsU": 0.86,
@@ -390,6 +394,13 @@
       },
       "exactHeadApi36": "PENDING_MAIN_COMMIT",
       "manualG11": "FAIL on base Main f0d2d99; candidate image review pending."
+    },
+    "latestCandidateV2_6": {
+      "basedOnMainSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+      "rootCause": "TASK_SPARKLE_FRAG applied the legacy direct-display HDR shoulder to the display-referred B11 atlas and generated star core. A white 1.0 highlight was compressed to about 0.69 before alpha blending against the pale cyan scene.",
+      "targetedChange": "Clamp only the B11 atlas/glint lane directly to display sRGB. Keep the legacy shoulder for all other sparkle kinds and preserve B11 event anchors, size, alpha, geometry and receipts.",
+      "exactHeadApi36": "PENDING_MAIN_COMMIT",
+      "manualG11": "FAIL on Main 64503b2; next exact-head KF02 review pending."
     }
   }
 }

@@ -147,3 +147,10 @@ Manual inspection of the production `KF02_PERIMETER_COMPLETE.png` against both f
 Framebuffer ablations demonstrate independent causal contributions, not enough visible separation: B05/B06 target-region mean luma deltas are 3.849/3.432, while P05/P06/P07 are 0.868/0.827/0.054. The local water layers also retain a 0.30 post-propagation floor. The next candidate changes this floor to 0.06 so overlapping B02-B04 residuals do not fill gaps between their local energy windows. Exact candidate capture and comparison remain pending; `visualClaimsAllowed` stays false.
 
 Native probe metrics (support 0.748335, longest gap 0.034253, mean local luma delta 17.1263, fraction at delta 10 0.5742) remain diagnostics only and are not used to pass the visual gate.
+
+
+## Exact Main `64503b2a07929d1dd92301778de54a5dd415305c` native comparison — Actions `47674627370`
+
+The production frame was reviewed against both frozen 941×1672 references. G11 remains **FAIL**: its photo edge reads as a pale regular rim; the upper-left corner loop has only a dim center point where the references show a bright, localized star; the separate side strands still lack enough visual separation. B02-B10 all have unique production fingerprints and ablation output, so a submitted mesh is not being treated as appearance proof.
+
+The native B11 ablation changes 0.666% of perimeter probe pixels with mean luma delta 0.0684; P07 mean delta is 0.0805. Exact shader source inspection found that direct-display B11 atlas/glint color was sent through the legacy HDR shoulder (`1.0 → 0.6897`) before alpha blending on the pale scene. The local v2.6 candidate clamps only this B11 display-referred lane; exact-head API36 confirmation is pending. If the star improves but ribbon geometry remains regular, continue with the independent B02-B06/B07-B10 geometry and support correction. Diagnostic pixel metrics remain non-gating.

@@ -240,3 +240,10 @@ Actions run [47668472951](https://github.com/pan277942135/Fish-Mask-Demo/actions
 Manual review of exact-head 1080×2400 KF02 still fails G11: the photo frame reads as a pale, regular outline, and separate emerald/gold filaments and corner glints remain weak. P04/P05/P06/P07 mean luma deltas were 4.407/0.902/0.845/0.048; B05/B06 target ROI means were 3.975/3.493. These are diagnostic values and do not establish visual acceptance.
 
 The local material v2.5 candidate narrows and arc-pulses P04, adds bounded B15/B17-gated P05/P06 emissive tint while retaining authored B17/material color, and profiles B11 corner atlas cells/sizes plus diagonal rays. Independent geometry, business receipts, B15-zero semantics and recognition behavior are unchanged. Local verification: 128 JVM/Robolectric tests / 38 reports / 0 failures, AndroidTest Kotlin compilation, F2 runtime verifier, byte-identical design/runtime material contract and `git diff --check` PASS. Candidate exact-head rendering and manual G11 review are pending. No final APK is claimed; F2-G15 remains `USER_DEVICE_QA_PENDING`.
+
+
+## Latest exact Main checkpoint — `64503b2a07929d1dd92301778de54a5dd415305c` / Actions `47674627370`
+
+Five hosted jobs passed. Exact ARM64 Debug APK artifact `15998232100` is `100053343` bytes (SHA256 `e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886`). The real API36 four-photo YOLOX/TFLite regression passed 4/4; the production same-session R1-R4 chain reached `snakehead / 黑鱼` Result Handoff and exported a verified 34-entry diagnostics ZIP. Native Inspector and framebuffer ablations completed. Manual G11 still **FAILS** because the frame remains too regular and its corner star/side strands are weak. F2-G07/G12 remain **PARTIAL** for target-Huawei hardware timing; F2-G15 remains `USER_DEVICE_QA_PENDING`.
+
+The local v2.6 repair fixes the confirmed B11 display-space tone-fit mismatch and passes 129/129 JVM/Robolectric tests, AndroidTest Kotlin compilation, contract verifier, mirror parity and diff checks. It has not yet been run at an exact Main head; no visual pass is claimed.

@@ -46,3 +46,8 @@ This is the last exact Main checkpoint package, not the final candidate: motion 
 ## Exact Main `f0d2d99` hosted APK checkpoint — 2026-12-06
 
 Actions run `47668472951` produced artifact `15995991447` from exact source `f0d2d99cbab3d01d9505bf87838c025d0f3be56a`. The ARM64-only signed Debug APK is 100,052,375 bytes (SHA256 `801847f58d0c54319095f82bcf7f92b1c27102f7080cb3bdaeea5f8153594b42`); v2 signature, ZIP integrity, model/runtime closure and embedded 40-character source identity pass. This is the last exact-hosted APK and does not include the local v2.5 candidate; that candidate requires its own exact-head Actions package.
+
+
+## Exact Main checkpoint `64503b2a07929d1dd92301778de54a5dd415305c` / Actions `47674627370`
+
+The hosted ARM64-only APK is `100053343` bytes with SHA256 `e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886`. It contains the six ARM64 native libraries, all three production model families, current F2 geometry/material assets, and the Debug Inspector; the APK manifest from the exact evidence artifact is synchronized in this directory. This package predates the local v2.6 shader candidate and is an intermediate APK, not the candidate delivery.

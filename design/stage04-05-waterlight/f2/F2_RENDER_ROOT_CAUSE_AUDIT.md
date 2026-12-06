@@ -135,6 +135,12 @@ The first local repair added independent edge/cross-section UVs but applied each
 
 The corrected B05/B06 centerline probes and contract checks pass locally. Exact-head API36 shader capture, framebuffer ablations, and manual G11 review remain pending; the source repair does not establish visual fidelity.
 
+### RC-25 — B11 display-space star glints were compressed by the legacy particle tone fit
+
+Exact Main `64503b2a07929d1dd92301778de54a5dd415305c`, Actions run `47674627370`, native artifact `15998079237`: the KF02 crop shows the top-corner loop with only a dim center point, while both frozen references show a distinct bright localized glint at the photo edge. The exact-source shader path confirms that `TASK_SPARKLE_FRAG` applied `x / (1 + 0.45x)` whenever direct-display LDR was active, including the B11 display-referred atlas and generated star core. That maps a white value of 1.0 to 0.6897 before straight-alpha blending against the pale cyan scene. The F2 perimeter material pass already correctly clamps display-referred colors without this shoulder, so the particle lane had inconsistent output treatment.
+
+The same run's B11 ablation changes only 0.666% of the perimeter probe pixels and has a mean local luma delta of 0.0684; P07 mean is 0.0805. These are diagnostic contribution values, not a visual gate. The local v2.6 repair clamps only the B11 atlas/glint lane to display sRGB and leaves the old tone fit for Orb, fish-branch, contact and legacy particle kinds. It does not change geometry, event anchors, alpha, particle size, B15 coverage or receipts. Exact-head API36 capture and manual review are required to establish whether the corner contrast improves; G11 remains **FAIL** until then.
+
 ### RC-19 — Source-albedo desaturation and shared cyan corner material
 
 Exact Main `e42a92086ac2f7bebb97a5838b4b7881b9127695`, run `47604742656`, produced a valid native 1080×2400 production KF02 and completed the Inspector framebuffer ablations. Manual review still fails G11: the perimeter is pale and narrow against the vivid Stage 04–05 reference. The zero-B15 frame is pixel-identical to disabling P01, with 27.81% of the sampled left-edge region changed and mean luma delta 9.82, proving the body follows the authored coverage. Per-resource contribution is nevertheless weak in visible luminance: B03/B04 mean deltas are 1.04/0.88; B05/B06 are 0.58/0.59; B14 changes 1.23% of sampled pixels; P04 averages 1.79 luma levels. These passes execute, but their ablation PASS does not establish high-fidelity appearance.

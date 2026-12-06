@@ -232,6 +232,12 @@
       "failure": "Exact Main f0d2 KF02 remained a pale regular outline; P04 delta was 4.407 while P05/P06/P07 were 0.902/0.845/0.048, leaving distinct filaments and local corner highlights weak.",
       "fix": "Narrow and arc-pulse P04 support; apply bounded B15/B17-gated emerald/gold emission profiles to P05/P06 while retaining authored material tint; select larger non-round corner sparkle atlas cells and add diagonal rays.",
       "verification": "Local 128 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 contract verifier, design/runtime material contract parity and diff check pass. Exact-head API36 rendering and manual G11 review are pending."
+    },
+    {
+      "id": "F2-B11-DISPLAY-SPACE-TONE-FIT",
+      "failure": "Exact 64503b2 KF02 had an almost invisible corner glint. TASK_SPARKLE_FRAG applied its direct-display HDR shoulder to display-referred B11 atlas/glint values, mapping white 1.0 to 0.6897 before alpha blending.",
+      "fix": "Clamp only the B11 atlas plus generated star-glint branch to display sRGB; retain the existing soft tone fit for other particle kinds. Keep event/progress anchors, B11 atlas cells, alpha and geometry unchanged.",
+      "verification": "Local :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin pass (129 tests; 0 failures/errors/skips); F2 runtime verifier, design/runtime material mirror and diff check pass. Exact-head API36 capture and manual G11 review pending."
     }
   ]
 }

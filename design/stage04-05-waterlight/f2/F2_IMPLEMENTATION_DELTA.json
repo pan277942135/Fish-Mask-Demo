@@ -94,6 +94,10 @@
     {
       "id": "V1.11-POST-PROPAGATION-UNDERCURRENT-CANDIDATE",
       "change": "Based on exact Main ed6b native KF02 and framebuffer ablations, lower the post-propagation local-energy minimum for B02-B04 from 0.30 to 0.06 in motion contract v1.5. This tests whether the overlapping residual bodies hide authored gaps and make independent paths read as one continuous rounded outline. B15 coverage, per-path energy windows, event receipts, alpha caps and F1 production behavior remain unchanged; exact-head render is pending."
+    },
+    {
+      "id": "V2.6-B11-DISPLAY-SPACE-STAR-COMPOSITE",
+      "change": "Exact 64503b2 native KF02 showed a dim corner point. TASK_SPARKLE_FRAG applied the legacy HDR shoulder to the display-referred B11 atlas/glint, compressing 1.0 to 0.6897 before alpha blend. Local candidate clamps only the B11 atlas/glint branch and preserves the prior curve for all other particle kinds; contract, JVM test and Python verifier agree."
     }
   ],
   "localSoftwareVerification": {
@@ -118,84 +122,88 @@
     "HUAWEI CMS-AL20 / Android 16 user-device acceptance."
   ],
   "latestHostedRun": {
-    "runId": "47668472951",
-    "sourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
+    "runId": "47674627370",
+    "sourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
     "status": "ALL_FIVE_JOBS_PASS_MANUAL_G11_FAIL",
     "basicJvmArm64": "PASS: exact-source JVM and signed ARM64 APK verification.",
     "api36FourPhotoClassifier": "PASS_4_OF_4_DETECTIONS_AND_CLASSIFIER_CALLS",
-    "api36ProductionR1R4": "PASS: same-session R1-R4, snakehead / 黑鱼 Result Handoff, verified diagnostic ZIP.",
+    "api36ProductionR1R4": "PASS: same-session R1-R4, snakehead / 黑鱼 Result Handoff and verified diagnostic ZIP.",
     "api36VisualInspector": "PASS_CAPTURE_AND_ABLATIONS; MANUAL_G11_FAIL",
-    "nativeVisualArtifact": "15996662092",
-    "evidenceArtifact": "15996601812",
-    "apkArtifact": "15995991447",
-    "productionRuntimeArtifact": "15996262144",
-    "classifierArtifact": "15996351449",
-    "junitArtifact": "15995782175",
-    "apkSizeBytes": 100052375,
-    "apkSha256": "801847f58d0c54319095f82bcf7f92b1c27102f7080cb3bdaeea5f8153594b42",
+    "nativeVisualArtifact": "15998079237",
+    "evidenceArtifact": "15999775069",
+    "apkArtifact": "15998232100",
+    "productionRuntimeArtifact": "15998412162",
+    "classifierArtifact": "15999075213",
+    "junitArtifact": "15998252971",
+    "apkSizeBytes": 100053343,
+    "apkSha256": "e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886",
     "apkSupportedAbis": [
       "arm64-v8a"
     ],
-    "manualG11": "FAIL: pale regular outline; separate green/gold filaments and localized corner glints remain weak.",
+    "manualG11": "FAIL: regular pale rim remains; side filaments and corner glints remain too weak.",
     "diagnostics": {
-      "P04MeanLocalLumaDelta": 4.4074239875,
-      "P05MeanLocalLumaDelta": 0.9020582381,
-      "P06MeanLocalLumaDelta": 0.8450928935,
-      "P07MeanLocalLumaDelta": 0.0476979486,
-      "B05TargetRoiMeanDelta": 3.9748442171,
-      "B06TargetRoiMeanDelta": 3.4930174419
+      "P04MeanLocalLumaDelta": 0.9241031082,
+      "P05MeanLocalLumaDelta": 1.2001766621,
+      "P06MeanLocalLumaDelta": 1.0348583479,
+      "P07MeanLocalLumaDelta": 0.0804690739,
+      "B05TargetRoiMeanDelta": 3.5953074355,
+      "B06TargetRoiMeanDelta": 2.9988174782,
+      "B11MeanLocalLumaDelta": 0.0683503936,
+      "B15ZeroCoverageEquivalentToP01Off": true,
+      "legacyCoverageGate": "DIAGNOSTIC_ONLY"
     }
   },
   "latestLocalCandidate": {
-    "basedOnMainSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
-    "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_5",
-    "geometryRevision": "Independent B02-B10 source meshes and mapping unchanged.",
-    "materialRevision": "F2 shader-material v2.1 / F2.2-localized-waterlight-profile-v2.5: pulsed narrow P04 edge highlight, B15/B17-gated emerald/gold emissive tint, per-corner B11 atlas cells/sizes and diagonal rays.",
-    "localVerification": "128/128 JVM/Robolectric tests / 38 reports / 0 failures, errors or skips; AndroidTest Kotlin compile; F2 contract verifier; design/runtime contract mirror; git diff --check PASS.",
-    "hostedExactHead": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
-    "manualG11": "FAIL_ON_F0D2_EXACT_HEAD; candidate pixels pending.",
+    "basedOnMainSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+    "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_6",
+    "geometryRevision": "Independent production B02-B10 meshes unchanged.",
+    "materialRevision": "B11 display-referred atlas/glint clamp bypasses only the legacy HDR shoulder; all other particle kinds retain the prior tone fit.",
+    "motionRevision": "F2 motion v1.5 and all business/propagation gates unchanged.",
+    "localValidation": "129 JVM/Robolectric tests / 38 reports / 0 failures/errors/skips; AndroidTest Kotlin compilation; F2 verifier; design/runtime material contract mirror; git diff --check PASS.",
+    "exactHeadApi36": "PENDING_MAIN_COMMIT",
+    "G11": "FAIL_ON_64503B2_EXACT_HEAD; v2.6 pixels pending.",
     "candidateCommitSha": null,
-    "candidateApkIdentity": "PENDING_EXACT_HEAD_ACTIONS"
+    "apk": "PENDING_EXACT_HEAD_ACTIONS"
   },
-  "latestCandidateBaseSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
-  "latestProductSourceSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
-  "lastHostedRun": "47668472951",
-  "evidenceIntegrity": "Exact Main f0d2d99cbab3d01d9505bf87838c025d0f3be56a, Actions 47668472951: all five jobs PASS; API36 classifier 4/4, same-session production R1-R4 Result Handoff and verified diagnostic ZIP, native production Renderer/Inspector ablations, signed ARM64 APK and evidence package. Manual G11 FAIL. Local material v2.5 passed software validation; exact-head render and candidate APK pending.",
+  "latestCandidateBaseSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+  "latestProductSourceSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+  "lastHostedRun": "47674627370",
+  "evidenceIntegrity": "Exact Main 64503b2a07929d1dd92301778de54a5dd415305c, Actions 47674627370: five hosted jobs PASS; classifier 4/4, production R1-R4 Result Handoff with verified 34-entry diagnostics ZIP, native production Renderer/Inspector ablations, signed ARM64 APK and evidence package. Manual G11 FAIL. Local v2.6 shader/contract repair passes 129 JVM/Robolectric tests and AndroidTest compilation; hosted candidate evidence pending.",
   "workingTreeRepair": {
-    "basedOnMainSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
-    "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_5",
-    "localVerification": "128 JVM/Robolectric tests / 38 XML reports / 0 failures, errors or skips; :app:compileDebugAndroidTestKotlin; F2 runtime verifier; JSON validation; design/runtime contract mirror parity; git diff --check PASS.",
+    "basedOnMainSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+    "candidateState": "LOCAL_UNCOMMITTED_F2_MATERIAL_V2_6",
+    "localVerification": "129 JVM/Robolectric tests across 38 XML reports; 0 failures/errors/skips; AndroidTest Kotlin compilation; F2 runtime verifier; JSON mirror parity; git diff --check PASS.",
     "changes": [
-      "Narrow P04 cross-section support and add a contract-driven source-arc pulse so the highlight no longer forms a broad, nearly continuous edge strip.",
-      "Add bounded B15/B17-gated P05/P06 emissive tints while retaining an authored B17/material-albedo blend.",
-      "Use per-corner B11 cross-sparkle atlas cells and per-asset sizes; add diagonal star rays and preserve event/progress anchoring."
+      "Clamp only the display-referred B11 atlas plus generated cross-glint directly to sRGB on the direct-LDR output path; retain the existing soft tone fit for all other particle kinds.",
+      "Declare the B11-only output rule in the synchronized F2 material contract and add JVM plus Python contract checks.",
+      "Preserve B11 anchors, alpha, sizes, progress gates, geometry, B15 behavior, receipts and the production GLES host."
     ],
     "hostedValidation": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
     "visualClaimsAllowed": false,
     "candidateCommitSha": null
   },
   "latestCheckpoint": {
-    "sourceBaseSha": "f0d2d99cbab3d01d9505bf87838c025d0f3be56a",
-    "runId": "47668472951",
+    "sourceBaseSha": "64503b2a07929d1dd92301778de54a5dd415305c",
+    "runId": "47674627370",
     "allFiveJobs": "PASS",
     "api36BasicJvmArm64": "PASS_EXACT_HEAD",
     "api36Classifier": "PASS_4_OF_4",
-    "api36ProductionFullFlow": "PASS_SAME_SESSION_R1_R4_RESULT_HANDOFF_AND_DIAGNOSTIC_ZIP_VERIFIED",
-    "api36VisualInspector": "PASS_NATIVE_CAPTURE_AND_GPU_ABLATIONS; MANUAL_G11_FAIL",
-    "nativeVisualArtifact": "15996662092",
-    "evidenceArtifact": "15996601812",
-    "apkArtifact": "15995991447",
-    "productionRuntimeArtifact": "15996262144",
-    "classifierArtifact": "15996351449",
-    "junitArtifact": "15995782175",
-    "apkSizeBytes": 100052375,
-    "apkSha256": "801847f58d0c54319095f82bcf7f92b1c27102f7080cb3bdaeea5f8153594b42",
+    "api36ProductionFullFlow": "PASS_SAME_SESSION_R1_R4_RESULT_HANDOFF_AND_34_ENTRY_DIAGNOSTICS_ZIP",
+    "api36VisualInspector": "PASS_NATIVE_CAPTURE_INSPECTOR_AND_ABLATIONS; MANUAL_G11_FAIL",
+    "nativeVisualArtifact": "15998079237",
+    "evidenceArtifact": "15999775069",
+    "apkArtifact": "15998232100",
+    "productionRuntimeArtifact": "15998412162",
+    "classifierArtifact": "15999075213",
+    "junitArtifact": "15998252971",
+    "apkSizeBytes": 100053343,
+    "apkSha256": "e48d572e0b791fc09b8c89ad12a0c00cc2aabd7f15313c45b9936f7b6d89b886",
     "apkSupportedAbis": [
       "arm64-v8a"
     ],
     "manualG11": "FAIL",
     "f2G15": "USER_DEVICE_QA_PENDING",
-    "nextAction": "Commit local material v2.5 candidate to Main by normal fast-forward; rerun exact-head API36 and manually review KF02 plus pass ablations."
+    "nextAction": "Commit the local v2.6 B11 direct-display star-composite repair by ordinary Main fast-forward; inspect exact-head native KF02 and continue geometry/material work if G11 remains FAIL."
   },
   "latestCandidateCommitSha": null,
   "latestCandidateApk": null

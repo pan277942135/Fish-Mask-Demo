@@ -49,12 +49,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "ICE_WATER_BODY",
       "motionProfileId": "PERIMETER_MAIN",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "d5b6e92783ac495727adcc81b07595493fb5ada81abca735a47f9da03bc033f9",
+      "vertexCountRuntime": 280,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
-      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -76,7 +76,9 @@
       ],
       "coverageAnchorMode": "LOGICAL_EDGE_ARC",
       "coverageLaneOffsetTexturePx": 0.0,
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B02:d5b6e92783ac:1:2"
     },
     {
       "assetId": "B03",
@@ -90,12 +92,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "SECONDARY_ICE_WATER",
       "motionProfileId": "SECONDARY_LEFT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "3ca94a95ca8b740b1926ea953f3f5203832df3e87f4cd82a32e0001c213f6dcf",
+      "vertexCountRuntime": 72,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
-      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -117,7 +119,9 @@
         0.36
       ],
       "coverageAnchorMode": "LOGICAL_EDGE_ARC",
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B03:3ca94a95ca8b:1:2"
     },
     {
       "assetId": "B04",
@@ -131,12 +135,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "SECONDARY_ICE_WATER",
       "motionProfileId": "SECONDARY_RIGHT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "54a1418a24d820ca6528ed97061aca4f2f5c2f58db0a5039a0779bdb6d5cb485",
+      "vertexCountRuntime": 68,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
-      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -158,7 +162,9 @@
         0.96
       ],
       "coverageAnchorMode": "LOGICAL_EDGE_ARC",
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B04:54a1418a24d8:1:2"
     },
     {
       "assetId": "B05",
@@ -172,12 +178,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "EMERALD_FILAMENT",
       "motionProfileId": "EMERALD_LEFT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "5a0e7ecbca0f878c6cc85d093dbfa844924a535c0b3027578ecb885869f82b93",
+      "vertexCountRuntime": 24,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
-      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -199,7 +205,9 @@
       ],
       "coverageAnchorMode": "INDEPENDENT_MESH_CENTERLINE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B05:5a0e7ecbca0f:1:2"
     },
     {
       "assetId": "B06",
@@ -213,12 +221,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "GOLD_FILAMENT",
       "motionProfileId": "GOLD_RIGHT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "661e01a19b4f3016f7a1e89e825673c17518fd0a99b04edc9e9ff1d2074c0be9",
+      "vertexCountRuntime": 20,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
-      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -240,7 +248,9 @@
       ],
       "coverageAnchorMode": "INDEPENDENT_MESH_CENTERLINE",
       "coverageLaneOffsetTexturePx": 0.0,
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B06:661e01a19b4f:1:2"
     },
     {
       "assetId": "B07",
@@ -254,12 +264,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "CORNER_GOLD_WATER",
       "motionProfileId": "CORNER_TOP_LEFT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "225b6f5550b3d3ee80f7470a05835e711ef162fc2392ddba23e046af7e55a1a9",
+      "vertexCountRuntime": 58,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -281,7 +291,9 @@
       ],
       "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
       "coverageLaneOffsetTexturePx": 0.0,
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B07:225b6f5550b3:1:2"
     },
     {
       "assetId": "B08",
@@ -295,12 +307,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "CORNER_ICE_WATER",
       "motionProfileId": "CORNER_TOP_RIGHT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "af7a28be897ddc5280a3ed79ca5039871cc71d2481fe47dd4dc3b0f909c1832d",
+      "vertexCountRuntime": 62,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -322,7 +334,9 @@
       ],
       "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
       "coverageLaneOffsetTexturePx": 0.0,
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B08:af7a28be897d:1:2"
     },
     {
       "assetId": "B09",
@@ -336,12 +350,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "CORNER_ICE_WATER",
       "motionProfileId": "CORNER_BOTTOM_LEFT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "2f0f014d2281442553188f5e2be040e1b0445fddaff05e9b48ed8475a76a81fe",
+      "vertexCountRuntime": 58,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -363,7 +377,9 @@
       ],
       "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
       "coverageLaneOffsetTexturePx": 0.0,
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B09:2f0f014d2281:1:2"
     },
     {
       "assetId": "B10",
@@ -377,12 +393,12 @@
       "gpuOwner": "PerimeterWaterLightRenderer",
       "materialId": "CORNER_GOLD_WATER",
       "motionProfileId": "CORNER_BOTTOM_RIGHT",
-      "geometryFingerprintRuntime": "computed from mapped independent path; value requires live runtime receipt",
-      "vertexCountRuntime": "NOT_MEASURED_IN_CLOUD",
-      "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
+      "geometryFingerprintRuntime": "c958ff583aee8a8a2fc2b3850a2eea9ebacf2aab9c606b979681bf6983f50d87",
+      "vertexCountRuntime": 58,
+      "gpuDrawRuntime": "PASS_ACTIONS_47674627370_FRAMEBUFFER_ABLATIONS_AND_PRODUCTION_RECEIPTS",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Actions 47674627370, exact SHA 64503b2a07929d1dd92301778de54a5dd415305c; INDEPENDENT_MESH_CREATED plus native GL resource ablation.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -404,7 +420,9 @@
       ],
       "coverageAnchorMode": "EVENT_ACTIVATED_MESH",
       "coverageLaneOffsetTexturePx": 0.0,
-      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping."
+      "candidateRuntimeMapping": "15-float F2 vertex attributes feed the production B15 logical-edge/mesh-centerline and cross-section mapping.",
+      "indexCountRuntime": 0,
+      "meshIdRuntime": "B10:c958ff583aee:1:2"
     }
   ],
   "latestHostedEvidence": {

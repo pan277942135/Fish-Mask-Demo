@@ -223,6 +223,17 @@ class F2RuntimeContractsTest {
   }
 
   @Test
+  fun `B11 display referred star glints bypass the legacy HDR shoulder`() {
+    val sparkle = TaskWaterLightShaders.TASK_SPARKLE_FRAG
+    val displayOutput = sparkle.substringAfter("vec3 outRgb = col * uHdrScale;")
+    assertTrue(displayOutput.contains("vKind > 2.5 && uUseSparkleAtlas == 1"))
+    assertTrue(displayOutput.contains("outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));"))
+    assertTrue(displayOutput.contains(
+      "outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));"
+    ))
+  }
+
+  @Test
   fun `B05 and B06 independent centerlines follow their authored B15 color lanes`() {
     val cwd = File(".").canonicalFile
     val root = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile
