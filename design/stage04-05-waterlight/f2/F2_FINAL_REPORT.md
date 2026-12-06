@@ -135,3 +135,15 @@ Exact Main run [47578347072](https://github.com/pan277942135/Fish-Mask-Demo/acti
 Manual review of the native 1080×2400 KF02 still fails high fidelity: edge support `0.859657469`, longest unlit arc `0.046622265`, mean local luma delta `5.777778877`, and `14.2721%` of probes at delta 10. The scene lacks the references' separated broad side water ribbons and strong, distinct corner flow. These metrics are diagnostic and do not make the visual gate pass.
 
 The local v1.4 candidate adds revised B02/B03/B04/B07-B10 geometry and aspect-invariant B03/B04 B15 lane mapping. It passes targeted mesh/contract tests, AndroidTest Kotlin compilation, the full forced 125-test / 38-report JVM suite, contract validation and JSON parsing. It has not been run on API36. F2-G11 remains FAIL; final APK and issue completion remain pending exact-head visual validation and any further repair. `F2-G15` remains separately `USER_DEVICE_QA_PENDING`.
+
+## Exact-head visual checkpoint — Main `dd61ce010ad4a5ad1099bb34eb41803f3d575b69`, Actions run `47585185516`
+
+All five hosted jobs completed successfully, including Basic/JVM/ARM64 APK packaging, API36 classifier regression, same-session production R1–R4 flow, the native Inspector and framebuffer ablations, and evidence packaging. Manual review of the exact-head native KF02 still fails F2-G11. The border remains pale and too regular; the independent side strips contribute weakly, while the v1.4 corner loops are oversized and fine compared with the reference. The native artifact is `15961176011`; the ARM64 APK artifact is `15960880104` and is an intermediate build relative to current local changes.
+
+The API36 GPU ablation report records B03/B04 mean luma deltas 0.5618/0.5454 and upper corner deltas 0.4690/0.6282. The diagnostic support metrics (0.88344 perimeter fraction, 0.07326 longest unlit arc, 7.86952 mean local luma delta, 0.37393 at delta 10) confirm frame contribution but are not visual pass criteria. B15 zero-coverage and P01 body-off were pixel-identical, so the coverage gate is functioning.
+
+The current worktree contains versioned v1.5 paths and per-curve width profiles plus a bounded v1.6 optical profile. The local verification checkpoint is recorded below. These changes require a new exact-head hosted render; no high-fidelity or final APK claim is made. F2-G15 remains `USER_DEVICE_QA_PENDING` for Huawei CMS-AL20 / Android 16.
+
+## Local verification checkpoint — v1.5 geometry / v1.6 material candidate — 2026-12-06
+
+Based on exact Main `dd61ce010ad4a5ad1099bb34eb41803f3d575b69`, the candidate passes the focused `F2RuntimeContractsTest` and `Stage04_05SvgPathCompilerTest`, the full JDK21 JVM/Robolectric suite (125 tests across 38 XML reports, with 0 failures, errors, or skips), and `:app:compileDebugAndroidTestKotlin`. The F2 contract verifier passes, all 17 F2 JSON documents parse, and `git diff --check` passes. No APK has been built from this worktree yet. The API36 production screenshot and B02-B10/P01-P08 ablations remain pending exact-head Actions; F2-G11 is still FAIL, Issue #2 remains OPEN, and `F2-G15` remains separately `USER_DEVICE_QA_PENDING`.

@@ -1,0 +1,537 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.5",
+  "sourceRevision": "F2.1-reference-derived-v1.5",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+  "referenceEvidence": {
+    "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+    "api36Run": "47585185516",
+    "capture": "native 1080x2400 production KF02 and GPU mesh/material ablations; manual review rejects high fidelity despite the software gates passing"
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "changeScope": [
+      "B02",
+      "B03",
+      "B04",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_5/"
+  },
+  "widthProfileRevision": {
+    "previousAlgorithm": "baseWidthPhotoW * (1 - widthVariation*0.5 + widthVariation * sin(sourceProgress*17 + resourcePhase))",
+    "newAlgorithm": "baseWidthPhotoW * (1 + widthVariation*(catmullRom(widthProfile, sourceProgress)-1)) * endTaperFactor",
+    "runtimeConsumer": "F2RuntimeContracts.widthProfile -> PerimeterIndependentMeshBuilder.sampleWidthProfile",
+    "rationale": "Exact-head ablation found side and corner contributions too weak, while the 17-cycle width cadence repeated visibly. Per-resource nine-knot profiles follow the independent path arc and keep width variation bounded.",
+    "profiles": {
+      "B02": [
+        0.55,
+        1.05,
+        0.76,
+        1.42,
+        0.68,
+        1.16,
+        0.84,
+        1.32,
+        0.58
+      ],
+      "B03": [
+        0.42,
+        0.96,
+        1.62,
+        0.58,
+        1.26,
+        0.46,
+        1.72,
+        0.78,
+        0.38
+      ],
+      "B04": [
+        0.52,
+        1.44,
+        0.64,
+        1.12,
+        1.68,
+        0.48,
+        1.28,
+        0.42,
+        0.94
+      ],
+      "B05": [
+        0.72,
+        1.08,
+        0.84,
+        1.22,
+        0.7,
+        1.14,
+        0.78,
+        1.2,
+        0.72
+      ],
+      "B06": [
+        0.65,
+        1.16,
+        0.76,
+        1.24,
+        0.58,
+        1.12,
+        0.7,
+        1.26,
+        0.62
+      ],
+      "B07": [
+        0.48,
+        1.12,
+        1.5,
+        0.7,
+        1.32,
+        0.52,
+        1.22,
+        0.82,
+        0.46
+      ],
+      "B08": [
+        0.5,
+        1.4,
+        0.74,
+        1.1,
+        0.55,
+        1.46,
+        0.72,
+        1.22,
+        0.48
+      ],
+      "B09": [
+        0.44,
+        0.96,
+        1.42,
+        0.62,
+        1.3,
+        0.5,
+        1.54,
+        0.76,
+        0.42
+      ],
+      "B10": [
+        0.48,
+        1.36,
+        0.68,
+        1.2,
+        0.52,
+        1.42,
+        0.64,
+        1.16,
+        0.46
+      ]
+    }
+  },
+  "materialCalibration": {
+    "sourceRevision": "F2.2-optical-profile-v1.6",
+    "basis": "dd61 exact-head API36 screenshot and P01/P04 framebuffer contribution ablations",
+    "changes": {
+      "ICE_WATER_BODY": {
+        "baseAlpha": 0.3,
+        "alphaMax": 0.35
+      },
+      "SECONDARY_ICE_WATER": {
+        "baseAlpha": 0.28,
+        "alphaMax": 0.32
+      },
+      "CORNER_ICE_WATER": {
+        "baseAlpha": 0.28,
+        "alphaMax": 0.32
+      },
+      "P04": {
+        "centerAbsU": 0.78,
+        "widthAbsU": 0.17,
+        "viewCosineAtEdge": 0.1,
+        "fresnelGain": 5.8,
+        "normalSpecularPower": 3.5,
+        "normalSpecularGain": 0.42,
+        "maximumContribution": 0.88,
+        "highlightAlphaGain": 0.38,
+        "specularEmissionGain": 0.45
+      }
+    },
+    "constraints": "Within the task A_base range and frozen L1/L2 alpha ceilings; this targets supported water edges rather than a global brightness or full-frame bloom increase."
+  },
+  "derivations": [
+    {
+      "assetId": "B02",
+      "sourcePathId": "B02",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B02_main_perimeter_ribbon_v1_4.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B02_main_perimeter_ribbon_v1_5.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_5/B02_main_perimeter_ribbon_v1_5.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.5",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "Keep the main water body aligned to the live photo edge while changing its low-amplitude control cadence and authored optical width distribution.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "top-left rim start",
+          "original": [
+            95.0,
+            18.0
+          ],
+          "parentV1_4": [
+            100.0,
+            28.0
+          ],
+          "derivedV1_5": [
+            102.0,
+            28.0
+          ]
+        },
+        {
+          "landmark": "first top drift control",
+          "original": [
+            365.0,
+            18.0
+          ],
+          "parentV1_4": [
+            178.0,
+            23.0
+          ],
+          "derivedV1_5": [
+            184.0,
+            19.0
+          ]
+        },
+        {
+          "landmark": "right-side drift",
+          "original": [
+            95.0,
+            1182.0
+          ],
+          "parentV1_4": [
+            979.0,
+            248.0
+          ],
+          "derivedV1_5": [
+            980.0,
+            268.0
+          ]
+        },
+        {
+          "landmark": "left-side drift",
+          "original": [
+            13.0,
+            52.03
+          ],
+          "parentV1_4": [
+            31.0,
+            760.0
+          ],
+          "derivedV1_5": [
+            37.0,
+            756.0
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B03_secondary_ribbon_left_v1_4.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B03_secondary_ribbon_left_v1_5.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_5/B03_secondary_ribbon_left_v1_5.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.5",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "Introduce an asymmetric exterior current and a wider authored width profile; the entire path remains outside the photo edge and still consumes its B15 secondary lane.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper side start",
+          "original": [
+            54.0,
+            88.0
+          ],
+          "parentV1_4": [
+            10.0,
+            126.0
+          ],
+          "derivedV1_5": [
+            8.0,
+            132.0
+          ]
+        },
+        {
+          "landmark": "lower side exit",
+          "original": [
+            69.0,
+            1095.0
+          ],
+          "parentV1_4": [
+            3.0,
+            1094.0
+          ],
+          "derivedV1_5": [
+            3.0,
+            1091.0
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B04_secondary_ribbon_right_v1_4.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B04_secondary_ribbon_right_v1_5.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_5/B04_secondary_ribbon_right_v1_5.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.5",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE",
+        "R09_DROPLETS_GAPS"
+      ],
+      "reason": "Use a distinct right-side wave cadence and non-mirrored width profile while preserving exterior photo clearance and B15 alpha coverage.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "upper side start",
+          "original": [
+            946.0,
+            93.0
+          ],
+          "parentV1_4": [
+            993.0,
+            127.0
+          ],
+          "derivedV1_5": [
+            993.0,
+            127.0
+          ]
+        },
+        {
+          "landmark": "lower side exit",
+          "original": [
+            929.0,
+            1108.0
+          ],
+          "parentV1_4": [
+            997.0,
+            1098.0
+          ],
+          "derivedV1_5": [
+            997.0,
+            1098.0
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B07",
+      "sourcePathId": "B07",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B07_corner_loop_top_left_v1_4.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B07_corner_loop_top_left_v1_5.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_5/B07_corner_loop_top_left_v1_5.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.5",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "Reduce the top-left curl footprint and remove the oversized secondary loop visible in the dd61 production screenshot.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "outside curl start",
+          "original": [
+            3.0,
+            181.0
+          ],
+          "parentV1_4": [
+            5.0,
+            171.0
+          ],
+          "derivedV1_5": [
+            2.0,
+            156.0
+          ]
+        },
+        {
+          "landmark": "first inward return",
+          "original": [
+            176.0,
+            78.0
+          ],
+          "parentV1_4": [
+            163.0,
+            88.0
+          ],
+          "derivedV1_5": [
+            87.0,
+            65.0
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B08",
+      "sourcePathId": "B08",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B08_corner_loop_top_right_v1_4.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B08_corner_loop_top_right_v1_5.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_5/B08_corner_loop_top_right_v1_5.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.5",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "Reduce the right curl scale and retain an asymmetric inward return independent from B07.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "outside curl start",
+          "original": [
+            812.0,
+            6.0
+          ],
+          "parentV1_4": [
+            992.0,
+            183.0
+          ],
+          "derivedV1_5": [
+            996.0,
+            184.0
+          ]
+        },
+        {
+          "landmark": "inward return",
+          "original": [
+            886.0,
+            104.0
+          ],
+          "parentV1_4": [
+            827.0,
+            102.0
+          ],
+          "derivedV1_5": [
+            906.0,
+            88.0
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B09",
+      "sourcePathId": "B09",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B09_corner_loop_bottom_left_v1_4.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B09_corner_loop_bottom_left_v1_5.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_5/B09_corner_loop_bottom_left_v1_5.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.5",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "Reduce the lower-left loop footprint while preserving its contact point and exterior sweep.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "contact sweep start",
+          "original": [
+            4.0,
+            1018.0
+          ],
+          "parentV1_4": [
+            6.0,
+            1021.0
+          ],
+          "derivedV1_5": [
+            3.0,
+            1021.0
+          ]
+        },
+        {
+          "landmark": "inner return",
+          "original": [
+            112.0,
+            1048.0
+          ],
+          "parentV1_4": [
+            108.0,
+            1160.0
+          ],
+          "derivedV1_5": [
+            61.0,
+            1135.0
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B10",
+      "sourcePathId": "B10",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_4/B10_corner_loop_bottom_right_v1_4.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B10_corner_loop_bottom_right_v1_5.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_5/B10_corner_loop_bottom_right_v1_5.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.5",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.4.json",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "Reduce the lower-right loop footprint and use a tighter opposite return to distinguish it from B09.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "contact sweep start",
+          "original": [
+            814.0,
+            1194.0
+          ],
+          "parentV1_4": [
+            992.0,
+            1048.0
+          ],
+          "derivedV1_5": [
+            996.0,
+            1038.0
+          ]
+        },
+        {
+          "landmark": "inner return",
+          "original": [
+            887.0,
+            1084.0
+          ],
+          "parentV1_4": [
+            859.0,
+            1151.0
+          ],
+          "derivedV1_5": [
+            898.0,
+            1150.0
+          ]
+        }
+      ],
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    }
+  ]
+}

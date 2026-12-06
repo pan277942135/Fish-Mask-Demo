@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47578347072",
-        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "run": "47585185516",
+        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
         "meshIds": [
           "B02",
           "B03",
@@ -29,9 +29,9 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "v1_4CandidateHosted": "PENDING_EXACT_HEAD_API36"
+        "v1_5Hosted": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions 47578347072 native visual artifact 15958355592",
+      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; v1.5 source repair pending hosted capture",
       "result": "PASS",
       "failureReason": null
     },
@@ -44,14 +44,13 @@
       "expectedRange": "source cubic flatten error <=0.5 target pixels; no shared centerline substitution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "currentHostedRevision": "v1.3 on exact Main a95ae46",
-        "currentCandidateRevision": "v1.4 source SVGs and runtime contract compile locally",
-        "mappedOverlay": "PASS on a95 Inspector",
-        "candidateMappedOverlay": "PENDING_EXACT_HEAD_API36"
+        "currentHostedRevision": "v1.4 on exact Main dd61ce0",
+        "mappedControlAndMeshEvidence": "PASS on hosted Inspector",
+        "geometryAndWidthCandidateRevision": "v1.5 source/runtime contract; targeted tests, full 125-test JVM suite and AndroidTest Kotlin compile PASS; exact-head API36 pending"
       },
-      "evidencePath": "Actions 47578347072 artifact 15958355592 plus local Stage04_05SvgPathCompilerTest",
+      "evidencePath": "Actions 47585185516 native visual artifact 15961176011 plus local v1.5 source/compiler tests and full JVM suite",
       "result": "PARTIAL",
-      "failureReason": "The v1.4 source geometry and edge-anchored B15 mapping have not yet run through the API36 production Renderer."
+      "failureReason": "v1.4 production shape remains insufficiently organic and the active v1.5 source geometry has not yet run through the API36 Renderer."
     },
     {
       "id": "V03",
@@ -62,15 +61,15 @@
       "expectedRange": "zero B15 coverage gives zero water-body alpha; authored gaps remain clear; each resource ablation changes only its dependent contribution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47578347072",
-        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "run": "47585185516",
+        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
         "B15ZeroCoverageAndGap": "PASS",
         "B12B13B14B17Contributions": "PASS",
         "B02B10MeshAblations": "PASS",
         "P01P08PassAblations": "PASS",
-        "v1_4PhotoEdgeLaneMapping": "PENDING_EXACT_HEAD_API36"
+        "v1_5GeometryWidthProfiles": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions 47578347072 artifact 15958355592",
+      "evidencePath": "Actions 47585185516 artifact 15961176011; pending v1.5 exact-head pixel comparisons",
       "result": "PASS",
       "failureReason": null
     },
@@ -83,14 +82,14 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47578347072",
-        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "run": "47585185516",
+        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
-        "productionDiagnosticsArtifact": "15956544939",
-        "diagnosticZipEntriesVerified": 32,
-        "diagnosticZipSha256": "d46db163ed9dfc3be037a92844f3b71e2b99b8ac595a9d5c8b58cb6b06d359ae"
+        "productionDiagnosticsArtifact": "15960573308",
+        "diagnosticZipEntriesVerified": 34,
+        "diagnosticZipSha256": "23928c01c9f11b3a03530cce1dc976d5ba775f4a949ef43459d7fa8295949eea"
       },
-      "evidencePath": "Actions 47578347072 production runtime artifact 15956544939",
+      "evidencePath": "Actions 47585185516 production runtime artifact 15960573308",
       "result": "PASS",
       "failureReason": null
     },
@@ -129,8 +128,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47578347072",
-        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "run": "47585185516",
+        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
         "meshIds": [
           "B02",
           "B03",
@@ -143,9 +142,10 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "v1_4Hosted": "PENDING_EXACT_HEAD_API36"
+        "independentMeshAblations": "PASS",
+        "v1_5Hosted": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions 47578347072 artifact 15958355592",
+      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; source-geometry fingerprint and ablation report",
       "result": "PASS",
       "failureReason": null
     },
@@ -158,22 +158,27 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
-        "run": "47578347072",
+        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+        "run": "47585185516",
         "nativeSizePx": [
           1080,
           2400
         ],
-        "perimeterCoverageFraction": 0.8596574690770694,
-        "longestUnlitArcFraction": 0.046622264509990484,
-        "meanLocalLumaDelta": 5.777778877259753,
-        "fractionAtLumaDelta10": 0.142721217887726,
-        "manualReview": "FAIL: production screenshot remains materially different from both frozen references; side strands/corner water forms are too weak and water ribbons do not read as separated independent layers.",
-        "v1_4CandidateHosted": "PENDING_EXACT_HEAD_API36"
+        "perimeterCoverageFraction": 0.8834443387,
+        "longestUnlitArcFraction": 0.0732635585,
+        "meanLocalLumaDelta": 7.8695249049,
+        "fractionAtLumaDelta10": 0.3739295909,
+        "B03TargetMeanLumaDelta": 0.5617553118,
+        "B04TargetMeanLumaDelta": 0.545404486,
+        "upperCornerMeanLumaDelta": [
+          0.4690450318,
+          0.6282204347
+        ],
+        "manualReview": "FAIL: pale frame, weak exterior strands, oversized fine curl loops; source reference still materially brighter, more separated and more organic."
       },
-      "evidencePath": "Actions 47578347072 native visual artifact 15958355592; current local source-only comparison is not runtime evidence",
+      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; KF02_PERIMETER_COMPLETE.png and f2_gpu_framebuffer_ablation_report.json",
       "result": "FAIL",
-      "failureReason": "Manual review rejects reference-level fidelity on the exact a95 production KF02. The new v1.4 source candidate is not yet hosted-rendered."
+      "failureReason": "Exact dd61 production KF02 still fails manual high-fidelity review; all perimeter support/mesh/ablation PASS results diagnose valid rendering but do not satisfy the reference appearance."
     },
     {
       "id": "V09",
@@ -184,18 +189,18 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47578347072",
-        "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+        "run": "47585185516",
+        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
         "inspectorCapture": "PASS",
         "wireframeAndControlPointOverlay": "PASS",
         "meshAblations": "PASS B02-B10",
         "materialAblations": "PASS P01-P08",
         "profileExportResetCloseReceiptIsolation": "PASS",
-        "v1_4Candidate": "PENDING_EXACT_HEAD_API36"
+        "v1_5Candidate": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions 47578347072 artifact 15958355592",
+      "evidencePath": "Actions 47585185516 artifact 15961176011",
       "result": "PASS",
-      "failureReason": null
+      "failureReason": "v1.5 production profile and geometry have not yet been exercised by the exact-head hosted APK."
     }
   ],
   "legacyF1CoverageGate": {

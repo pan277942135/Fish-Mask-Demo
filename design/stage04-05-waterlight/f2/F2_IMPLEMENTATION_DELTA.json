@@ -1,7 +1,7 @@
 {
   "schemaVersion": "fish-mask-f2-implementation-delta-v1.1",
   "taskId": "FISH_MASK_F2_V11_HIGH_FIDELITY_MESH_OPTICAL_RENDERING_ARM64",
-  "sourceBaseSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+  "sourceBaseSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
   "implementedChanges": [
     {
       "id": "RC-01/02",
@@ -54,30 +54,38 @@
     {
       "id": "B15-ASPECT-INVARIANT-SIDE-LANE-MAP",
       "change": "Map B03/B04 coverage X to the matching live photo edge and offset by +9.5/-9.5 source texture pixels. This keeps the measured secondary lane aligned for any live photo aspect ratio, retains live Y, and continues to multiply the real B15 alpha."
+    },
+    {
+      "id": "V1.5-WIDTH-PROFILES-AND-CORNER-GEOMETRY-CANDIDATE",
+      "change": "Based on exact dd61 API36 capture and framebuffer ablations, add per-path nine-knot width profiles consumed by the independent mesh builder, asymmetric broad B03/B04 side currents, and reduced B07-B10 corner loops. Preserve v1.1-v1.4 history and B05/B06 geometry. This is a local source candidate; hosted verification is pending."
+    },
+    {
+      "id": "V1.6-BOUNDED-WATER-EDGE-OPTICS-CANDIDATE",
+      "change": "Raise ICE/secondary/corner base alpha within the task range and F1 frozen layer caps, then tune the local P04 cross-section highlight profile within its contract ceiling. B15 remains strictly multiplicative and zero coverage stays transparent. Exact-head framebuffer verification is pending."
     }
   ],
   "localSoftwareVerification": {
-    "jvmRobolectric": "JDK21 forced :app:testDebugUnitTest --rerun-tasks passed 125 tests / 38 XML reports / 0 failures / 0 errors / 0 skipped.",
-    "androidTestCompilation": "Targeted :app:compileDebugAndroidTestKotlin passed.",
-    "targetedRuntimeTests": "Stage04_05SvgPathCompilerTest and F2RuntimeContractsTest passed.",
-    "runtimeContracts": "scripts/verify_f2_runtime_contracts.py passed; design/runtime authority contracts synchronized; 20 F2 JSON documents parsed.",
-    "sourceDiff": "git diff --check passed.",
-    "apkInventory": "No APK has yet been built from the current v1.4 worktree; exact a95 Main APK remains an intermediate artifact."
+    "jvmRobolectric": "JDK21 :app:testDebugUnitTest passed 125 tests across 38 XML reports; 0 failures, errors, or skips. Includes F2RuntimeContractsTest and Stage04_05SvgPathCompilerTest.",
+    "androidTestCompilation": ":app:compileDebugAndroidTestKotlin passed on the v1.5/v1.6 worktree.",
+    "targetedRuntimeTests": "F2RuntimeContractsTest and Stage04_05SvgPathCompilerTest passed; F2 runtime-contract/source-to-manifest verifier passed.",
+    "runtimeContracts": "Four authority contracts synchronized to APK assets; all v1.5 source paths and path-to-GPU manifest entries are connected.",
+    "sourceDiff": "git diff --check passed; 17 F2 JSON documents parsed.",
+    "apkInventory": "Current Main dd61 ARM64 artifact is intermediate; the local v1.5/v1.6 worktree has not yet produced an APK."
   },
   "latestEditsRequireRerun": [
-    "Push the current v1.4 candidate to main by ordinary fast-forward after source/ledger review.",
-    "Run exact-head API36; inspect native KF02, per-resource mesh/material ablations, current source controls, and production diagnostics.",
-    "If G11 remains visually weak, revise from exact rendered evidence and repeat the API36 matrix; only then package final ARM64 APK/evidence."
+    "Run exact-head API36 after a normal fast-forward Main push; inspect the native KF02 and B02-B10/P01-P08 framebuffer ablations.",
+    "Continue geometry-first remediation if G11 remains visually deficient; package final ARM64 APK/evidence only from the accepted final source."
   ],
   "knownUnverified": [
-    "Production API36 screenshot, Shader execution, B15 edge-anchored B03/B04 coverage, B02-B10 pixels and P01-P08 ablations for current v1.4 candidate",
+    "Exact-head API36 production screenshot, B02-B10 pixels, and P01-P08 ablations for v1.5/v1.6",
+    "Final geometry/control-point-to-runtime pixel fidelity",
     "Repeated controller milestone interval bounds and hardware GPU performance",
     "Final exact-head ARM64 APK/evidence package after G11 passes",
     "HUAWEI CMS-AL20 real hardware acceptance"
   ],
   "latestHostedRun": {
-    "runId": "47578347072",
-    "sourceSha": "a95ae46d5c9cb6ba0eaf6ec0b76b7d55f71b8414",
+    "runId": "47585185516",
+    "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
     "basicJvmArm64": "PASS",
     "api36FourPhotoClassifier": "PASS",
     "api36ProductionR1R4": "PASS",
@@ -85,9 +93,9 @@
     "visualInspectorInstrumentation": "PASS",
     "nativeContourCapture": "PASS C25/C50/C75/C100",
     "kf02HighFidelity": "FAIL_MANUAL_REVIEW",
-    "evidenceArtifact": "15958042162",
-    "nativeVisualArtifact": "15958355592",
-    "apkArtifact": "15957720811",
-    "productionRuntimeArtifact": "15956544939"
+    "evidenceArtifact": "15960573308",
+    "nativeVisualArtifact": "15961176011",
+    "apkArtifact": "15960880104",
+    "productionRuntimeArtifact": "15960573308"
   }
 }

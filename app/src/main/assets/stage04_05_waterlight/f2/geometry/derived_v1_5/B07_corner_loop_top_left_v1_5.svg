@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Compact Top-Left Water Curl v1.5</title>
+  <desc>Scale-corrected corner current, about half the v1.4 loop footprint, with one narrow return instead of a large concentric spiral.</desc>
+  <path id="B07" d="M 2 156 C -7 123 8 85 28 60 C 48 35 76 27 94 42 C 110 55 112 75 101 87 C 90 99 75 92 75 81 C 75 70 87 65 95 71 C 102 77 98 86 91 89 C 111 86 119 64 109 47" fill="none" stroke="#91F4FF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

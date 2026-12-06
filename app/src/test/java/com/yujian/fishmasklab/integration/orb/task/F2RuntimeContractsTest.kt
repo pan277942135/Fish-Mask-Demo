@@ -7,6 +7,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +31,8 @@ class F2RuntimeContractsTest {
 
     assertEquals((2..10).map { "B" + it.toString().padStart(2, '0') }.toSet(),
       contracts.meshSpecs.map { it.assetId }.toSet())
-    assertEquals("B02_main_perimeter_ribbon_v1_4.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v1.4", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
+    assertEquals("B02_main_perimeter_ribbon_v1_5.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v1.5", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
     val leftCoverage = contracts.meshSpecs.single { it.assetId == "B03" }.coverageShaderMapping(contracts.coverageTextureWidthPx)
     val rightCoverage = contracts.meshSpecs.single { it.assetId == "B04" }.coverageShaderMapping(contracts.coverageTextureWidthPx)
     assertEquals(-1f, leftCoverage.photoEdgeAnchor, 0f)
@@ -41,12 +42,12 @@ class F2RuntimeContractsTest {
     assertEquals(0f, contracts.meshSpecs.single { it.assetId == "B02" }
       .coverageShaderMapping(contracts.coverageTextureWidthPx).photoEdgeAnchor, 0f)
     assertEquals(512f, contracts.coverageTextureWidthPx, 0f)
-    assertEquals("B08_corner_loop_top_right_v1_4.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
+    assertEquals("B08_corner_loop_top_right_v1_5.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
     assertEquals("B06_gold_perimeter_lane_v1_2.svg", contracts.meshSpecs.single { it.assetId == "B06" }.sourcePath.substringAfterLast('/'))
     assertEquals("F2.1-reference-derived-v1.2", contracts.meshSpecs.single { it.assetId == "B06" }.sourceRevision)
     assertEquals("EVENT_ACTIVATED_MESH", contracts.meshSpecs.single { it.assetId == "B10" }.coverageTexture)
     assertEquals(0.032f, contracts.meshSpecs.single { it.assetId == "B02" }.baseWidthPhotoW, 0.000001f)
-    assertEquals(0.017f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
+    assertEquals(0.024f, contracts.meshSpecs.single { it.assetId == "B03" }.baseWidthPhotoW, 0.000001f)
     assertEquals(0.005f, contracts.meshSpecs.single { it.assetId == "B06" }.baseWidthPhotoW, 0.000001f)
     assertEquals(listOf("B01", "B16", "B03", "B04", "B02", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B17"),
       contracts.compositeOrder)
@@ -58,15 +59,22 @@ class F2RuntimeContractsTest {
     assertEquals(0.857421875f, contracts.coverageFrameScaleX, 0.000001f)
     assertEquals(0.8859375f, contracts.coverageFrameScaleY, 0.000001f)
     assertEquals("LIVE_PERIMETER_ARC_NORMALIZED", contracts.textureCoordinateSpaces["B17"])
-    assertEquals(0.76f, contracts.opticalProfile.edgeCenterAbsU, 0.000001f)
+    assertEquals(0.78f, contracts.opticalProfile.edgeCenterAbsU, 0.000001f)
     assertEquals(0.08f, contracts.opticalProfile.flowUvTravelPerSecond, 0.000001f)
     assertEquals(1.45f, contracts.opticalProfile.vertexOscillationScale, 0.000001f)
     assertEquals(1.6f, contracts.opticalProfile.normalMapRefractionGain, 0.000001f)
-    assertEquals(0.30f, contracts.opticalProfile.edgeHighlightAlphaGain, 0.000001f)
-    assertEquals(0.28f, contracts.opticalProfile.edgeSpecularEmissionGain, 0.000001f)
+    assertEquals(0.38f, contracts.opticalProfile.edgeHighlightAlphaGain, 0.000001f)
+    assertEquals(0.45f, contracts.opticalProfile.edgeSpecularEmissionGain, 0.000001f)
     val ice = contracts.materials.getValue("ICE_WATER_BODY")
     assertEquals(listOf(0.94f, 0.99f, 1.0f), ice.displayAlbedoSrgb)
     assertEquals(0.14f, ice.sourceTextureMix, 0.000001f)
+    assertEquals(0.30f, ice.baseAlpha, 0.000001f)
+    assertEquals(0.35f, ice.alphaMax, 0.000001f)
+    assertEquals(9, contracts.meshSpecs.single { it.assetId == "B03" }.widthProfile.size)
+    assertNotEquals(
+      contracts.meshSpecs.single { it.assetId == "B03" }.widthProfile,
+      contracts.meshSpecs.single { it.assetId == "B04" }.widthProfile,
+    )
     val perimeterShader = TaskWaterLightShaders.PERIMETER_RIBBON_FRAG
     assertTrue(perimeterShader.contains("float androidY = uFboSize.y - gl_FragCoord.y"))
     assertTrue(perimeterShader.contains("vec2 f2CoveragePhotoUv = livePhotoFrameUvUnclamped()"))

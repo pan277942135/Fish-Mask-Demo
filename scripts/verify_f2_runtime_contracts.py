@@ -55,10 +55,10 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.4",
-            "F2 mesh contract must include path-specific B15 photo-edge anchors")
-    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.5",
-            "F2 material contract must declare aspect-invariant B15 side-lane remapping")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.5",
+            "F2 mesh contract must include authored arc-width profiles and path-specific B15 photo-edge anchors")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.6",
+            "F2 material contract must declare bounded evidence-driven optical calibration")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     delta_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
@@ -96,6 +96,22 @@ def main() -> None:
             all(delta_v14["sourceGeometryPreservation"].get(key) is True for key in (
                 "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged", "v1_3HistoryIsUnchanged")),
             "v1.4 must preserve frozen sources and every earlier derivative")
+    delta_v15_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.5.json"
+    require(delta_v15_path.is_file(), "Missing exact-head-reviewed v1.5 geometry and width-profile revision")
+    delta_v15 = json.loads(delta_v15_path.read_text(encoding="utf-8"))
+    derivations_v15 = {row["assetId"]: row for row in delta_v15["derivations"]}
+    expected_v15_ids = {"B02", "B03", "B04", "B07", "B08", "B09", "B10"}
+    require(delta_v15.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.4.json" and
+            set(derivations_v15) == expected_v15_ids and
+            all(delta_v15["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged")),
+            "v1.5 must preserve frozen sources and all prior derivative history")
+    require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
+            "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
+            all(len(spec.get("widthProfile", [])) == 9 and
+                all(0.2 <= width <= 1.8 for width in spec["widthProfile"]) for spec in path_specs),
+            "Every F2 independent mesh must use a valid contract-authored nine-knot width profile")
     require(mesh["mapping"]["visualVerticesProjectedBackToLogicalPath"] is False,
             "Independent F2 visual vertices were projected back onto the shared logical path")
     require(mesh["mapping"]["logicalProjectionPurpose"] == "activation_arc_only",
@@ -155,6 +171,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v1.4",
                     f"{spec['assetId']} is not a declared v1.4 geometry override")
             derivation = derivations_v14[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.5.json":
+            require(spec["assetId"] in expected_v15_ids and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v1.5",
+                    f"{spec['assetId']} is not a declared v1.5 geometry override")
+            derivation = derivations_v15[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -188,13 +209,20 @@ def main() -> None:
                                            len(row["derivedV1_3"]) == 2
                                            for row in correspondence),
                     f"{spec['assetId']} v1.3 is missing three-revision control-point correspondence")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.4.json":
             require(correspondence and all(
                 len(row["original"]) == 2 and len(row["parentV1_3"]) == 2 and
                 len(row["derivedV1_4"]) == 2 and
                 tuple(float(value) for value in row["derivedV1_4"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.4 correspondence must identify actual SVG control points")
+        else:
+            require(correspondence and all(
+                len(row["original"]) == 2 and len(row["parentV1_4"]) == 2 and
+                len(row["derivedV1_5"]) == 2 and
+                tuple(float(value) for value in row["derivedV1_5"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v1.5 correspondence must identify actual SVG control points")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
@@ -283,10 +311,14 @@ def main() -> None:
     optics = material.get("opticalProfile", {})
     edge = optics.get("crossSectionEdge", {})
     flow = optics.get("continuousFlow", {})
-    require(edge.get("centerAbsU") == 0.76 and edge.get("maximumContribution") == 0.82 and
+    require(edge.get("centerAbsU") == 0.78 and edge.get("maximumContribution") == 0.88 and
             0.5 <= edge.get("fresnelGain", 0.0) <= 8.0 and
             0.0 < edge.get("specularEmissionGain", 0.0) <= 0.5,
             "F2 P04 cross-section highlight profile is missing or outside its bounded calibration")
+    require(all(0.12 <= spec["baseAlpha"] <= 0.35 and
+                spec["baseAlpha"] <= spec["alphaMax"] <= {0: 0.38, 1: 0.24, 2: 0.5}[spec["layer"]]
+                for spec in material["materials"].values()),
+            "F2 material alpha values exceed their authored range or frozen F1 caps")
     local_refraction = optics.get("localRefraction", {})
     require(local_refraction.get("normalMapSpace") == "TANGENT_ARC_AND_OUTWARD_CROSS_SECTION" and
             local_refraction.get("normalMapUv") == "B13_FLOW_ADVECTED_RIBBON_UV" and
@@ -308,6 +340,10 @@ def main() -> None:
     independent_mesh_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt").read_text()
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
+    require("sampleWidthProfile(spec.widthProfile, sourceProgress)" in independent_mesh_source and
+            "CLAMPED_CATMULL_ROM" in mesh["mapping"]["widthProfile"]["interpolation"] and
+            "widthSamplesPx" in independent_mesh_source,
+            "Production mesh builder does not consume and report the authored per-path width profile")
     require('contracts.coverageFrameScaleX' in runtime_source and
             'contracts.coverageFrameScaleY' in runtime_source and
             'spec.coverageShaderMapping(contracts.coverageTextureWidthPx)' in runtime_source and

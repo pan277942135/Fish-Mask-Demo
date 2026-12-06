@@ -85,6 +85,9 @@ class Stage04_05SvgPathCompilerTest {
       ?: error("Missing F2 mesh field: $name")
     fun String.numberField(name: String) = Regex("\"$name\"\\s*:\\s*([-+0-9.eE]+)").find(this)?.groupValues?.get(1)?.toFloat()
       ?: error("Missing F2 mesh number: $name")
+    fun String.floatListField(name: String) = Regex("\"$name\"\\s*:\\s*\\[([^\\]]*)\\]")
+      .find(this)?.groupValues?.get(1)?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.map(String::toFloat)
+      ?: error("Missing F2 mesh float list: $name")
     val specs = pathObjects.map { body ->
       F2MeshSpec(
         assetId = body.stringField("assetId"),
@@ -99,6 +102,7 @@ class Stage04_05SvgPathCompilerTest {
         coverageLaneOffsetTexturePx = body.numberField("coverageLaneOffsetTexturePx"),
         baseWidthPhotoW = body.numberField("baseWidthPhotoW"),
         widthVariation = body.numberField("widthVariation"),
+        widthProfile = body.floatListField("widthProfile"),
         endTaper = body.numberField("endTaper"),
         motionProfileId = body.stringField("motionProfileId"),
       )
@@ -128,6 +132,9 @@ class Stage04_05SvgPathCompilerTest {
     assertEquals(9, meshes.map { it.geometryFingerprint }.toSet().size)
     assertNotEquals(meshes[1].vertices.toList(), meshes[2].vertices.toList())
     assertNotEquals(meshes[6].vertices.toList(), meshes[7].vertices.toList())
+    val b03Widths = meshes[specs.indexOfFirst { it.assetId == "B03" }].widthSamplesPx
+    assertTrue("B03 must apply its authored non-uniform width knots", b03Widths.maxOrNull()!! / b03Widths.minOrNull()!! > 2f)
+    assertTrue(meshes.all { it.widthSamplesPx.all { width -> width.isFinite() && width > 0f } })
 
     // The reference SVGs use the full 1000x1200 canvas while photoBounds are inset. Mapping
     // directly into photoBounds would pull B05/B06 dozens of pixels into the photo interior.
@@ -182,7 +189,7 @@ class Stage04_05SvgPathCompilerTest {
     val spec = specs.first { it.assetId == "B03" }
     val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
     val original = path.readText()
-    val changed = original.replace("M 10 126", "M 12 127")
+    val changed = original.replace("M 8 132", "M 12 127")
     assertNotEquals(original, changed)
     val originalMesh = PerimeterIndependentMeshBuilder.build(
       Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,

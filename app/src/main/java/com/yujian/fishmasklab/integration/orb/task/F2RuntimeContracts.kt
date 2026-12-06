@@ -17,6 +17,7 @@ internal data class F2MeshSpec(
   val coverageLaneOffsetTexturePx: Float,
   val baseWidthPhotoW: Float,
   val widthVariation: Float,
+  val widthProfile: List<Float>,
   val endTaper: Float,
   val motionProfileId: String,
 )
@@ -114,8 +115,8 @@ internal data class F2RuntimeContracts(
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
-      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.4") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.5") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.5") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.6") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("f2DirectDisplayOutput").contains("without applying the legacy HDR shoulder")) {
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
@@ -149,6 +150,7 @@ internal data class F2RuntimeContracts(
           coverageLaneOffsetTexturePx = laneOffsetPx,
           baseWidthPhotoW = raw.getDouble("baseWidthPhotoW").toFloat(),
           widthVariation = raw.getDouble("widthVariation").toFloat(),
+          widthProfile = raw.getJSONArray("widthProfile").floatList(),
           endTaper = raw.getDouble("endTaper").toFloat(),
           motionProfileId = raw.getString("motionProfileId"),
         )
@@ -159,6 +161,10 @@ internal data class F2RuntimeContracts(
       check(specs.all { it.baseWidthPhotoW > 0f && it.baseWidthPhotoW <= 0.04f && it.materialLayer in 0..2 }) {
         "F2_MESH_SPEC_RANGE_INVALID"
       }
+      check(specs.all { spec ->
+        spec.widthVariation.isFinite() && spec.widthVariation in 0f..1f &&
+          spec.widthProfile.size in 3..33 && spec.widthProfile.all { it.isFinite() && it in 0.2f..1.8f }
+      }) { "F2_WIDTH_PROFILE_INVALID" }
       val mats = material.getJSONObject("materials")
       val materials = mats.keys().asSequence().associateWith { id ->
         val raw = mats.getJSONObject(id)
@@ -181,6 +187,16 @@ internal data class F2RuntimeContracts(
         spec.displayAlbedoSrgb.size == 3 && spec.displayAlbedoSrgb.all { it.isFinite() && it in 0f..1f } &&
           spec.sourceTextureMix.isFinite() && spec.sourceTextureMix in 0f..1f
       }) { "F2_DISPLAY_MATERIAL_COLOR_INVALID" }
+      check(materials.values.all { spec ->
+        val frozenLayerCap = when (spec.layer) {
+          0 -> PerimeterWaterLightMaterial.FROZEN_CAP_L1_ALPHA
+          1 -> PerimeterWaterLightMaterial.FROZEN_CAP_L2_ALPHA
+          2 -> PerimeterWaterLightMaterial.FROZEN_CAP_L3_ALPHA
+          else -> 0f
+        }
+        spec.baseAlpha.isFinite() && spec.baseAlpha in 0.08f..0.35f &&
+          spec.alphaMax.isFinite() && spec.baseAlpha <= spec.alphaMax && spec.alphaMax <= frozenLayerCap
+      }) { "F2_MATERIAL_ALPHA_PROFILE_INVALID" }
       val optical = material.getJSONObject("opticalProfile")
       val edge = optical.getJSONObject("crossSectionEdge")
       val flow = optical.getJSONObject("continuousFlow")

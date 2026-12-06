@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Bottom-Left Contact Curl v1.5</title>
+  <desc>Compact lower-left contact loop with an uneven outside sweep and short inward return, reduced from the oversized v1.4 curl.</desc>
+  <path id="B09" d="M 3 1021 C -7 1057 8 1111 34 1142 C 59 1171 91 1187 116 1173 C 139 1160 145 1139 131 1125 C 118 1112 101 1117 97 1131 C 94 1143 106 1152 117 1146 C 102 1165 79 1157 61 1135 C 40 1112 36 1081 55 1059 C 68 1044 83 1037 97 1043" fill="none" stroke="#91F4FF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

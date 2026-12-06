@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Main Water Rim v1.5</title>
+  <desc>Photo-edge-anchored main water body with low-amplitude non-periodic edge drift. Authored geometry remains inside the live photo-local frame and B15 main coverage remains multiplicative.</desc>
+  <path id="B02" d="M 102 28 C 184 19 286 37 368 27 C 464 16 568 39 666 27 C 756 18 845 35 898 27 C 943 24 969 42 978 69 C 985 127 970 194 980 268 C 992 339 968 411 980 489 C 990 563 968 628 979 703 C 989 779 968 852 979 929 C 990 1001 969 1064 978 1097 C 978 1141 945 1172 900 1172 C 827 1182 753 1160 680 1172 C 590 1184 515 1160 433 1172 C 347 1184 259 1161 180 1172 C 110 1177 45 1164 22 1094 C 16 1031 37 970 22 900 C 8 825 37 756 22 686 C 7 612 37 538 22 464 C 7 389 37 314 22 246 C 12 190 34 134 22 106 C 22 63 57 30 102 28 Z" fill="none" stroke="#91F4FF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

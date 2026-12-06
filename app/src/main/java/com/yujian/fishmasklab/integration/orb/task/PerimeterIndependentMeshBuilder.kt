@@ -3,7 +3,6 @@ package com.yujian.fishmasklab.integration.orb.task
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 
 internal data class PerimeterIndependentMesh(
   val vertices: FloatArray,
@@ -13,6 +12,7 @@ internal data class PerimeterIndependentMesh(
   val outwardNormals: List<Vec2>,
   val activationProgressSamples: List<Float>,
   val activationSides: List<PerimeterSide>,
+  val widthSamplesPx: FloatArray,
   val pathLengthPx: Float,
   val geometryFingerprint: String,
   val sourcePathId: String,
@@ -83,12 +83,12 @@ internal object PerimeterIndependentMeshBuilder {
     val photoW = liveTable.geometry.widthPx.coerceAtLeast(1f)
     val baseWidth = spec.baseWidthPhotoW * photoW
     val vertices = FloatArray(samples.size * 2 * FLOATS_PER_VERTEX)
+    val widthSamplesPx = FloatArray(samples.size)
     val anchors = ArrayList<Anchor>(samples.size)
     val mappedNormals = ArrayList<Vec2>(samples.size)
     var cumulative = 0f
     var write = 0
     var previousNormal: Vec2? = null
-    val phase = (spec.assetId.hashCode().and(0x7fffffff) % 997) / 997f * 6.2831853f
 
     for (index in samples.indices) {
       val center = samples[index]
@@ -105,7 +105,8 @@ internal object PerimeterIndependentMeshBuilder {
       previousNormal = normal
       mappedNormals += normal
 
-      val wave = 0.5f + 0.5f * sin(sourceProgress * 17.0f + phase)
+      val profileValue = sampleWidthProfile(spec.widthProfile, sourceProgress)
+      val widthScale = (1f + spec.widthVariation * (profileValue - 1f)).coerceAtLeast(0.2f)
       // Some authored perimeter ribbons close by repeating their first coordinate instead of
       // ending in Z. Treat both encodings as a closed contour; tapering those paths creates
       // an artificial pinched seam at the photo perimeter.
@@ -116,9 +117,9 @@ internal object PerimeterIndependentMeshBuilder {
         if (taperWidth <= 0f) 1f else (edgeDistance / taperWidth).coerceIn(0f, 1f)
       }
       val taper = openTaper * openTaper * (3f - 2f * openTaper)
-      val totalWidth = baseWidth * (1f - spec.widthVariation * 0.5f + spec.widthVariation * wave) *
-        (0.34f + 0.66f * taper)
-      val innerWidth = totalWidth * (0.43f + 0.08f * wave)
+      val totalWidth = baseWidth * widthScale * (0.34f + 0.66f * taper)
+      widthSamplesPx[index] = totalWidth
+      val innerWidth = totalWidth * (0.47f + 0.04f * (profileValue - 1f)).coerceIn(0.35f, 0.55f)
       val outerWidth = totalWidth - innerWidth
       val pInner = center - normal * innerWidth
       val pOuter = center + normal * outerWidth
@@ -144,10 +145,30 @@ internal object PerimeterIndependentMeshBuilder {
       outwardNormals = mappedNormals,
       activationProgressSamples = anchors.map { it.progress.coerceIn(0f, 1f) },
       activationSides = anchors.map { it.side },
+      widthSamplesPx = widthSamplesPx,
       pathLengthPx = totalLength,
       geometryFingerprint = asset.geometryFingerprint,
       sourcePathId = path.pathId,
     )
+  }
+
+  /** Catmull-Rom interpolation of the authored, uniformly spaced normalized-arc width knots. */
+  private fun sampleWidthProfile(profile: List<Float>, progress: Float): Float {
+    require(profile.size >= 3) { "F2_WIDTH_PROFILE_TOO_SHORT" }
+    val scaled = progress.coerceIn(0f, 1f) * (profile.lastIndex)
+    val index = scaled.toInt().coerceIn(0, profile.lastIndex - 1)
+    val t = scaled - index
+    val p0 = profile[(index - 1).coerceAtLeast(0)]
+    val p1 = profile[index]
+    val p2 = profile[index + 1]
+    val p3 = profile[(index + 2).coerceAtMost(profile.lastIndex)]
+    val t2 = t * t
+    val t3 = t2 * t
+    val interpolated = 0.5f * (
+      2f * p1 + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
+        (-p0 + 3f * p1 - 3f * p2 + p3) * t3
+      )
+    return interpolated.coerceIn(profile.minOrNull()!!, profile.maxOrNull()!!)
   }
 
   private data class Anchor(

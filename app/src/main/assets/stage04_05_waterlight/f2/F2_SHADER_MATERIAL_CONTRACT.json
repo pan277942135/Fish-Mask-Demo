@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v1.5",
+  "schemaVersion": "fish-mask-f2-shader-material-v1.6",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
@@ -7,15 +7,15 @@
   "f2DirectDisplayOutput": "F2 material albedo is already display-referred sRGB; clamp it without applying the legacy HDR shoulder, then add only the B14/B15/P04-gated specular emission before framebuffer blending",
   "opticalProfile": {
     "crossSectionEdge": {
-      "centerAbsU": 0.76,
-      "widthAbsU": 0.2,
-      "viewCosineAtEdge": 0.12,
-      "fresnelGain": 5.2,
-      "normalSpecularPower": 4.0,
-      "normalSpecularGain": 0.34,
-      "maximumContribution": 0.82,
-      "highlightAlphaGain": 0.3,
-      "specularEmissionGain": 0.28
+      "centerAbsU": 0.78,
+      "widthAbsU": 0.17,
+      "viewCosineAtEdge": 0.1,
+      "fresnelGain": 5.8,
+      "normalSpecularPower": 3.5,
+      "normalSpecularGain": 0.42,
+      "maximumContribution": 0.88,
+      "highlightAlphaGain": 0.38,
+      "specularEmissionGain": 0.45
     },
     "continuousFlow": {
       "uvTravelPerSecond": 0.08,
@@ -110,7 +110,7 @@
         1.0
       ],
       "sourceTextureMix": 0.14,
-      "baseAlpha": 0.24,
+      "baseAlpha": 0.3,
       "alphaMax": 0.35,
       "coverageTexture": "main_l.png",
       "flowContribution": 0.62,
@@ -129,8 +129,8 @@
         1.0
       ],
       "sourceTextureMix": 0.18,
-      "baseAlpha": 0.2,
-      "alphaMax": 0.3,
+      "baseAlpha": 0.28,
+      "alphaMax": 0.32,
       "coverageTexture": "secondary_l.png",
       "flowContribution": 0.56,
       "normalContribution": 0.64,
@@ -186,8 +186,8 @@
         1.0
       ],
       "sourceTextureMix": 0.16,
-      "baseAlpha": 0.18,
-      "alphaMax": 0.28,
+      "baseAlpha": 0.28,
+      "alphaMax": 0.32,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
       "flowContribution": 0.64,
       "normalContribution": 0.68,
@@ -230,5 +230,18 @@
     "wrap": "CLAMP_TO_EDGE"
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
-  "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation."
+  "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
+  "sourceRevision": "F2.2-optical-profile-v1.6",
+  "profileCalibration": {
+    "basis": "API36 native screenshot dd61ce0 plus B02-B10 and P01-P08 framebuffer ablation",
+    "observation": "body, secondary and corner materials were below reference readability; geometry is corrected independently in mesh contract v1.5",
+    "hardAlphaBounds": {
+      "transparentWaterBodyBaseAlpha": [
+        0.12,
+        0.35
+      ],
+      "independentMeshAlphaCapsRemainWithinF1FrozenLayerCaps": true
+    },
+    "referenceAlpha": "NOT_DIRECTLY_OBSERVABLE"
+  }
 }

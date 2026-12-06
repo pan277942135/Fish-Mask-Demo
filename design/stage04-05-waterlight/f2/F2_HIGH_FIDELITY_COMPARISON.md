@@ -81,3 +81,19 @@ Actions run `47578347072` completed all jobs at exact Main `a95ae46d5c9cb6ba0eaf
 The exact a95 run did pass all B02-B10 mesh ablations, P01-P08 material ablations, B15 zero-coverage/gap checks, full Inspector wireframe/control-point/profile/reset/close/isolation flow, native contour captures, four-photo classifier, production R1-R4, and diagnostics ZIP verification. Those contribution and behavior checks are not a visual high-fidelity pass.
 
 The local v1.4 source candidate preserves prior derivative histories and changes B02, B03, B04, and B07-B10. B03/B04 sample the authored B15 secondary lanes by anchoring coverage X to the corresponding live photo edge and applying the measured signed 9.5 texture-pixel offset. Live Y and real B15 alpha remain in use. This avoids aspect-sensitive remaps, but v1.4 is only source/test verified; it has not been captured on API36. Keep F2-G11 FAIL pending exact-head runtime comparison.
+
+## Exact-head API36 visual review — Main `dd61ce010ad4a5ad1099bb34eb41803f3d575b69`
+
+Actions run `47585185516` completed all five exact-head jobs. Classifier, same-session production R1–R4, Result Handoff, diagnostic ZIP verification, Inspector flow, B02–B10 mesh ablations and P01–P08 pass ablations passed. Native artifact `15961176011` includes the real 1080×2400 KF02 screenshot and framebuffer reports. Manual review still **FAILS** F2-G11: the frame reads as a thin pale regular photo edge; side ribbons do not separate strongly enough; the upper curls are fine and overscaled relative to the reference's short, local water curls and bright water strands.
+
+The ablation means are low in the selected ROIs (B03 0.5618, B04 0.5454, B07 0.4690, B08 0.6282). The production pixel support and shader effects are real, but these averages do not establish reference-level appearance. Diagnostic edge support is 0.88344, longest unlit arc 0.07326, mean local luma delta 7.86952, and delta-10 fraction 0.37393. These are retained for trend diagnosis and are not a high-fidelity score.
+
+## Local v1.5 geometry / v1.6 material candidate
+
+The new source candidate replaces the fixed 17-cycle width oscillation with contract-authored nine-knot profiles sampled over each independent curve, makes B03/B04 side paths broader and differently curved, keeps B02 photo-edge anchored, and reduces the four v1.4 corner-loop footprints. It retains B05/B06 paths and the aspect-invariant B15 secondary-lane mapping. The v1.6 profile increases supported ICE body/secondary/corner alpha only within the task ranges and frozen F1 caps and adjusts the cross-section P04 highlight within the validated emission limit.
+
+These edits are source and contract candidates until an exact-head API36 production capture runs. G11 remains **FAIL**. The next evidence needed is KF02 plus B02-B10/P01-P08 framebuffer ablations from the new Main SHA, followed by another manual ROI comparison. No source-only preview or software test can claim visual fidelity.
+
+## Local verification checkpoint — base Main `dd61ce010ad4a5ad1099bb34eb41803f3d575b69` — 2026-12-06
+
+The v1.5/v1.6 candidate passes the targeted F2 contract and SVG mesh tests, the complete JDK21 JVM/Robolectric suite (125 tests in 38 XML reports; 0 failures, errors, or skips), and `:app:compileDebugAndroidTestKotlin`. The runtime contract verifier confirms synchronized design/runtime contracts and all B02-B10 source-to-GPU paths; all 17 F2 JSON documents parse, and `git diff --check` passes. These checks confirm source consistency only. The candidate has not yet been rendered by the API36 production Renderer, so G11 stays **FAIL** and visual claims remain disallowed.
