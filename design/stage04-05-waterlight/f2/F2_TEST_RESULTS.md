@@ -215,3 +215,13 @@ Local validation complete for the v1.3 source geometry and Inspector frame-captu
 - Manual review of exact c7 KF02 still fails G11: narrow pale cyan outline, large fine corner curls, weak separate emerald/gold strands and glints. Diagnostics: 35.49% edge support, 10.47% longest gap, mean local luma delta 5.05, and 25.93% at delta >=10. P05/P06 mean-luma contributions are 0.192/0.148; B15 zero-coverage equivalence passed. Automated evidence completeness does not establish visual fidelity.
 - Local v1.9 replaces only B07-B10 with compact, independent asymmetric curls bounded to <=110 reference units and outside the photo boundary; material assignments preserve the authored gold/cyan roles. The APK manifest generator now reads the active B02-B10 source paths from the embedded F2 mesh contract. The production Kotlin schema pin was advanced to mesh v1.9 after the first targeted run correctly failed with `F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED`.
 - Local validation after that repair: `:app:testDebugUnitTest` PASS, 127 tests / 38 reports / 0 failures/errors/skips; `:app:compileDebugAndroidTestKotlin` PASS; F2 runtime contract verifier PASS; APK manifest helper tests PASS (3/3); `git diff --check` PASS. Exact v1.9 API36 rendering, visual review, final APK and evidence are still pending. G11 remains FAIL.
+
+## Local v1.10 post-propagation visibility candidate — base Main `9be6041ff503e766afe3faef6367b9d9f04370f3` — 2026-12-06
+
+- Focused `F2RuntimeContractsTest` — PASS after updating stale shader-source assertions to verify the new local-energy gate and reveal-gated Fresnel output.
+- Full JDK21 `:app:testDebugUnitTest` — PASS: 127 tests across 38 XML reports, 0 failures, 0 errors, 0 skipped.
+- `:app:compileDebugAndroidTestKotlin` — PASS; `:app:assembleDebug -Pf2Arm64Only=true` — PASS.
+- `python3 scripts/verify_f2_runtime_contracts.py` and `git diff --check` — PASS.
+- `scripts/create_f2_apk_manifest.py` — PASS on the local candidate: arm64-v8a only, 6 native libraries, 18 model assets, B02-B10 active geometry paths present, signature and APK ZIP valid, BuildConfig source identity matches base Main `9be6041`.
+- Existing Cloud warnings remain: Android SDK XML metadata v4 exceeds this installed parser's v3 support, and `/home/agent/.android/analytics.settings` is not writable. Tasks completed successfully; no local emulator was started.
+- This is source/build evidence only. Hosted API36 shader/framebuffer/Inspector validation and manual G11 review for this candidate remain pending; exact Main `9be6041` still fails G11.

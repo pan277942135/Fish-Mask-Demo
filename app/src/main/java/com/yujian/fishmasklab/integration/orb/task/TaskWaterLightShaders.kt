@@ -638,6 +638,7 @@ uniform float uF2VisibilitySecondarySpeed;
 uniform float uF2VisibilitySecondaryPhaseScale;
 uniform float uF2VisibilityThreshold;
 uniform float uF2VisibilityTransitionWidth;
+uniform float uF2VisibilityMinimum;
 uniform int uF2DebugPassMask;
 uniform int uF2DebugWireframe;
 uniform int uF2ResourceSeed;
@@ -733,6 +734,7 @@ void main() {
     float f2CoverageForRefraction = 0.0;
     float f2EventForRefraction = 0.0;
     float f2OpticalHighlight = 0.0;
+    float f2LocalEnergyEnvelope = 1.0;
     vec2 f2RefractionNormalOffset = vec2(0.0);
     if (uUseF2Material == 1) {
         vec3 stageFlow = texture(uStageFlowTex, f2MaterialUv).rgb;
@@ -771,7 +773,7 @@ void main() {
         // source-arc energy windows. This gate does not alter the causal reveal, B15 material
         // coverage, corner-event bloom, or any receipt state. The independent curve coordinate
         // prevents the three ribbons from becoming one shared full-frame outline.
-        float localEnergyEnvelope = 1.0;
+        f2LocalEnergyEnvelope = 1.0;
         if (uCoverageComplete > 0.5 && uF2PostPropagationVisibilityEnabled > 0.5) {
             float primaryPhase = vCurveU * 6.28318530718 * uF2PathMotionCyclesA -
                 uFlowTime * uF2VisibilityPrimarySpeed + uF2PathMotionPhase;
@@ -779,11 +781,14 @@ void main() {
                 uFlowTime * uF2VisibilitySecondarySpeed + uF2PathMotionPhase * uF2VisibilitySecondaryPhaseScale;
             float localEnergy = uF2VisibilityPrimaryWeight * sin(primaryPhase) +
                 uF2VisibilitySecondaryWeight * sin(secondaryPhase);
-            localEnergyEnvelope = smoothstep(
+            float localEnergyWindow = smoothstep(
                 uF2VisibilityThreshold,
                 uF2VisibilityThreshold + uF2VisibilityTransitionWidth,
                 localEnergy
             );
+            // Preserve a dim, moving water undercurrent only inside the authored B15 lane.
+            // The local energy window still drives the bright strand; zero B15 remains zero.
+            f2LocalEnergyEnvelope = mix(clamp(uF2VisibilityMinimum, 0.0, 0.30), 1.0, localEnergyWindow);
         }
 
         vec3 texturedColor = mix(
@@ -818,10 +823,10 @@ void main() {
         if (f2PassEnabled(0) && !(uF2ResourceSeed == 5 && !f2PassEnabled(4)) &&
             !(uF2ResourceSeed == 6 && !f2PassEnabled(5))) {
             // B15 is an authored alpha/coverage field. A zero texel must leave a clear gap.
-            bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv) * localEnergyEnvelope;
+            bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv) * f2LocalEnergyEnvelope;
         }
         float opticalHighlightAlpha = f2PassEnabled(3)
-            ? bodyCoverage * bodyEnv * f2OpticalHighlight * uF2EdgeHighlightAlphaGain * localEnergyEnvelope
+            ? bodyCoverage * bodyEnv * f2OpticalHighlight * uF2EdgeHighlightAlphaGain * f2LocalEnergyEnvelope
             : 0.0;
         float eventBloom = 0.0;
         if (f2PassEnabled(7) && uF2EventActivation > 0.0) {
@@ -1075,7 +1080,8 @@ void main() {
             // The edge profile is derived from B14 and the mesh cross-section, and is zero when
             // B15 coverage or P04 is disabled, so this brightens the water reflection rather
             // than filling the transparent lane gaps.
-            outRgb += vec3(1.0) * f2OpticalHighlight * uF2EdgeSpecularEmissionGain;
+            float visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope;
+            outRgb += vec3(1.0) * visibleOpticalHighlight * uF2EdgeSpecularEmissionGain;
         } else {
             // Keep the existing soft display fit for legacy HDR materials.
             outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
@@ -1084,7 +1090,8 @@ void main() {
             // P04's cross-section meniscus highlight has its own B15/event-supported coverage
             // gate and stays independent from P01. Keep it after display conversion so the
             // optical contribution remains legible against the photo without changing alpha.
-            outRgb = mix(outRgb, vec3(1.0), f2OpticalHighlight);
+            float visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope;
+            outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);
         } else if (uLayerKind == 0) {
             // Keep a narrow, moving ice crest legible after the LDR fit. The previous RGB floor
             // was applied before this curve and compressed back toward the bright cyan water;

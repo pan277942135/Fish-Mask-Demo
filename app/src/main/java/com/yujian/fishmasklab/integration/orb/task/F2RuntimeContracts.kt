@@ -169,7 +169,7 @@ internal data class F2RuntimeContracts(
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
       check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.1") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.3") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.4") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
       val bounds = reference.getJSONArray("photoBounds").floatList()
@@ -352,6 +352,7 @@ internal data class F2RuntimeContracts(
         secondaryPhaseScale = rawPostVisibility.getDouble("secondaryPhaseScale").toFloat(),
         threshold = rawPostVisibility.getDouble("threshold").toFloat(),
         transitionWidth = rawPostVisibility.getDouble("transitionWidth").toFloat(),
+        minimumVisibility = rawPostVisibility.getDouble("minimumVisibility").toFloat(),
         applyTo = rawPostVisibility.getString("applyTo"),
         preserveEventLocalBloom = rawPostVisibility.getBoolean("preserveEventLocalBloom"),
       )
@@ -421,6 +422,7 @@ internal data class F2PostPropagationVisibilityProfile(
   val secondaryPhaseScale: Float,
   val threshold: Float,
   val transitionWidth: Float,
+  val minimumVisibility: Float,
   val applyTo: String,
   val preserveEventLocalBloom: Boolean,
 ) {
@@ -435,6 +437,7 @@ internal data class F2PostPropagationVisibilityProfile(
     secondaryPhaseScale.isFinite() && secondaryPhaseScale in -1.5f..1.5f &&
     threshold.isFinite() && threshold in -0.2f..0.4f &&
     transitionWidth.isFinite() && transitionWidth in 0.1f..0.6f &&
+    minimumVisibility.isFinite() && minimumVisibility in 0f..0.3f &&
     applyTo == "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT" && preserveEventLocalBloom
 
   fun envelope(normalizedArc: Float, flowTimeSec: Float, phaseRadians: Float, cyclesA: Float, cyclesB: Float): Float {
@@ -444,7 +447,8 @@ internal data class F2PostPropagationVisibilityProfile(
       phaseRadians * secondaryPhaseScale
     val energy = primaryWeight * sin(primaryPhase) + secondaryWeight * sin(secondaryPhase)
     val t = ((energy - threshold) / transitionWidth).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
+    val window = t * t * (3f - 2f * t)
+    return minimumVisibility + (1f - minimumVisibility) * window
   }
 
   /** Core visible windows at the current material-flow phase, matching the shader smoothstep. */

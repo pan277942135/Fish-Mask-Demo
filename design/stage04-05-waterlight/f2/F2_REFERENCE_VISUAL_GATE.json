@@ -212,7 +212,7 @@
     "geometry": "Local v1.9 compact independent B07-B10 curls; candidate not yet hosted.",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.9",
     "materialContract": "fish-mask-f2-shader-material-v1.9",
-    "motionContract": "fish-mask-f2-motion-curve-v1.3",
+    "motionContract": "fish-mask-f2-motion-curve-v1.4",
     "localTests": "127 JVM/Robolectric + AndroidTest Kotlin compile + 3 APK manifest unit tests + F2 contract verification PASS.",
     "exactHeadApi36": "PENDING_PUSH_AND_HOSTED_RUN",
     "manualG11": "FAIL_ON_C7_CAPTURE; must review exact v1.9 KF02."

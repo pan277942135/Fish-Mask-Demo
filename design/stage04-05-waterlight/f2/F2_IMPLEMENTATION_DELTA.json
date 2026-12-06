@@ -82,51 +82,85 @@
     {
       "id": "V1.10-INDEPENDENT-SVG-ARC-SPATIAL-MOTION",
       "change": "F2 ambient geometry deformation now follows each authored mesh vCurveU (independent source normalized arc) with stable path phase and per-motion-profile frequency/amplitude from F2_MOTION_CURVE_CONTRACT v1.2. Logical perimeter progress still controls reveal/activation; F1/legacy shader coefficients remain unchanged. Exact-head API36 visual validation is pending."
+    },
+    {
+      "id": "V1.10-POST-PROPAGATION-LOCAL-WATER-ENERGY",
+      "change": "Version the post-propagation motion contract with a bounded 0.20 minimum visibility for B02-B04 local water bodies inside real B15 support, while full-strength local energy windows continue to move. Gate P04 display Fresnel emission with the causal reveal and the same local energy envelope. B15 zero coverage, F1/recognition behavior, and business receipt timing remain unchanged; exact-head API36 appearance remains unverified."
     }
   ],
   "localSoftwareVerification": {
-    "jvmRobolectric": "JDK21 :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin completed successfully on the local candidate based on Main b41420aa020a9c7fe8bc50ed813ff61aa42465b8; 127 tests across 38 XML reports, 0 failures, 0 errors, 0 skipped.",
-    "androidTestCompilation": ":app:compileDebugAndroidTestKotlin passed on the same candidate.",
-    "targetedRuntimeTests": "F2RuntimeContractsTest and profile import coverage passed within the full suite.",
-    "runtimeContracts": "F2_MOTION_CURVE_CONTRACT v1.2 is consumed by F2RuntimeContracts and PerimeterWaterLightRenderer; runtime/design copies synchronize and scripts/verify_f2_runtime_contracts.py passes.",
-    "sourceDiff": "JSON contract parse and git diff --check pass.",
-    "apkInventory": "No APK has yet been built from the uncommitted v1.10 candidate; exact-head hosted build and native API36 render are pending."
+    "jvmRobolectric": "JDK21 :app:testDebugUnitTest passed on the candidate based on Main 9be6041ff503e766afe3faef6367b9d9f04370f3; 127 tests across 38 XML reports, 0 failures, 0 errors, 0 skipped.",
+    "androidTestCompilation": ":app:compileDebugAndroidTestKotlin passed on the candidate.",
+    "targetedRuntimeTests": "F2RuntimeContractsTest passed with motion-v1.4 minimum-visibility and shader Fresnel-gate assertions.",
+    "runtimeContracts": "F2_MOTION_CURVE_CONTRACT v1.4 is consumed by F2RuntimeContracts and PerimeterWaterLightRenderer; runtime/design copies synchronize and scripts/verify_f2_runtime_contracts.py passes.",
+    "sourceDiff": "F2 contract verifier and git diff --check pass.",
+    "apkInventory": "Local arm64-only Debug APK built and validated: signature/ZIP valid, source identity matches base Main 9be6041, 6 ARM64 native libraries, 18 model assets, and active B02-B10 geometry paths present. This local APK is not the final exact-candidate hosted delivery."
   },
   "latestEditsRequireRerun": [
-    "Commit and push the v1.9 compact B07-B10 corner geometry, mesh-schema parser update, active APK geometry inventory fix, tests and workflow check to Main with ordinary fast-forward.",
-    "Run exact-head hosted API36 for JVM/ARM64 APK, 4-photo classifier, production R1-R4, native renderer/Inspector ablations and evidence packaging.",
-    "Manually compare exact v1.9 KF02 against both frozen references; keep G11 FAIL until the image passes. Deliver an exact-product-SHA ARM64 APK and evidence ZIP; leave F2-G15 USER_DEVICE_QA_PENDING separately."
+    "Commit the v1.10 post-propagation local-energy visibility floor, P04 reveal/energy gate, v1.4 motion contract copies, tests, verifier and evidence updates to Main with ordinary fast-forward.",
+    "Run exact-head Hosted API36 for full JVM/ARM64 APK, four-photo classifier, production R1-R4, native Renderer/Inspector framebuffer ablations and evidence packaging.",
+    "Manually inspect the exact candidate KF02 against both frozen references; keep G11 FAIL until the pale/narrow waterline and weakly separated ribbons/glints are actually repaired. Deliver only an exact-head hosted ARM64 APK and evidence ZIP."
   ],
   "knownUnverified": [
-    "Exact-head API36 shader capture, full-flow interaction regression, framebuffer contribution and manual high-fidelity comparison for the local v1.10 candidate.",
-    "Repeated controller milestone bounds and target-device GPU performance.",
+    "Exact-head API36 shader execution, native pixels, framebuffer ablations and manual high-fidelity comparison for the local v1.10 candidate.",
+    "Repeated controller milestone bounds and target-device GPU/frame-time performance.",
     "Final exact-head ARM64 APK and Evidence ZIP for any visually accepted production source.",
     "HUAWEI CMS-AL20 real-hardware acceptance."
   ],
   "latestHostedRun": {
-    "runId": "47623923392",
-    "sourceSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+    "runId": "47629455062",
+    "sourceSha": "9be6041ff503e766afe3faef6367b9d9f04370f3",
     "status": "ALL_JOBS_SUCCESS_MANUAL_G11_FAIL",
-    "basicJvmArm64": "PASS; signed ARM64 APK and JVM/Robolectric passed.",
+    "basicJvmArm64": "PASS; JDK21 build, complete JVM/Robolectric suite, signed ARM64 APK and closure checks passed.",
     "api36FourPhotoClassifier": "PASS_4_OF_4_DETECTIONS_AND_CLASSIFIER_CALLS",
-    "api36ProductionR1R4": "PASS; same-session Result Handoff and verified 34-entry diagnostics ZIP.",
+    "api36ProductionR1R4": "PASS; same-session production flow and verified diagnostics export passed.",
     "api36VisualInspector": "CAPTURE_AND_33_ABLATIONS_COMPLETE; manual KF02 G11 FAIL.",
-    "evidenceArtifact": "15977781459",
-    "nativeVisualArtifact": "15977173489",
-    "productionRuntimeArtifact": "15977261988",
-    "classifierArtifact": "15976757702",
-    "apkArtifact": "15976633912",
-    "junitArtifact": "15976887857",
-    "kf02HighFidelity": "FAIL; narrow pale outline, large fine corner curls, weak emerald/gold strands and glints."
+    "evidenceArtifact": "15979838665",
+    "nativeVisualArtifact": "15979828849",
+    "productionRuntimeArtifact": "15978984989",
+    "classifierArtifact": "15979124665",
+    "apkArtifact": "15979585748",
+    "junitArtifact": "15978454148",
+    "kf02HighFidelity": "FAIL; pale/narrow waterline, weak separate jade/gold strands and local glints. Diagnostic support 35.49%, longest gap 10.47%, mean local luma delta 5.05, 25.93% at delta >=10 are not acceptance criteria."
   },
   "latestLocalCandidate": {
-    "basedOnMainSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
-    "geometryRevision": "F2.1-reference-derived-v1.9 compact independent asymmetric B07-B10 curls; <=110 reference units and exterior to photo boundary.",
+    "basedOnMainSha": "9be6041ff503e766afe3faef6367b9d9f04370f3",
+    "geometryRevision": "Active production geometry retains v1.7 B02-B04, admitted B05/B06 lanes and compact independent v1.9 B07-B10 corners.",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.9",
-    "runtimeFixes": "F2 mesh parser accepts v1.9; APK manifest generator resolves B02-B10 from the embedded active geometry contract.",
-    "localVerification": "127 JVM/Robolectric tests / 38 reports / 0 failures-errors-skips; AndroidTest Kotlin compile PASS; F2 contract verifier PASS; APK geometry inventory tests 3/3 PASS; git diff --check PASS.",
+    "motionContract": "fish-mask-f2-motion-curve-v1.4",
+    "runtimeFixes": "Bounded post-propagation B02-B04 undercurrent inside B15 support; P04 display Fresnel follows reveal and local-energy gate.",
+    "localVerification": "127 JVM/Robolectric tests / 38 reports / 0 failures-errors-skips; AndroidTest Kotlin compile, F2 contract verifier, ARM64-only APK build and APK manifest validation pass.",
     "hostedExactHead": "PENDING_PUSH_AND_API36",
-    "manualG11": "FAIL_ON_C7_CAPTURE; EXACT_V1_9_RENDER_AND_REVIEW_REQUIRED"
+    "manualG11": "FAIL_ON_9BE6041_CAPTURE; EXACT_V1_10_RENDER_AND_REVIEW_REQUIRED"
   },
-  "latestCandidateBaseSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af"
+  "latestCandidateBaseSha": "9be6041ff503e766afe3faef6367b9d9f04370f3",
+  "latestProductSourceSha": "9be6041ff503e766afe3faef6367b9d9f04370f3",
+  "lastHostedRun": "47629455062",
+  "evidenceIntegrity": "Exact Main 9be6041ff503e766afe3faef6367b9d9f04370f3, Actions run 47629455062. All five hosted jobs passed, including exact-head ARM64, API36 classifier, production R1-R4, native visual/Inspector with 33 ablations, and evidence packaging. Manual KF02 review fails G11. Local v1.10 candidate remains unhosted; no high-fidelity claim is allowed.",
+  "workingTreeRepair": {
+    "basedOnMainSha": "9be6041ff503e766afe3faef6367b9d9f04370f3",
+    "localVerification": "127 JVM/Robolectric tests across 38 reports pass with zero failures/errors/skips; AndroidTest Kotlin compilation, F2 runtime contract verifier, ARM64-only APK build/manifest validation, and git diff --check pass.",
+    "changes": [
+      "After propagation, retain a 0.20 local water undercurrent for B02-B04 only inside real B15-supported intervals; full-strength energy windows still move.",
+      "Gate P04 display Fresnel emission with the causal reveal and local-energy envelope.",
+      "Version motion contract v1.4 and synchronize packaged runtime/design JSON copies; test and verifier cover the runtime binding."
+    ],
+    "hostedValidation": "PENDING_PUSH_AND_EXACT_HEAD_API36",
+    "visualClaimsAllowed": false
+  },
+  "latestCheckpoint": {
+    "sourceBaseSha": "9be6041ff503e766afe3faef6367b9d9f04370f3",
+    "runId": "47629455062",
+    "api36BasicJvmArm64": "PASS",
+    "api36Classifier": "PASS_4_OF_4",
+    "api36ProductionFullFlow": "PASS; production R1-R4 flow and diagnostic export completed.",
+    "api36VisualInspector": "CAPTURE_AND_33_ABLATIONS_COMPLETE; MANUAL_KF02_G11_FAIL",
+    "nativeVisualArtifact": "15979828849",
+    "productionRuntimeArtifact": "15978984989",
+    "classifierArtifact": "15979124665",
+    "evidenceArtifact": "15979838665",
+    "apkArtifact": "15979585748",
+    "manualG11": "FAIL; pale narrow edge and weakly separated water/jade/gold contributions.",
+    "nextRun": "PENDING_PUSH_AND_EXACT_HEAD_API36_FOR_V1_10_POST_PROPAGATION_VISIBILITY_AND_P04_CAUSAL_GATE"
+  }
 }

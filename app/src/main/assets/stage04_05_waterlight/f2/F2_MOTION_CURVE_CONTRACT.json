@@ -1,14 +1,37 @@
 {
-  "schemaVersion": "fish-mask-f2-motion-curve-v1.3",
+  "schemaVersion": "fish-mask-f2-motion-curve-v1.4",
   "contractId": "F2_MOTION_CURVE_CONTRACT",
   "clock": "single_monotonic_scene_clock",
   "easing": "quintic_smootherstep_6u5_minus_15u4_plus_10u3",
-  "durationMs": { "orbReleaseToPhotoContact": 350, "contactToSplit": 80, "bottomCornerTravel": 130, "sideAscend": 420, "topJoin": 170, "perimeterEntry": 1200, "fishBranchExpand": 400, "fishBranchRetract": 820, "contourStableMinimum": 1000 },
+  "durationMs": {
+    "orbReleaseToPhotoContact": 350,
+    "contactToSplit": 80,
+    "bottomCornerTravel": 130,
+    "sideAscend": 420,
+    "topJoin": 170,
+    "perimeterEntry": 1200,
+    "fishBranchExpand": 400,
+    "fishBranchRetract": 820,
+    "contourStableMinimum": 1000
+  },
   "rightSidePhaseOffsetMs": 45,
-  "localStretch": { "amplitude": 0.28, "radiusNormalizedArc": 0.035, "normalDisplacementPhotoW": 0.0022, "onlyAtActiveFront": true },
-  "materialFlow": { "independentPhasePerMesh": true, "flowSpeed": 1.0, "continueAfterPropagation": true },
+  "localStretch": {
+    "amplitude": 0.28,
+    "radiusNormalizedArc": 0.035,
+    "normalDisplacementPhotoW": 0.0022,
+    "onlyAtActiveFront": true
+  },
+  "materialFlow": {
+    "independentPhasePerMesh": true,
+    "flowSpeed": 1.0,
+    "continueAfterPropagation": true
+  },
   "postPropagationVisibility": {
-    "enabledAssetIds": ["B02", "B03", "B04"],
+    "enabledAssetIds": [
+      "B02",
+      "B03",
+      "B04"
+    ],
     "coordinate": "INDEPENDENT_SOURCE_NORMALIZED_ARC",
     "phaseSource": "MATERIAL_FLOW_CLOCK_PLUS_STABLE_PATH_ASSET_PHASE",
     "primaryWeight": 0.72,
@@ -20,24 +43,67 @@
     "transitionWidth": 0.32,
     "applyTo": "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT",
     "preserveEventLocalBloom": true,
-    "purpose": "Propagation completion unlocks the complete logical perimeter. It does not keep every source curve continuously visible; flowing local energy windows continue along the independent main and secondary ribbons while authored B15 coverage remains multiplicative."
+    "purpose": "After propagation, a dim undercurrent remains inside real B15-supported intervals while the full-strength local energy windows continue to move along independent source curves; zero B15 coverage remains transparent.",
+    "minimumVisibility": 0.2
   },
   "spatialRibbonMotion": {
     "coordinate": "INDEPENDENT_SOURCE_NORMALIZED_ARC",
     "phaseSource": "STABLE_PATH_ASSET_PHASE",
     "cycles": "OSCILLATIONS_PER_SOURCE_PATH",
     "profiles": {
-      "PERIMETER_MAIN": { "waveCyclesA": 6.0, "waveCyclesB": 11.0, "displacementPhotoW": 0.0045 },
-      "SECONDARY_LEFT": { "waveCyclesA": 5.0, "waveCyclesB": 9.0, "displacementPhotoW": 0.0052 },
-      "SECONDARY_RIGHT": { "waveCyclesA": 5.7, "waveCyclesB": 10.3, "displacementPhotoW": 0.0052 },
-      "EMERALD_LEFT": { "waveCyclesA": 3.0, "waveCyclesB": 5.0, "displacementPhotoW": 0.0030 },
-      "GOLD_RIGHT": { "waveCyclesA": 2.5, "waveCyclesB": 4.0, "displacementPhotoW": 0.0020 },
-      "CORNER_TOP_LEFT": { "waveCyclesA": 1.2, "waveCyclesB": 2.1, "displacementPhotoW": 0.0035 },
-      "CORNER_TOP_RIGHT": { "waveCyclesA": 1.35, "waveCyclesB": 2.35, "displacementPhotoW": 0.0035 },
-      "CORNER_BOTTOM_LEFT": { "waveCyclesA": 1.15, "waveCyclesB": 1.9, "displacementPhotoW": 0.0035 },
-      "CORNER_BOTTOM_RIGHT": { "waveCyclesA": 1.3, "waveCyclesB": 2.2, "displacementPhotoW": 0.0035 }
+      "PERIMETER_MAIN": {
+        "waveCyclesA": 6.0,
+        "waveCyclesB": 11.0,
+        "displacementPhotoW": 0.0045
+      },
+      "SECONDARY_LEFT": {
+        "waveCyclesA": 5.0,
+        "waveCyclesB": 9.0,
+        "displacementPhotoW": 0.0052
+      },
+      "SECONDARY_RIGHT": {
+        "waveCyclesA": 5.7,
+        "waveCyclesB": 10.3,
+        "displacementPhotoW": 0.0052
+      },
+      "EMERALD_LEFT": {
+        "waveCyclesA": 3.0,
+        "waveCyclesB": 5.0,
+        "displacementPhotoW": 0.003
+      },
+      "GOLD_RIGHT": {
+        "waveCyclesA": 2.5,
+        "waveCyclesB": 4.0,
+        "displacementPhotoW": 0.002
+      },
+      "CORNER_TOP_LEFT": {
+        "waveCyclesA": 1.2,
+        "waveCyclesB": 2.1,
+        "displacementPhotoW": 0.0035
+      },
+      "CORNER_TOP_RIGHT": {
+        "waveCyclesA": 1.35,
+        "waveCyclesB": 2.35,
+        "displacementPhotoW": 0.0035
+      },
+      "CORNER_BOTTOM_LEFT": {
+        "waveCyclesA": 1.15,
+        "waveCyclesB": 1.9,
+        "displacementPhotoW": 0.0035
+      },
+      "CORNER_BOTTOM_RIGHT": {
+        "waveCyclesA": 1.3,
+        "waveCyclesB": 2.2,
+        "displacementPhotoW": 0.0035
+      }
     }
   },
-  "completion": { "preserveExistingPerimeterReceipt": true, "minimumFrames": 24, "minimumDurationMs": 250, "noTimerSubstitution": true, "completionDoesNotFillCoverageGaps": true },
+  "completion": {
+    "preserveExistingPerimeterReceipt": true,
+    "minimumFrames": 24,
+    "minimumDurationMs": 250,
+    "noTimerSubstitution": true,
+    "completionDoesNotFillCoverageGaps": true
+  },
   "targetsAreEngineeringTargetsNotMeasuredDeviceResults": true
 }

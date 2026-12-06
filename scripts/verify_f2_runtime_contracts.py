@@ -512,7 +512,7 @@ def main() -> None:
     spatial_profiles = spatial_motion.get("profiles", {})
     required_motion_profiles = {spec["motionProfileId"] for spec in path_specs}
     post_visibility = motion.get("postPropagationVisibility", {})
-    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.3" and
+    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.4" and
             spatial_motion.get("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" and
             spatial_motion.get("phaseSource") == "STABLE_PATH_ASSET_PHASE" and
             set(spatial_profiles) == required_motion_profiles and
@@ -526,6 +526,7 @@ def main() -> None:
             post_visibility.get("phaseSource") == "MATERIAL_FLOW_CLOCK_PLUS_STABLE_PATH_ASSET_PHASE" and
             abs(post_visibility.get("primaryWeight", 0.0) + post_visibility.get("secondaryWeight", 0.0) - 1.0) < 1e-6 and
             0.0 < post_visibility.get("transitionWidth", 0.0) <= 0.6 and
+            0.0 <= post_visibility.get("minimumVisibility", -1.0) <= 0.3 and
             post_visibility.get("preserveEventLocalBloom") is True,
             "Independent B02-B10 path-motion coordinates, phases or profiles are incomplete")
 
@@ -535,6 +536,10 @@ def main() -> None:
     contract_parser_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/F2RuntimeContracts.kt").read_text()
     shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
+    require('rProg.setFloat("uF2VisibilityMinimum", postVisibility.minimumVisibility)' in runtime_source and
+            "uF2VisibilityMinimum" in shader_source and
+            "visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope" in shader_source,
+            "Post-propagation undercurrent or reveal/local-energy-gated F2 Fresnel emission is not bound by the production renderer")
     require("sampleWidthProfile(spec.widthProfile, sourceProgress)" in independent_mesh_source and
             "CLAMPED_CATMULL_ROM" in mesh["mapping"]["widthProfile"]["interpolation"] and
             "widthSamplesPx" in independent_mesh_source,
@@ -580,9 +585,9 @@ def main() -> None:
             "bodyAlpha = uF2BaseAlpha * bodyCoverage" in shader_source,
             "F2 body must use B15 for perimeter lanes and real event-activated mesh support for corner loops")
     require("uF2PostPropagationVisibilityEnabled" in shader_source and
-            "float localEnergyEnvelope = 1.0;" in shader_source and
+            "float f2LocalEnergyEnvelope = 1.0;" in shader_source and
             "vCurveU * 6.28318530718 * uF2PathMotionCyclesA" in shader_source and
-            "* localEnergyEnvelope" in shader_source and
+            "* f2LocalEnergyEnvelope" in shader_source and
             'rProg.setFloat("uF2PostPropagationVisibilityEnabled", if (postVisibilityEnabled) 1f else 0f)' in runtime_source and
             '"activeVisibleIntervals" to activeVisibleIntervals' in runtime_source and
             '"propagationVisitedIntervals" to listOf(listOf(0f, progress))' in runtime_source and
@@ -641,7 +646,8 @@ def main() -> None:
             "F2 optical profile is not consumed by the production Renderer uniforms")
     require("float opticalHighlightAlpha = f2PassEnabled(3)" in shader_source and
             "crossSectionFresnel" in shader_source and "uF2FlowPulseRadiansPerSecond" in shader_source and
-            "outRgb += vec3(1.0) * f2OpticalHighlight * uF2EdgeSpecularEmissionGain" in shader_source,
+            "outRgb += vec3(1.0) * visibleOpticalHighlight * uF2EdgeSpecularEmissionGain" in shader_source and
+            "f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope" in shader_source,
             "F2 P03/P04 do not produce their independently gated flow and cross-section optics")
     require("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;" in shader_source and
             "float crestU = 0.42 + 0.14 * sin(crestCoordinate * 18.0 - uFlowTime * crestRate + crestPhase);" in shader_source,
@@ -652,7 +658,7 @@ def main() -> None:
     require("f2OpticalHighlight" not in legacy_material_branch,
             "F2 P04 highlight leaked into the legacy V2 material branch")
     ldr_output = shader_source.split("vec3 outRgb = col * uHdrScale;", 1)[1]
-    require("outRgb = mix(outRgb, vec3(1.0), f2OpticalHighlight);" in ldr_output,
+    require("outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);" in ldr_output,
             "F2 P04 highlight is not applied in the final display-referred output")
 
     print("PASS: F2 contracts match packaged runtime assets; B02-B10 source paths and production consumers are connected")

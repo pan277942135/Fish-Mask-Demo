@@ -78,6 +78,7 @@ class F2RuntimeContractsTest {
     val postVisibility = contracts.postPropagationVisibility
     assertEquals(setOf("B02", "B03", "B04"), postVisibility.enabledAssetIds)
     assertEquals("INDEPENDENT_SOURCE_NORMALIZED_ARC", postVisibility.coordinate)
+    assertEquals(0.20f, postVisibility.minimumVisibility, 0.000001f)
     val mainMotion = contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN")
     val activeAtZero = postVisibility.activeIntervals(
       flowTimeSec = 0f, phaseRadians = 0.4f,
@@ -91,6 +92,11 @@ class F2RuntimeContractsTest {
     assertTrue("post-propagation energy must not fill the full independent curve",
       activeAtZero.sumOf { (it[1] - it[0]).toDouble() } < 0.85)
     assertNotEquals("local visibility windows must travel with the material clock", activeAtZero, activeLater)
+    val visibilitySamples = (0..512).map { index ->
+      postVisibility.envelope(index / 512f, 0f, 0.4f, mainMotion.waveCyclesA, mainMotion.waveCyclesB)
+    }
+    assertTrue("the moving energy window must retain its dim undercurrent", visibilitySamples.min() >= 0.20f)
+    assertTrue("bright intervals must remain distinct from the undercurrent", visibilitySamples.max() > 0.60f)
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B13"])
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B14"])
     assertEquals("LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B15"])
@@ -145,7 +151,7 @@ class F2RuntimeContractsTest {
     assertTrue(perimeterShader.contains("uF2DisplayAlbedoSrgb"))
     assertTrue(perimeterShader.contains("clamp(uF2SourceTextureMix, 0.0, 1.0)"))
     assertTrue(perimeterShader.contains("uF2EdgeFresnelGain"))
-    assertTrue(perimeterShader.contains("outRgb += vec3(1.0) * f2OpticalHighlight * uF2EdgeSpecularEmissionGain"))
+    assertTrue(perimeterShader.contains("outRgb += vec3(1.0) * visibleOpticalHighlight * uF2EdgeSpecularEmissionGain"))
     assertTrue(perimeterShader.contains("float opticalHighlightAlpha = f2PassEnabled(3)"))
     assertTrue(perimeterShader.contains("texture(uStageNormalTex, animatedUv)"))
     assertTrue(perimeterShader.contains("tangentDirection * stageNormal.x + outwardDirection * stageNormal.y"))
@@ -153,15 +159,17 @@ class F2RuntimeContractsTest {
     assertTrue(perimeterShader.contains("uF2FlowPulseRadiansPerSecond"))
     assertTrue(perimeterShader.contains("uF2FlowUvTravelPerSecond"))
     assertTrue(perimeterShader.contains("uF2PostPropagationVisibilityEnabled"))
-    assertTrue(perimeterShader.contains("float localEnergyEnvelope = 1.0;"))
-    assertTrue(perimeterShader.contains("bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv) * localEnergyEnvelope;"))
+    assertTrue(perimeterShader.contains("f2LocalEnergyEnvelope = 1.0;"))
+    assertTrue(perimeterShader.contains("f2LocalEnergyEnvelope = mix(clamp(uF2VisibilityMinimum, 0.0, 0.30), 1.0, localEnergyWindow);"))
+    assertTrue(perimeterShader.contains("bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv) * f2LocalEnergyEnvelope;"))
     assertTrue(perimeterShader.contains("opticalHighlightAlpha = f2PassEnabled(3)"))
     assertTrue(perimeterShader.contains("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;"))
     val legacyMaterialBranch = perimeterShader.substringAfter("} else if (uUseV2Material == 1) {")
       .substringBefore("} else if (uLayerKind == 0) {")
     assertFalse(legacyMaterialBranch.contains("f2OpticalHighlight"))
     val ldrOutput = perimeterShader.substringAfter("vec3 outRgb = col * uHdrScale;")
-    assertTrue(ldrOutput.contains("outRgb = mix(outRgb, vec3(1.0), f2OpticalHighlight);"))
+    assertTrue(ldrOutput.contains("float visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope;"))
+    assertTrue(ldrOutput.contains("outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2AmbientDisplacementPhotoW"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2FlowOscillationScale"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uUseF2Material == 1 ? vCurveU : s"))
