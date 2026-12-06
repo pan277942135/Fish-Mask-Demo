@@ -51,3 +51,9 @@ The same production runtime receipt records 82 perimeter frames over 10.80s wall
 ## Independent spatial path motion — local v1.10 candidate
 
 `F2_MOTION_CURVE_CONTRACT` v1.2 now defines distinct ambient wave frequency and displacement profiles for the nine production motion profile IDs. In the F2 vertex shader, spatial deformation follows the independent SVG normalized arc (`vCurveU`) and stable asset phase; logical perimeter `s` still governs event reveal and activation. This separates path-local shape motion from the shared business propagation coordinate. Contract values are calibration targets, not measured reference or device values. The candidate passes local JVM/Robolectric, AndroidTest Kotlin compile and contract checks; API36 exact-head visual validation is pending.
+
+## Exact Main `ed6b7e1` API36 event timing checkpoint — Actions `47663114698`
+
+The native-resolution production capture records the perimeter sequence from frame 14 through frame 38 over 25 frames. Its receipt reports 12.955 seconds of wall time while logical material time advances from 1.2 to 3.6 seconds on Mesa llvmpipe. The same session reaches photo contact, both real propagation fronts, a contour-anchored branch, contour stability, species reveal and Result Handoff. The separate production runtime run verifies three real photo sessions, replay identity, replacement and cancellation cleanup. This is hosted software-GLES evidence; its cadence is not a handset timing result.
+
+The visual frame still reads as a regular outline after completion. Contract v1.5 lowers only B02-B04's post-propagation minimum visibility from 0.30 to 0.06 to expose the authored moving energy gaps. Its exact-head API36 timing and visual response are pending.

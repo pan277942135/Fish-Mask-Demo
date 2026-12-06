@@ -208,6 +208,24 @@
       "failure": "The first full local rerun had one F2RuntimeContractsTest failure because the assertions still expected prior ICE/secondary baseAlpha values 0.37/0.36 after the v2.4 profile correctly bounded both at 0.35.",
       "fix": "Update the existing contract test assertions to 0.35 and retain explicit refraction assertions at 2.5px/2.3px; remove duplicate alpha assertions.",
       "verification": "Rerun ./gradlew --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin: BUILD SUCCESSFUL; 128/128 JVM/Robolectric tests across 38 XML reports, 0 failures/errors/skips; AndroidTest Kotlin compilation passed. F2 runtime verifier, source/runtime JSON mirror parity and git diff --check passed."
+    },
+    {
+      "id": "F2-POST-PROPAGATION-RESIDUAL-OUTLINE",
+      "failure": "Exact Main ed6b native KF02 remained a regular cyan rounded rectangle after B02-B10, P01-P08, independent filament and glint ablations. Three post-propagation water bodies retained a 0.30 minimum visibility, allowing the residual layers to overlap across authored energy windows.",
+      "fix": "Create motion contract v1.5 with minimumVisibility 0.06 for B02-B04. Keep the local moving energy envelope, authored B15 masks, event-gated corner layers and production receipts unchanged.",
+      "verification": "Local 128/128 JVM/Robolectric tests, AndroidTest Kotlin compilation, runtime contract verifier, JSON mirror parity and diff check pass. Exact-head API36 capture and manual review are pending."
+    },
+    {
+      "id": "F2-MOTION-UNDERCURRENT-STALE-TEST-EXPECTATION",
+      "failure": "After lowering minimumVisibility, F2RuntimeContractsTest still asserted the previous minimum of 0.30.",
+      "fix": "Update the contract-value and envelope-floor assertions to 0.06 and require the moving local-energy windows to preserve non-full-path intervals.",
+      "verification": "Full local :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin pass; 128 tests, 0 failures/errors/skips."
+    },
+    {
+      "id": "F2-LOCAL-ROBOLECTRIC-TEMP-DISK",
+      "failure": "The first post-capture local suite ran with 224 MB available after downloading the 254 MB native visual artifact; 17 Robolectric cases could not create /tmp/robolectric-* directories (No space left on device), alongside the stale .30 assertion.",
+      "fix": "Remove the downloaded outer visual/APK artifact archives and obsolete temporary F2 Actions extractions; retain current screenshot/reports and the extracted exact-source APK.",
+      "verification": "After cleanup free space increased to 19 GB; a complete rerun passed 128 tests across 38 reports, AndroidTest Kotlin compilation, F2 verifier and diff checks."
     }
   ]
 }

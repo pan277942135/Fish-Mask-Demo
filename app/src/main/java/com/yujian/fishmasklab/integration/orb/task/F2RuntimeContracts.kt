@@ -202,7 +202,7 @@ internal data class F2RuntimeContracts(
         composite.optString("blendMode") == material.optString("blendMode") &&
         composite.optString("legacyBlendModeRestoredAfterF2Mesh") == "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
       ) { "F2_COMPOSITE_ALPHA_BLEND_CONTRACT_INVALID" }
-      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.4") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.5") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
       val bounds = reference.getJSONArray("photoBounds").floatList()

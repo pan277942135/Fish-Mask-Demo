@@ -1,6 +1,6 @@
 # F2 APK Size Audit
 
-## Exact-head candidate — Main `3e823b315dd5dab9b74c240234117addb80de66d`
+## Previous exact-head candidate — Main `3e823b315dd5dab9b74c240234117addb80de66d`
 
 Actions run `47590337927` produced the current exact-source ARM64 Debug APK. It remains an intermediate package until API36 production visual review completes.
 
@@ -34,3 +34,10 @@ The ZIP member sums differ from total APK size due to archive structure, alignme
 Reference images, design ZIPs, comparison previews and development evidence are not packaged as application assets.
 
 The local v1.6 geometry / v1.7 optics candidate is not represented by this APK row. Its exact-head hosted APK, package size and asset inventory are pending; no size or package claim is carried forward from the 3e823 intermediate artifact.
+
+
+## Latest exact Main checkpoint — `ed6b7e12` — Actions `47663114698`
+
+Actions produced exact-source ARM64 APK artifact `15993741517`. APK size is 100,052,323 bytes; ZIP member totals are 99,856,714 compressed / 145,035,667 uncompressed bytes. Compared with the F1 217,426,704-byte APK, this checkpoint is 117,374,381 bytes smaller (54.00%). The package contains ARM64-only native libraries, the original model assets, independent B02-B10 geometry, Stage04–05 runtime contracts/textures and the Debug Inspector; the exact APK manifest is stored at `F2_APK_MANIFEST.json`.
+
+This is the last exact Main checkpoint package, not the final candidate: motion contract v1.5 changes are local and require another exact-head APK and visual run. The final APK row and size categories must be refreshed from that artifact.

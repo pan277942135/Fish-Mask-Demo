@@ -79,7 +79,7 @@ class F2RuntimeContractsTest {
     val postVisibility = contracts.postPropagationVisibility
     assertEquals(setOf("B02", "B03", "B04"), postVisibility.enabledAssetIds)
     assertEquals("INDEPENDENT_SOURCE_NORMALIZED_ARC", postVisibility.coordinate)
-    assertEquals(0.30f, postVisibility.minimumVisibility, 0.000001f)
+    assertEquals(0.06f, postVisibility.minimumVisibility, 0.000001f)
     val mainMotion = contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN")
     val activeAtZero = postVisibility.activeIntervals(
       flowTimeSec = 0f, phaseRadians = 0.4f,
@@ -96,7 +96,7 @@ class F2RuntimeContractsTest {
     val visibilitySamples = (0..512).map { index ->
       postVisibility.envelope(index / 512f, 0f, 0.4f, mainMotion.waveCyclesA, mainMotion.waveCyclesB)
     }
-    assertTrue("the moving energy window must retain its bounded transparent undercurrent", visibilitySamples.min() >= 0.30f)
+    assertTrue("the moving energy window must retain its bounded transparent undercurrent", visibilitySamples.min() >= 0.06f)
     assertTrue("bright intervals must remain distinct from the undercurrent", visibilitySamples.max() > 0.60f)
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B13"])
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B14"])

@@ -2,14 +2,14 @@
   "schemaVersion": "fish-mask-f2-apk-manifest-v1.1",
   "repository": "pan277942135/Fish-Mask-Demo",
   "branch": "main",
-  "sourceCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
+  "sourceCommitSha": "ed6b7e12e2ad41f7cf603aa5b843c007e06d57ec",
   "buildVariant": "debug (F2 arm64-only package)",
   "applicationId": "com.yujian.fishmasklab",
   "versionCode": 1,
   "versionName": "1.0",
   "apkFileName": "Fish-Mask-Demo-F2-V1.1-arm64-v8a-debug.apk",
-  "apkSizeBytes": 100468711,
-  "apkSha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
+  "apkSizeBytes": 100052323,
+  "apkSha256": "a4dd2f10c91d38a756b507d7423b2ea9d48545ff6b0c98f4d2368415559a1905",
   "supportedAbis": [
     "arm64-v8a"
   ],
@@ -260,11 +260,12 @@
     "Verified using v2 scheme (APK Signature Scheme v2): true",
     "Verified using v3 scheme (APK Signature Scheme v3): false",
     "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+    "Verified using v3.2 scheme (APK Signature Scheme v3.2): false",
     "Verified using v4 scheme (APK Signature Scheme v4): false",
     "Verified for SourceStamp: false",
     "Number of signers: 1"
   ],
   "zipIntegrityStatus": "PASS",
   "embeddedSourceIdentityStatus": "PASS (full 40-character SHA in DEX)",
-  "buildTimestampUtc": "2026-12-06T11:12:16.385096+00:00"
+  "buildTimestampUtc": "2026-12-06T14:54:05.615950+00:00"
 }

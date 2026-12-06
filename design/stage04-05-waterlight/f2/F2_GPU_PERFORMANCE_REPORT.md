@@ -27,3 +27,10 @@ No claim of 30/60 FPS or hardware lifecycle success is made. The next action is 
 Run `47508853297` captured the full-flow emulator at 1080×2400, API36, with the Mesa llvmpipe software GLES renderer. The runtime diagnostics recorded 24 continuous perimeter frames over 3.661s and 80 frames over 17.313s. This is an observed hosted renderer cadence, not CMS-AL20 GPU performance. The API36 visuals job retained native 1080×2400 display size and density 420, but its GLES renderer was also llvmpipe.
 
 Usable P50/P95/P99 frame-time percentiles, current-derivative mesh build time, current mesh rebuild count, and GPU-specific memory remain `NOT_CAPTURED`. Do not use the software-renderer timing as a 30/60FPS product pass or as a hardware performance regression baseline.
+
+## Exact Main `ed6b7e1` API36 native checkpoint — Actions `47663114698`
+
+- Native display: 1080×2400, density 420; renderer: Android Emulator GLES translator over Mesa llvmpipe.
+- Production perimeter sequence: 25 frames, 12.955 seconds wall time, logical flow 1.2–3.6 seconds. Production flow instrumentation reports a 888,599 ms hosted run including frame-gated screenshot capture and Inspector controls.
+- No hardware frame-time percentile was collected; `P50/P95/P99`, GPU timer-query duration, driver-reported GPU memory and repeated target-device lifecycle remain `NOT_MEASURED`.
+- Do not treat the llvmpipe cadence as CMS-AL20 performance. F2-G12 remains PARTIAL; target-device frame-time and lifecycle review remains user-owned.

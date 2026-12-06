@@ -1,6 +1,19 @@
 # F2 Final Report
 
-## Latest exact Main checkpoint — `fc14cfc`, run `47657642299`; next candidate is local
+
+## Latest exact Main checkpoint — `ed6b7e12`, Actions run [47663114698](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47663114698)
+
+**Current state:** `F2_V11_PARTIAL_WITH_APK_DELIVERED`. The exact Main checkpoint APK is delivered; F2-G11 remains FAIL and the next local motion candidate still requires an exact-head render. This is not a visual or final-completion pass.
+
+All five hosted jobs passed: exact-HEAD JVM/ARM64 APK, API36 four-photo classifier, production R1–R4 full flow, native-resolution production Renderer/Inspector/ablations, and F2 evidence packaging. The real flow reached `snakehead / 黑鱼` Result Handoff in one session; its 34-entry diagnostic ZIP passed verification. The API36 capture used 1080×2400 at 420 dpi on Mesa llvmpipe.
+
+Manual review of `KF02_PERIMETER_COMPLETE.png` still rejects the current perimeter: the frame reads as a pale, regular cyan rectangle; separated ribbons, green/gold lines and localized glints remain too weak. P05/P06/P07 mean luma deltas are 0.868/0.827/0.054 and B05/B06 target means are 3.849/3.432; these demonstrate contribution, not high-fidelity acceptance. Legacy perimeter support metrics remain diagnostic only.
+
+The exact ed6b ARM64 Debug APK is 100,052,323 bytes, SHA256 `a4dd2f10c91d38a756b507d7423b2ea9d48545ff6b0c98f4d2368415559a1905`, v2 signature/ZIP/model/native closure verified. APK artifact [15993741517](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47663114698/artifacts/15993741517). Combined F2 evidence artifact [15994571823](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47663114698/artifacts/15994571823); native visual [15994232486](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47663114698/artifacts/15994232486); runtime [15994066094](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47663114698/artifacts/15994066094); classifier [15994161061](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47663114698/artifacts/15994161061).
+
+The next local candidate changes the post-propagation B02–B04 visibility floor from 0.30 to 0.06 (motion contract v1.5) to stop overlapping residual layers filling authored energy gaps. Local verification passes 128/128 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 contract checks, design/runtime JSON parity and `git diff --check`. It is not yet in Main or the exact-head Actions run. F2-G15 remains `USER_DEVICE_QA_PENDING`; Issue #2 remains OPEN.
+
+## Previous exact Main checkpoint — `fc14cfc`, run `47657642299`; next candidate is local
 
 Exact Main `fc14cfc19dd0adc3c5913a08e2a18eace756cc66` passed all five hosted jobs: JDK21/full JVM and ARM64 APK, API36 four-photo classifier, production same-session R1–R4/Result Handoff, native Renderer/Inspector with 33 ablations, and evidence packaging. Artifacts: APK `15991223217`, runtime `15991511615`, native visual `15991733130`, evidence ZIP `15991603547`, classifier `15991701716`, JUnit `15990659265`.
 

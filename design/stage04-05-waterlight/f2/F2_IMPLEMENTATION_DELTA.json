@@ -90,15 +90,19 @@
     {
       "id": "RC-24-PORTRAIT-AXIS-MAPPING-CANDIDATE",
       "change": "Local uncommitted candidate maps each SVG tangent/normal offset componentwise in photo X/Y before resolving it into the live perimeter basis. Vertical-side horizontal normals now use live/reference photo-width scale; the existing 11.4% side-offset distortion from using the photo-height ratio is removed. A portrait-aspect regression test covers the transform. Hosted pixels have not been reviewed."
+    },
+    {
+      "id": "V1.11-POST-PROPAGATION-UNDERCURRENT-CANDIDATE",
+      "change": "Based on exact Main ed6b native KF02 and framebuffer ablations, lower the post-propagation local-energy minimum for B02-B04 from 0.30 to 0.06 in motion contract v1.5. This tests whether the overlapping residual bodies hide authored gaps and make independent paths read as one continuous rounded outline. B15 coverage, per-path energy windows, event receipts, alpha caps and F1 production behavior remain unchanged; exact-head render is pending."
     }
   ],
   "localSoftwareVerification": {
-    "jvmRobolectric": "PASS on the uncommitted candidate based on exact Main a52471cec5f263f8740259d6a89dda00944194a1: 128 tests across 38 JUnit XML reports; 0 failures, 0 errors, 0 skipped.",
-    "androidTestCompilation": "PASS: :app:compileDebugAndroidTestKotlin completed on the candidate.",
-    "targetedGeometryTest": "PASS: Stage04_05SvgPathCompilerTest, 6 tests; 0 failures, errors, or skips, including the vertical-ribbon normal using photo-width scale.",
+    "jvmRobolectric": "PASS: 128 tests across 38 JUnit XML reports; 0 failures, 0 errors, 0 skipped.",
+    "androidTestCompilation": "PASS: :app:compileDebugAndroidTestKotlin.",
+    "targetedMotionTest": "PASS: F2RuntimeContractsTest asserts the v1.5 .06 undercurrent and non-full-path moving intervals.",
     "runtimeContracts": "PASS: python3 scripts/verify_f2_runtime_contracts.py.",
-    "sourceDiff": "PASS: git diff --check; design/runtime mesh contract JSON copies match.",
-    "candidateApk": "PASS on local Main commit b5e514454b457ada452306b055c157d39992aebd: signed ARM64-only Debug APK, v2 signature, 180 locked runtime assets and 4 model assets verified; size 100468711 bytes; APK SHA256 b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35. Exact-host API36 render is still pending."
+    "sourceDiff": "PASS: design/runtime motion JSON mirror, JSON parse, and git diff --check.",
+    "exactHeadApi36": "PENDING ordinary Main commit and new hosted run."
   },
   "latestEditsRequireRerun": [
     "Commit the locally validated F2 v2.4/v1.11 renderer/material candidate on main with ordinary fast-forward only.",
