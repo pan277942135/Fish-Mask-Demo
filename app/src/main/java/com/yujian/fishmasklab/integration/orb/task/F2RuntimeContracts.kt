@@ -207,7 +207,7 @@ internal data class F2RuntimeContracts(
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
-      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.0") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v2.1") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" &&
         material.optString("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA"

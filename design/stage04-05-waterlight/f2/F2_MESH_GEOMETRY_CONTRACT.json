@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.9",
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v2.0",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v1.10",
+  "sourceRevision": "F2.1-reference-derived-v2.0",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -100,21 +100,21 @@
     },
     {
       "assetId": "B03",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B03_secondary_ribbon_left_v1_7.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_0/B03_secondary_ribbon_left_v2_0.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v1.7",
+      "sourceRevision": "F2.1-reference-derived-v2.0",
       "logicalSide": "LEFT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.036,
+      "baseWidthPhotoW": 0.022,
       "widthVariation": 0.8,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.0.json",
       "coverageLaneOffsetTexturePx": 9.5,
-      "coverageMappingRationale": "Use the independent left mesh cross-section and the measured +9.5 px offset into the authored secondary B15 lane.",
+      "coverageMappingRationale": "The v2.0 visual centerline is separated from B02; B15 remains multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
       "widthProfile": [
         0.42,
         1.18,
@@ -130,21 +130,21 @@
     },
     {
       "assetId": "B04",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_7/B04_secondary_ribbon_right_v1_7.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_0/B04_secondary_ribbon_right_v2_0.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v1.7",
+      "sourceRevision": "F2.1-reference-derived-v2.0",
       "logicalSide": "RIGHT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.036,
+      "baseWidthPhotoW": 0.022,
       "widthVariation": 0.78,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.0.json",
       "coverageLaneOffsetTexturePx": 9.5,
-      "coverageMappingRationale": "Use the independent right mesh cross-section and move inward by the measured 9.5 px distance along its logical-edge normal into the authored secondary B15 lane.",
+      "coverageMappingRationale": "The v2.0 visual centerline is separated from B02; B15 remains multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
       "widthProfile": [
         0.6,
         1.62,
@@ -340,13 +340,13 @@
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v1.9",
+    "version": "F2.1-reference-derived-v2.0",
     "originalsPreserved": true,
     "v1_1HistoryPreserved": true,
     "v1_2HistoryPreserved": true,
     "v1_3HistoryPreserved": true,
     "v1_4HistoryPreserved": true,
-    "runtimeDirectory": "derived_v1_7 for B02-B04; derived_v1_9 for B07-B10; derived_v1_1 B05; derived_v1_2 B06",
+    "runtimeDirectory": "derived_v1_7 B02; derived_v2_0 B03-B04; derived_v1_9 B07-B10; derived_v1_1 B05; derived_v1_2 B06",
     "activeDerivationRecords": [
       "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
@@ -356,9 +356,10 @@
       "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
-      "F2_DERIVED_GEOMETRY_DELTA_V1.9.json"
+      "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V2.0.json"
     ],
-    "purpose": "Use the exact-head c7 native KF02 review and R06/R03 source ROI bounds to reduce oversized corner loops while preserving exterior rounded-photo support, original paths, B15 semantics, event activation and independent production mesh ownership.",
+    "purpose": "Use exact Main f7abfec native KF02 and per-sample ribbon-width measurements to separate B03/B04 from B02 without changing logical B15 activation, materials, receipts, and single-renderer ownership.",
     "v1_5HistoryPreserved": true,
     "v1_6HistoryPreserved": true,
     "v1_7HistoryPreserved": true,
@@ -415,64 +416,136 @@
   },
   "materialBindingRevision": "F2.2-local-contrast-profile-v2.2",
   "crossSectionCalibration": {
-    "revision": "F2.1-local-support-v1.11",
+    "revision": "F2.1-side-ribbon-separation-v2.0",
+    "parentRevision": "F2.1-local-support-v1.11",
     "basis": {
-      "mainSourceSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
-      "actionsRun": "47657642299",
-      "nativeArtifact": "15991733130",
-      "capture": "1080x2400 exact-head KF02, PerimeterWaterLightRenderer, llvmpipe",
-      "manualFinding": "G11 FAIL; water body remains a narrow cyan outline, secondary and strand layers have insufficient visible support.",
-      "ablationMeanLumaDelta": {
-        "B03": 1.5426617485,
-        "B04": 1.4186547304,
-        "B05": 2.2939776786,
-        "B06": 2.0707363089
+      "mainSha": "f7abfec6af6d8ee79ed64104fe7bd90c5623ce64",
+      "actionsRun": "47679363119",
+      "nativeArtifact": "16001855210",
+      "capture": "1080x2400 production KF02_PERIMETER_COMPLETE, PerimeterWaterLightRenderer, Android Emulator llvmpipe",
+      "manualFinding": "G11 FAIL; B03/B04 centerlines overlap B02 at 60.9%/45.9% of 100-sample-per-cubic reference points. Local side lanes read as one rim.",
+      "comparisonMethod": "100 samples per cubic; nearest B02 centerline; local B02/B03/B04 Catmull-Rom width-profile interpolation and taper; convert contract widths to reference-frame units."
+    },
+    "measuredClearanceBefore": {
+      "B03": {
+        "centerlineDistanceP10ReferenceUnits": 4.28,
+        "centerlineDistanceP50ReferenceUnits": 28.17,
+        "fractionWithPositiveEdgeGap": 0.538,
+        "fractionWithAtLeast6pxGap": 0.429
+      },
+      "B04": {
+        "centerlineDistanceP10ReferenceUnits": 17.42,
+        "centerlineDistanceP50ReferenceUnits": 38.05,
+        "fractionWithPositiveEdgeGap": 0.74,
+        "fractionWithAtLeast6pxGap": 0.537
       }
     },
     "adjustments": {
-      "B02": {
-        "previous": 0.034,
-        "current": 0.038,
-        "reason": "broaden the translucent ice ribbon while staying below the 0.04 mesh parser bound"
-      },
       "B03": {
-        "previous": 0.032,
-        "current": 0.036,
-        "reason": "increase independent left water-ribbon support"
+        "parentWidthPhotoW": 0.036,
+        "activeWidthPhotoW": 0.022,
+        "controlPointTransform": "x=min(parentV1_7.x,-24); y unchanged",
+        "reason": "Keep the existing long asymmetric current while removing near-edge control points that collapse its visible width onto B02."
       },
       "B04": {
-        "previous": 0.032,
-        "current": 0.036,
-        "reason": "increase independent right water-ribbon support"
+        "parentWidthPhotoW": 0.036,
+        "activeWidthPhotoW": 0.022,
+        "controlPointTransform": "x=1010+(parentV1_7.x-980)*(20/84); y unchanged",
+        "reason": "Retain a distinct right-side cadence and provide a transparent gap without placing the maximum-width ribbon beyond the 1080px frame."
+      }
+    },
+    "candidateMeasuredClearance": {
+      "B03": {
+        "centerlineDistanceP10ReferenceUnits": 35.4,
+        "centerlineDistanceP50ReferenceUnits": 45.81,
+        "edgeGapP10ReferenceUnits": 5.22,
+        "edgeGapP50ReferenceUnits": 17.38,
+        "fractionWithPositiveEdgeGap": 0.955,
+        "fractionWithAtLeast6pxGap": 0.859
       },
-      "B05": {
-        "previous": 0.01,
-        "current": 0.014,
-        "reason": "increase B15-supported emerald mesh cross-section"
-      },
-      "B06": {
-        "previous": 0.008,
-        "current": 0.012,
-        "reason": "increase B15-supported gold mesh cross-section"
+      "B04": {
+        "centerlineDistanceP10ReferenceUnits": 38.4,
+        "centerlineDistanceP50ReferenceUnits": 43.54,
+        "edgeGapP10ReferenceUnits": 5.8,
+        "edgeGapP50ReferenceUnits": 15.31,
+        "fractionWithPositiveEdgeGap": 1.0,
+        "fractionWithAtLeast6pxGap": 0.881
       }
     },
     "constraints": [
-      "Preserve independent B02-B10 source paths and GPU ranges.",
-      "Preserve B15 alpha multiplicatively and zero-coverage equivalence.",
-      "Keep all path widths <= 0.04 PhotoW.",
-      "No shader-only coverage, fixed mask, or fake receipt."
+      "Preserve B02 and all B05-B10 source geometry and draw ownership.",
+      "B03/B04 remain separate authored Bezier paths and remain outside the frozen photo bounds.",
+      "B15 alpha and logical-edge activation remain multiplicative and unchanged.",
+      "Keep one PerimeterWaterLightRenderer and one GLES3 host.",
+      "Candidate clearance metrics are source-space estimates; API36 native frame and framebuffer ablation must confirm actual visual effect."
     ],
     "candidate": {
-      "basedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
       "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
-      "widthsPhotoW": {
-        "B02": 0.038,
-        "B03": 0.036,
-        "B04": 0.036,
-        "B05": 0.014,
-        "B06": 0.012
-      },
-      "reason": "Exact fc14 frame still shows weak separate ribbons/filaments; enlarge the independent cross-sections while keeping every B02-B10 path identity, authored source path and B15 multiplicative gate."
+      "basedOnMainSha": "f7abfec6af6d8ee79ed64104fe7bd90c5623ce64",
+      "visualClaimsAllowed": false
     }
-  }
+  },
+  "crossSectionCalibrationHistory": [
+    {
+      "revision": "F2.1-local-support-v1.11",
+      "basis": {
+        "mainSourceSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+        "actionsRun": "47657642299",
+        "nativeArtifact": "15991733130",
+        "capture": "1080x2400 exact-head KF02, PerimeterWaterLightRenderer, llvmpipe",
+        "manualFinding": "G11 FAIL; water body remains a narrow cyan outline, secondary and strand layers have insufficient visible support.",
+        "ablationMeanLumaDelta": {
+          "B03": 1.5426617485,
+          "B04": 1.4186547304,
+          "B05": 2.2939776786,
+          "B06": 2.0707363089
+        }
+      },
+      "adjustments": {
+        "B02": {
+          "previous": 0.034,
+          "current": 0.038,
+          "reason": "broaden the translucent ice ribbon while staying below the 0.04 mesh parser bound"
+        },
+        "B03": {
+          "previous": 0.032,
+          "current": 0.036,
+          "reason": "increase independent left water-ribbon support"
+        },
+        "B04": {
+          "previous": 0.032,
+          "current": 0.036,
+          "reason": "increase independent right water-ribbon support"
+        },
+        "B05": {
+          "previous": 0.01,
+          "current": 0.014,
+          "reason": "increase B15-supported emerald mesh cross-section"
+        },
+        "B06": {
+          "previous": 0.008,
+          "current": 0.012,
+          "reason": "increase B15-supported gold mesh cross-section"
+        }
+      },
+      "constraints": [
+        "Preserve independent B02-B10 source paths and GPU ranges.",
+        "Preserve B15 alpha multiplicatively and zero-coverage equivalence.",
+        "Keep all path widths <= 0.04 PhotoW.",
+        "No shader-only coverage, fixed mask, or fake receipt."
+      ],
+      "candidate": {
+        "basedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+        "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
+        "widthsPhotoW": {
+          "B02": 0.038,
+          "B03": 0.036,
+          "B04": 0.036,
+          "B05": 0.014,
+          "B06": 0.012
+        },
+        "reason": "Exact fc14 frame still shows weak separate ribbons/filaments; enlarge the independent cross-sections while keeping every B02-B10 path identity, authored source path and B15 multiplicative gate."
+      }
+    }
+  ]
 }

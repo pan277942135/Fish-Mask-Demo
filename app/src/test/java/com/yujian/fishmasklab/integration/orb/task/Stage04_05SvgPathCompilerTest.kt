@@ -176,6 +176,39 @@ class Stage04_05SvgPathCompilerTest {
     assertTrue("B03 must apply its authored non-uniform width knots", b03Widths.maxOrNull()!! / b03Widths.minOrNull()!! > 2f)
     assertTrue(meshes.all { it.widthSamplesPx.all { width -> width.isFinite() && width > 0f } })
 
+    val referenceFrameTable = PerimeterArcLengthTable(
+      PerimeterPathGeometry(PhotoFrameGeometry(22f, 28f, 978f, 1172f, 78f)), 512,
+    )
+    fun buildReferenceMesh(id: String): PerimeterIndependentMesh {
+      val spec = specs.single { it.assetId == id }
+      val geometry = Stage04_05SvgPathCompiler.compile(
+        File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/")).readText(),
+      )
+      return PerimeterIndependentMeshBuilder.build(
+        geometry, spec, referenceFrame, referenceFrameTable, 1000, 1200, 0.5f, 2048, 5L,
+      )
+    }
+    val referenceB02 = buildReferenceMesh("B02")
+    for (id in listOf("B03", "B04")) {
+      val sideMesh = buildReferenceMesh(id)
+      val clearances = sideMesh.centerlineSamples.indices.map { sideIndex ->
+        val sidePoint = sideMesh.centerlineSamples[sideIndex]
+        val mainIndex = referenceB02.centerlineSamples.indices.minBy { mainIndex ->
+          (sidePoint - referenceB02.centerlineSamples[mainIndex]).length()
+        }
+        val centerlineDistance =
+          (sidePoint - referenceB02.centerlineSamples[mainIndex]).length()
+        centerlineDistance -
+          (sideMesh.widthSamplesPx[sideIndex] + referenceB02.widthSamplesPx[mainIndex]) * 0.5f
+      }
+      val separatedFraction = clearances.count { it > 0f }.toFloat() / clearances.size
+      val visibleGapFraction = clearances.count { it >= 5f }.toFloat() / clearances.size
+      assertTrue("$id independent ribbon must clear the main B02 cross-section on at least 90% of its path",
+        separatedFraction >= 0.90f)
+      assertTrue("$id must retain a 5px transparent gap on at least 80% of its path",
+        visibleGapFraction >= 0.80f)
+    }
+
     // The reference SVGs use the full 1000x1200 canvas while photoBounds are inset. Mapping
     // directly into photoBounds would pull B05/B06 dozens of pixels into the photo interior.
     val legalLaneOffsetPx = 24f * maxOf(
@@ -251,7 +284,7 @@ class Stage04_05SvgPathCompilerTest {
     val spec = specs.first { it.assetId == "B03" }
     val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
     val original = path.readText()
-    val changed = original.replace("M 8 148", "M 12 141")
+    val changed = original.replace("M -24 148", "M -22 148")
     assertNotEquals(original, changed)
     val originalMesh = PerimeterIndependentMeshBuilder.build(
       Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,

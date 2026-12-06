@@ -102,8 +102,8 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9",
-            "F2 mesh contract must include independent B15 sampling and the compact v1.9 corner curls")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.0",
+            "F2 mesh contract must include the separated v2.0 side ribbons, independent B15 sampling, and compact corner curls")
     require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.1",
             "F2 material contract must declare pulsed P04 highlights, profiled P05/P06 emission and independent B15 lane UVs")
     require(material.get("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" and
@@ -213,6 +213,18 @@ def main() -> None:
                 "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
                 "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged")),
             "v1.9 must preserve all prior geometry and override only B07-B10")
+    delta_v20_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V2.0.json"
+    require(delta_v20_path.is_file(), "Missing exact-head-measured v2.0 side-ribbon separation revision")
+    delta_v20 = json.loads(delta_v20_path.read_text(encoding="utf-8"))
+    derivations_v20 = {row["assetId"]: row for row in delta_v20["derivations"]}
+    require(delta_v20.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.9.json" and
+            set(derivations_v20) == {"B03", "B04"} and
+            all(delta_v20["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
+                "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged",
+                "v1_9HistoryIsUnchanged")),
+            "v2.0 must preserve every prior revision and override only B03/B04")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -302,6 +314,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v1.9",
                     f"{spec['assetId']} is not a declared v1.9 compact corner geometry override")
             derivation = derivations_v19[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.0.json":
+            require(spec["assetId"] in {"B03", "B04"} and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v2.0",
+                    f"{spec['assetId']} is not a declared v2.0 side-ribbon separation override")
+            derivation = derivations_v20[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -374,7 +391,7 @@ def main() -> None:
             for sample in sample_cubic_path(path_data):
                 require(rounded_rect_signed_distance(sample, bounds, corner_radius) >= -0.5,
                         f"{spec['assetId']} v1.8 centerline enters the reference photo: {sample}")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.9.json":
             require(correspondence and all(
                 len(row["original"]) == 2 and len(row["parentV1_8"]) == 2 and
                 len(row["derivedV1_9"]) == 2 and
@@ -391,6 +408,21 @@ def main() -> None:
             height = max(point[1] for point in samples) - min(point[1] for point in samples)
             require(width <= 110.0 and height <= 110.0,
                     f"{spec['assetId']} v1.9 corner curl exceeds the measured compact ROI: {width}x{height}")
+        else:
+            require(correspondence and all(
+                row["assetId"] == spec["assetId"] and
+                len(row["parentV1_7"]) == 2 and len(row["derivedV2_0"]) == 2 and
+                tuple(float(value) for value in row["derivedV2_0"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v2.0 correspondence must identify actual SVG control points")
+            if spec["assetId"] == "B03":
+                require(all(point[0] <= -24.0 for point in control_pairs) and
+                        spec["baseWidthPhotoW"] == 0.022,
+                        "B03 v2.0 must retain its measured exterior separation and calibrated cross-section")
+            else:
+                require(all(1010.0 <= point[0] <= 1030.0 for point in control_pairs) and
+                        spec["baseWidthPhotoW"] == 0.022,
+                        "B04 v2.0 must retain its measured exterior separation within the native right margin")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
@@ -448,6 +480,12 @@ def main() -> None:
                 sample_u = (0.5 + (edge_u - 0.5) * coverage_scale_x) * texture_width + (1.0 if outward == "left" else -1.0) * lane_offsets[asset_id]
                 require(abs(sample_u - expected_lane_x) < 1e-9,
                         f"{asset_id} logical-edge B15 mapping changed with live aspect ratio")
+    clearance = mesh["crossSectionCalibration"]["candidateMeasuredClearance"]
+    require(clearance["B03"]["fractionWithPositiveEdgeGap"] >= 0.90 and
+            clearance["B03"]["fractionWithAtLeast6pxGap"] >= 0.80 and
+            clearance["B04"]["fractionWithPositiveEdgeGap"] >= 0.90 and
+            clearance["B04"]["fractionWithAtLeast6pxGap"] >= 0.80,
+            "v2.0 side ribbons must meet the measured cross-section separation targets")
     require({pathlib.Path(spec["derivedFromOriginalSourcePath"]).name for spec in path_specs if spec["assetId"] in {"B05", "B06"}} == {
         "B05_perimeter_lane_candidate_v1.svg", "B06_perimeter_lane_candidate_v1.svg"
     }, "B05/B06 derived geometry does not preserve the admitted F0.2 perimeter candidates")

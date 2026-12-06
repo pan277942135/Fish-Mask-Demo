@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Left Secondary Water Ribbon v2.0</title>
+  <desc>Separated exterior left current derived from v1.7. Control-point x is capped at -24 reference units so the independent ribbon clears B02 while preserving its asymmetric vertical cadence; B15 activation remains sampled on the logical left edge.</desc>
+  <path id="B03" d="M -24 148 C -24 192 -44 226 -32 278 C -24 326 -24 357 -24 401 C -24 448 -24 482 -27 526 C -54 577 -36 620 -24 666 C -24 702 -24 746 -24 783 C -54 828 -42 869 -24 907 C -24 948 -24 986 -24 1027 C -24 1055 -24 1085 -24 1101" fill="none" stroke="#34D9EC" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+</svg>

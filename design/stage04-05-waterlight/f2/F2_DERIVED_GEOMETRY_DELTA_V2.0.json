@@ -1,0 +1,713 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v2.0",
+  "sourceRevision": "F2.1-reference-derived-v2.0",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "v1_5HistoryIsUnchanged": true,
+    "v1_6HistoryIsUnchanged": true,
+    "v1_7HistoryIsUnchanged": true,
+    "v1_8HistoryIsUnchanged": true,
+    "v1_9HistoryIsUnchanged": true,
+    "changeScope": [
+      "B03",
+      "B04"
+    ],
+    "previousV1_7FilesPreserved": true,
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v2_0/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_0/"
+  },
+  "referenceEvidence": {
+    "mainSha": "f7abfec6af6d8ee79ed64104fe7bd90c5623ce64",
+    "actionsRun": "47679363119",
+    "nativeArtifact": "16001855210",
+    "capture": "1080x2400 native KF02_PERIMETER_COMPLETE from the production GLES renderer; manual G11 FAIL.",
+    "roiIds": [
+      "R04_LEFT_SIDE_WATERLANES",
+      "R05_RIGHT_SIDE_WATERLANES"
+    ],
+    "finding": "B03/B04 have independent IDs and GPU buffers but their broad local cross-sections overlap the main B02 body across most side samples."
+  },
+  "calibration": {
+    "sampleMethod": "100 uniform cubic parameter samples per segment; nearest B02 centerline; production width-profile Catmull-Rom/taper formula; reference photo width 956 units.",
+    "current": {
+      "B03": {
+        "centerlineDistanceP10": 4.28,
+        "centerlineDistanceP50": 28.17,
+        "fractionOverlappingCrossSections": 0.462,
+        "fractionWithAtLeast6pxTransparentGap": 0.429
+      },
+      "B04": {
+        "centerlineDistanceP10": 17.42,
+        "centerlineDistanceP50": 38.05,
+        "fractionOverlappingCrossSections": 0.26,
+        "fractionWithAtLeast6pxTransparentGap": 0.537
+      }
+    },
+    "candidate": {
+      "B03": {
+        "centerlineDistanceP10": 35.4,
+        "centerlineDistanceP50": 45.81,
+        "edgeGapP10": 5.22,
+        "edgeGapP50": 17.38,
+        "fractionWithPositiveEdgeGap": 0.955,
+        "fractionWithAtLeast6pxTransparentGap": 0.859
+      },
+      "B04": {
+        "centerlineDistanceP10": 38.4,
+        "centerlineDistanceP50": 43.54,
+        "edgeGapP10": 5.8,
+        "edgeGapP50": 15.31,
+        "fractionWithPositiveEdgeGap": 1.0,
+        "fractionWithAtLeast6pxTransparentGap": 0.881
+      }
+    },
+    "note": "These are reproducible source-space calibration estimates, not a substitute for API36 native framebuffer evidence or manual reference review."
+  },
+  "derivations": [
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_7/B03_secondary_ribbon_left_v1_7.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_0/B03_secondary_ribbon_left_v2_0.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_0/B03_secondary_ribbon_left_v2_0.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.0",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
+      "roiIds": [
+        "R04_LEFT_SIDE_WATERLANES"
+      ],
+      "reason": "The exact f7abfec production capture showed the secondary path and B02 coalescing into a single pale edge. This derivative creates measured transparent separation while retaining the existing secondary event/B15 activation contract.",
+      "controlPointTransform": "x=min(parentV1_7.x,-24);y=parentV1_7.y",
+      "controlPointCorrespondence": [
+        {
+          "assetId": "B03",
+          "pointIndex": 0,
+          "parentV1_7": [
+            8.0,
+            148.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            148.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 1,
+          "parentV1_7": [
+            -10.0,
+            192.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            192.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 2,
+          "parentV1_7": [
+            -44.0,
+            226.0
+          ],
+          "derivedV2_0": [
+            -44.0,
+            226.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 3,
+          "parentV1_7": [
+            -32.0,
+            278.0
+          ],
+          "derivedV2_0": [
+            -32.0,
+            278.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 4,
+          "parentV1_7": [
+            -20.0,
+            326.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            326.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 5,
+          "parentV1_7": [
+            11.0,
+            357.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            357.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 6,
+          "parentV1_7": [
+            17.0,
+            401.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            401.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 7,
+          "parentV1_7": [
+            18.0,
+            448.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            448.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 8,
+          "parentV1_7": [
+            -3.0,
+            482.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            482.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 9,
+          "parentV1_7": [
+            -27.0,
+            526.0
+          ],
+          "derivedV2_0": [
+            -27.0,
+            526.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 10,
+          "parentV1_7": [
+            -54.0,
+            577.0
+          ],
+          "derivedV2_0": [
+            -54.0,
+            577.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 11,
+          "parentV1_7": [
+            -36.0,
+            620.0
+          ],
+          "derivedV2_0": [
+            -36.0,
+            620.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 12,
+          "parentV1_7": [
+            2.0,
+            666.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            666.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 13,
+          "parentV1_7": [
+            18.0,
+            702.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            702.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 14,
+          "parentV1_7": [
+            6.0,
+            746.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            746.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 15,
+          "parentV1_7": [
+            -24.0,
+            783.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            783.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 16,
+          "parentV1_7": [
+            -54.0,
+            828.0
+          ],
+          "derivedV2_0": [
+            -54.0,
+            828.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 17,
+          "parentV1_7": [
+            -42.0,
+            869.0
+          ],
+          "derivedV2_0": [
+            -42.0,
+            869.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 18,
+          "parentV1_7": [
+            -10.0,
+            907.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            907.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 19,
+          "parentV1_7": [
+            16.0,
+            948.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            948.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 20,
+          "parentV1_7": [
+            19.0,
+            986.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            986.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 21,
+          "parentV1_7": [
+            -2.0,
+            1027.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            1027.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 22,
+          "parentV1_7": [
+            -18.0,
+            1055.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            1055.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 23,
+          "parentV1_7": [
+            -5.0,
+            1085.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            1085.0
+          ]
+        },
+        {
+          "assetId": "B03",
+          "pointIndex": 24,
+          "parentV1_7": [
+            11.0,
+            1101.0
+          ],
+          "derivedV2_0": [
+            -24.0,
+            1101.0
+          ]
+        }
+      ],
+      "sourceStrokeWidth": 22,
+      "activeBaseWidthPhotoW": 0.022,
+      "coverageSemantics": "B15 secondary alpha sampled multiplicatively from the same logical edge anchor and 9.5 px lane offset; visual source vertices are not projected back to the logical edge."
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_7/B04_secondary_ribbon_right_v1_7.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_0/B04_secondary_ribbon_right_v2_0.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_0/B04_secondary_ribbon_right_v2_0.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.0",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE_WATERLANES"
+      ],
+      "reason": "The exact f7abfec production capture showed the secondary path and B02 coalescing into a single pale edge. This derivative creates measured transparent separation while retaining the existing secondary event/B15 activation contract.",
+      "controlPointTransform": "x=1010+(parentV1_7.x-980)*(20/84);y=parentV1_7.y",
+      "controlPointCorrespondence": [
+        {
+          "assetId": "B04",
+          "pointIndex": 0,
+          "parentV1_7": [
+            990.0,
+            140.0
+          ],
+          "derivedV2_0": [
+            1012.381,
+            140.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 1,
+          "parentV1_7": [
+            1012.0,
+            184.0
+          ],
+          "derivedV2_0": [
+            1017.619,
+            184.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 2,
+          "parentV1_7": [
+            1048.0,
+            222.0
+          ],
+          "derivedV2_0": [
+            1026.19,
+            222.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 3,
+          "parentV1_7": [
+            1034.0,
+            274.0
+          ],
+          "derivedV2_0": [
+            1022.857,
+            274.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 4,
+          "parentV1_7": [
+            1020.0,
+            320.0
+          ],
+          "derivedV2_0": [
+            1019.524,
+            320.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 5,
+          "parentV1_7": [
+            984.0,
+            357.0
+          ],
+          "derivedV2_0": [
+            1010.952,
+            357.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 6,
+          "parentV1_7": [
+            986.0,
+            408.0
+          ],
+          "derivedV2_0": [
+            1011.429,
+            408.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 7,
+          "parentV1_7": [
+            988.0,
+            454.0
+          ],
+          "derivedV2_0": [
+            1011.905,
+            454.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 8,
+          "parentV1_7": [
+            1032.0,
+            491.0
+          ],
+          "derivedV2_0": [
+            1022.381,
+            491.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 9,
+          "parentV1_7": [
+            1048.0,
+            538.0
+          ],
+          "derivedV2_0": [
+            1026.19,
+            538.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 10,
+          "parentV1_7": [
+            1062.0,
+            582.0
+          ],
+          "derivedV2_0": [
+            1029.524,
+            582.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 11,
+          "parentV1_7": [
+            1025.0,
+            617.0
+          ],
+          "derivedV2_0": [
+            1020.714,
+            617.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 12,
+          "parentV1_7": [
+            990.0,
+            654.0
+          ],
+          "derivedV2_0": [
+            1012.381,
+            654.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 13,
+          "parentV1_7": [
+            982.0,
+            695.0
+          ],
+          "derivedV2_0": [
+            1010.476,
+            695.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 14,
+          "parentV1_7": [
+            1002.0,
+            739.0
+          ],
+          "derivedV2_0": [
+            1015.238,
+            739.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 15,
+          "parentV1_7": [
+            1031.0,
+            778.0
+          ],
+          "derivedV2_0": [
+            1022.143,
+            778.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 16,
+          "parentV1_7": [
+            1060.0,
+            818.0
+          ],
+          "derivedV2_0": [
+            1029.048,
+            818.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 17,
+          "parentV1_7": [
+            1064.0,
+            861.0
+          ],
+          "derivedV2_0": [
+            1030.0,
+            861.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 18,
+          "parentV1_7": [
+            1029.0,
+            903.0
+          ],
+          "derivedV2_0": [
+            1021.667,
+            903.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 19,
+          "parentV1_7": [
+            1002.0,
+            937.0
+          ],
+          "derivedV2_0": [
+            1015.238,
+            937.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 20,
+          "parentV1_7": [
+            980.0,
+            974.0
+          ],
+          "derivedV2_0": [
+            1010.0,
+            974.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 21,
+          "parentV1_7": [
+            992.0,
+            1018.0
+          ],
+          "derivedV2_0": [
+            1012.857,
+            1018.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 22,
+          "parentV1_7": [
+            1004.0,
+            1057.0
+          ],
+          "derivedV2_0": [
+            1015.714,
+            1057.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 23,
+          "parentV1_7": [
+            995.0,
+            1086.0
+          ],
+          "derivedV2_0": [
+            1013.571,
+            1086.0
+          ]
+        },
+        {
+          "assetId": "B04",
+          "pointIndex": 24,
+          "parentV1_7": [
+            982.0,
+            1102.0
+          ],
+          "derivedV2_0": [
+            1010.476,
+            1102.0
+          ]
+        }
+      ],
+      "sourceStrokeWidth": 22,
+      "activeBaseWidthPhotoW": 0.022,
+      "coverageSemantics": "B15 secondary alpha sampled multiplicatively from the same logical edge anchor and 9.5 px lane offset; visual source vertices are not projected back to the logical edge."
+    }
+  ]
+}

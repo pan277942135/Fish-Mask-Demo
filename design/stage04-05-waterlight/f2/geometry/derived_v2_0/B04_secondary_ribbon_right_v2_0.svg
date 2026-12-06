@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Right Secondary Water Ribbon v2.0</title>
+  <desc>Separated exterior right current derived from v1.7. Control-point x is remapped to 1010..1030 reference units to clear B02 within the narrow native right screen margin; B15 activation remains sampled on the logical right edge.</desc>
+  <path id="B04" d="M 1012.381 140 C 1017.619 184 1026.19 222 1022.857 274 C 1019.524 320 1010.952 357 1011.429 408 C 1011.905 454 1022.381 491 1026.19 538 C 1029.524 582 1020.714 617 1012.381 654 C 1010.476 695 1015.238 739 1022.143 778 C 1029.048 818 1030 861 1021.667 903 C 1015.238 937 1010 974 1012.857 1018 C 1015.714 1057 1013.571 1086 1010.476 1102" fill="none" stroke="#34D9EC" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+</svg>
