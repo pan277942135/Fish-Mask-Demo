@@ -136,6 +136,7 @@ data class PerimeterParticleCounts(
   val taskChannelDropletCount: Int,
   val joinHighlightCount: Int,
   val cornerSparkleCount: Int = 0,
+  val sideGlintCount: Int = 0,
 )
 
 internal data class PerimeterParticlePath(
@@ -239,6 +240,7 @@ class PerimeterWaterLightParticles(
     var taskChannelDropletCount = 0
     var joinHighlightCount = 0
     var cornerSparkleCount = 0
+    var sideGlintCount = 0
     maxEmittedPointSizePx = 0f
 
     fun emit(px: Vec2, sizePx: Float, alpha: Float, kind: Float, spriteIndex: Float = -1f): Boolean {
@@ -353,8 +355,8 @@ class PerimeterWaterLightParticles(
         val pulse = 0.70f + 0.30f * sin(t * 2.2f + index * 3f)
         if (emit(
           geometry.centerlineSamples[sampleIndex] + geometry.outwardNormals[sampleIndex] * (path.baseWidthPx * 0.72f),
-          table.geometry.widthPx * 0.022f,
-          0.56f * pulse,
+          table.geometry.widthPx * 0.026f,
+          0.78f * pulse,
           3f,
           index.toFloat(),
         )) cornerSparkleCount++
@@ -366,11 +368,31 @@ class PerimeterWaterLightParticles(
       val pulse = 0.70f + 0.30f * sin(t * 2.2f + sprite)
       if (emit(
         sample.positionPx + sample.outwardNormal * (photoW * 0.012f),
-        photoW * 0.018f,
-        0.52f * pulse,
+        photoW * 0.022f,
+        0.72f * pulse,
         3f,
         sprite,
       )) cornerSparkleCount++
+    }
+
+    // Two localized side glints follow real photo-edge samples and wait for each propagation
+    // front to reach the midpoint. They use the same P07 atlas/material pass as the corner glints.
+    if (includeCornerSparkles) {
+      for ((side, progress, sprite) in listOf(
+        Triple(PerimeterSide.LEFT, snapshot.leftProgress, 4f),
+        Triple(PerimeterSide.RIGHT, snapshot.rightProgress, 5f),
+      )) {
+        if (progress < 0.52f) continue
+        val sample = table.sample(side, 0.5f)
+        val pulse = 0.72f + 0.28f * sin(t * 1.9f + sprite)
+        if (emit(
+          sample.positionPx + sample.outwardNormal * (photoW * 0.008f),
+          photoW * 0.019f,
+          0.68f * pulse,
+          3f,
+          sprite,
+        )) sideGlintCount++
+      }
     }
 
     // 3. P0-7: Compact KF02 Bottom-Center localized warm gold contact focus + subtle cyan ripple
@@ -404,6 +426,7 @@ class PerimeterWaterLightParticles(
       taskChannelDropletCount = taskChannelDropletCount,
       joinHighlightCount = joinHighlightCount,
       cornerSparkleCount = cornerSparkleCount,
+      sideGlintCount = sideGlintCount,
     )
   }
 
@@ -1542,11 +1565,12 @@ class PerimeterWaterLightRenderer(
                 "uDropletAtlas", "perimeter.droplet_atlas", perimeterDropletCount.toLong(),
               )
             }
-            if (particleCounts.cornerSparkleCount > 0) {
+            if (particleCounts.cornerSparkleCount + particleCounts.sideGlintCount > 0) {
               requireNotNull(f1Assets).markConsumed(
                 "B11", "B11_sparkle_atlas", identity.frameId, identity.photoGenerationId, identity.taskId,
                 identity.hostInstanceId, identity.sessionId, identity.layoutRevision, identity.replayToken,
-                "uPerimeterSparkleAtlas", "perimeter.sparkle_atlas", particleCounts.cornerSparkleCount.toLong(),
+                "uPerimeterSparkleAtlas", "perimeter.sparkle_atlas",
+                (particleCounts.cornerSparkleCount + particleCounts.sideGlintCount).toLong(),
               )
             }
             if (contactHighlightCount > 0) {
@@ -1563,6 +1587,7 @@ class PerimeterWaterLightRenderer(
                 metrics = mapOf(
                   "sparkleCount" to sparkleCount, "perimeterDropletCount" to perimeterDropletCount,
                   "cornerSparkleCount" to particleCounts.cornerSparkleCount,
+                  "sideGlintCount" to particleCounts.sideGlintCount,
                   "contactHighlightCount" to contactHighlightCount, "joinHighlightCount" to joinHighlightCount,
                   "drawCalls" to sparkleCalls, "drawFrameId" to identity.frameId,
                   "renderMode" to if (debugOptions.debugInspection) "DEBUG_INSPECTION" else "PRODUCTION_RECOGNITION",

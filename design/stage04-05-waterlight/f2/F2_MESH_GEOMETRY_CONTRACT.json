@@ -1,7 +1,7 @@
 {
   "schemaVersion": "fish-mask-f2-mesh-geometry-v1.9",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v1.9",
+  "sourceRevision": "F2.1-reference-derived-v1.10",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -107,7 +107,7 @@
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.028,
+      "baseWidthPhotoW": 0.032,
       "widthVariation": 0.8,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
@@ -137,7 +137,7 @@
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.028,
+      "baseWidthPhotoW": 0.032,
       "widthVariation": 0.78,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
@@ -167,7 +167,7 @@
       "materialId": "EMERALD_FILAMENT",
       "materialLayer": 1,
       "coverageTexture": "emerald_l.png",
-      "baseWidthPhotoW": 0.008,
+      "baseWidthPhotoW": 0.010,
       "widthVariation": 0.4,
       "endTaper": 0.12,
       "motionProfileId": "EMERALD_LEFT",
@@ -197,7 +197,7 @@
       "materialId": "GOLD_FILAMENT",
       "materialLayer": 2,
       "coverageTexture": "gold_l.png",
-      "baseWidthPhotoW": 0.005,
+      "baseWidthPhotoW": 0.008,
       "widthVariation": 0.36,
       "endTaper": 0.18,
       "motionProfileId": "GOLD_RIGHT",
@@ -413,5 +413,5 @@
     "corners": "B07-B10 use event-activated mesh support and do not sample B15",
     "laneOffsetDirection": "INWARD_ALONG_PROJECTED_LOGICAL_EDGE_NORMAL_IN_MASK_TEXEL_SPACE"
   },
-  "materialBindingRevision": "F2.2-optical-profile-v1.9"
+  "materialBindingRevision": "F2.2-local-contrast-profile-v2.2"
 }

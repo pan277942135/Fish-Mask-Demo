@@ -142,9 +142,9 @@ internal data class F2BoundedEmissionProfile(
   val goldSegmentFloor: Float,
 ) {
   fun isValid(): Boolean =
-    p05EmeraldGain.isFinite() && p05EmeraldGain in 0f..0.22f &&
-      p06GoldGain.isFinite() && p06GoldGain in 0f..0.24f &&
-      crossSectionSigma.isFinite() && crossSectionSigma in 0.08f..0.24f &&
+    p05EmeraldGain.isFinite() && p05EmeraldGain in 0f..0.50f &&
+      p06GoldGain.isFinite() && p06GoldGain in 0f..0.55f &&
+      crossSectionSigma.isFinite() && crossSectionSigma in 0.08f..0.28f &&
       centerTravel.isFinite() && centerTravel in 0.05f..0.32f &&
       emeraldArcCycles.isFinite() && emeraldArcCycles in 1f..8f &&
       goldArcCycles.isFinite() && goldArcCycles in 1f..8f &&
@@ -280,7 +280,7 @@ internal data class F2RuntimeContracts(
           2 -> PerimeterWaterLightMaterial.FROZEN_CAP_L3_ALPHA
           else -> 0f
         }
-        spec.baseAlpha.isFinite() && spec.baseAlpha in 0.08f..0.35f &&
+        spec.baseAlpha.isFinite() && spec.baseAlpha in 0.08f..0.38f &&
           spec.alphaMax.isFinite() && spec.baseAlpha <= spec.alphaMax && spec.alphaMax <= frozenLayerCap
       }) { "F2_MATERIAL_ALPHA_PROFILE_INVALID" }
       val optical = material.getJSONObject("opticalProfile")

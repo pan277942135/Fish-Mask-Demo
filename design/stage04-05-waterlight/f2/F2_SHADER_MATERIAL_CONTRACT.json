@@ -35,16 +35,16 @@
   "boundedEmission": {
     "bodyFormula": "C_premult = A_body * C_water + boundedSpecular + boundedFilament",
     "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
-    "p05EmeraldGain": 0.22,
-    "p06GoldGain": 0.24,
-    "crossSectionSigma": 0.2,
+    "p05EmeraldGain": 0.46,
+    "p06GoldGain": 0.52,
+    "crossSectionSigma": 0.24,
     "centerTravel": 0.22,
     "emeraldArcCycles": 3.0,
     "goldArcCycles": 4.6,
     "emeraldTravelRadiansPerSecond": 2.1,
     "goldTravelRadiansPerSecond": 2.8,
-    "flowFloor": 0.68,
-    "goldSegmentFloor": 0.4,
+    "flowFloor": 0.78,
+    "goldSegmentFloor": 0.54,
     "colorSource": "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO",
     "coverageGate": "B15_TEXTURE_ALPHA_MULTIPLIED_BY_BODY_ENVELOPE_REVEAL_LOCAL_ENERGY_AND_FILAMENT_PROFILE",
     "alphaScaleCoupled": true,
@@ -129,18 +129,18 @@
     "ICE_WATER_BODY": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.568627,
-        0.956863,
+        0.52,
+        0.91,
         1.0
       ],
       "sourceTextureMix": 0.14,
-      "baseAlpha": 0.35,
+      "baseAlpha": 0.37,
       "alphaMax": 0.38,
       "coverageTexture": "main_l.png",
       "flowContribution": 0.62,
       "normalContribution": 0.9,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 4.8,
+      "refractionScalePxAtPhotoW918": 7.2,
       "lutContribution": 0.28,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
@@ -148,18 +148,18 @@
     "SECONDARY_ICE_WATER": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.203922,
-        0.85098,
-        0.92549
+        0.08,
+        0.68,
+        0.88
       ],
       "sourceTextureMix": 0.18,
-      "baseAlpha": 0.35,
+      "baseAlpha": 0.36,
       "alphaMax": 0.38,
       "coverageTexture": "secondary_l.png",
       "flowContribution": 0.56,
       "normalContribution": 0.86,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 3.6,
+      "refractionScalePxAtPhotoW918": 6.0,
       "lutContribution": 0.2,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
@@ -167,19 +167,19 @@
     "EMERALD_FILAMENT": {
       "layer": 1,
       "displayAlbedoSrgb": [
-        0.156863,
-        0.839216,
-        0.631373
+        0.04,
+        0.76,
+        0.28
       ],
       "sourceTextureMix": 0.18,
-      "baseAlpha": 0.22,
+      "baseAlpha": 0.24,
       "alphaMax": 0.24,
       "coverageTexture": "emerald_l.png",
       "flowContribution": 0.7,
       "normalContribution": 0.7,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 2.8,
-      "lutContribution": 0.14,
+      "refractionScalePxAtPhotoW918": 4.2,
+      "lutContribution": 0.08,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
     },
@@ -187,8 +187,8 @@
       "layer": 2,
       "displayAlbedoSrgb": [
         1.0,
-        0.898039,
-        0.627451
+        0.69,
+        0.19
       ],
       "sourceTextureMix": 0.14,
       "baseAlpha": 0.22,
@@ -197,16 +197,16 @@
       "flowContribution": 0.48,
       "normalContribution": 0.65,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 2.4,
-      "lutContribution": 0.12,
+      "refractionScalePxAtPhotoW918": 3.8,
+      "lutContribution": 0.08,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
     },
     "CORNER_ICE_WATER": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.568627,
-        0.956863,
+        0.52,
+        0.91,
         1.0
       ],
       "sourceTextureMix": 0.16,
@@ -216,7 +216,7 @@
       "flowContribution": 0.64,
       "normalContribution": 0.88,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 4.0,
+      "refractionScalePxAtPhotoW918": 5.8,
       "lutContribution": 0.22,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "CORNER_EVENT_ACTIVATED_MESH"
@@ -225,8 +225,8 @@
       "layer": 0,
       "displayAlbedoSrgb": [
         1.0,
-        0.898039,
-        0.627451
+        0.69,
+        0.19
       ],
       "sourceTextureMix": 0.14,
       "baseAlpha": 0.32,
@@ -235,7 +235,7 @@
       "flowContribution": 0.64,
       "normalContribution": 0.88,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 4.0,
+      "refractionScalePxAtPhotoW918": 5.8,
       "lutContribution": 0.22,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "CORNER_EVENT_ACTIVATED_MESH"
@@ -274,24 +274,26 @@
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
   "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
-  "sourceRevision": "F2.2-optical-profile-v2.1",
+  "sourceRevision": "F2.2-local-contrast-profile-v2.2",
   "profileCalibration": {
-    "basis": "Exact Main 508207fc35801e32ac177795b4563e7fb79d6808, Actions run 47648513270, native KF02 and B02-B10/P01-P08 framebuffer ablations; manual review",
-    "observation": "The exact 1080x2400 production KF02 has distinct B02-B10 meshes and valid B15 masking. B15 zero coverage changes zero pixels. P04 and B05/B06 filament passes are present but visually weak: P04 ablation mean local luma delta 2.415, P05 0.229, P06 0.181. The bounded premultiplied output already removes a second alpha attenuation; the next calibration therefore raises only local P04 emission to its existing 0.5 ceiling and brings P05/P06 gains and filament support toward their declared maxima while preserving all coverage, reveal, local-energy, B17 color, alpha-scale and zero-coverage gates.",
+    "basis": "Exact Main 9d797e6da091ac3e07fa25abb8e0d9db6bb04fd9, Actions run 47652627952, native 1080x2400 KF02 and B02-B10/P01-P08 framebuffer ablations; manual review",
+    "observation": "The exact-head production KF02 shows independent B02-B10 geometry, but the photo frame still reads as a thin, nearly uniform cyan outline. B15-zero equivalence passes. P04 contributes mean local luma delta 5.015, while B05/B06 target-ROI means are 1.549/1.144 and P05/P06 full-perimeter means are 0.264/0.215. P07's mean is 0.029 despite a maximum delta of 39.51. The weak independent green/gold and star resources are therefore a material-support problem, not a missing draw. The next calibration strengthens pass-local color, emission, B05/B06 cross-section support and localized P07 glints while retaining event, reveal, B15-zero, and frozen layer-alpha gates.",
     "targetedChanges": [
       "Use the original SVG stroke colors as display-referred material albedos for B02-B06.",
       "Assign the B07/B10 gold source loops an explicit event-gated corner gold material while B08/B09 retain cyan.",
-      "Raise L1 body alpha to 0.35 with the F1 L1 cap at 0.38; keep B05/B06 alpha within their existing layer bounds.",
+      "Raise the ice and secondary water body alpha to 0.37 and 0.36 respectively, below the F1 L1 cap of 0.38; keep the emerald/gold layer caps at 0.24/0.22.",
       "Use one premultiplied F2 body blend and keep P04 emission separate from the body alpha while retaining B14/B15/reveal/local-energy gates.",
-      "Give P05/P06 a narrow B15-gated filament contribution tinted by the existing material/B17 result; keep per-layer alpha caps unchanged.",
-      "Tune local P04 emission to 0.5, P05/P06 gains to their declared 0.22/0.24 maxima, cross-section sigma to 0.20, flow floor to 0.68 and gold segment floor to 0.40; all remain pass-local and do not raise alpha or emit at zero B15 coverage.",
+      "Give P05/P06 saturated, distinct display-referred green/gold albedos and increase only their B15-gated bounded emission gains to 0.46/0.52; widen B03/B04/B05/B06 only through their independent mesh cross-sections.",
+      "Increase the P05/P06 filament cross-section sigma to 0.24, flow floor to 0.78 and gold segment floor to 0.54; retain the P04 gain at 0.5. Emission remains pass-local, alpha-independent and zero at zero B15 coverage.",
+      "Increase local refraction scales from framebuffer evidence, without treating the flattened reference as an IOR measurement.",
+      "Add two real-photo-edge midpoint sparkles gated by side propagation receipts and strengthen the existing B11 corner sprite with a narrow shader-generated glint core and cross.",
       "Raise only the post-propagation undercurrent floor from 0.20 to the existing 0.30 shader bound, preserving moving transparent gaps.",
       "Preserve all photo/Orb/recognition geometry, business timing and B15 zero-coverage behavior."
     ],
     "hardAlphaBounds": {
       "transparentWaterBodyBaseAlpha": [
         0.12,
-        0.35
+        0.37
       ],
       "independentMeshAlphaCapsRemainWithinF1FrozenLayerCaps": true
     },

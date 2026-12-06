@@ -469,18 +469,22 @@ def main() -> None:
             "F2 materials must declare display-referred sRGB albedo and bounded source-texture mix")
     require("premultiply the water body" in material.get("f2DirectDisplayOutput", ""),
             "F2 display output must premultiply the water body and keep bounded emission separate")
+    shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     bounded_emission = material.get("boundedEmission", {})
     require(bounded_emission.get("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" and
             bounded_emission.get("bodyFormula") == "C_premult = A_body * C_water + boundedSpecular + boundedFilament" and
-            0.0 < bounded_emission.get("p05EmeraldGain", 0.0) <= 0.22 and
-            0.0 < bounded_emission.get("p06GoldGain", 0.0) <= 0.24 and
-            0.08 <= bounded_emission.get("crossSectionSigma", 0.0) <= 0.24 and
+            0.0 < bounded_emission.get("p05EmeraldGain", 0.0) <= 0.50 and
+            0.0 < bounded_emission.get("p06GoldGain", 0.0) <= 0.55 and
+            0.08 <= bounded_emission.get("crossSectionSigma", 0.0) <= 0.28 and
             bounded_emission.get("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO" and
             "B15_TEXTURE_ALPHA" in bounded_emission.get("coverageGate", "") and
             bounded_emission.get("alphaScaleCoupled") is True and
             bounded_emission.get("emissionDoesNotRaiseAlpha") is True and
             bounded_emission.get("zeroB15CoverageEmission") == 0.0,
             "P05/P06 must be bounded, pass-local, B15/B17-linked emission without changing alpha")
+    require("clamp(uF2FilamentEmissionGain, 0.0, 0.50)" in shader_source and
+            "clamp(uF2FilamentEmissionGain, 0.0, 0.55)" in shader_source,
+            "P05/P06 production shader emission bounds must match the material contract")
     uv_spaces = material["textureCoordinates"]["spaces"]
     require(all(uv_spaces.get(resource_id) == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
                 for resource_id in ("B13", "B14")),
@@ -507,7 +511,7 @@ def main() -> None:
             0.0 < edge.get("highlightAlphaGain", 0.0) <= 0.6 and
             0.0 < edge.get("specularEmissionGain", 0.0) <= 0.5,
             "F2 P04 cross-section highlight profile is missing or outside its bounded calibration")
-    require(all(0.12 <= spec["baseAlpha"] <= 0.35 and
+    require(all(0.12 <= spec["baseAlpha"] <= 0.38 and
                 spec["baseAlpha"] <= spec["alphaMax"] <= {0: 0.38, 1: 0.24, 2: 0.5}[spec["layer"]]
                 for spec in material["materials"].values()),
             "F2 material alpha values exceed their authored range or frozen F1 caps")
@@ -552,7 +556,6 @@ def main() -> None:
     scene_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt").read_text()
     independent_mesh_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt").read_text()
     contract_parser_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/F2RuntimeContracts.kt").read_text()
-    shader_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt").read_text()
     require("PerimeterIndependentMeshBuilder.build(" in runtime_source, "Production Renderer does not build F2 independent geometry")
     require('rProg.setFloat("uF2VisibilityMinimum", postVisibility.minimumVisibility)' in runtime_source and
             "uF2VisibilityMinimum" in shader_source and
@@ -671,6 +674,9 @@ def main() -> None:
             "uF2ResourceSeed == 6 && f2PassEnabled(5)" in shader_source and
             "if (alpha < 0.002 && uUseF2Material == 0) discard;" in shader_source,
             "F2 P03/P04 do not produce their independently gated flow and cross-section optics")
+    require("float glintCore = exp(-dot(glintUv, glintUv) * 54.0)" in shader_source and
+            "float glintRays =" in shader_source and "alpha = max(sprite.a, glint * 0.78) * vAlpha;" in shader_source,
+            "P07 B11 sprites must retain their authored atlas and add localized production glints")
     require("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;" in shader_source and
             "float crestU = 0.42 + 0.14 * sin(crestCoordinate * 18.0 - uFlowTime * crestRate + crestPhase);" in shader_source,
             "F2 continuous crest motion is not driven by its authoritative optical profile")

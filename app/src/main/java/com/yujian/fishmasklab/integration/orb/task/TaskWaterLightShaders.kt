@@ -1137,8 +1137,8 @@ void main() {
             ? visibleOpticalHighlight * clamp(uF2EdgeSpecularEmissionGain, 0.0, 0.5) * emissionAlphaScale
             : 0.0;
         float filamentGain = uF2ResourceSeed == 5
-            ? clamp(uF2FilamentEmissionGain, 0.0, 0.22)
-            : (uF2ResourceSeed == 6 ? clamp(uF2FilamentEmissionGain, 0.0, 0.24) : 0.0);
+            ? clamp(uF2FilamentEmissionGain, 0.0, 0.50)
+            : (uF2ResourceSeed == 6 ? clamp(uF2FilamentEmissionGain, 0.0, 0.55) : 0.0);
         float filamentPassEnabled =
             (uF2ResourceSeed == 5 && f2PassEnabled(4)) ||
             (uF2ResourceSeed == 6 && f2PassEnabled(5)) ? 1.0 : 0.0;
@@ -1248,8 +1248,13 @@ void main() {
         vec2 cell = vec2(mod(cellIndex, columns), floor(cellIndex / columns));
         vec2 localUv = mix(vec2(0.035), vec2(0.965), vec2(uv.x, 1.0 - uv.y));
         vec4 sprite = texture(uPerimeterSparkleAtlas, (cell + localUv) / vec2(columns, rows));
-        col = sprite.rgb;
-        alpha = sprite.a * vAlpha;
+        vec2 glintUv = uv * 2.0 - 1.0;
+        float glintCore = exp(-dot(glintUv, glintUv) * 54.0);
+        float glintRays = exp(-abs(glintUv.x) * 24.0) * exp(-abs(glintUv.y) * 3.2) +
+            exp(-abs(glintUv.y) * 24.0) * exp(-abs(glintUv.x) * 3.2);
+        float glint = clamp(glintCore * 0.66 + glintRays * 0.42, 0.0, 1.0);
+        col = max(sprite.rgb, vec3(1.0, 0.96, 0.82) * glint);
+        alpha = max(sprite.a, glint * 0.78) * vAlpha;
     } else if (vKind < 0.5) {
         if (uUseDropletAtlas == 1 && vSpriteIndex >= 0.0) {
             // Admitted atlases use their declared 4x4 or 4x2 grid, with inset UVs to prevent bleed.
