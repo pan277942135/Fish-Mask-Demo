@@ -1,7 +1,7 @@
 {
   "schemaVersion": "fish-mask-f2-mesh-geometry-v2.2",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v2.2.1",
+  "sourceRevision": "F2.1-reference-derived-v2.3.0",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -77,7 +77,7 @@
       "materialId": "ICE_WATER_BODY",
       "materialLayer": 0,
       "coverageTexture": "main_l.png",
-      "baseWidthPhotoW": 0.028,
+      "baseWidthPhotoW": 0.022,
       "widthVariation": 0.55,
       "endTaper": 0.0,
       "motionProfileId": "PERIMETER_MAIN",
@@ -100,9 +100,9 @@
     },
     {
       "assetId": "B03",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_2/B03_secondary_ribbon_left_v2_2.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v2.2.1",
+      "sourceRevision": "F2.1-reference-derived-v2.3.0",
       "logicalSide": "LEFT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -112,7 +112,7 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
       "coverageLaneOffsetTexturePx": 9.5,
       "coverageMappingRationale": "The v2.1 centerline restores the authored unequal side bends within the v2.0 measured exterior band; B15 is still multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
       "widthProfile": [
@@ -130,9 +130,9 @@
     },
     {
       "assetId": "B04",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_2/B04_secondary_ribbon_right_v2_2.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v2.2.1",
+      "sourceRevision": "F2.1-reference-derived-v2.3.0",
       "logicalSide": "RIGHT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -142,7 +142,7 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
       "coverageLaneOffsetTexturePx": 9.5,
       "coverageMappingRationale": "The v2.1 centerline restores the authored unequal side bends within the v2.0 measured exterior band; B15 is still multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
       "widthProfile": [
@@ -340,13 +340,13 @@
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v2.2.1",
+    "version": "F2.1-reference-derived-v2.3.0",
     "originalsPreserved": true,
     "v1_1HistoryPreserved": true,
     "v1_2HistoryPreserved": true,
     "v1_3HistoryPreserved": true,
     "v1_4HistoryPreserved": true,
-    "runtimeDirectory": "derived_v1_7 B02; derived_v2_2 B03-B04; derived_v1_9 B07-B10; derived_v1_1 B05; derived_v1_2 B06",
+    "runtimeDirectory": "derived_v1_7 B02; derived_v2_3 B03-B04; derived_v1_9 B07-B10; derived_v1_1 B05; derived_v1_2 B06",
     "activeDerivationRecords": [
       "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
@@ -359,9 +359,10 @@
       "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
       "F2_DERIVED_GEOMETRY_DELTA_V2.0.json",
       "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
-      "F2_DERIVED_GEOMETRY_DELTA_V2.2.json"
+      "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V2.3.json"
     ],
-    "purpose": "The exact 78f44cf production capture showed B03/B04 were faint and far outside the frame. The first inward translation violated the existing mesh-gap test; v2.2.1 preserves the unequal curves while satisfying measured B02 separation.",
+    "purpose": "Exact Main b1e758 API36 KF02 showed B03/B04 25-58px and 26-45px outside the photo against the measured 0-30px reference neighborhood. v2.3 moves the independent source side curves toward the photo, reduces B02 base width, and passes the unchanged mesh clearance thresholds.",
     "v1_5HistoryPreserved": true,
     "v1_6HistoryPreserved": true,
     "v1_7HistoryPreserved": true,
@@ -433,6 +434,57 @@
         "correctedTrial": "PASS: B03 +20 / B04 -5 source units; unchanged >=90% positive-clearance and >=80% >=5px transparent-gap tests pass."
       },
       "visualClaimsAllowed": false
+    },
+    "v2_3Candidate": {
+      "revision": "F2.1-reference-derived-v2.3.0",
+      "basedOnMainSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+      "derivation": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
+      "B03": "translate the v2.2 curve +7 source X units; preserve authored bends and pass the unchanged B02 gap contract",
+      "B04": "translate the v2.2 curve -7 source X units; preserve its distinct authored bends and test the unchanged B02 gap contract",
+      "baseWidthPhotoW": {
+        "B02": 0.022,
+        "B03": 0.014,
+        "B04": 0.013
+      },
+      "expectedOutsideClearancePhotoPx": {
+        "B03": [
+          18,
+          51
+        ],
+        "B04": [
+          19,
+          38
+        ]
+      },
+      "B15AndActivationContractsUnchanged": true,
+      "exactHeadApi36": "PENDING_EXACT_HEAD_API36",
+      "visualGate": "PENDING; G11 remains FAIL",
+      "visualClaimsAllowed": false,
+      "localMeshSpacingRegression": {
+        "requiredAssertions": "Existing B03/B04 tests unchanged: >=90% positive B02 clearance and >=80% with a 5px transparent gap.",
+        "candidateTransformsFromV2_1": {
+          "B03TranslateSourceX": 27,
+          "B04TranslateSourceX": -12
+        },
+        "candidateTransformsFromV2_2": {
+          "B03TranslateSourceX": 7,
+          "B04TranslateSourceX": -7
+        },
+        "B03": {
+          "positiveClearanceFraction": 0.9818182,
+          "atLeast5pxGapFraction": 0.90909094,
+          "sampleCount": 55,
+          "result": "PASS"
+        },
+        "B04": {
+          "positiveClearanceFraction": 1.0,
+          "atLeast5pxGapFraction": 1.0,
+          "sampleCount": 33,
+          "result": "PASS"
+        },
+        "sourceControlPointFixture": "PASS: source-edit regression now targets the v2.3 B03 first control point.",
+        "result": "PASS_LOCAL_MESH_AND_CONTRACT_TESTS; EXACT_HEAD_API36_PENDING"
+      }
     }
   },
   "coverageRemap": {
@@ -529,20 +581,22 @@
       "visualClaimsAllowed": false
     },
     "latestReview": {
-      "mainSha": "bc85106f4da33e0eaa77e149101e75bebfe1ca1d",
-      "actionsRun": "47686280183",
-      "nativeArtifact": "16002954346",
-      "capture": "1080x2400 production KF02_PERIMETER_COMPLETE, PerimeterWaterLightRenderer, Android Emulator llvmpipe",
-      "manualFinding": "G11 FAIL; the image remains a pale regular photo frame and B03/B04 side ribbons are too straight and weak.",
+      "mainSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+      "actionsRun": "47711844638",
+      "nativeArtifact": "16014637457",
+      "capture": "Native 1080x2400 production KF02 and same-session GPU mesh/material ablations.",
+      "manualFinding": "G11 FAIL: B02 still reads as a rounded cyan rim; B03/B04 are visibly separate in receipts but too far from the photo edge and weak in the composed image.",
       "diagnostics": {
-        "B03TargetChangedFraction": 0.0459289285,
-        "B03TargetMeanAbsoluteLumaDelta": 0.6542811669,
-        "B04TargetChangedFraction": 0.0517310627,
-        "B04TargetMeanAbsoluteLumaDelta": 0.7223295402,
-        "postPropagationMinimumVisibility": 0.06,
-        "automatedVerifier": "PASS; not a visual pass"
+        "B02TargetMeanAbsoluteLumaDelta": 2.3213231773,
+        "B03TargetMeanAbsoluteLumaDelta": 0.5770149274,
+        "B04TargetMeanAbsoluteLumaDelta": 0.5096619698,
+        "P01MeanAbsoluteLumaDelta": 3.0949374825,
+        "P05MeanAbsoluteLumaDelta": 1.1948645156,
+        "P06MeanAbsoluteLumaDelta": 1.018156732,
+        "B15ZeroCoverageEquivalentToP01BodyOff": true,
+        "automatedEvidenceVerifier": "PASS; not a visual pass"
       },
-      "rootCause": "v2.0 clamped most inward B03 control points to x=-24 and linearly compressed all B04 excursions to a 20-unit band. The local moving energy undercurrent floor was 0.06, so most supported pixels remained faint."
+      "rootCause": "The v2.2.1 independent side paths remain too far from the photo-side reference neighborhood; P01/B02 still visually dominates. v2.3 moves B03/B04 closer while reducing the B02 cross-section, with frozen mesh-gap tests deciding the allowed spacing."
     },
     "v2_1Candidate": {
       "revision": "F2.1-side-ribbon-shape-v2.1",
@@ -596,6 +650,57 @@
       },
       "exactHeadApi36": "PENDING",
       "visualGate": "PENDING; G11 remains FAIL"
+    },
+    "v2_3Candidate": {
+      "revision": "F2.1-reference-derived-v2.3.0",
+      "basedOnMainSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+      "derivation": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
+      "B03": "translate the v2.2 curve +7 source X units; preserve authored bends and pass the unchanged B02 gap contract",
+      "B04": "translate the v2.2 curve -7 source X units; preserve its distinct authored bends and test the unchanged B02 gap contract",
+      "baseWidthPhotoW": {
+        "B02": 0.022,
+        "B03": 0.014,
+        "B04": 0.013
+      },
+      "expectedOutsideClearancePhotoPx": {
+        "B03": [
+          18,
+          51
+        ],
+        "B04": [
+          19,
+          38
+        ]
+      },
+      "B15AndActivationContractsUnchanged": true,
+      "exactHeadApi36": "PENDING_EXACT_HEAD_API36",
+      "visualGate": "PENDING; G11 remains FAIL",
+      "visualClaimsAllowed": false,
+      "localMeshSpacingRegression": {
+        "requiredAssertions": "Existing B03/B04 tests unchanged: >=90% positive B02 clearance and >=80% with a 5px transparent gap.",
+        "candidateTransformsFromV2_1": {
+          "B03TranslateSourceX": 27,
+          "B04TranslateSourceX": -12
+        },
+        "candidateTransformsFromV2_2": {
+          "B03TranslateSourceX": 7,
+          "B04TranslateSourceX": -7
+        },
+        "B03": {
+          "positiveClearanceFraction": 0.9818182,
+          "atLeast5pxGapFraction": 0.90909094,
+          "sampleCount": 55,
+          "result": "PASS"
+        },
+        "B04": {
+          "positiveClearanceFraction": 1.0,
+          "atLeast5pxGapFraction": 1.0,
+          "sampleCount": 33,
+          "result": "PASS"
+        },
+        "sourceControlPointFixture": "PASS: source-edit regression now targets the v2.3 B03 first control point.",
+        "result": "PASS_LOCAL_MESH_AND_CONTRACT_TESTS; EXACT_HEAD_API36_PENDING"
+      }
     }
   },
   "crossSectionCalibrationHistory": [
@@ -719,35 +824,60 @@
     }
   ],
   "latestExactHeadReview": {
-    "mainSha": "78f44cf71d1de449c714d2a8b7476c056780859c",
-    "actionsRun": "47703922786",
-    "nativeArtifact": "16011207535",
-    "capture": "1080x2400 exact-head production KF02_PERIMETER_COMPLETE; PerimeterWaterLightRenderer; API36 Pixel 6 with llvmpipe",
-    "manualFinding": "G11 FAIL; B02 still reads as a regular rounded rim; B03/B04 side lanes and local glints are too weak.",
+    "mainSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+    "actionsRun": "47711844638",
+    "nativeArtifact": "16014637457",
+    "capture": "1080x2400 exact-head production KF02_PERIMETER_COMPLETE; API36 Pixel 6 emulator with llvmpipe; full-flow receipt linked to sess_1_1_2",
+    "manualFinding": "G11 FAIL: the image remains a rounded cyan photo rim; independent B03/B04 strands remain visually subordinate.",
     "diagnostics": {
-      "meanLocalLumaDelta": 5.66,
-      "fractionAtDelta10": 0.195,
-      "B02TargetMeanAbsoluteLumaDelta": 2.4289544282,
-      "B03TargetMeanAbsoluteLumaDelta": 0.2794997831,
-      "B04TargetMeanAbsoluteLumaDelta": 0.7821070633,
-      "B15ZeroCoverageEqualsP01BodyOff": true,
-      "automatedVerifier": "PASS; not a visual pass"
+      "B02TargetMeanAbsoluteLumaDelta": 2.3213231773,
+      "B03TargetMeanAbsoluteLumaDelta": 0.5770149274,
+      "B04TargetMeanAbsoluteLumaDelta": 0.5096619698,
+      "P01MeanAbsoluteLumaDelta": 3.0949374825,
+      "P05MeanAbsoluteLumaDelta": 1.1948645156,
+      "P06MeanAbsoluteLumaDelta": 1.018156732,
+      "B15ZeroCoverageEquivalentToP01BodyOff": true,
+      "automatedEvidenceVerifier": "PASS; not a visual pass"
     },
-    "rootCause": "B02 P01 body alpha used a 0.40 floor at both cross-section edges despite a zero-at-edge contract; the B03/B04 mapped centerlines sit about 44–77 px / 31–50 px outside the photo, so their visible contribution is weak. The initial inward geometry trial overlapped B02 and failed the preexisting 90%/80% transparent-gap contract; retain the corrected gap-preserving offset pending exact-head capture."
+    "mappedControlPointBoundsPx": {
+      "B03": {
+        "x": [
+          44.6,
+          77.6
+        ],
+        "photoLeftEdgePx": 102.599976,
+        "outsideClearancePx": [
+          25.0,
+          58.0
+        ]
+      },
+      "B04": {
+        "x": [
+          1046.5,
+          1065.7
+        ],
+        "photoRightEdgePx": 1020.6,
+        "outsideClearancePx": [
+          25.9,
+          45.1
+        ]
+      }
+    },
+    "rootCause": "The v2.2.1 independent side paths remain too far from the photo-side reference neighborhood; P01/B02 still visually dominates. v2.3 moves B03/B04 closer while reducing the B02 cross-section, with frozen mesh-gap tests deciding the allowed spacing."
   },
   "latestCandidate": {
-    "revision": "F2.1-side-ribbon-gap-preserving-v2.2.1",
-    "basedOnMainSha": "78f44cf71d1de449c714d2a8b7476c056780859c",
-    "calibrationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+    "revision": "F2.1-reference-derived-v2.3.0",
+    "basedOnMainSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+    "calibrationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
     "widthsPhotoW": {
-      "B02": 0.028,
+      "B02": 0.022,
       "B03": 0.014,
       "B04": 0.013
     },
-    "exactHeadApi36": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
-    "visualGate": "PENDING; do not claim G11",
-    "geometryChange": "B03 +20 / B04 -5 source-X offsets with source-authored side widths and a zero-at-edge P01 cross-section.",
-    "localMeshSpacing": "PASS unchanged independent B02 gap assertions after correcting the initial over-inward translation.",
+    "exactHeadApi36": "PENDING_EXACT_HEAD_API36",
+    "visualGate": "PENDING; G11 remains FAIL",
+    "geometryChange": "B03 +7 / B04 -7 source-X offsets from v2.2.1, preserving all Y/control-point cadence; B02 base width 0.022 PhotoW.",
+    "localMeshSpacing": "PASS: B03 98.18% positive / 90.91% >=5px gap; B04 100% / 100%; unchanged assertions.",
     "visualClaimsAllowed": false
   }
 }

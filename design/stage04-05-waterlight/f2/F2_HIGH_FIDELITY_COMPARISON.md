@@ -1,3 +1,11 @@
+## Latest exact-head visual diagnosis and next geometry candidate
+
+Exact Main `b1e7581298f399b4b8458f50d64265203e4aa436`, Actions run `47711844638`, native artifact `16014637457`, production `PerimeterWaterLightRenderer`, Android API36 emulator, KF02 at 1080×2400. The capture and automated evidence verifier passed, but manual comparison against both frozen references **fails F2-G11**. The completed frame is still dominated by a regular rounded cyan B02/P01 rim. B03/B04 are independently submitted, yet visually subordinate and too far from the photo edge: mapped outside clearance is B03 25–58 px and B04 25.9–45.1 px, while the reference side-water neighborhood is approximately 0–30 px. GPU ablation confirms causal contribution but not adequate composition: B02 mean luma delta 2.321, B03 0.577, B04 0.510, P01 3.095, P05 1.195, P06 1.018, P07 0.076. These values are diagnostic comparisons, not pass thresholds.
+
+The next local candidate (v2.3) translates the independently authored B03/B04 curves +7/−7 source X units from v2.2.1 and narrows B02 base width to 0.022 PhotoW. Existing B02-to-side-lane clearance requirements remain unchanged and pass locally. Predicted side clearance is B03 18–51 px and B04 19–38 px; therefore the next exact-head pixels still require manual review. The exact b1 frame remains the active visual evidence until a v2.3 API36 capture exists. No claim that the candidate resolves G11 is permitted.
+
+---
+
 # F2 High-Fidelity Comparison
 
 ## Reference evidence

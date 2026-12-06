@@ -314,7 +314,7 @@
     },
     {
       "resourceId": "B03",
-      "assetPath": "photo_perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "assetPath": "f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -326,14 +326,14 @@
         "materialId": "SECONDARY_ICE_WATER",
         "logicalRole": "activation-only"
       },
-      "loadState": "NOT_RUN_IN_CLOUD",
+      "loadState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
-      "gpuDrawState": "NOT_RUN_IN_CLOUD",
-      "visualContributionState": "NOT_VALIDATED"
+      "gpuDrawState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
+      "visualContributionState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE"
     },
     {
       "resourceId": "B04",
-      "assetPath": "photo_perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "assetPath": "f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -345,10 +345,10 @@
         "materialId": "SECONDARY_ICE_WATER",
         "logicalRole": "activation-only"
       },
-      "loadState": "NOT_RUN_IN_CLOUD",
+      "loadState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
-      "gpuDrawState": "NOT_RUN_IN_CLOUD",
-      "visualContributionState": "NOT_VALIDATED"
+      "gpuDrawState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
+      "visualContributionState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE"
     },
     {
       "resourceId": "B07",

@@ -1,3 +1,14 @@
+## Latest local candidate — v2.3 geometry adjustment, based on Main `b1e7581298f399b4b8458f50d64265203e4aa436` (2026-12-06)
+
+- Full `:app:testDebugUnitTest`: **PASS**, 130 tests across 38 JUnit XML reports; 0 failures, errors, or skips.
+- `:app:compileDebugAndroidTestKotlin`: **PASS**.
+- `python3 scripts/verify_f2_runtime_contracts.py`: **PASS**; `python3 scripts/verify_p0_02_runtime_assets.py`: **PASS** (180 runtime assets, 4 models); `git diff --check`: **PASS**.
+- Strict B03/B04 mesh-gap assertions were not weakened. An intermediate B03 +10 candidate measured 78.18% of samples with at least a 5 px gap and failed the existing 80% threshold. After reviewing all narrow-gap sample indices, B03 was revised to +7 while B04 remained -7 from v2.2.1. The resulting tests pass: B03 98.18% positive clearance and 90.91% at least 5 px gap over 55 samples; B04 100% / 100% over 33 samples.
+- Exact Main `b1e7581298f399b4b8458f50d64265203e4aa436` Actions run [47711844638](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47711844638) passed all five jobs. API36 classifier, same-session production flow, native renderer/Inspector and package jobs passed. Native artifact `16014637457` was manually reviewed at 1080×2400: **F2-G11 FAIL**. The v2.3 local candidate has not yet been rendered on API36.
+- No production Kotlin/Java, Gradle, model, inference, layout, recognition behavior, or renderer ownership change is included in this candidate. Hosted exact-head validation and APK for v2.3 remain pending its Main commit.
+
+---
+
 # Latest local candidate — RC-24 orientation-aware mesh mapping (2026-12-06), based on Main `a52471cec5f263f8740259d6a89dda00944194a1`
 
 - Full `:app:testDebugUnitTest`: **PASS**, 128 tests across 38 JUnit XML reports; 0 failures, 0 errors, 0 skipped.

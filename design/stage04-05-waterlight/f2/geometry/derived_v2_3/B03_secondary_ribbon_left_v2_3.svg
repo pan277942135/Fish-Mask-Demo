@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.3 Left Secondary Water Ribbon</title>
+  <desc>F2.3 left secondary current: preserve the v2.2 curve cadence and translate 7 source X units; retain the frozen side-gap checks.</desc>
+  <path id="B03" d="M -22.6 148 C -8.2 192 -17 226 -5 278 C -0.2 326 -25 357 -29.8 401 C -30.6 448 -13.8 482 0 526 C -27 577 -9 620 -17.8 666 C -30.6 702 -21 746 3 783 C -27 828 -15 869 -8.2 907 C -29 948 -31.4 986 -14.6 1027 C -1.8 1055 -12.2 1085 -25 1101" fill="none" stroke="#34D9EC" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

@@ -120,10 +120,10 @@ def main() -> None:
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     path_by_id = {spec["assetId"]: spec for spec in path_specs}
-    require(path_by_id["B02"]["baseWidthPhotoW"] == 0.028 and
+    require(path_by_id["B02"]["baseWidthPhotoW"] == 0.022 and
             path_by_id["B03"]["baseWidthPhotoW"] == 0.014 and
             path_by_id["B04"]["baseWidthPhotoW"] == 0.013,
-            "The current profile must restore B02-B04 to their authored source PhotoW width scales")
+            "The current profile must use the measured narrower B02 body and retain F0-authored B03/B04 scales")
     require(path_by_id["B07"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B10"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B08"]["materialId"] == "CORNER_ICE_WATER" and
@@ -258,6 +258,19 @@ def main() -> None:
                 "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged",
                 "v1_9HistoryIsUnchanged", "v2_0HistoryIsUnchanged", "v2_1HistoryIsUnchanged")),
             "v2.2 must preserve every prior source revision and change only B03/B04")
+    delta_v23_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V2.3.json"
+    require(delta_v23_path.is_file(), "Missing exact-head-render-driven v2.3 side-lane photo-neighborhood revision")
+    delta_v23 = json.loads(delta_v23_path.read_text(encoding="utf-8"))
+    derivations_v23 = {row["assetId"]: row for row in delta_v23["derivations"]}
+    require(delta_v23.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V2.2.json" and
+            set(derivations_v23) == {"B03", "B04"} and
+            all(delta_v23["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
+                "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged",
+                "v1_9HistoryIsUnchanged", "v2_0HistoryIsUnchanged", "v2_1HistoryIsUnchanged",
+                "v2_2HistoryIsUnchanged")),
+            "v2.3 must preserve every prior source revision and change only B03/B04")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -362,6 +375,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v2.2.1",
                     f"{spec['assetId']} is not a declared v2.2.1 gap-preserving side-ribbon override")
             derivation = derivations_v22[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.3.json":
+            require(spec["assetId"] in {"B03", "B04"} and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v2.3.0",
+                    f"{spec['assetId']} is not a declared v2.3.0 side-neighborhood override")
+            derivation = derivations_v23[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -484,7 +502,7 @@ def main() -> None:
                         len({round(value, 2) for value in x_values}) >= 18 and
                         spec["baseWidthPhotoW"] == 0.022,
                         "B04 v2.1 must expand the authored right-side bends without exceeding its measured native margin")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.2.json":
             require(derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.2.json" and
                     spec["sourceRevision"] == "F2.1-reference-derived-v2.2.1" and
                     correspondence and all(
@@ -507,6 +525,29 @@ def main() -> None:
                         "B04 v2.2.1 must preserve its distinct bends and satisfy the independent B02 mesh-gap test")
             require(spec["baseWidthPhotoW"] == (0.014 if spec["assetId"] == "B03" else 0.013),
                     f"{spec['assetId']} v2.2 must use its F0-authored side-ribbon width scale")
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.3.json":
+            require(spec["sourceRevision"] == "F2.1-reference-derived-v2.3.0" and
+                    correspondence and len(correspondence) == 25 and all(
+                        len(row["parentV2_2"]) == 2 and len(row["derivedV2_3"]) == 2 and
+                        tuple(float(value) for value in row["derivedV2_3"]) in control_pairs
+                        for row in correspondence),
+                    f"{spec['assetId']} v2.3 correspondence must identify actual translated SVG control points")
+            x_values = [point[0] for point in control_pairs]
+            expected_delta = 7.0 if spec["assetId"] == "B03" else -7.0
+            require(all(abs((row["derivedV2_3"][0] - row["parentV2_2"][0]) - expected_delta) < 0.001 and
+                        row["derivedV2_3"][1] == row["parentV2_2"][1]
+                        for row in correspondence),
+                    f"{spec['assetId']} v2.3 must preserve source bend cadence and apply its measured X translation")
+            if spec["assetId"] == "B03":
+                require(min(x_values) >= -32.0 and max(x_values) <= 5.0 and
+                        spec["baseWidthPhotoW"] == 0.014,
+                        "B03 v2.3 must keep its translated source curve and F0-authored width")
+            else:
+                require(min(x_values) >= 998.0 and max(x_values) <= 1018.0 and
+                        spec["baseWidthPhotoW"] == 0.013,
+                        "B04 v2.3 must keep its distinct translated source curve and F0-authored width")
+        else:
+            raise AssertionError(f"{spec['assetId']} has unsupported correspondence record {derivation_record}")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")

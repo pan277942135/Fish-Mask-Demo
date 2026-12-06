@@ -1,0 +1,710 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v2.3",
+  "contractId": "F2_DERIVED_GEOMETRY_DELTA_V2.3",
+  "basedOnMainSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+  "referenceEvidence": {
+    "actionsRun": "47711844638",
+    "nativeArtifact": "16014637457",
+    "capture": "Exact Main 1080x2400 API36 production KF02_PERIMETER_COMPLETE.png from PerimeterWaterLightRenderer.",
+    "manualFinding": "G11 FAIL on exact b1e758: the broad cyan outline still dominates. v2.3.0 is an independently tested local candidate and has not yet been rendered on API36.",
+    "photoFramePx": {
+      "left": 102.599976,
+      "top": 504.0,
+      "right": 1020.6,
+      "bottom": 1728.0
+    },
+    "mappedControlPointBoundsPx": {
+      "B03": {
+        "x": [
+          44.6,
+          77.6
+        ],
+        "photoLeftEdgePx": 102.599976,
+        "outsideClearancePx": [
+          25.0,
+          58.0
+        ]
+      },
+      "B04": {
+        "x": [
+          1046.5,
+          1065.7
+        ],
+        "photoRightEdgePx": 1020.6,
+        "outsideClearancePx": [
+          25.9,
+          45.1
+        ]
+      }
+    },
+    "referenceSideWaterNeighborhoodPhotoLocalPx": {
+      "B03": {
+        "outsideClearanceApprox": [
+          0,
+          30
+        ],
+        "confidence": "MEDIUM"
+      },
+      "B04": {
+        "outsideClearanceApprox": [
+          0,
+          30
+        ],
+        "confidence": "MEDIUM"
+      }
+    },
+    "gpuContributions": {
+      "B02TargetMeanAbsoluteLumaDelta": 2.3213231773,
+      "B03TargetMeanAbsoluteLumaDelta": 0.5770149274,
+      "B04TargetMeanAbsoluteLumaDelta": 0.5096619698,
+      "P01MeanAbsoluteLumaDelta": 3.0949374825,
+      "P05MeanAbsoluteLumaDelta": 1.1948645156,
+      "P06MeanAbsoluteLumaDelta": 1.018156732
+    },
+    "source": "Actions 47711844638, artifact 16014637457, full_flow_diagnostics.zip MESH_GEOMETRY_MAPPED receipts, f2_gpu_framebuffer_ablation_report.json, manual KF02 review."
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "v1_5HistoryIsUnchanged": true,
+    "v1_6HistoryIsUnchanged": true,
+    "v1_7HistoryIsUnchanged": true,
+    "v1_8HistoryIsUnchanged": true,
+    "v1_9HistoryIsUnchanged": true,
+    "v2_0HistoryIsUnchanged": true,
+    "v2_1HistoryIsUnchanged": true,
+    "v2_2HistoryIsUnchanged": true
+  },
+  "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v2_3/",
+  "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_3/",
+  "diagnosis": {
+    "cause": "The v2.2.1 side curves still mapped 25-58px and 26-45px outside the live photo edge, wider than the measured 0-30px reference-side neighborhood. The continuous B02/P01 contribution remained more than four times the B03/B04 mean ROI contribution.",
+    "response": "Translate only derived B03/B04 source-X control points inward by +10/-7 units from v2.2.1, shrink B02 base cross-section from 0.028 to 0.022 PhotoW, and keep source widths, curve cadence, B15 multiplication and all event logic unchanged."
+  },
+  "derivations": [
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_2/B03_secondary_ribbon_left_v2_2.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.3.0",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+      "roiIds": [
+        "R04_LEFT_SIDE_WATERLANES"
+      ],
+      "reason": "Exact Main b1e758 native API36 capture showed the independent lane still outside the measured reference-side neighborhood. Move only this derived side curve toward the live photo edge, retain the source bend cadence and keep the unchanged B02 clearance and 5px transparent-gap assertions.",
+      "controlPointTransform": "x=parentV2_2_x+7; y=parentV2_2_y",
+      "controlPointCorrespondence": [
+        {
+          "pointIndex": 0,
+          "parentV2_2": [
+            -29.6,
+            148.0
+          ],
+          "derivedV2_3": [
+            -22.6,
+            148.0
+          ]
+        },
+        {
+          "pointIndex": 1,
+          "parentV2_2": [
+            -15.2,
+            192.0
+          ],
+          "derivedV2_3": [
+            -8.2,
+            192.0
+          ]
+        },
+        {
+          "pointIndex": 2,
+          "parentV2_2": [
+            -24.0,
+            226.0
+          ],
+          "derivedV2_3": [
+            -17.0,
+            226.0
+          ]
+        },
+        {
+          "pointIndex": 3,
+          "parentV2_2": [
+            -12.0,
+            278.0
+          ],
+          "derivedV2_3": [
+            -5.0,
+            278.0
+          ]
+        },
+        {
+          "pointIndex": 4,
+          "parentV2_2": [
+            -7.2,
+            326.0
+          ],
+          "derivedV2_3": [
+            -0.2,
+            326.0
+          ]
+        },
+        {
+          "pointIndex": 5,
+          "parentV2_2": [
+            -32.0,
+            357.0
+          ],
+          "derivedV2_3": [
+            -25.0,
+            357.0
+          ]
+        },
+        {
+          "pointIndex": 6,
+          "parentV2_2": [
+            -36.8,
+            401.0
+          ],
+          "derivedV2_3": [
+            -29.8,
+            401.0
+          ]
+        },
+        {
+          "pointIndex": 7,
+          "parentV2_2": [
+            -37.6,
+            448.0
+          ],
+          "derivedV2_3": [
+            -30.6,
+            448.0
+          ]
+        },
+        {
+          "pointIndex": 8,
+          "parentV2_2": [
+            -20.8,
+            482.0
+          ],
+          "derivedV2_3": [
+            -13.8,
+            482.0
+          ]
+        },
+        {
+          "pointIndex": 9,
+          "parentV2_2": [
+            -7.0,
+            526.0
+          ],
+          "derivedV2_3": [
+            0.0,
+            526.0
+          ]
+        },
+        {
+          "pointIndex": 10,
+          "parentV2_2": [
+            -34.0,
+            577.0
+          ],
+          "derivedV2_3": [
+            -27.0,
+            577.0
+          ]
+        },
+        {
+          "pointIndex": 11,
+          "parentV2_2": [
+            -16.0,
+            620.0
+          ],
+          "derivedV2_3": [
+            -9.0,
+            620.0
+          ]
+        },
+        {
+          "pointIndex": 12,
+          "parentV2_2": [
+            -24.8,
+            666.0
+          ],
+          "derivedV2_3": [
+            -17.8,
+            666.0
+          ]
+        },
+        {
+          "pointIndex": 13,
+          "parentV2_2": [
+            -37.6,
+            702.0
+          ],
+          "derivedV2_3": [
+            -30.6,
+            702.0
+          ]
+        },
+        {
+          "pointIndex": 14,
+          "parentV2_2": [
+            -28.0,
+            746.0
+          ],
+          "derivedV2_3": [
+            -21.0,
+            746.0
+          ]
+        },
+        {
+          "pointIndex": 15,
+          "parentV2_2": [
+            -4.0,
+            783.0
+          ],
+          "derivedV2_3": [
+            3.0,
+            783.0
+          ]
+        },
+        {
+          "pointIndex": 16,
+          "parentV2_2": [
+            -34.0,
+            828.0
+          ],
+          "derivedV2_3": [
+            -27.0,
+            828.0
+          ]
+        },
+        {
+          "pointIndex": 17,
+          "parentV2_2": [
+            -22.0,
+            869.0
+          ],
+          "derivedV2_3": [
+            -15.0,
+            869.0
+          ]
+        },
+        {
+          "pointIndex": 18,
+          "parentV2_2": [
+            -15.2,
+            907.0
+          ],
+          "derivedV2_3": [
+            -8.2,
+            907.0
+          ]
+        },
+        {
+          "pointIndex": 19,
+          "parentV2_2": [
+            -36.0,
+            948.0
+          ],
+          "derivedV2_3": [
+            -29.0,
+            948.0
+          ]
+        },
+        {
+          "pointIndex": 20,
+          "parentV2_2": [
+            -38.4,
+            986.0
+          ],
+          "derivedV2_3": [
+            -31.4,
+            986.0
+          ]
+        },
+        {
+          "pointIndex": 21,
+          "parentV2_2": [
+            -21.6,
+            1027.0
+          ],
+          "derivedV2_3": [
+            -14.6,
+            1027.0
+          ]
+        },
+        {
+          "pointIndex": 22,
+          "parentV2_2": [
+            -8.8,
+            1055.0
+          ],
+          "derivedV2_3": [
+            -1.8,
+            1055.0
+          ]
+        },
+        {
+          "pointIndex": 23,
+          "parentV2_2": [
+            -19.2,
+            1085.0
+          ],
+          "derivedV2_3": [
+            -12.2,
+            1085.0
+          ]
+        },
+        {
+          "pointIndex": 24,
+          "parentV2_2": [
+            -32.0,
+            1101.0
+          ],
+          "derivedV2_3": [
+            -25.0,
+            1101.0
+          ]
+        }
+      ],
+      "sourceCommands": "M -22.6 148 C -8.2 192 -17 226 -5 278 C -0.2 326 -25 357 -29.8 401 C -30.6 448 -13.8 482 0 526 C -27 577 -9 620 -17.8 666 C -30.6 702 -21 746 3 783 C -27 828 -15 869 -8.2 907 C -29 948 -31.4 986 -14.6 1027 C -1.8 1055 -12.2 1085 -25 1101",
+      "candidateState": "PASS_LOCAL_MESH_GAP; EXACT_HEAD_API36_PENDING"
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_2/B04_secondary_ribbon_right_v2_2.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.3.0",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE_WATERLANES"
+      ],
+      "reason": "Exact Main b1e758 native API36 capture showed the independent lane still outside the measured reference-side neighborhood. Move only this derived side curve toward the live photo edge, retain the source bend cadence and keep the unchanged B02 clearance and 5px transparent-gap assertions.",
+      "controlPointTransform": "x=parentV2_2_x-7; y=parentV2_2_y",
+      "controlPointCorrespondence": [
+        {
+          "pointIndex": 0,
+          "parentV2_2": [
+            1005.346,
+            140.0
+          ],
+          "derivedV2_3": [
+            998.346,
+            140.0
+          ]
+        },
+        {
+          "pointIndex": 1,
+          "parentV2_2": [
+            1009.75,
+            184.0
+          ],
+          "derivedV2_3": [
+            1002.75,
+            184.0
+          ]
+        },
+        {
+          "pointIndex": 2,
+          "parentV2_2": [
+            1024.175,
+            222.0
+          ],
+          "derivedV2_3": [
+            1017.175,
+            222.0
+          ]
+        },
+        {
+          "pointIndex": 3,
+          "parentV2_2": [
+            1021.051,
+            274.0
+          ],
+          "derivedV2_3": [
+            1014.051,
+            274.0
+          ]
+        },
+        {
+          "pointIndex": 4,
+          "parentV2_2": [
+            1013.843,
+            320.0
+          ],
+          "derivedV2_3": [
+            1006.843,
+            320.0
+          ]
+        },
+        {
+          "pointIndex": 5,
+          "parentV2_2": [
+            1005.095,
+            357.0
+          ],
+          "derivedV2_3": [
+            998.095,
+            357.0
+          ]
+        },
+        {
+          "pointIndex": 6,
+          "parentV2_2": [
+            1005.161,
+            408.0
+          ],
+          "derivedV2_3": [
+            998.161,
+            408.0
+          ]
+        },
+        {
+          "pointIndex": 7,
+          "parentV2_2": [
+            1005.243,
+            454.0
+          ],
+          "derivedV2_3": [
+            998.243,
+            454.0
+          ]
+        },
+        {
+          "pointIndex": 8,
+          "parentV2_2": [
+            1020.25,
+            491.0
+          ],
+          "derivedV2_3": [
+            1013.25,
+            491.0
+          ]
+        },
+        {
+          "pointIndex": 9,
+          "parentV2_2": [
+            1024.175,
+            538.0
+          ],
+          "derivedV2_3": [
+            1017.175,
+            538.0
+          ]
+        },
+        {
+          "pointIndex": 10,
+          "parentV2_2": [
+            1024.958,
+            582.0
+          ],
+          "derivedV2_3": [
+            1017.958,
+            582.0
+          ]
+        },
+        {
+          "pointIndex": 11,
+          "parentV2_2": [
+            1016.726,
+            617.0
+          ],
+          "derivedV2_3": [
+            1009.726,
+            617.0
+          ]
+        },
+        {
+          "pointIndex": 12,
+          "parentV2_2": [
+            1005.346,
+            654.0
+          ],
+          "derivedV2_3": [
+            998.346,
+            654.0
+          ]
+        },
+        {
+          "pointIndex": 13,
+          "parentV2_2": [
+            1005.042,
+            695.0
+          ],
+          "derivedV2_3": [
+            998.042,
+            695.0
+          ]
+        },
+        {
+          "pointIndex": 14,
+          "parentV2_2": [
+            1006.711,
+            739.0
+          ],
+          "derivedV2_3": [
+            999.711,
+            739.0
+          ]
+        },
+        {
+          "pointIndex": 15,
+          "parentV2_2": [
+            1019.811,
+            778.0
+          ],
+          "derivedV2_3": [
+            1012.811,
+            778.0
+          ]
+        },
+        {
+          "pointIndex": 16,
+          "parentV2_2": [
+            1024.905,
+            818.0
+          ],
+          "derivedV2_3": [
+            1017.905,
+            818.0
+          ]
+        },
+        {
+          "pointIndex": 17,
+          "parentV2_2": [
+            1025.0,
+            861.0
+          ],
+          "derivedV2_3": [
+            1018.0,
+            861.0
+          ]
+        },
+        {
+          "pointIndex": 18,
+          "parentV2_2": [
+            1018.863,
+            903.0
+          ],
+          "derivedV2_3": [
+            1011.863,
+            903.0
+          ]
+        },
+        {
+          "pointIndex": 19,
+          "parentV2_2": [
+            1006.711,
+            937.0
+          ],
+          "derivedV2_3": [
+            999.711,
+            937.0
+          ]
+        },
+        {
+          "pointIndex": 20,
+          "parentV2_2": [
+            1005.0,
+            974.0
+          ],
+          "derivedV2_3": [
+            998.0,
+            974.0
+          ]
+        },
+        {
+          "pointIndex": 21,
+          "parentV2_2": [
+            1005.473,
+            1018.0
+          ],
+          "derivedV2_3": [
+            998.473,
+            1018.0
+          ]
+        },
+        {
+          "pointIndex": 22,
+          "parentV2_2": [
+            1007.138,
+            1057.0
+          ],
+          "derivedV2_3": [
+            1000.138,
+            1057.0
+          ]
+        },
+        {
+          "pointIndex": 23,
+          "parentV2_2": [
+            1005.723,
+            1086.0
+          ],
+          "derivedV2_3": [
+            998.723,
+            1086.0
+          ]
+        },
+        {
+          "pointIndex": 24,
+          "parentV2_2": [
+            1005.042,
+            1102.0
+          ],
+          "derivedV2_3": [
+            998.042,
+            1102.0
+          ]
+        }
+      ],
+      "sourceCommands": "M 998.346 140 C 1002.75 184 1017.175 222 1014.051 274 C 1006.843 320 998.095 357 998.161 408 C 998.243 454 1013.25 491 1017.175 538 C 1017.958 582 1009.726 617 998.346 654 C 998.042 695 999.711 739 1012.811 778 C 1017.905 818 1018 861 1011.863 903 C 999.711 937 998 974 998.473 1018 C 1000.138 1057 998.723 1086 998.042 1102",
+      "candidateState": "PASS_LOCAL_MESH_GAP; EXACT_HEAD_API36_PENDING"
+    }
+  ],
+  "candidateGeometryRevision": "F2.1-reference-derived-v2.3.0",
+  "candidateWidthsPhotoW": {
+    "B02": 0.022,
+    "B03": 0.014,
+    "B04": 0.013
+  },
+  "localMeshSpacingRegression": {
+    "requiredAssertions": "Existing B03/B04 tests unchanged: >=90% positive B02 clearance and >=80% with a 5px transparent gap.",
+    "candidateTransformsFromV2_1": {
+      "B03TranslateSourceX": 27,
+      "B04TranslateSourceX": -12
+    },
+    "candidateTransformsFromV2_2": {
+      "B03TranslateSourceX": 7,
+      "B04TranslateSourceX": -7
+    },
+    "B03": {
+      "positiveClearanceFraction": 0.9818182,
+      "atLeast5pxGapFraction": 0.90909094,
+      "sampleCount": 55,
+      "result": "PASS"
+    },
+    "B04": {
+      "positiveClearanceFraction": 1.0,
+      "atLeast5pxGapFraction": 1.0,
+      "sampleCount": 33,
+      "result": "PASS"
+    },
+    "sourceControlPointFixture": "PASS: source-edit regression now targets the v2.3 B03 first control point.",
+    "result": "PASS_LOCAL_MESH_AND_CONTRACT_TESTS; EXACT_HEAD_API36_PENDING"
+  },
+  "visualClaimsAllowed": false
+}

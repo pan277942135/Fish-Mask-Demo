@@ -1,3 +1,15 @@
+## Current checkpoint — v2.3 local candidate on Main `b1e7581298f399b4b8458f50d64265203e4aa436` (2026-12-06)
+
+The exact-head API36 run `47711844638` completed all five jobs successfully on Main `b1e7581298f399b4b8458f50d64265203e4aa436`. Its same-session production flow reached the real `snakehead / 黑鱼` Result Handoff, and the production diagnostics ZIP with 34 entries was verified. The ARM64 Debug APK artifact is `16014445324` (100,062,918 bytes; SHA256 `137ee0f1569b7e20abde8a2e6a36f42b10ca6a0522213010053fc39eec4f3d2c`). Native visual artifact `16014637457` contains the exact 1080×2400 production KF02 and GPU ablations.
+
+Manual review of that KF02 **fails F2-G11**: the B02/P01 composition still reads as a regular cyan rim; B03/B04 are too weak and sit outside the reference-side neighborhood. The measured source-to-photo clearance was B03 25–58 px and B04 25.9–45.1 px. The v2.3 local candidate moves the independent SVG curves B03 +7 and B04 -7 source X units from v2.2.1 and reduces B02 base width from 0.028 to 0.022 PhotoW. The existing mesh separation thresholds remain unchanged. Strict geometry tests report B03 98.18% positive clearance / 90.91% with at least 5 px gap (55 samples), and B04 100% / 100% (33 samples).
+
+Local verification on the uncommitted v2.3 candidate: 130/130 JVM/Robolectric tests passed across 38 reports, `:app:compileDebugAndroidTestKotlin` passed, F2 contract checks passed, and runtime/model closure remains 180 assets / 4 models. This is source and contract evidence only; v2.3 has not yet been captured on API36. No visual claim is allowed, G11 remains FAIL, and G15 remains `USER_DEVICE_QA_PENDING`.
+
+Next action: commit the candidate with ordinary fast-forward on `main`, inspect every exact-head Actions job and artifact, then manually review its production KF02 against both frozen reference images. Continue the evidence-driven geometry/material correction loop if G11 fails.
+
+---
+
 # F2 Final Report
 
 ## Current local candidate — Main base `78f44cf` — F2 v2.2.1 / material v2.2
