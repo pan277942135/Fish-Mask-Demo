@@ -105,6 +105,7 @@ class TaskEnergyController {
 
   private val emittedEvents = ArrayList<TaskEnergyEvent>(16)
   private val emittedSet = HashSet<TaskEnergyEvent>(16)
+  private val emittedEventElapsedMs = HashMap<TaskEnergyEvent, Long>(16)
 
   val isPaused: Boolean get() = paused
   val events: List<TaskEnergyEvent> get() = emittedEvents.toList()
@@ -117,6 +118,9 @@ class TaskEnergyController {
     if (start == emittedEvents.size) return emptyList()
     return emittedEvents.subList(start, emittedEvents.size).toList()
   }
+
+  /** Exact simulation-clock time when the event crossed its controller threshold. */
+  internal fun eventElapsedMs(event: TaskEnergyEvent): Long? = emittedEventElapsedMs[event]
 
   /** Applies F2 timing to the existing authoritative scene timeline. */
   internal fun applyMotionProfile(profile: F2MotionCurveProfile) {
@@ -145,6 +149,7 @@ class TaskEnergyController {
     stage = TaskEnergyStage.ORB_RELEASE
     emittedEvents.clear()
     emittedSet.clear()
+    emittedEventElapsedMs.clear()
     emit(TaskEnergyEvent.TASK_RELEASE_STARTED)
     return snapshot()
   }
@@ -199,6 +204,7 @@ class TaskEnergyController {
     hasStarted = true
     emittedEvents.clear()
     emittedSet.clear()
+    emittedEventElapsedMs.clear()
 
     val targetMs = when (targetStage) {
       TaskEnergyStage.ORB_RELEASE -> (contactStartMs * 0.38).toLong()
@@ -380,8 +386,12 @@ class TaskEnergyController {
     if (elapsedSec * 1000.0 >= contactStartMs) {
       emit(TaskEnergyEvent.BOTTOM_CONTACT_REACHED)
     }
-    val splitThreshold = minOf(0.055f, perimeter.bottomCornerStartFrac * 0.30f)
-    if (leftProgress >= splitThreshold || rightProgress >= splitThreshold) {
+    // The split event marks the actual KF03 transition. Match the last KF02 contact-spread
+    // arc so it cannot lag behind the controller stage while waiting for an unrelated fraction.
+    val splitThreshold = minOf(0.048f, perimeter.bottomCornerStartFrac * 0.25f)
+    if (elapsedSec * 1000.0 >= splitStartMs &&
+      (leftProgress >= splitThreshold || rightProgress >= splitThreshold)
+    ) {
       emit(TaskEnergyEvent.BOTTOM_SPLIT_STARTED)
     }
     if (leftProgress >= perimeter.bottomCornerEndFrac) {
@@ -414,6 +424,7 @@ class TaskEnergyController {
   private fun emit(event: TaskEnergyEvent) {
     if (emittedSet.add(event)) {
       emittedEvents.add(event)
+      emittedEventElapsedMs[event] = (elapsedSec * 1000.0).toLong()
     }
   }
 

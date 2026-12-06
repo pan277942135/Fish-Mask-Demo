@@ -2512,6 +2512,9 @@ class Tab2WaterWorldSceneRenderer(
         TaskEnergyEvent.TOP_JOIN_COMPLETED -> "TOP_JOIN_COMPLETED"
         TaskEnergyEvent.PERIMETER_LOOP_ENTERED -> "PERIMETER_LOOP_ENTERED"
       }
+      val eventElapsedMs = controller.eventElapsedMs(milestone) ?: snapshot.elapsedMs
+      val renderObservedElapsedMs = snapshot.elapsedMs
+      val eventToObservationMs = (renderObservedElapsedMs - eventElapsedMs).coerceAtLeast(0L)
       RuntimeBreadcrumbStore.record(
         event = "TASK_ENERGY_MILESTONE",
         status = eventAlias,
@@ -2527,8 +2530,11 @@ class Tab2WaterWorldSceneRenderer(
         metrics = mapOf(
           "milestone" to milestone.name,
           "eventAlias" to eventAlias,
-          "sceneClockElapsedMs" to snapshot.elapsedMs,
-          "sceneRuntimeTimeSeconds" to runtimeTimeSeconds,
+          "sceneClockElapsedMs" to eventElapsedMs,
+          "sceneRuntimeTimeSeconds" to (runtimeTimeSeconds - eventToObservationMs / 1000.0),
+          "controllerEventElapsedMs" to eventElapsedMs,
+          "renderObservedElapsedMs" to renderObservedElapsedMs,
+          "renderObservedSceneTimeSeconds" to runtimeTimeSeconds,
           "stage" to snapshot.stage.name,
           "releaseProgress" to snapshot.releaseProgress,
           "leftProgress" to snapshot.leftProgress,

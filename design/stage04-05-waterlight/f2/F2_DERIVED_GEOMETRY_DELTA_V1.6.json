@@ -1,0 +1,1191 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.6",
+  "sourceRevision": "F2.1-reference-derived-v1.6",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+  "referenceEvidence": {
+    "sourceSha": "3e823b315dd5dab9b74c240234117addb80de66d",
+    "api36Run": "47590337927",
+    "capture": "native 1080x2400 production KF02 plus per-mesh/pass framebuffer ablations; manual review rejects high fidelity because the main edge remains regular and secondary water strands are too weak"
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "v1_5HistoryIsUnchanged": true,
+    "changeScope": [
+      "B02",
+      "B03",
+      "B04"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_6/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_6/"
+  },
+  "geometryCalibration": {
+    "B02": "0.034 photo-width base ribbon; larger unequal top, side and lower-edge control-point excursions",
+    "B03": "0.028 photo-width base ribbon; left-side outward control points remain strictly beyond the frozen photo edge",
+    "B04": "0.028 photo-width base ribbon; different right-side wave cadence, with control points strictly beyond the frozen photo edge",
+    "widthProfiles": "Distinct nine-knot Catmull-Rom profiles preserve local ribbon expansion and contraction."
+  },
+  "materialCalibration": {
+    "sourceRevision": "F2.2-optical-profile-v1.7",
+    "basis": "run 47590337927 native B02-B10 and P01-P08 ablations",
+    "targetedChanges": [
+      "Secondary cyan albedo is more separated from the pale aqua background.",
+      "Emerald and gold strands use more of their existing frozen alpha caps and slightly broader unchanged F0.2 lane paths.",
+      "B14/P04 cross-section glints, normal-driven refraction, and non-linear flow travel are strengthened within contract bounds.",
+      "Sparse deterministic L4 droplets increase from eight to ten seeds per side; no full-frame brightness or bloom change."
+    ],
+    "constraints": "Every material alpha maximum remains within the frozen L1/L2/L3 caps; authored zero-alpha B15 gaps remain multiplicative."
+  },
+  "derivations": [
+    {
+      "assetId": "B02",
+      "sourcePathId": "B02",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B02_main_perimeter_ribbon_v1_5.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_6/B02_main_perimeter_ribbon_v1_6.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_6/B02_main_perimeter_ribbon_v1_6.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The exact-head KF02 still read as a pale regular frame. Increase the main water body control-point excursions at non-periodic intervals while keeping its photo-edge alignment and B15 mask.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "move-to anchor",
+          "parentV1_5": [
+            102.0,
+            28.0
+          ],
+          "derivedV1_6": [
+            102.0,
+            31.0
+          ]
+        },
+        {
+          "landmark": "curve 1 control 1",
+          "parentV1_5": [
+            184.0,
+            19.0
+          ],
+          "derivedV1_6": [
+            210.0,
+            14.0
+          ]
+        },
+        {
+          "landmark": "curve 1 control 2",
+          "parentV1_5": [
+            286.0,
+            37.0
+          ],
+          "derivedV1_6": [
+            290.0,
+            45.0
+          ]
+        },
+        {
+          "landmark": "curve 1 endpoint",
+          "parentV1_5": [
+            368.0,
+            27.0
+          ],
+          "derivedV1_6": [
+            395.0,
+            26.0
+          ]
+        },
+        {
+          "landmark": "curve 2 control 1",
+          "parentV1_5": [
+            464.0,
+            16.0
+          ],
+          "derivedV1_6": [
+            493.0,
+            8.0
+          ]
+        },
+        {
+          "landmark": "curve 2 control 2",
+          "parentV1_5": [
+            568.0,
+            39.0
+          ],
+          "derivedV1_6": [
+            585.0,
+            47.0
+          ]
+        },
+        {
+          "landmark": "curve 2 endpoint",
+          "parentV1_5": [
+            666.0,
+            27.0
+          ],
+          "derivedV1_6": [
+            680.0,
+            26.0
+          ]
+        },
+        {
+          "landmark": "curve 3 control 1",
+          "parentV1_5": [
+            756.0,
+            18.0
+          ],
+          "derivedV1_6": [
+            775.0,
+            9.0
+          ]
+        },
+        {
+          "landmark": "curve 3 control 2",
+          "parentV1_5": [
+            845.0,
+            35.0
+          ],
+          "derivedV1_6": [
+            872.0,
+            28.0
+          ]
+        },
+        {
+          "landmark": "curve 3 endpoint",
+          "parentV1_5": [
+            898.0,
+            27.0
+          ],
+          "derivedV1_6": [
+            916.0,
+            39.0
+          ]
+        },
+        {
+          "landmark": "curve 4 control 1",
+          "parentV1_5": [
+            943.0,
+            24.0
+          ],
+          "derivedV1_6": [
+            966.0,
+            47.0
+          ]
+        },
+        {
+          "landmark": "curve 4 control 2",
+          "parentV1_5": [
+            969.0,
+            42.0
+          ],
+          "derivedV1_6": [
+            989.0,
+            74.0
+          ]
+        },
+        {
+          "landmark": "curve 4 endpoint",
+          "parentV1_5": [
+            978.0,
+            69.0
+          ],
+          "derivedV1_6": [
+            978.0,
+            116.0
+          ]
+        },
+        {
+          "landmark": "curve 5 control 1",
+          "parentV1_5": [
+            985.0,
+            127.0
+          ],
+          "derivedV1_6": [
+            967.0,
+            171.0
+          ]
+        },
+        {
+          "landmark": "curve 5 control 2",
+          "parentV1_5": [
+            970.0,
+            194.0
+          ],
+          "derivedV1_6": [
+            997.0,
+            228.0
+          ]
+        },
+        {
+          "landmark": "curve 5 endpoint",
+          "parentV1_5": [
+            980.0,
+            268.0
+          ],
+          "derivedV1_6": [
+            978.0,
+            290.0
+          ]
+        },
+        {
+          "landmark": "curve 6 control 1",
+          "parentV1_5": [
+            992.0,
+            339.0
+          ],
+          "derivedV1_6": [
+            957.0,
+            352.0
+          ]
+        },
+        {
+          "landmark": "curve 6 control 2",
+          "parentV1_5": [
+            968.0,
+            411.0
+          ],
+          "derivedV1_6": [
+            1000.0,
+            414.0
+          ]
+        },
+        {
+          "landmark": "curve 6 endpoint",
+          "parentV1_5": [
+            980.0,
+            489.0
+          ],
+          "derivedV1_6": [
+            979.0,
+            481.0
+          ]
+        },
+        {
+          "landmark": "curve 7 control 1",
+          "parentV1_5": [
+            990.0,
+            563.0
+          ],
+          "derivedV1_6": [
+            959.0,
+            546.0
+          ]
+        },
+        {
+          "landmark": "curve 7 control 2",
+          "parentV1_5": [
+            968.0,
+            628.0
+          ],
+          "derivedV1_6": [
+            996.0,
+            609.0
+          ]
+        },
+        {
+          "landmark": "curve 7 endpoint",
+          "parentV1_5": [
+            979.0,
+            703.0
+          ],
+          "derivedV1_6": [
+            979.0,
+            675.0
+          ]
+        },
+        {
+          "landmark": "curve 8 control 1",
+          "parentV1_5": [
+            989.0,
+            779.0
+          ],
+          "derivedV1_6": [
+            959.0,
+            741.0
+          ]
+        },
+        {
+          "landmark": "curve 8 control 2",
+          "parentV1_5": [
+            968.0,
+            852.0
+          ],
+          "derivedV1_6": [
+            999.0,
+            806.0
+          ]
+        },
+        {
+          "landmark": "curve 8 endpoint",
+          "parentV1_5": [
+            979.0,
+            929.0
+          ],
+          "derivedV1_6": [
+            979.0,
+            872.0
+          ]
+        },
+        {
+          "landmark": "curve 9 control 1",
+          "parentV1_5": [
+            990.0,
+            1001.0
+          ],
+          "derivedV1_6": [
+            958.0,
+            939.0
+          ]
+        },
+        {
+          "landmark": "curve 9 control 2",
+          "parentV1_5": [
+            969.0,
+            1064.0
+          ],
+          "derivedV1_6": [
+            997.0,
+            1002.0
+          ]
+        },
+        {
+          "landmark": "curve 9 endpoint",
+          "parentV1_5": [
+            978.0,
+            1097.0
+          ],
+          "derivedV1_6": [
+            978.0,
+            1056.0
+          ]
+        },
+        {
+          "landmark": "curve 10 control 1",
+          "parentV1_5": [
+            978.0,
+            1141.0
+          ],
+          "derivedV1_6": [
+            990.0,
+            1107.0
+          ]
+        },
+        {
+          "landmark": "curve 10 control 2",
+          "parentV1_5": [
+            945.0,
+            1172.0
+          ],
+          "derivedV1_6": [
+            961.0,
+            1149.0
+          ]
+        },
+        {
+          "landmark": "curve 10 endpoint",
+          "parentV1_5": [
+            900.0,
+            1172.0
+          ],
+          "derivedV1_6": [
+            919.0,
+            1167.0
+          ]
+        },
+        {
+          "landmark": "curve 11 control 1",
+          "parentV1_5": [
+            827.0,
+            1182.0
+          ],
+          "derivedV1_6": [
+            820.0,
+            1188.0
+          ]
+        },
+        {
+          "landmark": "curve 11 control 2",
+          "parentV1_5": [
+            753.0,
+            1160.0
+          ],
+          "derivedV1_6": [
+            730.0,
+            1150.0
+          ]
+        },
+        {
+          "landmark": "curve 11 endpoint",
+          "parentV1_5": [
+            680.0,
+            1172.0
+          ],
+          "derivedV1_6": [
+            650.0,
+            1174.0
+          ]
+        },
+        {
+          "landmark": "curve 12 control 1",
+          "parentV1_5": [
+            590.0,
+            1184.0
+          ],
+          "derivedV1_6": [
+            570.0,
+            1197.0
+          ]
+        },
+        {
+          "landmark": "curve 12 control 2",
+          "parentV1_5": [
+            515.0,
+            1160.0
+          ],
+          "derivedV1_6": [
+            490.0,
+            1153.0
+          ]
+        },
+        {
+          "landmark": "curve 12 endpoint",
+          "parentV1_5": [
+            433.0,
+            1172.0
+          ],
+          "derivedV1_6": [
+            410.0,
+            1174.0
+          ]
+        },
+        {
+          "landmark": "curve 13 control 1",
+          "parentV1_5": [
+            347.0,
+            1184.0
+          ],
+          "derivedV1_6": [
+            330.0,
+            1195.0
+          ]
+        },
+        {
+          "landmark": "curve 13 control 2",
+          "parentV1_5": [
+            259.0,
+            1161.0
+          ],
+          "derivedV1_6": [
+            220.0,
+            1150.0
+          ]
+        },
+        {
+          "landmark": "curve 13 endpoint",
+          "parentV1_5": [
+            180.0,
+            1172.0
+          ],
+          "derivedV1_6": [
+            118.0,
+            1172.0
+          ]
+        },
+        {
+          "landmark": "curve 14 control 1",
+          "parentV1_5": [
+            110.0,
+            1177.0
+          ],
+          "derivedV1_6": [
+            69.0,
+            1189.0
+          ]
+        },
+        {
+          "landmark": "curve 14 control 2",
+          "parentV1_5": [
+            45.0,
+            1164.0
+          ],
+          "derivedV1_6": [
+            37.0,
+            1160.0
+          ]
+        },
+        {
+          "landmark": "curve 14 endpoint",
+          "parentV1_5": [
+            22.0,
+            1094.0
+          ],
+          "derivedV1_6": [
+            23.0,
+            1117.0
+          ]
+        },
+        {
+          "landmark": "curve 15 control 1",
+          "parentV1_5": [
+            16.0,
+            1031.0
+          ],
+          "derivedV1_6": [
+            5.0,
+            1072.0
+          ]
+        },
+        {
+          "landmark": "curve 15 control 2",
+          "parentV1_5": [
+            37.0,
+            970.0
+          ],
+          "derivedV1_6": [
+            38.0,
+            1015.0
+          ]
+        },
+        {
+          "landmark": "curve 15 endpoint",
+          "parentV1_5": [
+            22.0,
+            900.0
+          ],
+          "derivedV1_6": [
+            23.0,
+            953.0
+          ]
+        },
+        {
+          "landmark": "curve 16 control 1",
+          "parentV1_5": [
+            8.0,
+            825.0
+          ],
+          "derivedV1_6": [
+            8.0,
+            865.0
+          ]
+        },
+        {
+          "landmark": "curve 16 control 2",
+          "parentV1_5": [
+            37.0,
+            756.0
+          ],
+          "derivedV1_6": [
+            40.0,
+            780.0
+          ]
+        },
+        {
+          "landmark": "curve 16 endpoint",
+          "parentV1_5": [
+            22.0,
+            686.0
+          ],
+          "derivedV1_6": [
+            23.0,
+            696.0
+          ]
+        },
+        {
+          "landmark": "curve 17 control 1",
+          "parentV1_5": [
+            7.0,
+            612.0
+          ],
+          "derivedV1_6": [
+            4.0,
+            612.0
+          ]
+        },
+        {
+          "landmark": "curve 17 control 2",
+          "parentV1_5": [
+            37.0,
+            538.0
+          ],
+          "derivedV1_6": [
+            39.0,
+            528.0
+          ]
+        },
+        {
+          "landmark": "curve 17 endpoint",
+          "parentV1_5": [
+            22.0,
+            464.0
+          ],
+          "derivedV1_6": [
+            23.0,
+            444.0
+          ]
+        },
+        {
+          "landmark": "curve 18 control 1",
+          "parentV1_5": [
+            7.0,
+            389.0
+          ],
+          "derivedV1_6": [
+            6.0,
+            358.0
+          ]
+        },
+        {
+          "landmark": "curve 18 control 2",
+          "parentV1_5": [
+            37.0,
+            314.0
+          ],
+          "derivedV1_6": [
+            40.0,
+            273.0
+          ]
+        },
+        {
+          "landmark": "curve 18 endpoint",
+          "parentV1_5": [
+            22.0,
+            246.0
+          ],
+          "derivedV1_6": [
+            23.0,
+            188.0
+          ]
+        },
+        {
+          "landmark": "curve 19 control 1",
+          "parentV1_5": [
+            12.0,
+            190.0
+          ],
+          "derivedV1_6": [
+            12.0,
+            130.0
+          ]
+        },
+        {
+          "landmark": "curve 19 control 2",
+          "parentV1_5": [
+            34.0,
+            134.0
+          ],
+          "derivedV1_6": [
+            20.0,
+            93.0
+          ]
+        },
+        {
+          "landmark": "curve 19 endpoint",
+          "parentV1_5": [
+            22.0,
+            106.0
+          ],
+          "derivedV1_6": [
+            31.0,
+            73.0
+          ]
+        },
+        {
+          "landmark": "curve 20 control 1",
+          "parentV1_5": [
+            22.0,
+            63.0
+          ],
+          "derivedV1_6": [
+            43.0,
+            43.0
+          ]
+        },
+        {
+          "landmark": "curve 20 control 2",
+          "parentV1_5": [
+            57.0,
+            30.0
+          ],
+          "derivedV1_6": [
+            66.0,
+            30.0
+          ]
+        },
+        {
+          "landmark": "curve 20 endpoint",
+          "parentV1_5": [
+            102.0,
+            28.0
+          ],
+          "derivedV1_6": [
+            102.0,
+            31.0
+          ]
+        }
+      ],
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B03_secondary_ribbon_left_v1_5.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_6/B03_secondary_ribbon_left_v1_6.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_6/B03_secondary_ribbon_left_v1_6.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+      "roiIds": [
+        "R04_LEFT_SIDE",
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "The exact-head B03 ablation changed only 11.4% of its ROI with mean luma delta ~1.05. Increase its asymmetric outward excursions and width so this independent cyan current separates from B02.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "move-to anchor",
+          "parentV1_5": [
+            8.0,
+            132.0
+          ],
+          "derivedV1_6": [
+            6.0,
+            132.0
+          ]
+        },
+        {
+          "landmark": "curve 1 control 1",
+          "parentV1_5": [
+            -4.0,
+            191.0
+          ],
+          "derivedV1_6": [
+            -18.0,
+            190.0
+          ]
+        },
+        {
+          "landmark": "curve 1 control 2",
+          "parentV1_5": [
+            14.0,
+            246.0
+          ],
+          "derivedV1_6": [
+            12.0,
+            242.0
+          ]
+        },
+        {
+          "landmark": "curve 1 endpoint",
+          "parentV1_5": [
+            -12.0,
+            309.0
+          ],
+          "derivedV1_6": [
+            -24.0,
+            302.0
+          ]
+        },
+        {
+          "landmark": "curve 2 control 1",
+          "parentV1_5": [
+            -27.0,
+            353.0
+          ],
+          "derivedV1_6": [
+            -44.0,
+            353.0
+          ]
+        },
+        {
+          "landmark": "curve 2 control 2",
+          "parentV1_5": [
+            -21.0,
+            403.0
+          ],
+          "derivedV1_6": [
+            -8.0,
+            398.0
+          ]
+        },
+        {
+          "landmark": "curve 2 endpoint",
+          "parentV1_5": [
+            4.0,
+            458.0
+          ],
+          "derivedV1_6": [
+            4.0,
+            455.0
+          ]
+        },
+        {
+          "landmark": "curve 3 control 1",
+          "parentV1_5": [
+            17.0,
+            519.0
+          ],
+          "derivedV1_6": [
+            16.0,
+            518.0
+          ]
+        },
+        {
+          "landmark": "curve 3 control 2",
+          "parentV1_5": [
+            -28.0,
+            576.0
+          ],
+          "derivedV1_6": [
+            -32.0,
+            563.0
+          ]
+        },
+        {
+          "landmark": "curve 3 endpoint",
+          "parentV1_5": [
+            -8.0,
+            647.0
+          ],
+          "derivedV1_6": [
+            -11.0,
+            628.0
+          ]
+        },
+        {
+          "landmark": "curve 4 control 1",
+          "parentV1_5": [
+            6.0,
+            700.0
+          ],
+          "derivedV1_6": [
+            7.0,
+            690.0
+          ]
+        },
+        {
+          "landmark": "curve 4 control 2",
+          "parentV1_5": [
+            15.0,
+            757.0
+          ],
+          "derivedV1_6": [
+            18.0,
+            741.0
+          ]
+        },
+        {
+          "landmark": "curve 4 endpoint",
+          "parentV1_5": [
+            -17.0,
+            818.0
+          ],
+          "derivedV1_6": [
+            -18.0,
+            803.0
+          ]
+        },
+        {
+          "landmark": "curve 5 control 1",
+          "parentV1_5": [
+            -39.0,
+            875.0
+          ],
+          "derivedV1_6": [
+            -46.0,
+            857.0
+          ]
+        },
+        {
+          "landmark": "curve 5 control 2",
+          "parentV1_5": [
+            -13.0,
+            931.0
+          ],
+          "derivedV1_6": [
+            -4.0,
+            914.0
+          ]
+        },
+        {
+          "landmark": "curve 5 endpoint",
+          "parentV1_5": [
+            -4.0,
+            983.0
+          ],
+          "derivedV1_6": [
+            -22.0,
+            974.0
+          ]
+        },
+        {
+          "landmark": "curve 6 control 1",
+          "parentV1_5": [
+            3.0,
+            1024.0
+          ],
+          "derivedV1_6": [
+            -38.0,
+            1019.0
+          ]
+        },
+        {
+          "landmark": "curve 6 control 2",
+          "parentV1_5": [
+            -15.0,
+            1065.0
+          ],
+          "derivedV1_6": [
+            -12.0,
+            1067.0
+          ]
+        },
+        {
+          "landmark": "curve 6 endpoint",
+          "parentV1_5": [
+            3.0,
+            1091.0
+          ],
+          "derivedV1_6": [
+            4.0,
+            1091.0
+          ]
+        }
+      ],
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B04_secondary_ribbon_right_v1_5.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_6/B04_secondary_ribbon_right_v1_6.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_6/B04_secondary_ribbon_right_v1_6.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.6",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE",
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The exact-head B04 ablation changed only 11.6% of its ROI with mean luma delta ~1.05. Give the right current a different long/short cadence and broader exterior bends, preserving the right-side B15 lane.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "move-to anchor",
+          "parentV1_5": [
+            993.0,
+            127.0
+          ],
+          "derivedV1_6": [
+            995.0,
+            126.0
+          ]
+        },
+        {
+          "landmark": "curve 1 control 1",
+          "parentV1_5": [
+            1009.0,
+            184.0
+          ],
+          "derivedV1_6": [
+            1025.0,
+            174.0
+          ]
+        },
+        {
+          "landmark": "curve 1 control 2",
+          "parentV1_5": [
+            984.0,
+            239.0
+          ],
+          "derivedV1_6": [
+            981.0,
+            226.0
+          ]
+        },
+        {
+          "landmark": "curve 1 endpoint",
+          "parentV1_5": [
+            1006.0,
+            302.0
+          ],
+          "derivedV1_6": [
+            1023.0,
+            284.0
+          ]
+        },
+        {
+          "landmark": "curve 2 control 1",
+          "parentV1_5": [
+            1028.0,
+            365.0
+          ],
+          "derivedV1_6": [
+            1050.0,
+            345.0
+          ]
+        },
+        {
+          "landmark": "curve 2 control 2",
+          "parentV1_5": [
+            991.0,
+            425.0
+          ],
+          "derivedV1_6": [
+            987.0,
+            395.0
+          ]
+        },
+        {
+          "landmark": "curve 2 endpoint",
+          "parentV1_5": [
+            1000.0,
+            491.0
+          ],
+          "derivedV1_6": [
+            1011.0,
+            453.0
+          ]
+        },
+        {
+          "landmark": "curve 3 control 1",
+          "parentV1_5": [
+            1011.0,
+            553.0
+          ],
+          "derivedV1_6": [
+            1035.0,
+            511.0
+          ]
+        },
+        {
+          "landmark": "curve 3 control 2",
+          "parentV1_5": [
+            1031.0,
+            605.0
+          ],
+          "derivedV1_6": [
+            1052.0,
+            566.0
+          ]
+        },
+        {
+          "landmark": "curve 3 endpoint",
+          "parentV1_5": [
+            1008.0,
+            665.0
+          ],
+          "derivedV1_6": [
+            1019.0,
+            624.0
+          ]
+        },
+        {
+          "landmark": "curve 4 control 1",
+          "parentV1_5": [
+            987.0,
+            726.0
+          ],
+          "derivedV1_6": [
+            985.0,
+            683.0
+          ]
+        },
+        {
+          "landmark": "curve 4 control 2",
+          "parentV1_5": [
+            1004.0,
+            785.0
+          ],
+          "derivedV1_6": [
+            1007.0,
+            730.0
+          ]
+        },
+        {
+          "landmark": "curve 4 endpoint",
+          "parentV1_5": [
+            1022.0,
+            843.0
+          ],
+          "derivedV1_6": [
+            1040.0,
+            790.0
+          ]
+        },
+        {
+          "landmark": "curve 5 control 1",
+          "parentV1_5": [
+            1039.0,
+            901.0
+          ],
+          "derivedV1_6": [
+            1062.0,
+            850.0
+          ]
+        },
+        {
+          "landmark": "curve 5 control 2",
+          "parentV1_5": [
+            1007.0,
+            955.0
+          ],
+          "derivedV1_6": [
+            1008.0,
+            903.0
+          ]
+        },
+        {
+          "landmark": "curve 5 endpoint",
+          "parentV1_5": [
+            998.0,
+            1010.0
+          ],
+          "derivedV1_6": [
+            992.0,
+            958.0
+          ]
+        },
+        {
+          "landmark": "curve 6 control 1",
+          "parentV1_5": [
+            991.0,
+            1042.0
+          ],
+          "derivedV1_6": [
+            979.0,
+            1010.0
+          ]
+        },
+        {
+          "landmark": "curve 6 control 2",
+          "parentV1_5": [
+            995.0,
+            1075.0
+          ],
+          "derivedV1_6": [
+            995.0,
+            1060.0
+          ]
+        },
+        {
+          "landmark": "curve 6 endpoint",
+          "parentV1_5": [
+            997.0,
+            1098.0
+          ],
+          "derivedV1_6": [
+            997.0,
+            1098.0
+          ]
+        }
+      ],
+      "verificationStatus": "SOURCE_CANDIDATE; exact-head API36 capture pending"
+    }
+  ]
+}

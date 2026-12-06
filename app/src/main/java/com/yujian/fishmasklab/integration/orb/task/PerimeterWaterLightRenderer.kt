@@ -85,7 +85,7 @@ data class PerimeterWaterLightMaterial(
       v2L1VisibilityBoost = 2.0f,
       v2L2VisibilityBoost = 3.0f,
       v2L3VisibilityBoost = 2.0f,
-      dropletCountPerSide = 8,
+      dropletCountPerSide = 10,
       widthProfile = PerimeterRibbonWidthProfile.TAB2_V22_SLENDER,
       l1AlphaCapOverride = TAB2_V22_CAP_L1_ALPHA,
       l2AlphaCapOverride = TAB2_V22_CAP_L2_ALPHA,
@@ -353,8 +353,8 @@ class PerimeterWaterLightParticles(
         val pulse = 0.70f + 0.30f * sin(t * 2.2f + index * 3f)
         if (emit(
           geometry.centerlineSamples[sampleIndex] + geometry.outwardNormals[sampleIndex] * (path.baseWidthPx * 0.72f),
-          table.geometry.widthPx * 0.018f,
-          0.46f * pulse,
+          table.geometry.widthPx * 0.022f,
+          0.56f * pulse,
           3f,
           index.toFloat(),
         )) cornerSparkleCount++

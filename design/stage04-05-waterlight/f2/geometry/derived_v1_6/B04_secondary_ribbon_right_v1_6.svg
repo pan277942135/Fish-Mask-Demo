@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Right Secondary Water Ribbon v1.6</title>
+  <desc>Independent right exterior ribbon with a different long/short wave cadence from B03 and stronger outward bends around the lower side. Every control point stays beyond the right photo edge.</desc>
+  <path id="B04" d="M 995 126 C 1025 174 981 226 1023 284 C 1050 345 987 395 1011 453 C 1035 511 1052 566 1019 624 C 985 683 1007 730 1040 790 C 1062 850 1008 903 992 958 C 979 1010 995 1060 997 1098" fill="none" stroke="#34D9EC" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

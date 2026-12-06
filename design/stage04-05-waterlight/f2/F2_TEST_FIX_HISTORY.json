@@ -163,6 +163,19 @@
       "failure": "Exact Main d648da7312caccf80d0bb567828aa98bddae69d2 native KF02 remains a thin, low-contrast regular frame despite distinct B02-B10 draw identities. The screenshot shows corner curls that are too delicate and too mirror-like relative to the frozen references.",
       "fix": "Add source-preserving v1.3 derivatives for B02/B03/B04/B07-B10 with stronger asymmetric edge departures, non-mirrored flank bend rhythms, distinct corner curl geometry, and contract-backed width updates. Keep v1.1 and v1.2 files/history unchanged; switch runtime manifest, mesh contract, mapping and source-only preview to active v1.3 paths.",
       "verification": "F2 runtime-contract verifier, v1.3 SVG/XML/JSON checks, git diff --check, targeted Stage04_05SvgPathCompilerTest/F2RuntimeContractsTest, JDK21 AndroidTest compilation and full JVM/Robolectric suite passed. Full suite: 38 reports, 125 tests, 0 failures/errors/skips. Production API36 image/ablation validation is pending."
+    },
+    {
+      "id": "F2-V16-GEOMETRY-OPTICS-AND-EVENT-TIME-ITERATION",
+      "failure": "Exact Main 3e823b315dd5dab9b74c240234117addb80de66d run 47590337927 showed the completed perimeter remained a thin pale frame: B03/B04 each averaged about 1.05 local luma delta, B14 affected 1.28% of perimeter samples, and the particle pass affected about 0.25% of its target ROI. Controller milestones were also stamped at render observation time, obscuring true event timing during coarse frames.",
+      "evidence": "Run 475903 native artifact 15962454684; manual KF02 review rejected G11. Source findings and ablation results are recorded in F2_HIGH_FIDELITY_COMPARISON.md.",
+      "fix": "Add source-preserving B02-B04 v1.6 paths and correspondence records; adjust contract-bounded v1.7 optical material, normal, flow, sparkle and droplet contributions; reduce the static photo hairline/shadow; record controller event elapsed time separately from render observation time and assert the separation in TaskEnergyControllerF2Test.",
+      "verification": "Full local :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin passed: 126 JVM/Robolectric tests across 38 reports, 0 failures/errors/skips. F2 contract verifier, 18 design JSON files, 67 SVG files, and git diff --check passed. Exact-head API36 production capture and manual G11 review are pending; no fidelity pass is claimed."
+    },
+    {
+      "id": "F2-V16-SVG-PATH-EDIT-FIXTURE",
+      "failure": "The existing source-edit regression tried to mutate the previous B03 M 8 132 literal, which is absent from the new active v1.6 path starting at M 6 132.",
+      "fix": "Update the test fixture to replace the active M 6 132 anchor with M 12 127 while keeping its source-edit fingerprint assertion.",
+      "verification": "Targeted Stage04_05SvgPathCompilerTest passed, followed by the full 126-test JVM/Robolectric suite and AndroidTest Kotlin compilation."
     }
   ]
 }

@@ -55,10 +55,10 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.5",
-            "F2 mesh contract must include authored arc-width profiles and path-specific B15 photo-edge anchors")
-    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.6",
-            "F2 material contract must declare bounded evidence-driven optical calibration")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.6",
+            "F2 mesh contract must include the API36-reviewed v1.6 B02-B04 derivatives, authored arc-width profiles and B15 photo-edge anchors")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.7",
+            "F2 material contract must declare the bounded v1.7 optical calibration")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     delta_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.1.json"
@@ -107,6 +107,17 @@ def main() -> None:
                 "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
                 "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged")),
             "v1.5 must preserve frozen sources and all prior derivative history")
+    delta_v16_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.6.json"
+    require(delta_v16_path.is_file(), "Missing API36-ablation-driven v1.6 geometry revision")
+    delta_v16 = json.loads(delta_v16_path.read_text(encoding="utf-8"))
+    derivations_v16 = {row["assetId"]: row for row in delta_v16["derivations"]}
+    expected_v16_ids = {"B02", "B03", "B04"}
+    require(delta_v16.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.5.json" and
+            set(derivations_v16) == expected_v16_ids and
+            all(delta_v16["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged")),
+            "v1.6 must preserve all prior geometry and override only its declared main/secondary ribbons")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -176,6 +187,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v1.5",
                     f"{spec['assetId']} is not a declared v1.5 geometry override")
             derivation = derivations_v15[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.6.json":
+            require(spec["assetId"] in expected_v16_ids and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v1.6",
+                    f"{spec['assetId']} is not a declared v1.6 geometry override")
+            derivation = derivations_v16[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -216,13 +232,19 @@ def main() -> None:
                 tuple(float(value) for value in row["derivedV1_4"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.4 correspondence must identify actual SVG control points")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.5.json":
             require(correspondence and all(
                 len(row["original"]) == 2 and len(row["parentV1_4"]) == 2 and
                 len(row["derivedV1_5"]) == 2 and
                 tuple(float(value) for value in row["derivedV1_5"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.5 correspondence must identify actual SVG control points")
+        else:
+            require(correspondence and all(
+                len(row["parentV1_5"]) == 2 and len(row["derivedV1_6"]) == 2 and
+                tuple(float(value) for value in row["derivedV1_6"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v1.6 correspondence must identify actual SVG control points")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
@@ -324,9 +346,9 @@ def main() -> None:
             local_refraction.get("normalMapUv") == "B13_FLOW_ADVECTED_RIBBON_UV" and
             0.0 < local_refraction.get("normalOffsetGain", 0.0) <= 2.0,
             "B14 must be advected with flow and projected through the ribbon's tangent/outward frame")
-    require(flow.get("uvTravelPerSecond") == 0.08 and
-            flow.get("pulseRadiansPerSecond") == 5.4 and
-            flow.get("vertexOscillationScale") == 1.45 and
+    require(flow.get("uvTravelPerSecond") == 0.12 and
+            flow.get("pulseRadiansPerSecond") == 6.2 and
+            flow.get("vertexOscillationScale") == 1.8 and
             0.001 <= flow.get("displacementPhotoW", 0.0) <= 0.012,
             "F2 P03 continuous-flow profile is missing or outside its bounded calibration")
     require(composite["runtimeConsumesThisOrder"] is True, "B18 order is not designated for runtime consumption")
@@ -359,10 +381,15 @@ def main() -> None:
             "Production Renderer does not consume B18 mesh order")
     require("taskEnergyTimeline.controller.applyMotionProfile(profile)" in scene_source,
             "F2 motion contract is not applied to the existing authoritative controller")
+    task_energy_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskEnergyController.kt").read_text()
     require('event = "TASK_ENERGY_MILESTONE"' in scene_source and
             '"clockOwner" to "WaterWorldMotionRuntime"' in scene_source and
-            '"sceneClockElapsedMs" to snapshot.elapsedMs' in scene_source,
-            "F2 controller milestones are not persisted with the unified monotonic scene clock")
+            '"sceneClockElapsedMs" to eventElapsedMs' in scene_source and
+            '"controllerEventElapsedMs" to eventElapsedMs' in scene_source and
+            '"renderObservedElapsedMs" to renderObservedElapsedMs' in scene_source and
+            'fun eventElapsedMs(event: TaskEnergyEvent): Long? = emittedEventElapsedMs[event]' in task_energy_source and
+            'emittedEventElapsedMs[event] = (elapsedSec * 1000.0).toLong()' in task_energy_source,
+            "F2 controller milestones must preserve exact monotonic substep times and their render-observation lag")
     require("float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;" in shader_source and
             "bodyAlpha = uF2BaseAlpha * bodyCoverage" in shader_source,
             "F2 body must use B15 for perimeter lanes and real event-activated mesh support for corner loops")

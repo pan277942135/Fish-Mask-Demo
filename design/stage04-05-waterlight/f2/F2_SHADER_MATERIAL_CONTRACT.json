@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-shader-material-v1.6",
+  "schemaVersion": "fish-mask-f2-shader-material-v1.7",
   "contractId": "F2_SHADER_MATERIAL_CONTRACT",
   "alphaConvention": "STRAIGHT_ALPHA",
   "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
@@ -10,24 +10,24 @@
       "centerAbsU": 0.78,
       "widthAbsU": 0.17,
       "viewCosineAtEdge": 0.1,
-      "fresnelGain": 5.8,
-      "normalSpecularPower": 3.5,
-      "normalSpecularGain": 0.42,
+      "fresnelGain": 7.2,
+      "normalSpecularPower": 3.0,
+      "normalSpecularGain": 0.6,
       "maximumContribution": 0.88,
-      "highlightAlphaGain": 0.38,
-      "specularEmissionGain": 0.45
+      "highlightAlphaGain": 0.55,
+      "specularEmissionGain": 0.5
     },
     "continuousFlow": {
-      "uvTravelPerSecond": 0.08,
-      "pulseRadiansPerSecond": 5.4,
-      "crestRadiansPerSecond": 4.2,
-      "vertexOscillationScale": 1.45,
-      "displacementPhotoW": 0.0052
+      "uvTravelPerSecond": 0.12,
+      "pulseRadiansPerSecond": 6.2,
+      "crestRadiansPerSecond": 5.2,
+      "vertexOscillationScale": 1.8,
+      "displacementPhotoW": 0.0074
     },
     "localRefraction": {
       "normalMapSpace": "TANGENT_ARC_AND_OUTWARD_CROSS_SECTION",
       "normalMapUv": "B13_FLOW_ADVECTED_RIBBON_UV",
-      "normalOffsetGain": 1.6,
+      "normalOffsetGain": 1.9,
       "screenSampling": "LOCAL_PHOTO_AND_SCENE_FRAMEBUFFER",
       "flattenedReferenceIor": "NOT_DIRECTLY_OBSERVABLE"
     }
@@ -110,11 +110,11 @@
         1.0
       ],
       "sourceTextureMix": 0.14,
-      "baseAlpha": 0.3,
+      "baseAlpha": 0.34,
       "alphaMax": 0.35,
       "coverageTexture": "main_l.png",
       "flowContribution": 0.62,
-      "normalContribution": 0.72,
+      "normalContribution": 0.9,
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 4.8,
       "lutContribution": 0.28,
@@ -124,16 +124,16 @@
     "SECONDARY_ICE_WATER": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.84,
-        0.96,
-        1.0
+        0.35,
+        0.82,
+        0.93
       ],
       "sourceTextureMix": 0.18,
-      "baseAlpha": 0.28,
+      "baseAlpha": 0.3,
       "alphaMax": 0.32,
       "coverageTexture": "secondary_l.png",
       "flowContribution": 0.56,
-      "normalContribution": 0.64,
+      "normalContribution": 0.86,
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 3.6,
       "lutContribution": 0.2,
@@ -143,16 +143,16 @@
     "EMERALD_FILAMENT": {
       "layer": 1,
       "displayAlbedoSrgb": [
-        0.1,
-        0.84,
-        0.42
+        0.08,
+        0.74,
+        0.34
       ],
       "sourceTextureMix": 0.18,
-      "baseAlpha": 0.18,
+      "baseAlpha": 0.22,
       "alphaMax": 0.24,
       "coverageTexture": "emerald_l.png",
       "flowContribution": 0.7,
-      "normalContribution": 0.52,
+      "normalContribution": 0.7,
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 2.8,
       "lutContribution": 0.14,
@@ -163,15 +163,15 @@
       "layer": 2,
       "displayAlbedoSrgb": [
         1.0,
-        0.78,
-        0.34
+        0.69,
+        0.24
       ],
       "sourceTextureMix": 0.14,
-      "baseAlpha": 0.14,
+      "baseAlpha": 0.22,
       "alphaMax": 0.22,
       "coverageTexture": "gold_l.png",
       "flowContribution": 0.48,
-      "normalContribution": 0.46,
+      "normalContribution": 0.65,
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 2.4,
       "lutContribution": 0.12,
@@ -181,16 +181,16 @@
     "CORNER_ICE_WATER": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.9,
-        0.98,
+        0.72,
+        0.95,
         1.0
       ],
       "sourceTextureMix": 0.16,
-      "baseAlpha": 0.28,
+      "baseAlpha": 0.3,
       "alphaMax": 0.32,
       "coverageTexture": "EVENT_ACTIVATED_MESH",
       "flowContribution": 0.64,
-      "normalContribution": 0.68,
+      "normalContribution": 0.88,
       "fresnelF0": 0.02,
       "refractionScalePxAtPhotoW918": 4.0,
       "lutContribution": 0.22,
@@ -231,10 +231,16 @@
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
   "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
-  "sourceRevision": "F2.2-optical-profile-v1.6",
+  "sourceRevision": "F2.2-optical-profile-v1.7",
   "profileCalibration": {
-    "basis": "API36 native screenshot dd61ce0 plus B02-B10 and P01-P08 framebuffer ablation",
-    "observation": "body, secondary and corner materials were below reference readability; geometry is corrected independently in mesh contract v1.5",
+    "basis": "API36 exact-head run 47590337927 on source 3e823b315dd5dab9b74c240234117addb80de66d; manual native KF02 review and B02-B10/P01-P08 framebuffer ablations",
+    "observation": "B03/B04 mean local luma contributions were ~1.05; B05/B06 and P05/P06 remained visually weak; B14 changed 1.28% of perimeter samples; the rendered photo frame read as pale and regular despite all meshes being present.",
+    "targetedChanges": [
+      "Increase B02/B03/B04 independent geometric separation and width only.",
+      "Saturate the secondary water albedo and strengthen existing B05/B06 filament alpha within frozen layer caps.",
+      "Increase normal-driven cross-section glints, local refraction and flow travel without adding a full-frame bloom.",
+      "Increase sparse L4 particle count from eight to ten per side while preserving deterministic event-gated placement."
+    ],
     "hardAlphaBounds": {
       "transparentWaterBodyBaseAlpha": [
         0.12,

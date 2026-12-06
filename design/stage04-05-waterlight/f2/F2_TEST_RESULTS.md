@@ -8,6 +8,14 @@ KF02 remains a high-fidelity failure despite the successful GPU contribution che
 
 # F2 Test Results
 
+## Current worktree — v1.6 geometry / v1.7 optical candidate (2026-12-06, based on Main `3e823b3`)
+
+- `:app:testDebugUnitTest` targeted `F2RuntimeContractsTest`, `Stage04_05SvgPathCompilerTest`, `PerimeterIndependentMeshBuilderTest`, and `TaskEnergyControllerF2Test`, plus `:app:compileDebugAndroidTestKotlin`: **PASS** after a stale SVG edit fixture was updated to the active B03 v1.6 move point.
+- `python3 scripts/verify_f2_runtime_contracts.py`: **PASS**; current mesh/material contracts, design/runtime copies, manifest entries, SVG lineage and renderer bindings agree.
+- F2 design JSON and all packaged F2 SVG files parse; v1.6 source-only geometry comparison renders; `git diff --check`: **PASS**.
+- Full JDK21 JVM/Robolectric suite: **RUNNING**. Exact-head hosted API36 KVM rendering, Inspector/ablation, same-session production flow, ARM64 APK and evidence packaging: **PENDING**.
+- These local checks do not establish visual fidelity. G11 remains **FAIL** until the next exact-head native KF02 is manually reviewed.
+
 ## Current repair — based on Main `95aa279836db8deac3fbdcf5a7c30a1929ae4102`
 
 - `./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`: **PASS**, 125 tests across 38 JUnit XML files; 0 failures, errors, or skipped tests.
@@ -138,3 +146,12 @@ Local validation complete for the v1.3 source geometry and Inspector frame-captu
 - 20 design/runtime F2 JSON documents parsed; `git diff --check` — PASS.
 - Existing build output warns `app/google-services.json` is absent and notes the available Android SDK tools read XML v3 while the SDK package contains v4 metadata. No temporary Google Services config was added. No emulator was started in Cloud.
 - These results verify the local v1.4 source and instrumentation only. Exact-head API36 shader compilation, native pixels, all ablations and candidate APK/evidence remain pending.
+
+## Local v1.6 geometry / v1.7 optics candidate — base Main `3e823b315dd5dab9b74c240234117addb80de66d` — 2026-12-06
+
+- Full `:app:testDebugUnitTest` — PASS: 126 tests across 38 XML reports, 0 failures, 0 errors, 0 skipped.
+- `:app:compileDebugAndroidTestKotlin` — PASS.
+- `python3 scripts/verify_f2_runtime_contracts.py` — PASS.
+- 18 F2 design JSON files and 67 SVG files parsed; `git diff --check` — PASS.
+- Android SDK metadata v4 compatibility and missing `app/google-services.json` warnings remain present; no temporary SDK package or Google Services config was installed/created. No local emulator was started.
+- This validates source/contracts only. The API36 exact-head renderer capture, GPU ablations and manual G11 review are pending; no visual pass is claimed.

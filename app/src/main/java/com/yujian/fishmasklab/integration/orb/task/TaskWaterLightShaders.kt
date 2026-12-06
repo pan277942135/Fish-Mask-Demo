@@ -173,10 +173,11 @@ void main() {
     vec2 sampleUv = clamp(mix(uPhotoUvRect.xy, uPhotoUvRect.zw, topDownUv), vec2(0.0), vec2(1.0));
 
     float insideAlpha = 1.0 - smoothstep(-0.75, 0.75, sdf);
-    // Crisp 1.8px white-frost hairline border matching the frozen overview
-    float hairline = exp(-pow((sdf - 0.35) / 1.15, 2.0)) * 0.76;
-    // Soft ambient cyan-slate elevation shadow outside photo edge
-    float outerShadow = (1.0 - smoothstep(0.0, uPadPx * 0.92, max(sdf, 0.0))) * (1.0 - insideAlpha) * 0.16;
+    // Retain a restrained photo-edge cue while leaving the animated B02 water body to define
+    // the visible perimeter; the previous constant 0.76 line read as a static HUD frame.
+    float hairline = exp(-pow((sdf - 0.35) / 1.15, 2.0)) * 0.42;
+    // Keep only a light separation shadow so it does not muddy the translucent exterior water.
+    float outerShadow = (1.0 - smoothstep(0.0, uPadPx * 0.92, max(sdf, 0.0))) * (1.0 - insideAlpha) * 0.10;
 
     vec3 photoSrgb = texture(uPhotoTex, sampleUv).rgb;
     vec3 photoCol = (uDirectDisplaySrgb == 1) ? photoSrgb : photoSrgbToPostCompLinear(photoSrgb);

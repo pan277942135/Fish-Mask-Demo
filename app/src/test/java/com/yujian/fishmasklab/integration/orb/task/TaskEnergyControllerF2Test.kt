@@ -35,6 +35,21 @@ class TaskEnergyControllerF2Test {
   }
 
   @Test
+  fun `milestone timestamps preserve substep crossings within a coarse render frame`() {
+    val controller = f2Controller()
+    advance(controller, 700L, 0.25)
+
+    val contactMs = controller.eventElapsedMs(TaskEnergyEvent.BOTTOM_CONTACT_REACHED)!!
+    val splitMs = controller.eventElapsedMs(TaskEnergyEvent.BOTTOM_SPLIT_STARTED)!!
+    assertEquals(350L, contactMs)
+    assertTrue("real split event stays within the 100ms upper tuning bound", splitMs - contactMs in 80L..100L)
+    val leftBottomMs = controller.eventElapsedMs(TaskEnergyEvent.LEFT_BOTTOM_CORNER_PASSED)!!
+    val rightBottomMs = controller.eventElapsedMs(TaskEnergyEvent.RIGHT_BOTTOM_CORNER_PASSED)!!
+    assertTrue("right-side phase remains observable in controller time", rightBottomMs - leftBottomMs in 42L..50L)
+    assertTrue("frame-end observation remains later than the event", controller.snapshot().elapsedMs > rightBottomMs)
+  }
+
+  @Test
   fun `F2 split corners ascent join and loop follow one monotonic logical path`() {
     val controller = f2Controller()
     advance(controller, 430L, 0.01)

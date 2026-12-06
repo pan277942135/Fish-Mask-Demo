@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Main Water Rim v1.6</title>
+  <desc>Reference-derived main water body with broad, unequal edge excursions and a slower non-repeating current. The original photo-edge relation and multiplicative B15 lane remain intact.</desc>
+  <path id="B02" d="M 102 31 C 210 14 290 45 395 26 C 493 8 585 47 680 26 C 775 9 872 28 916 39 C 966 47 989 74 978 116 C 967 171 997 228 978 290 C 957 352 1000 414 979 481 C 959 546 996 609 979 675 C 959 741 999 806 979 872 C 958 939 997 1002 978 1056 C 990 1107 961 1149 919 1167 C 820 1188 730 1150 650 1174 C 570 1197 490 1153 410 1174 C 330 1195 220 1150 118 1172 C 69 1189 37 1160 23 1117 C 5 1072 38 1015 23 953 C 8 865 40 780 23 696 C 4 612 39 528 23 444 C 6 358 40 273 23 188 C 12 130 20 93 31 73 C 43 43 66 30 102 31 Z" fill="none" stroke="#91F4FF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

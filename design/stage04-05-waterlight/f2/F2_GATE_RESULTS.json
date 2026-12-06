@@ -48,26 +48,26 @@
       "id": "F2-G09",
       "status": "PASS",
       "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011: Inspector capture, B02-B10/P01-P08 ablations, profile export, reset/close and production receipt isolation passed.",
-      "pending": "Capture exact-head API36 evidence for the active v1.5 geometry and v1.6 optical contract.",
+      "pending": "Capture exact-head API36 evidence for the active v1.6 B02-B04 geometry, v1.7 optical contract and controller event-time receipts.",
       "localFollowup": "JDK 21 :app:compileDebugAndroidTestKotlin passed; focused :app:testDebugUnitTest --tests *F2RuntimeContractsTest passed BUILD SUCCESSFUL. Gradle printed the existing missing app/google-services.json warning; no placeholder config was added."
     },
     {
       "id": "F2-G10",
       "status": "PASS",
       "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, run 47585185516: Basic/JVM/ARM64, four-photo classifier, production full flow, native Inspector/ablation and evidence package jobs all passed.",
-      "pending": "Publish the current Main diff and rerun exact-head hosted Basic/JVM/ARM64, API36 classifier, production flow, native visualization, Inspector and packaging jobs."
+      "pending": "Publish the current candidate on Main and rerun exact-head Basic/JVM/ARM64, API36 classifier, production flow, native visualization, Inspector and evidence packaging."
     },
     {
       "id": "F2-G11",
       "status": "FAIL",
       "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011, KF02 production screenshot 1080x2400: manual review FAIL. B03/B04 target ROI mean luma deltas are 0.5618/0.5454; top corner mesh deltas are 0.4690/0.6282. Diagnostic edge support=0.883444, longest unlit arc=0.073264, mean local luma delta=7.869525, and 37.3929% of probes reach delta 10. The frame still reads as a pale regular photo rim with oversized fine corner curls and side strands too weak for the reference. All are diagnostics; the manual decision rejects G11.",
-      "pending": "Run exact-head API36 with the v1.5 independent paths/width profiles and v1.6 bounded optical calibration. Inspect KF02 and ROI ablations; continue geometry-first correction until manual review supports fidelity."
+      "pending": "Render the active v1.6 B02-B04 geometry and v1.7 optics on exact-head API36, inspect KF02 and ROI ablations, then continue source-driven correction until manual review supports fidelity."
     },
     {
       "id": "F2-G12",
       "status": "PARTIAL",
       "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, native artifact 15961176011 used hosted Mesa llvmpipe and reports skipped frames. Repeated controller bounds and target hardware GPU/frame-time distributions remain unmeasured.",
-      "pending": "Record repeated hosted software-GLES cadence and collect hardware GPU/memory measurements only from eligible hardware."
+      "pending": "Collect repeated exact-head controller event intervals and separate hosted llvmpipe cadence from eligible hardware GPU/frame-time measurements."
     },
     {
       "id": "F2-G13",
@@ -77,8 +77,8 @@
     {
       "id": "F2-G14",
       "status": "PARTIAL",
-      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, run 47585185516, artifact 15960880104 built an ARM64-only signed Debug APK, 100,013,694 bytes, signature and API36 manifest verified. This is an intermediate checkpoint; current v1.5/v1.6 source needs exact-head build and G11 is still FAIL.",
-      "pending": "Build and publish the final exact-head ARM64 APK/evidence after G11 visual acceptance criteria pass."
+      "evidence": "Exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69, run 47585185516, artifact 15960880104 built an ARM64-only signed Debug APK, 100,013,694 bytes, signature and API36 manifest verified. This intermediate APK predates the active v1.6/v1.7 candidate and the G11 gate remains FAIL.",
+      "pending": "Build and publish an exact-head ARM64 APK for the active candidate; final acceptance remains gated on G11 visual review."
     },
     {
       "id": "F2-G15",
@@ -92,15 +92,23 @@
   "latestProductSourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
   "lastHostedRun": "47585185516",
   "workingTreeRepair": {
-    "basedOnMainSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
-    "localVerification": "Based on exact Main dd61ce010ad4a5ad1099bb34eb41803f3d575b69: JDK21 :app:testDebugUnitTest passed 125 tests / 38 XML reports / 0 failures, errors, or skips; targeted F2 geometry/contract tests passed; :app:compileDebugAndroidTestKotlin passed; F2 runtime contract verifier passed; all 17 F2 JSON documents parsed; git diff --check passed. Exact-head dd61 hosted jobs all passed except manual G11 high-fidelity review. The v1.5/v1.6 source still needs its own hosted API36 render.",
+    "basedOnMainSha": "3e823b315dd5dab9b74c240234117addb80de66d",
+    "localVerification": "Based on Main 3e823b315dd5dab9b74c240234117addb80de66d: JDK21 full :app:testDebugUnitTest passed 126 tests / 38 XML reports / 0 failures, errors, or skips; :app:compileDebugAndroidTestKotlin passed; F2 runtime-contract verifier passed; 18 design JSON and 67 SVG files parsed; git diff --check passed. Exact-head API36 validation for this worktree candidate is pending.",
     "changes": [
-      "Preserve v1.1-v1.4 geometry history; create v1.5 reduced corner curls and asymmetric exterior B03/B04 paths.",
-      "Replace fixed 17-cycle width oscillation with nine-knot per-resource normalized arc width profiles consumed by PerimeterIndependentMeshBuilder.",
-      "Tune body/secondary/corner material alpha within task and frozen F1 caps and make P04 edge reflection more legible without increasing global bloom.",
-      "Record actual mapped width ranges for runtime diagnostics."
+      "Preserve all prior F2 source geometry and add v1.6 derivatives only for B02-B04 with per-control-point correspondence records.",
+      "Tune the v1.7 bounded optics, normal/refraction, motion and local sparkle contributions; reduce static photo hairline and shadow so live B02 defines the edge.",
+      "Record controller milestone event elapsed time separately from render observation time; assert coarse-frame ordering and phase timing.",
+      "Update the stale SVG path-edit fixture to target the active B03 v1.6 anchor."
     ],
     "hostedValidation": "PENDING_EXACT_HEAD_API36",
     "visualClaimsAllowed": false
+  },
+  "currentCandidate": {
+    "basedOnMainSha": "3e823b315dd5dab9b74c240234117addb80de66d",
+    "geometryRevision": "F2.1-reference-derived-v1.6 for B02-B04; prior declared revisions for B05-B10",
+    "materialRevision": "F2.2-optical-profile-v1.7",
+    "localValidation": "126 JVM/Robolectric tests and AndroidTest Kotlin compilation pass; runtime contract verifier pass",
+    "exactHeadApi36": "PENDING",
+    "G11": "FAIL_UNTIL_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
   }
 }

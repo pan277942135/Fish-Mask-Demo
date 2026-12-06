@@ -29,11 +29,12 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "v1_5Hosted": "PENDING_EXACT_HEAD_API36"
+        "v1_5Hosted": "PENDING_EXACT_HEAD_API36",
+        "candidateRevision": "v1.6 B02-B04 paths / v1.7 optics; pending exact-head API36"
       },
-      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; v1.5 source repair pending hosted capture",
-      "result": "PASS",
-      "failureReason": null
+      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; v1.5 source repair pending hosted capture; current v1.6/v1.7 candidate has only local source/test evidence",
+      "result": "PARTIAL",
+      "failureReason": "Historical exact-head evidence remains valid for its source revision; the active v1.6/v1.7 candidate has not yet passed exact-head API36 verification."
     },
     {
       "id": "V02",
@@ -46,11 +47,11 @@
       "actualValue": {
         "currentHostedRevision": "v1.4 on exact Main dd61ce0",
         "mappedControlAndMeshEvidence": "PASS on hosted Inspector",
-        "geometryAndWidthCandidateRevision": "v1.5 source/runtime contract; targeted tests, full 125-test JVM suite and AndroidTest Kotlin compile PASS; exact-head API36 pending"
+        "geometryAndWidthCandidateRevision": "v1.6 B02-B04 geometry with v1.7 optical contract; 126 JVM tests and AndroidTest Kotlin compile PASS; exact-head API36 pending"
       },
-      "evidencePath": "Actions 47585185516 native visual artifact 15961176011 plus local v1.5 source/compiler tests and full JVM suite",
+      "evidencePath": "Actions 47585185516 native artifact 15961176011 for the last hosted visual, plus current local v1.6 compiler/contracts and 126-test JVM suite",
       "result": "PARTIAL",
-      "failureReason": "v1.4 production shape remains insufficiently organic and the active v1.5 source geometry has not yet run through the API36 Renderer."
+      "failureReason": "Last hosted v1.4 shape remains insufficiently organic; active v1.6 geometry/v1.7 optics have not yet run through the API36 Renderer."
     },
     {
       "id": "V03",
@@ -67,11 +68,13 @@
         "B12B13B14B17Contributions": "PASS",
         "B02B10MeshAblations": "PASS",
         "P01P08PassAblations": "PASS",
-        "v1_5GeometryWidthProfiles": "PENDING_EXACT_HEAD_API36"
+        "v1_5GeometryWidthProfiles": "PENDING_EXACT_HEAD_API36",
+        "v1_6GeometryWidthProfiles": "PENDING_EXACT_HEAD_API36",
+        "v1_7Optics": "PENDING_EXACT_HEAD_API36"
       },
-      "evidencePath": "Actions 47585185516 artifact 15961176011; pending v1.5 exact-head pixel comparisons",
-      "result": "PASS",
-      "failureReason": null
+      "evidencePath": "Actions 47585185516 artifact 15961176011 proves prior B02-B10/P01-P08 contribution; current v1.6/v1.7 candidate requires exact-head pixel comparisons",
+      "result": "PARTIAL",
+      "failureReason": "Historical exact-head evidence remains valid for its source revision; the active v1.6/v1.7 candidate has not yet passed exact-head API36 verification."
     },
     {
       "id": "V04",
@@ -143,11 +146,12 @@
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
         "independentMeshAblations": "PASS",
-        "v1_5Hosted": "PENDING_EXACT_HEAD_API36"
+        "v1_5Hosted": "PENDING_EXACT_HEAD_API36",
+        "candidateGeometryRevision": "v1.6 B02-B04; pending exact-head API36"
       },
-      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; source-geometry fingerprint and ablation report",
-      "result": "PASS",
-      "failureReason": null
+      "evidencePath": "Actions 47585185516 artifact 15961176011 proves the prior path set; source-geometry fingerprint and ablation evidence for v1.6 awaits exact-head API36",
+      "result": "PARTIAL",
+      "failureReason": "Historical exact-head evidence remains valid for its source revision; the active v1.6/v1.7 candidate has not yet passed exact-head API36 verification."
     },
     {
       "id": "V08",
@@ -196,11 +200,12 @@
         "meshAblations": "PASS B02-B10",
         "materialAblations": "PASS P01-P08",
         "profileExportResetCloseReceiptIsolation": "PASS",
-        "v1_5Candidate": "PENDING_EXACT_HEAD_API36"
+        "v1_5Candidate": "PENDING_EXACT_HEAD_API36",
+        "candidateRevision": "v1.6 geometry/v1.7 optics local contract; exact-head Inspector verification pending"
       },
       "evidencePath": "Actions 47585185516 artifact 15961176011",
-      "result": "PASS",
-      "failureReason": "v1.5 production profile and geometry have not yet been exercised by the exact-head hosted APK."
+      "result": "PARTIAL",
+      "failureReason": "Historical exact-head evidence remains valid for its source revision; the active v1.6/v1.7 candidate has not yet passed exact-head API36 verification."
     }
   ],
   "legacyF1CoverageGate": {
@@ -209,5 +214,13 @@
     "migrationStatus": "IMPLEMENTED_IN_scripts/verify_api36_visual_evidence.py",
     "migration": "real propagation and Receipt remain mandatory; full continuous high-contrast frame coverage and contrast are reported as diagnostics only; F2 hard evidence requires nine independent mesh IDs and distinct geometry fingerprints"
   },
-  "visualClaimsAllowed": false
+  "visualClaimsAllowed": false,
+  "activeCandidate": {
+    "basedOnMainSha": "3e823b315dd5dab9b74c240234117addb80de66d",
+    "geometry": "v1.6 B02-B04; prior versioned geometry retained for other meshes",
+    "optics": "v1.7",
+    "localTests": "126 JVM/Robolectric pass; AndroidTest Kotlin compilation pass",
+    "exactHeadApi36": "PENDING",
+    "G11": "FAIL_UNTIL_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
+  }
 }
