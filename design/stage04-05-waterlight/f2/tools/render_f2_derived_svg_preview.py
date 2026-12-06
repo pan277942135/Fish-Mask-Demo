@@ -15,9 +15,9 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[4]
 ASSETS = ROOT / "app/src/main/assets"
 CONTRACT = ROOT / "design/stage04-05-waterlight/f2/F2_MESH_GEOMETRY_CONTRACT.json"
-OUTPUT = ROOT / "design/stage04-05-waterlight/f2/F2_DERIVED_GEOMETRY_SOURCE_ONLY_PREVIEW.png"
+OUTPUT = ROOT / "design/stage04-05-waterlight/f2/F2_DERIVED_GEOMETRY_SOURCE_ONLY_PREVIEW_V1.8.png"
 SCALE = 1
-WIDTH, HEIGHT = 1000, 1200
+PADDING = 24
 COLORS = {
     "B02": (225, 255, 255, 245), "B03": (60, 225, 243, 230),
     "B04": (43, 192, 227, 220), "B05": (25, 207, 147, 245),
@@ -69,25 +69,44 @@ def sample_path(data: str) -> list[tuple[float, float]]:
 
 
 def main() -> None:
-    image = Image.new("RGBA", (WIDTH, HEIGHT), (170, 240, 246, 255))
-    draw = ImageDraw.Draw(image, "RGBA")
-    draw.rounded_rectangle((22, 28, 978, 1172), radius=78, outline=(255, 255, 255, 210), width=2)
     mesh_contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     paths = [ASSETS / spec["sourcePath"] for spec in mesh_contract["paths"]]
     if len(paths) != 9:
         raise SystemExit(f"expected nine contract-selected SVGs, got {len(paths)}")
+    sampled: list[tuple[Path, str, list[tuple[float, float]], float]] = []
     for path in paths:
         root = ET.parse(path).getroot()
         path_element = next(element for element in root.iter() if element.tag.rsplit("}", 1)[-1] == "path")
         asset_id = path_element.attrib["id"]
         samples = sample_path(path_element.attrib["d"])
         stroke = float(path_element.attrib.get("stroke-width", "8"))
-        draw.line(samples, fill=COLORS[asset_id], width=max(2, round(stroke * 0.6)), joint="curve")
+        sampled.append((path, asset_id, samples, stroke))
+    frame = mesh_contract["referenceFrame"]
+    photo_left, photo_top, photo_right, photo_bottom = frame["photoBounds"]
+    all_points = [point for _, _, points, _ in sampled for point in points]
+    min_x = min(photo_left, *(point[0] for point in all_points)) - PADDING
+    min_y = min(photo_top, *(point[1] for point in all_points)) - PADDING
+    max_x = max(photo_right, *(point[0] for point in all_points)) + PADDING
+    max_y = max(photo_bottom, *(point[1] for point in all_points)) + PADDING
+    width = int(round(max_x - min_x))
+    height = int(round(max_y - min_y))
+    image = Image.new("RGBA", (width, height), (170, 240, 246, 255))
+    draw = ImageDraw.Draw(image, "RGBA")
+    shift = lambda point: ((point[0] - min_x) * SCALE, (point[1] - min_y) * SCALE)
+    bounds = [shift((photo_left, photo_top)), shift((photo_right, photo_bottom))]
+    draw.rounded_rectangle(
+        (*bounds[0], *bounds[1]), radius=round(frame["cornerRadius"] * SCALE),
+        outline=(255, 255, 255, 210), width=2,
+    )
+    for _, asset_id, samples, stroke in sampled:
+        draw.line([shift(point) for point in samples], fill=COLORS[asset_id],
+                  width=max(2, round(stroke * 0.6 * SCALE)), joint="curve")
         for x, y in samples[::48]:
-            draw.ellipse((x-2, y-2, x+2, y+2), fill=COLORS[asset_id])
+            sx, sy = shift((x, y))
+            draw.ellipse((sx-2, sy-2, sx+2, sy+2), fill=COLORS[asset_id])
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     image.save(OUTPUT, optimize=True)
-    print(f"source-only preview: {OUTPUT.relative_to(ROOT)} ({WIDTH}x{HEIGHT})")
+    print(f"source-only preview: {OUTPUT.relative_to(ROOT)} ({width}x{height})")
 
 
 if __name__ == "__main__":

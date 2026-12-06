@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Top-Left Exterior Water Sweep v1.8</title>
+  <desc>Reference-calibrated, asymmetric open sweep. The broad crest and return stay outside the frozen photo bounds; the previous inward spiral overlaid the photo corner.</desc>
+  <path id="B07" d="M 2 156 C -10 124 -12 82 2 51 C 15 18 40 -12 75 -22 C 110 -32 149 -13 160 10 C 171 25 151 27 137 22 C 125 12 140 2 151 7 C 162 12 156 21 146 24 C 167 17 163 -8 137 -21 C 108 -36 75 -30 48 -14 C 24 1 18 34 15 78 C 12 106 19 128 15 156" fill="none" stroke="#91F4FF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Bottom-Left Exterior Contact Sweep v1.8</title>
+  <desc>Contact-led lower-left water sweep. Its broad loop follows the outside of the photo and preserves the real contact-side activation.</desc>
+  <path id="B09" d="M 3 1021 C -10 1055 -12 1101 2 1138 C 15 1176 40 1206 75 1217 C 110 1228 149 1211 160 1186 C 171 1191 151 1202 137 1190 C 125 1178 139 1176 151 1185 C 163 1193 156 1202 146 1200 C 167 1206 161 1219 137 1223 C 108 1235 75 1229 48 1214 C 24 1200 18 1170 15 1138 C 12 1105 19 1080 15 1036" fill="none" stroke="#91F4FF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

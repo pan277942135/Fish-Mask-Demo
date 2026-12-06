@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import re
 import sys
@@ -25,6 +26,52 @@ CONTRACTS = {
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise AssertionError(message)
+
+
+def sample_cubic_path(path_data: str, samples_per_segment: int = 48) -> list[tuple[float, float]]:
+    tokens = re.findall(r"[MC]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?", path_data)
+    points: list[tuple[float, float]] = []
+    current = (0.0, 0.0)
+    command = ""
+    cursor = 0
+    while cursor < len(tokens):
+        if tokens[cursor] in {"M", "C"}:
+            command = tokens[cursor]
+            cursor += 1
+        if command == "M":
+            current = (float(tokens[cursor]), float(tokens[cursor + 1]))
+            cursor += 2
+            points.append(current)
+            command = "C"
+            continue
+        require(command == "C" and cursor + 6 <= len(tokens),
+                "Corner mesh must be represented by finite M/C cubic paths")
+        p0 = current
+        p1 = (float(tokens[cursor]), float(tokens[cursor + 1]))
+        p2 = (float(tokens[cursor + 2]), float(tokens[cursor + 3]))
+        p3 = (float(tokens[cursor + 4]), float(tokens[cursor + 5]))
+        cursor += 6
+        for step in range(1, samples_per_segment + 1):
+            t = step / samples_per_segment
+            u = 1.0 - t
+            points.append(tuple(
+                u**3 * p0[axis] + 3 * u**2 * t * p1[axis] +
+                3 * u * t**2 * p2[axis] + t**3 * p3[axis]
+                for axis in (0, 1)
+            ))
+        current = p3
+    return points
+
+
+def rounded_rect_signed_distance(
+    point: tuple[float, float], bounds: list[float], corner_radius: float
+) -> float:
+    left, top, right, bottom = bounds
+    center_x = (left + right) * 0.5
+    center_y = (top + bottom) * 0.5
+    qx = abs(point[0] - center_x) - ((right - left) * 0.5 - corner_radius)
+    qy = abs(point[1] - center_y) - ((bottom - top) * 0.5 - corner_radius)
+    return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - corner_radius
 
 
 def main() -> None:
@@ -55,8 +102,8 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.7",
-            "F2 mesh contract must include independent logical-edge/cross-section B15 sampling and the v1.6 authored paths")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.8",
+            "F2 mesh contract must include independent B15 sampling and the v1.8 exterior corner sweeps")
     require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.9",
             "F2 material contract must declare source-aligned albedos, mixed corner materials, bounded optics and independent B15 lane UVs")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
@@ -136,6 +183,18 @@ def main() -> None:
                 "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
                 "v1_6HistoryIsUnchanged")),
             "v1.7 must preserve frozen geometry history and override only B02-B04")
+    delta_v18_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.8.json"
+    require(delta_v18_path.is_file(), "Missing exact-head-driven v1.8 exterior corner sweep revision")
+    delta_v18 = json.loads(delta_v18_path.read_text(encoding="utf-8"))
+    derivations_v18 = {row["assetId"]: row for row in delta_v18["derivations"]}
+    expected_v18_ids = {"B07", "B08", "B09", "B10"}
+    require(delta_v18.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.7.json" and
+            set(derivations_v18) == expected_v18_ids and
+            all(delta_v18["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
+                "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged")),
+            "v1.8 must preserve all prior geometry and override only B07-B10")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -215,6 +274,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v1.7",
                     f"{spec['assetId']} is not a declared v1.7 geometry override")
             derivation = derivations_v17[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.8.json":
+            require(spec["assetId"] in expected_v18_ids and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v1.8",
+                    f"{spec['assetId']} is not a declared v1.8 corner geometry override")
+            derivation = derivations_v18[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -269,12 +333,24 @@ def main() -> None:
                 tuple(float(value) for value in row["derivedV1_6"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.6 correspondence must identify actual SVG control points")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.7.json":
             require(correspondence and all(
                 len(row["parentV1_6"]) == 2 and len(row["derivedV1_7"]) == 2 and
                 tuple(float(value) for value in row["derivedV1_7"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.7 correspondence must identify actual SVG control points")
+        else:
+            require(correspondence and all(
+                len(row["original"]) == 2 and len(row["parentV1_5"]) == 2 and
+                len(row["derivedV1_8"]) == 2 and
+                tuple(float(value) for value in row["derivedV1_8"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v1.8 correspondence must point to actual SVG control points")
+            bounds = mesh["referenceFrame"]["photoBounds"]
+            corner_radius = float(mesh["referenceFrame"]["cornerRadius"])
+            for sample in sample_cubic_path(path_data):
+                require(rounded_rect_signed_distance(sample, bounds, corner_radius) >= -0.5,
+                        f"{spec['assetId']} v1.8 centerline enters the reference photo: {sample}")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")

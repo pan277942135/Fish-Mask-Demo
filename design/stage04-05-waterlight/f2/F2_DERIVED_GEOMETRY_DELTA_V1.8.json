@@ -1,0 +1,410 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.8",
+  "sourceRevision": "F2.1-reference-derived-v1.8",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
+  "referenceEvidence": {
+    "sourceSha": "829e6250c4da4a6e371661900277a40d53ad2f96",
+    "api36Run": "47619551870",
+    "capture": "Exact-head 1080x2400 KF02 shows B07-B10 curled inward over the photo corner; F2-G11 remains FAIL.",
+    "sourceOnlyPreview": "design/stage04-05-waterlight/f2/F2_DERIVED_GEOMETRY_SOURCE_ONLY_PREVIEW_V1.8.png (source geometry diagnostic only; not runtime/render acceptance)"
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "v1_5HistoryIsUnchanged": true,
+    "v1_6HistoryIsUnchanged": true,
+    "v1_7HistoryIsUnchanged": true,
+    "changeScope": [
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_8/"
+  },
+  "geometryCalibration": {
+    "B07": "Broad open top-left crest; side ingress and top return stay outside photo bounds rather than spiraling over the image.",
+    "B08": "Independent top-right profile with a different turn and control-point phase from B07.",
+    "B09": "Contact-driven lower-left sweep remains below or outside the bottom-left rounded boundary.",
+    "B10": "Asymmetric lower-right return remains outside the bottom-right photo bounds.",
+    "preserved": "F0 and F0.2 source assets, path IDs, material roles, activation arcs, B15-zero semantics, width profiles and one production renderer."
+  },
+  "derivations": [
+    {
+      "assetId": "B07",
+      "sourcePathId": "B07",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B07_corner_loop_top_left_v1_5.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B07_corner_loop_top_left_v1_8.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B07_corner_loop_top_left_v1_8.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The exact-head KF02 shows the prior corner curl drawn over photo content as a small concentric spiral. This derivative preserves the corner-local shape, moves the broad sweep outside the frozen rounded-photo bounds, and gives each side a distinct open return.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; every sampled centerline point remains outside the photo area (signed distance >= 0). Ribbon half-width may touch the border for a continuous corner connection.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start",
+          "original": [
+            3.0,
+            181.0
+          ],
+          "parentV1_5": [
+            2.0,
+            156.0
+          ],
+          "derivedV1_8": [
+            2.0,
+            156.0
+          ]
+        },
+        {
+          "landmark": "first-sweep",
+          "original": [
+            90.0,
+            14.0
+          ],
+          "parentV1_5": [
+            76.0,
+            27.0
+          ],
+          "derivedV1_8": [
+            149.0,
+            -13.0
+          ]
+        },
+        {
+          "landmark": "outer-return",
+          "original": [
+            97.0,
+            44.0
+          ],
+          "parentV1_5": [
+            90.0,
+            99.0
+          ],
+          "derivedV1_8": [
+            151.0,
+            7.0
+          ]
+        },
+        {
+          "landmark": "inner-return",
+          "original": [
+            208.0,
+            118.0
+          ],
+          "parentV1_5": [
+            102.0,
+            77.0
+          ],
+          "derivedV1_8": [
+            108.0,
+            -36.0
+          ]
+        },
+        {
+          "landmark": "end",
+          "original": [
+            113.0,
+            164.0
+          ],
+          "parentV1_5": [
+            109.0,
+            47.0
+          ],
+          "derivedV1_8": [
+            15.0,
+            156.0
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "B08",
+      "sourcePathId": "B08",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B08_corner_loop_top_right_v1_5.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B08_corner_loop_top_right_v1_8.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B08_corner_loop_top_right_v1_8.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The exact-head KF02 shows the prior corner curl drawn over photo content as a small concentric spiral. This derivative preserves the corner-local shape, moves the broad sweep outside the frozen rounded-photo bounds, and gives each side a distinct open return.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; every sampled centerline point remains outside the photo area (signed distance >= 0). Ribbon half-width may touch the border for a continuous corner connection.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start",
+          "original": [
+            812.0,
+            6.0
+          ],
+          "parentV1_5": [
+            996.0,
+            184.0
+          ],
+          "derivedV1_8": [
+            998.0,
+            184.0
+          ]
+        },
+        {
+          "landmark": "first-sweep",
+          "original": [
+            982.0,
+            91.0
+          ],
+          "parentV1_5": [
+            915.0,
+            57.0
+          ],
+          "derivedV1_8": [
+            851.0,
+            -16.0
+          ]
+        },
+        {
+          "landmark": "outer-return",
+          "original": [
+            958.0,
+            35.0
+          ],
+          "parentV1_5": [
+            925.0,
+            115.0
+          ],
+          "derivedV1_8": [
+            856.0,
+            5.0
+          ]
+        },
+        {
+          "landmark": "inner-return",
+          "original": [
+            938.0,
+            172.0
+          ],
+          "parentV1_5": [
+            907.0,
+            107.0
+          ],
+          "derivedV1_8": [
+            901.0,
+            -34.0
+          ]
+        },
+        {
+          "landmark": "end",
+          "original": [
+            886.0,
+            104.0
+          ],
+          "parentV1_5": [
+            957.0,
+            45.0
+          ],
+          "derivedV1_8": [
+            985.0,
+            165.0
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "B09",
+      "sourcePathId": "B09",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B09_corner_loop_bottom_left_v1_5.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B09_corner_loop_bottom_left_v1_8.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B09_corner_loop_bottom_left_v1_8.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "The exact-head KF02 shows the prior corner curl drawn over photo content as a small concentric spiral. This derivative preserves the corner-local shape, moves the broad sweep outside the frozen rounded-photo bounds, and gives each side a distinct open return.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; every sampled centerline point remains outside the photo area (signed distance >= 0). Ribbon half-width may touch the border for a continuous corner connection.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start",
+          "original": [
+            4.0,
+            1018.0
+          ],
+          "parentV1_5": [
+            3.0,
+            1021.0
+          ],
+          "derivedV1_8": [
+            3.0,
+            1021.0
+          ]
+        },
+        {
+          "landmark": "first-sweep",
+          "original": [
+            84.0,
+            1180.0
+          ],
+          "parentV1_5": [
+            116.0,
+            1173.0
+          ],
+          "derivedV1_8": [
+            149.0,
+            1211.0
+          ]
+        },
+        {
+          "landmark": "outer-return",
+          "original": [
+            110.0,
+            1151.0
+          ],
+          "parentV1_5": [
+            97.0,
+            1131.0
+          ],
+          "derivedV1_8": [
+            151.0,
+            1185.0
+          ]
+        },
+        {
+          "landmark": "inner-return",
+          "original": [
+            206.0,
+            1059.0
+          ],
+          "parentV1_5": [
+            61.0,
+            1135.0
+          ],
+          "derivedV1_8": [
+            108.0,
+            1235.0
+          ]
+        },
+        {
+          "landmark": "end",
+          "original": [
+            112.0,
+            1048.0
+          ],
+          "parentV1_5": [
+            97.0,
+            1043.0
+          ],
+          "derivedV1_8": [
+            15.0,
+            1036.0
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "B10",
+      "sourcePathId": "B10",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_5/B10_corner_loop_bottom_right_v1_5.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B10_corner_loop_bottom_right_v1_8.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B10_corner_loop_bottom_right_v1_8.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "The exact-head KF02 shows the prior corner curl drawn over photo content as a small concentric spiral. This derivative preserves the corner-local shape, moves the broad sweep outside the frozen rounded-photo bounds, and gives each side a distinct open return.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; every sampled centerline point remains outside the photo area (signed distance >= 0). Ribbon half-width may touch the border for a continuous corner connection.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start",
+          "original": [
+            814.0,
+            1194.0
+          ],
+          "parentV1_5": [
+            996.0,
+            1038.0
+          ],
+          "derivedV1_8": [
+            996.0,
+            1038.0
+          ]
+        },
+        {
+          "landmark": "first-sweep",
+          "original": [
+            982.0,
+            1099.0
+          ],
+          "parentV1_5": [
+            907.0,
+            1184.0
+          ],
+          "derivedV1_8": [
+            860.0,
+            1208.0
+          ]
+        },
+        {
+          "landmark": "outer-return",
+          "original": [
+            961.0,
+            1155.0
+          ],
+          "parentV1_5": [
+            886.0,
+            1112.0
+          ],
+          "derivedV1_8": [
+            863.0,
+            1182.0
+          ]
+        },
+        {
+          "landmark": "inner-return",
+          "original": [
+            943.0,
+            1017.0
+          ],
+          "parentV1_5": [
+            899.0,
+            1161.0
+          ],
+          "derivedV1_8": [
+            899.0,
+            1234.0
+          ]
+        },
+        {
+          "landmark": "end",
+          "original": [
+            887.0,
+            1084.0
+          ],
+          "parentV1_5": [
+            951.0,
+            1057.0
+          ],
+          "derivedV1_8": [
+            985.0,
+            1037.0
+          ]
+        }
+      ]
+    }
+  ]
+}

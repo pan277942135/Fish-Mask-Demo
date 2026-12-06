@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Bottom-Right Exterior Contact Sweep v1.8</title>
+  <desc>Asymmetric right-bottom return that stays below or outside the frozen photo bounds, with a wider contact loop than the previous inward curl.</desc>
+  <path id="B10" d="M 996 1038 C 1008 1072 1010 1115 998 1152 C 986 1188 960 1210 927 1218 C 895 1226 860 1208 848 1186 C 837 1192 858 1210 874 1194 C 890 1178 878 1176 863 1182 C 850 1188 853 1200 864 1198 C 840 1202 843 1217 870 1223 C 899 1234 934 1226 960 1210 C 989 1193 993 1162 994 1132 C 997 1098 985 1073 985 1037" fill="none" stroke="#91F4FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>
