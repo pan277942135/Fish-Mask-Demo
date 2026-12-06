@@ -15,7 +15,7 @@
       "normalSpecularGain": 0.85,
       "maximumContribution": 0.96,
       "highlightAlphaGain": 0.6,
-      "specularEmissionGain": 0.18
+      "specularEmissionGain": 0.5
     },
     "continuousFlow": {
       "uvTravelPerSecond": 0.12,
@@ -35,16 +35,16 @@
   "boundedEmission": {
     "bodyFormula": "C_premult = A_body * C_water + boundedSpecular + boundedFilament",
     "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
-    "p05EmeraldGain": 0.18,
-    "p06GoldGain": 0.2,
-    "crossSectionSigma": 0.14,
+    "p05EmeraldGain": 0.22,
+    "p06GoldGain": 0.24,
+    "crossSectionSigma": 0.2,
     "centerTravel": 0.22,
     "emeraldArcCycles": 3.0,
     "goldArcCycles": 4.6,
     "emeraldTravelRadiansPerSecond": 2.1,
     "goldTravelRadiansPerSecond": 2.8,
-    "flowFloor": 0.55,
-    "goldSegmentFloor": 0.28,
+    "flowFloor": 0.68,
+    "goldSegmentFloor": 0.4,
     "colorSource": "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO",
     "coverageGate": "B15_TEXTURE_ALPHA_MULTIPLIED_BY_BODY_ENVELOPE_REVEAL_LOCAL_ENERGY_AND_FILAMENT_PROFILE",
     "alphaScaleCoupled": true,
@@ -274,16 +274,17 @@
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
   "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
-  "sourceRevision": "F2.2-optical-profile-v2.0",
+  "sourceRevision": "F2.2-optical-profile-v2.1",
   "profileCalibration": {
-    "basis": "Exact Main 9fd93e188ff40b541947665a76682509cb8b2672, Actions run 47642669739, native KF02 and B02-B10/P01-P08 framebuffer ablations; manual review",
-    "observation": "The 1080x2400 production KF02 has distinct B02-B10 meshes and valid B15 masking, but still reads as a pale narrow cyan frame. P04/Fresnel and the B05/B06 P05/P06 strands have measurable but weak contribution. In the direct display path, specular is mixed into straight RGB and then attenuated by the mesh alpha; the bounded gains therefore share the low B02/B05/B06 opacity. The source-color and geometry passes are active, so the remaining measured gap is optical output energy rather than a missing draw path.",
+    "basis": "Exact Main 508207fc35801e32ac177795b4563e7fb79d6808, Actions run 47648513270, native KF02 and B02-B10/P01-P08 framebuffer ablations; manual review",
+    "observation": "The exact 1080x2400 production KF02 has distinct B02-B10 meshes and valid B15 masking. B15 zero coverage changes zero pixels. P04 and B05/B06 filament passes are present but visually weak: P04 ablation mean local luma delta 2.415, P05 0.229, P06 0.181. The bounded premultiplied output already removes a second alpha attenuation; the next calibration therefore raises only local P04 emission to its existing 0.5 ceiling and brings P05/P06 gains and filament support toward their declared maxima while preserving all coverage, reveal, local-energy, B17 color, alpha-scale and zero-coverage gates.",
     "targetedChanges": [
       "Use the original SVG stroke colors as display-referred material albedos for B02-B06.",
       "Assign the B07/B10 gold source loops an explicit event-gated corner gold material while B08/B09 retain cyan.",
       "Raise L1 body alpha to 0.35 with the F1 L1 cap at 0.38; keep B05/B06 alpha within their existing layer bounds.",
       "Use one premultiplied F2 body blend and keep P04 emission separate from the body alpha while retaining B14/B15/reveal/local-energy gates.",
       "Give P05/P06 a narrow B15-gated filament contribution tinted by the existing material/B17 result; keep per-layer alpha caps unchanged.",
+      "Tune local P04 emission to 0.5, P05/P06 gains to their declared 0.22/0.24 maxima, cross-section sigma to 0.20, flow floor to 0.68 and gold segment floor to 0.40; all remain pass-local and do not raise alpha or emit at zero B15 coverage.",
       "Raise only the post-propagation undercurrent floor from 0.20 to the existing 0.30 shader bound, preserving moving transparent gaps.",
       "Preserve all photo/Orb/recognition geometry, business timing and B15 zero-coverage behavior."
     ],

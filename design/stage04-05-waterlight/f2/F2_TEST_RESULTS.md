@@ -234,3 +234,10 @@ Local validation complete for the v1.3 source geometry and Inspector frame-captu
 - `scripts/create_f2_apk_manifest.py` — PASS on the local candidate: arm64-v8a only, 6 native libraries, 18 model assets, B02-B10 active geometry paths present, signature and APK ZIP valid, BuildConfig source identity matches base Main `9be6041`.
 - Existing Cloud warnings remain: Android SDK XML metadata v4 exceeds this installed parser's v3 support, and `/home/agent/.android/analytics.settings` is not writable. Tasks completed successfully; no local emulator was started.
 - This is source/build evidence only. Hosted API36 shader/framebuffer/Inspector validation and manual G11 review for this candidate remain pending; exact Main `9be6041` still fails G11.
+
+## Local F2.2 optical profile v2.1 candidate — base Main `508207fc35801e32ac177795b4563e7fb79d6808` — 2026-12-06
+
+- Candidate values: P04 specular emission gain 0.50 (declared max), P05/P06 emission gains 0.22/0.24 (declared maxima), filament cross-section sigma 0.20, flow floor 0.68 and gold segment floor 0.40. Coverage, reveal, local-energy, B17 tint, alpha scale and per-layer alpha caps are unchanged; zero B15 coverage still contributes zero emission.
+- `./gradlew --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin` — PASS: 128 JVM/Robolectric tests in 38 XML reports, 0 failures, 0 errors, 0 skipped; AndroidTest Kotlin compile passed. The first attempt encountered a full shared temporary filesystem (315 MB free) and failed Robolectric native-library extraction/temp-directory setup. After removing only downloaded prior-run artifacts from `/tmp`, the full rerun passed.
+- `python3 design/stage04-05-waterlight/f2/tools/sync_f2_runtime_contracts.py` — PASS; source/runtime contracts synchronized. `python3 scripts/verify_f2_runtime_contracts.py` — PASS; 180 runtime assets and four model assets verified; `git diff --check` — PASS.
+- This is local source validation only. Exact-head API36 shader/render, B02-B10/P01-P08 ablations and manual KF02 high-fidelity review are pending. No visual pass is claimed; G11 remains FAIL.
