@@ -375,6 +375,19 @@ def main() -> None:
             "B18 runtime mapping is incomplete")
     require(motion["durationMs"]["orbReleaseToPhotoContact"] == 350,
             "Unexpected F2 Orb-to-contact calibration")
+    spatial_motion = motion.get("spatialRibbonMotion", {})
+    spatial_profiles = spatial_motion.get("profiles", {})
+    required_motion_profiles = {spec["motionProfileId"] for spec in path_specs}
+    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.2" and
+            spatial_motion.get("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" and
+            spatial_motion.get("phaseSource") == "STABLE_PATH_ASSET_PHASE" and
+            set(spatial_profiles) == required_motion_profiles and
+            all(0.75 <= profile["waveCyclesA"] <= 12.0 and
+                1.0 <= profile["waveCyclesB"] <= 16.0 and
+                0.001 <= profile["displacementPhotoW"] <= 0.008
+                for profile in spatial_profiles.values()) and
+            spatial_profiles["SECONDARY_LEFT"] != spatial_profiles["SECONDARY_RIGHT"],
+            "Independent B02-B10 path-motion coordinates, phases or profiles are incomplete")
 
     runtime_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterWaterLightRenderer.kt").read_text()
     scene_source = (ROOT / "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/Tab2WaterWorldSceneRenderer.kt").read_text()
@@ -438,6 +451,16 @@ def main() -> None:
             "F2 display-referred sRGB is still passed through the legacy HDR shoulder")
     require("vCurveU = aArcU.w" in shader_source and "curveProgress" in independent_mesh_source,
             "F2 independent source-curve progress is not passed to the production material shader")
+    require("contracts.spatialRibbonMotionProfiles.getValue(spec.motionProfileId)" in runtime_source and
+            all(f'rProg.setFloat("{uniform}"' in runtime_source for uniform in (
+                "uF2PathMotionPhase", "uF2PathMotionCyclesA", "uF2PathMotionCyclesB",
+                "uF2PathMotionAmplitudePhotoW")) and
+            "uUseF2Material == 1 ? vCurveU : s" in shader_source and
+            "motionCoordinate * 6.28318530718 * waveCyclesA" in shader_source and
+            "motionCoordinate * 6.28318530718 * waveCyclesB" in shader_source and
+            "uF2PathMotionPhase" in shader_source and
+            "uF2PathMotionAmplitudePhotoW" in shader_source,
+            "F2 vertex motion still shares the logical perimeter arc or ignores path-specific phase/profile")
     require("texture(uLayerCoverageTex, f2CoverageUv).r" in shader_source and
             "(f2CoveragePhotoUv - vec2(0.5)) * uF2CoverageFrameScale" in shader_source and
             "edgePhotoUv" in independent_mesh_source and

@@ -929,6 +929,7 @@ class PerimeterWaterLightRenderer(
           val materialSpec = contracts.materials.getValue(spec.materialId)
           val phase = (assets.perimeterPhase(spec.assetId) + (spec.assetId.hashCode().and(0x7fffffff) % 997) / 997f) *
             (2f * PI.toFloat())
+          val spatialMotion = contracts.spatialRibbonMotionProfiles.getValue(spec.motionProfileId)
           val sideSign = when (spec.logicalSide) { "LEFT" -> -1f; "RIGHT" -> 1f; else -> 0f }
           rProg.setInt("uLayerKind", spec.materialLayer)
           rProg.setFloat("uLayerAlphaScale", material.alphaScaleFor(layer))
@@ -952,6 +953,10 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2NormalContribution", if ("B14" in debugOptions.enabledF2TextureAssets) materialSpec.normalContribution * debugOptions.normalScale.coerceIn(0f, 2f) else 0f)
           rProg.setFloat("uF2FresnelF0", materialSpec.fresnelF0)
           rProg.setFloat("uF2LutContribution", if ("B17" in debugOptions.enabledF2TextureAssets) materialSpec.lutContribution else 0f)
+          rProg.setFloat("uF2PathMotionPhase", phase)
+          rProg.setFloat("uF2PathMotionCyclesA", spatialMotion.waveCyclesA)
+          rProg.setFloat("uF2PathMotionCyclesB", spatialMotion.waveCyclesB)
+          rProg.setFloat("uF2PathMotionAmplitudePhotoW", spatialMotion.displacementPhotoW)
           rProg.setFloat("uF2MotionStretch", contracts.motion.stretchAmplitude * debugOptions.localStretchScale.coerceIn(0f, 1.5f))
           rProg.setFloat("uF2MotionRadius", contracts.motion.stretchRadiusNormalizedArc)
           rProg.setFloat("uF2NormalDisplacement", contracts.motion.normalDisplacementPhotoW)
@@ -1060,6 +1065,11 @@ class PerimeterWaterLightRenderer(
                   "materialId" to spec.materialId,
                   "displayAlbedoSrgb" to materialSpec.displayAlbedoSrgb,
                   "sourceTextureMix" to materialSpec.sourceTextureMix,
+                  "motionProfileId" to spec.motionProfileId,
+                  "motionCoordinate" to "INDEPENDENT_SOURCE_NORMALIZED_ARC",
+                  "motionWaveCycles" to listOf(spatialMotion.waveCyclesA, spatialMotion.waveCyclesB),
+                  "motionAmplitudePhotoW" to spatialMotion.displacementPhotoW,
+                  "pathMotionPhaseRadians" to phase,
                   "colorOutputPath" to if (material.directDisplayLdr) "F2_DISPLAY_SRGB_CLAMP" else "HDR_FRAMEBUFFER",
                   "textureResourceId" to listOf("B13", "B14", coverageLane, "B17", "B16"),
                   "textureSlot" to listOf(STAGE_FLOW_TEXTURE_UNIT, STAGE_NORMAL_TEXTURE_UNIT, STAGE_COVERAGE_TEXTURE_UNIT,

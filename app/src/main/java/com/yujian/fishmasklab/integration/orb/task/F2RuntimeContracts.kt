@@ -156,6 +156,7 @@ internal data class F2RuntimeContracts(
   val coverageTextureHeightPx: Float,
   val compositeOrder: List<String>,
   val motion: F2MotionCurveProfile,
+  val spatialRibbonMotionProfiles: Map<String, F2SpatialRibbonMotionProfile>,
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
@@ -165,7 +166,7 @@ internal data class F2RuntimeContracts(
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
       check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.1") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.1") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.2") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
       val bounds = reference.getJSONArray("photoBounds").floatList()
@@ -320,6 +321,22 @@ internal data class F2RuntimeContracts(
         normalDisplacementPhotoW = stretch.getDouble("normalDisplacementPhotoW").toFloat(),
       )
       check(profile.isValid()) { "F2_MOTION_CURVE_PROFILE_INVALID" }
+      val spatialMotion = motion.getJSONObject("spatialRibbonMotion")
+      check(spatialMotion.optString("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" &&
+        spatialMotion.optString("phaseSource") == "STABLE_PATH_ASSET_PHASE"
+      ) { "F2_SPATIAL_RIBBON_MOTION_COORDINATE_INVALID" }
+      val rawSpatialProfiles = spatialMotion.getJSONObject("profiles")
+      val spatialProfiles = rawSpatialProfiles.keys().asSequence().associateWith { profileId ->
+        val raw = rawSpatialProfiles.getJSONObject(profileId)
+        F2SpatialRibbonMotionProfile(
+          waveCyclesA = raw.getDouble("waveCyclesA").toFloat(),
+          waveCyclesB = raw.getDouble("waveCyclesB").toFloat(),
+          displacementPhotoW = raw.getDouble("displacementPhotoW").toFloat(),
+        )
+      }
+      check(spatialProfiles.values.all(F2SpatialRibbonMotionProfile::isValid) &&
+        specs.all { it.motionProfileId in spatialProfiles }
+      ) { "F2_SPATIAL_RIBBON_MOTION_PROFILE_INVALID" }
       return F2RuntimeContracts(
         meshSpecs = specs,
         referenceFrame = F2ReferenceFrame(
@@ -337,6 +354,7 @@ internal data class F2RuntimeContracts(
         coverageTextureHeightPx = coverageTextureSize[1],
         compositeOrder = drawOrder,
         motion = profile,
+        spatialRibbonMotionProfiles = spatialProfiles,
       )
     }
   }
@@ -358,6 +376,17 @@ internal data class F2MotionCurveProfile(
     sideAscendMs in 350..500 && topJoinMs in 100..180 && loopMs in 1050..1600 &&
     rightSidePhaseOffsetMs in 30..80 && stretchAmplitude in 0.15f..0.45f &&
     stretchRadiusNormalizedArc in 0.01f..0.08f && normalDisplacementPhotoW in 0.001f..0.004f
+}
+
+internal data class F2SpatialRibbonMotionProfile(
+  val waveCyclesA: Float,
+  val waveCyclesB: Float,
+  val displacementPhotoW: Float,
+) {
+  fun isValid(): Boolean =
+    waveCyclesA.isFinite() && waveCyclesA in 0.75f..12f &&
+      waveCyclesB.isFinite() && waveCyclesB in 1f..16f &&
+      displacementPhotoW.isFinite() && displacementPhotoW in 0.001f..0.008f
 }
 
 private fun JSONArray.floatList(): List<Float> = (0 until length()).map { getDouble(it).toFloat() }

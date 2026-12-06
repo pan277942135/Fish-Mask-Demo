@@ -610,7 +610,7 @@
       "sourcePath": "f2/F2_MOTION_CURVE_CONTRACT.json",
       "assetPath": "f2/F2_MOTION_CURVE_CONTRACT.json",
       "owner": "TaskEnergyTimelineAdapter",
-      "consumer": "TaskEnergyController",
+      "consumer": "PerimeterWaterLightRenderer + TaskEnergyController",
       "resourceType": "JSON_CONFIG",
       "channelFormat": null,
       "materialSlot": "perimeter.motion_curve_profile",

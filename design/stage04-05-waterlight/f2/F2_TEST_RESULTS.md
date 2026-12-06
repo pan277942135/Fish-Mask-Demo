@@ -185,3 +185,17 @@ Local validation complete for the v1.3 source geometry and Inspector frame-captu
 - The production job failed only in post-run report verification: the collector selected the early snapshot, which intentionally predates the interaction report, so it did not match the separate PASS interaction JSON. I extracted the final JSON from the device log and reran `verify_api36_session_regression.py`; that verification passed.
 - Repair gives the early checkpoint `fish-mask-api36-runtime-flow-report.json` and keeps the completed result at `fish-mask-api36-runtime-report.json`; the shell collector reads final first and falls back to the early checkpoint if the interaction tail times out. Local AndroidTest Kotlin compilation, shell syntax, F2 runtime-contract check and diff check pass.
 - Native-resolution visual job for 17e32e8 is still running at this ledger update; G11 remains FAIL until the actual KF02 is reviewed. The collector repair requires another exact-head hosted run.
+
+## Local v1.10 independent spatial motion candidate — base Main `b41420aa020a9c7fe8bc50ed813ff61aa42465b8`
+
+- JDK21 `:app:testDebugUnitTest` and `:app:compileDebugAndroidTestKotlin` — PASS; 127 tests across 38 XML reports, 0 failures, 0 errors, 0 skipped.
+- `scripts/verify_f2_runtime_contracts.py` and `git diff --check` — PASS; motion contract v1.2 is synchronized and consumed by the production renderer/shader path.
+- Shader spatial deformation now uses each SVG mesh's source-normalized arc and contract-driven path profile. Logical reveal activation and legacy F1 coefficients remain unchanged.
+- This is local source validation only. Exact candidate Main API36 shader compilation/render, Inspector ablations and manual G11 comparison are pending; no visual pass is claimed. F2-G15 remains `USER_DEVICE_QA_PENDING`.
+
+## Exact Main `b41420aa020a9c7fe8bc50ed813ff61aa42465b8` — Actions run `47611301447`
+
+- All five jobs passed: Exact-HEAD compile/JVM/ARM64 APK, API36 four-photo classifier, API36 production R1-R4, native-resolution visual/Inspector, and F2 evidence packaging. Artifacts: evidence `15972656187`, native visual `15971874047`, runtime `15971808966`, classifier `15970944756`, APK `15972046491`, JUnit `15972150099`.
+- Production API36 report reached `FULL_FLOW_CHAIN_CAPTURED`, same-session `snakehead` / `黑鱼` Result Handoff, and published a 34-entry diagnostics ZIP. SHA256 in the run report: `8fdc65d60187301d49f3e80c41043f3ab864502e5499123e0789b10ea8ec94ed`; archive verification passed.
+- Native full-resolution report records 1080×2400 at 420 dpi, host Mesa llvmpipe, all required KF frames, MP4, Inspector and GPU framebuffer ablations. Automated evidence collection passed; manual KF02 comparison still fails G11. Diagnostic support `0.962892`, longest gap `0.009039`, mean local luma delta `12.7151`, and `62.46%` of samples at delta 10 do not meet the 80% diagnostic comparison fraction and do not establish high-fidelity acceptance.
+- The separate local v1.10 candidate uses each independent source-normalized path arc for F2 ambient deformation. It has not been included in run `47611301447`; exact-head API36 validation is pending after the next ordinary Main push.

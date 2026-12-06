@@ -78,53 +78,56 @@
     {
       "id": "API36-DISTINCT-EARLY-AND-FINAL-FLOW-REPORTS",
       "change": "Separate the durable pre-interaction R1-R4 checkpoint from the final full-flow report using distinct MediaStore filenames; the hosted collector prefers the final report and falls back to the early receipt snapshot only if the lifecycle tail does not finish."
+    },
+    {
+      "id": "V1.10-INDEPENDENT-SVG-ARC-SPATIAL-MOTION",
+      "change": "F2 ambient geometry deformation now follows each authored mesh vCurveU (independent source normalized arc) with stable path phase and per-motion-profile frequency/amplitude from F2_MOTION_CURVE_CONTRACT v1.2. Logical perimeter progress still controls reveal/activation; F1/legacy shader coefficients remain unchanged. Exact-head API36 visual validation is pending."
     }
   ],
   "localSoftwareVerification": {
-    "jvmRobolectric": "JDK21 full :app:testDebugUnitTest passed 127 tests across 38 XML reports; 0 failures, errors or skips.",
-    "androidTestCompilation": ":app:compileDebugAndroidTestKotlin passed after the bounded API36 lifecycle-tail repair and MediaStore report upsert.",
-    "targetedRuntimeTests": "F2RuntimeContractsTest passed; the current local run reports 3 targeted contract tests.",
-    "runtimeContracts": "fish-mask-f2-mesh-geometry-v1.7 and fish-mask-f2-shader-material-v1.9 design/runtime copies synchronize; scripts/verify_f2_runtime_contracts.py passes.",
-    "sourceDiff": "F2 JSON parses and git diff --check passes. No local emulator was started.",
-    "apkInventory": "The local candidate has not produced a new APK; an exact-head hosted API36 build is pending."
+    "jvmRobolectric": "JDK21 :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin completed successfully on the local candidate based on Main b41420aa020a9c7fe8bc50ed813ff61aa42465b8; 127 tests across 38 XML reports, 0 failures, 0 errors, 0 skipped.",
+    "androidTestCompilation": ":app:compileDebugAndroidTestKotlin passed on the same candidate.",
+    "targetedRuntimeTests": "F2RuntimeContractsTest and profile import coverage passed within the full suite.",
+    "runtimeContracts": "F2_MOTION_CURVE_CONTRACT v1.2 is consumed by F2RuntimeContracts and PerimeterWaterLightRenderer; runtime/design copies synchronize and scripts/verify_f2_runtime_contracts.py passes.",
+    "sourceDiff": "JSON contract parse and git diff --check pass.",
+    "apkInventory": "No APK has yet been built from the uncommitted v1.10 candidate; exact-head hosted build and native API36 render are pending."
   },
   "latestEditsRequireRerun": [
-    "Run exact-head GitHub Actions on the committed Main candidate; verify the full-flow job completes the post-receipt replay/replacement/cancel tail and collects the latest reports.",
-    "Review the new native 1080x2400 KF02 against both frozen references and inspect B02-B10/P01-P08 ablations; G11 remains FAIL until a manual visual review passes.",
-    "Build and retain the exact-head signed ARM64 Debug APK and diagnostics only after the visual candidate is accepted; keep Issue #2 open."
+    "Commit and push the v1.10 candidate to Main using ordinary fast-forward; run exact-head GitHub Actions for JVM/ARM64 APK, API36 classifier, production R1-R4 and Inspector/framebuffer ablations.",
+    "Review the exact candidate native 1080x2400 KF02 and per-mesh/per-material ablations; keep G11 FAIL unless manual comparison passes against both frozen references.",
+    "After visual iteration, retain exact-product-SHA ARM64 APK, manifest and Evidence ZIP; keep Issue #2 open until engineering gates are complete and F2-G15 separately USER_DEVICE_QA_PENDING."
   ],
   "knownUnverified": [
-    "Exact-head API36 capture, shader material bindings, per-mesh/per-pass ablations and full-flow interaction regression for the local v1.9 candidate.",
-    "Manual high-fidelity review of the candidate production KF02 against both frozen reference images.",
-    "Repeated controller milestone bounds and target-hardware GPU performance.",
-    "Final exact-head ARM64 APK/evidence after G11 passes.",
+    "Exact-head API36 shader capture, full-flow interaction regression, framebuffer contribution and manual high-fidelity comparison for the local v1.10 candidate.",
+    "Repeated controller milestone bounds and target-device GPU performance.",
+    "Final exact-head ARM64 APK and Evidence ZIP for any visually accepted production source.",
     "HUAWEI CMS-AL20 real-hardware acceptance."
   ],
   "latestHostedRun": {
-    "runId": "47609678250",
-    "sourceSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
-    "basicJvmArm64": "PASS; exact-head hosted JVM suite and signed ARM64 APK identity/model/native closure passed.",
-    "api36FourPhotoClassifier": "PASS; four real YOLOX detections and four official TFLite calls.",
-    "api36ProductionR1R4": "Production logs contain R1-R4 PASS, a 34-entry diagnostics ZIP, three full photo sessions PASS, replay identity PASS and cancellation reset PASS; job failed only because the collector selected the early report without embedded lifecycle results.",
-    "api36VisualInspectorAndAblations": "IN_PROGRESS at checkpoint update; native-resolution production frame not yet available for manual review.",
-    "evidencePackage": "Basic APK/JUnit artifacts uploaded; API36 evidence collection still running.",
-    "kf02HighFidelity": "PENDING_NATIVE_ARTIFACT; last completed native review remains FAIL.",
-    "evidenceArtifact": "PENDING",
-    "nativeVisualArtifact": "PENDING",
-    "apkArtifact": "15971255529",
-    "productionRuntimeArtifact": "15971395646",
-    "classifierArtifact": "15971331272",
-    "junitArtifact": "15970459415"
+    "runId": "47611301447",
+    "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
+    "status": "ALL_JOBS_SUCCESS",
+    "basicJvmArm64": "PASS; exact Main JDK21 suite and signed ARM64 APK build/checks passed.",
+    "api36FourPhotoClassifier": "PASS_4_OF_4_REAL_DETECTIONS_AND_TFLITE_CALLS",
+    "api36ProductionR1R4": "PASS; same-session receipt chain reached 黑鱼 Result Handoff and exported verified diagnostics ZIP.",
+    "api36VisualInspector": "AUTOMATION_PASS; all mesh/pass ablations and Inspector evidence collected; manual KF02 fidelity review FAIL.",
+    "evidenceArtifact": "15972656187",
+    "nativeVisualArtifact": "15971874047",
+    "productionRuntimeArtifact": "15971808966",
+    "classifierArtifact": "15970944756",
+    "apkArtifact": "15972046491",
+    "junitArtifact": "15972150099",
+    "kf02HighFidelity": "FAIL; support 0.96289 and longest gap 0.00904 are diagnostic only; mean luma delta 12.715 and only 62.46% edge samples reach delta 10. Manual review sees pale regular outline and weak independent colors."
   },
   "latestLocalCandidate": {
-    "basedOnMainSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
+    "basedOnMainSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
+    "motionContract": "fish-mask-f2-motion-curve-v1.2",
+    "rendererChanges": "Each F2 mesh deforms in its own source-normalized arc with stable path phase and per-profile frequency/amplitude; logical reveal remains keyed to s.",
+    "localVerification": "127 JVM/Robolectric tests across 38 XML reports pass (0 failures/errors/skips); AndroidTest Kotlin compilation, runtime contract verifier and diff check pass.",
+    "hostedExactHead": "PENDING_COMMIT_AND_API36",
+    "manualG11": "FAIL_ON_B414_CAPTURE; REQUIRE_EXACT_V1_10_CAPTURE_AND_REVIEW",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.7",
-    "materialContract": "fish-mask-f2-shader-material-v1.9",
-    "rendererChanges": "Source-aligned B02-B06 display albedos; explicit gold/cyan B07-B10 material bindings; bounded B14/P04 optical profile.",
-    "instrumentationChanges": "Publish early R1-R4 receipt snapshot under a distinct filename; publish final report under the verifier canonical name; collect final first with early snapshot as fallback; dispatch interactions through runOnMainSync and preserve progress evidence.",
-    "localVerification": "127 JVM/Robolectric tests / 38 reports pass; targeted F2RuntimeContractsTest, AndroidTest Kotlin compile, F2 runtime-contract verifier and git diff --check pass.",
-    "hostedExactHead": "PENDING_PUSH_AND_API36",
-    "manualG11": "FAIL_UNTIL_NEW_NATIVE_CAPTURE_AND_REVIEW"
+    "materialContract": "fish-mask-f2-shader-material-v1.9"
   },
-  "latestCandidateBaseSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e"
+  "latestCandidateBaseSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8"
 }

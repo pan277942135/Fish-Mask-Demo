@@ -65,7 +65,7 @@ class F2DebugProfileImportTest {
       .put("debugMode", "DEBUG_INSPECTION")
       .put("meshRevision", "F2_MESH_GEOMETRY_CONTRACT_V1.2")
       .put("materialRevision", "F2_SHADER_MATERIAL_CONTRACT_V1.2")
-      .put("motionRevision", "F2_MOTION_CURVE_CONTRACT_V1.1")
+      .put("motionRevision", "F2_MOTION_CURVE_CONTRACT_V1.2")
       .put("sourceCommitSha", "0123456789abcdef0123456789abcdef01234567")
       .put("enabledMeshes", JSONArray().put("B02").put("B04"))
       .put("enabledTextures", JSONArray().put("B13").put("B15_MAIN"))

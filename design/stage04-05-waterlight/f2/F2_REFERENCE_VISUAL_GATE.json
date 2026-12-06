@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47585185516",
-        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+        "run": "47611301447",
+        "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
         "meshIds": [
           "B02",
           "B03",
@@ -29,12 +29,12 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "v1_5Hosted": "PENDING_EXACT_HEAD_API36",
-        "candidateRevision": "v1.6 B02-B04 paths / v1.7 optics; pending exact-head API36"
+        "framebufferMeshAblations": "PASS",
+        "visualCorrespondence": "FAIL_REMAINS_BELOW_REFERENCE"
       },
-      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; v1.5 source repair pending hosted capture; current v1.6/v1.7 candidate has only local source/test evidence",
-      "result": "PARTIAL",
-      "failureReason": "Historical exact-head evidence remains valid for its source revision; the active v1.6/v1.7 candidate has not yet passed exact-head API36 verification."
+      "evidencePath": "Actions 47611301447 native artifact 15971874047; production Inspector wireframe, mapped controls, mesh IDs and per-resource ablations.",
+      "result": "PASS",
+      "failureReason": null
     },
     {
       "id": "V02",
@@ -45,13 +45,14 @@
       "expectedRange": "source cubic flatten error <=0.5 target pixels; no shared centerline substitution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "currentHostedRevision": "v1.4 on exact Main dd61ce0",
-        "mappedControlAndMeshEvidence": "PASS on hosted Inspector",
-        "geometryAndWidthCandidateRevision": "v1.6 B02-B04 geometry with v1.7 optical contract; 126 JVM tests and AndroidTest Kotlin compile PASS; exact-head API36 pending"
+        "currentHostedRevision": "b41420aa; v1.9 source geometry",
+        "mappedControlAndMeshEvidence": "PASS",
+        "manualShapeReview": "FAIL; regular pale frame with tight symmetric corner spirals",
+        "localCandidate": "v1.10 independent source-arc motion; API36 pending"
       },
-      "evidencePath": "Actions 47585185516 native artifact 15961176011 for the last hosted visual, plus current local v1.6 compiler/contracts and 126-test JVM suite",
+      "evidencePath": "Actions 47611301447 native artifact 15971874047; local source candidate is documented but has not yet been rendered.",
       "result": "PARTIAL",
-      "failureReason": "Last hosted v1.4 shape remains insufficiently organic; active v1.6 geometry/v1.7 optics have not yet run through the API36 Renderer."
+      "failureReason": "Independent source paths exist, but current production image remains too regular and pale compared with the frozen reference."
     },
     {
       "id": "V03",
@@ -62,19 +63,17 @@
       "expectedRange": "zero B15 coverage gives zero water-body alpha; authored gaps remain clear; each resource ablation changes only its dependent contribution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47585185516",
-        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+        "run": "47611301447",
+        "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
         "B15ZeroCoverageAndGap": "PASS",
         "B12B13B14B17Contributions": "PASS",
         "B02B10MeshAblations": "PASS",
         "P01P08PassAblations": "PASS",
-        "v1_5GeometryWidthProfiles": "PENDING_EXACT_HEAD_API36",
-        "v1_6GeometryWidthProfiles": "PENDING_EXACT_HEAD_API36",
-        "v1_7Optics": "PENDING_EXACT_HEAD_API36"
+        "perResourceContributionStrength": "WEAK_FOR_B05_B06_P05_P06"
       },
-      "evidencePath": "Actions 47585185516 artifact 15961176011 proves prior B02-B10/P01-P08 contribution; current v1.6/v1.7 candidate requires exact-head pixel comparisons",
+      "evidencePath": "Actions 47611301447 native artifact 15971874047, report f2_gpu_framebuffer_ablation_report.json.",
       "result": "PARTIAL",
-      "failureReason": "Historical exact-head evidence remains valid for its source revision; the active v1.6/v1.7 candidate has not yet passed exact-head API36 verification."
+      "failureReason": "Resource contributions are real, but separate emerald/gold visual strands remain too weak to satisfy G11."
     },
     {
       "id": "V04",
@@ -85,14 +84,14 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47585185516",
-        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+        "run": "47611301447",
+        "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
-        "productionDiagnosticsArtifact": "15960573308",
+        "productionDiagnosticsArtifact": "15971808966",
         "diagnosticZipEntriesVerified": 34,
-        "diagnosticZipSha256": "23928c01c9f11b3a03530cce1dc976d5ba775f4a949ef43459d7fa8295949eea"
+        "resultHandoff": "snakehead / 黑鱼"
       },
-      "evidencePath": "Actions 47585185516 production runtime artifact 15960573308",
+      "evidencePath": "Actions 47611301447 production artifact 15971808966 and native visual artifact 15971874047.",
       "result": "PASS",
       "failureReason": null
     },
@@ -131,8 +130,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47585185516",
-        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
+        "run": "47611301447",
+        "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
         "meshIds": [
           "B02",
           "B03",
@@ -145,13 +144,11 @@
           "B10"
         ],
         "geometryFingerprintsCompleteAndDistinct": true,
-        "independentMeshAblations": "PASS",
-        "v1_5Hosted": "PENDING_EXACT_HEAD_API36",
-        "candidateGeometryRevision": "v1.6 B02-B04; pending exact-head API36"
+        "independentMeshAblations": "PASS"
       },
-      "evidencePath": "Actions 47585185516 artifact 15961176011 proves the prior path set; source-geometry fingerprint and ablation evidence for v1.6 awaits exact-head API36",
-      "result": "PARTIAL",
-      "failureReason": "Historical exact-head evidence remains valid for its source revision; the active v1.6/v1.7 candidate has not yet passed exact-head API36 verification."
+      "evidencePath": "Actions 47611301447 native artifact 15971874047; see f2_gpu_framebuffer_ablation_report.json.",
+      "result": "PASS",
+      "failureReason": null
     },
     {
       "id": "V08",
@@ -162,27 +159,20 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "sourceSha": "dd61ce010ad4a5ad1099bb34eb41803f3d575b69",
-        "run": "47585185516",
-        "nativeSizePx": [
-          1080,
-          2400
-        ],
-        "perimeterCoverageFraction": 0.8834443387,
-        "longestUnlitArcFraction": 0.0732635585,
-        "meanLocalLumaDelta": 7.8695249049,
-        "fractionAtLumaDelta10": 0.3739295909,
-        "B03TargetMeanLumaDelta": 0.5617553118,
-        "B04TargetMeanLumaDelta": 0.545404486,
-        "upperCornerMeanLumaDelta": [
-          0.4690450318,
-          0.6282204347
-        ],
-        "manualReview": "FAIL: pale frame, weak exterior strands, oversized fine curl loops; source reference still materially brighter, more separated and more organic."
+        "run": "47611301447",
+        "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
+        "legacyProbe": {
+          "perimeterSupportFraction": 0.9628924833491912,
+          "longestUnlitArcFraction": 0.009039010466222646,
+          "meanLocalLumaDelta": 12.715148334919125,
+          "fractionAtDelta10": 0.6246431969552807,
+          "formerFractionThreshold": 0.8
+        },
+        "manualG11": "FAIL"
       },
-      "evidencePath": "Actions 47585185516 native visual artifact 15961176011; KF02_PERIMETER_COMPLETE.png and f2_gpu_framebuffer_ablation_report.json",
+      "evidencePath": "Actions 47611301447 native artifact 15971874047; KF02_PERIMETER_COMPLETE.png and visual-motion-metrics.json.",
       "result": "FAIL",
-      "failureReason": "Exact dd61 production KF02 still fails manual high-fidelity review; all perimeter support/mesh/ablation PASS results diagnose valid rendering but do not satisfy the reference appearance."
+      "failureReason": "Exact native KF02 manual high-fidelity review fails; continuous perimeter coverage is diagnostic only."
     },
     {
       "id": "V09",
@@ -216,45 +206,52 @@
   },
   "visualClaimsAllowed": false,
   "activeCandidate": {
-    "basedOnMainSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e",
-    "geometry": "v1.7 independent B02-B10 meshes and per-path B15 edge/cross-section anchors retained; no new geometry widening in this calibration.",
+    "basedOnMainSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
+    "geometry": "Production v1.9 source paths retain independent IDs; exact native image remains too regular/pale.",
     "meshContract": "fish-mask-f2-mesh-geometry-v1.7",
-    "materialContract": "fish-mask-f2-shader-material-v1.9: source SVG display albedos, split gold/cyan corner roles, bounded B14/P04 optics.",
-    "localTests": "127 JVM/Robolectric tests / 38 XML reports; targeted F2 contract tests and AndroidTest Kotlin compile pass; static contract check passes.",
-    "exactHeadApi36": "Run 47609678250: classifier passed; native visual job still in progress; final collector repair pending a new exact-head run.",
-    "G11": "FAIL_UNTIL_NEW_NATIVE_CAPTURE_AND_MANUAL_REVIEW"
+    "materialContract": "fish-mask-f2-shader-material-v1.9",
+    "motionContract": "Local v1.10 / fish-mask-f2-motion-curve-v1.2 moves spatial deformation to independent source normalized arc; logical reveal still uses s.",
+    "localTests": "127 JVM/Robolectric tests / 38 reports; AndroidTest Kotlin compilation and runtime contract verifier pass.",
+    "exactHeadApi36": "PENDING_COMMIT_AND_HOSTED_RUN",
+    "G11": "FAIL_UNTIL_MANUAL_REVIEW_OF_EXACT_V1_10_CAPTURE"
   },
   "lastExactHeadVisualOutcome": {
-    "run": "47604742656",
-    "sourceSha": "e42a92086ac2f7bebb97a5838b4b7881b9127695",
-    "nativeArtifact": "15969695605",
+    "run": "47611301447",
+    "sourceSha": "b41420aa020a9c7fe8bc50ed813ff61aa42465b8",
+    "nativeArtifact": "15971874047",
+    "evidenceArtifact": "15972656187",
     "image": "KF02_PERIMETER_COMPLETE.png",
     "nativeSizePx": [
       1080,
       2400
     ],
+    "renderer": "Android Emulator OpenGL ES Translator / Mesa llvmpipe",
+    "densityDpi": 420,
     "diagnostics": {
-      "perimeterSupportFraction": 0.970980019,
-      "longestUnlitArcFraction": 0.0218839201,
-      "meanLocalLumaDelta": 12.4268011893,
-      "fractionMeetingMinimumContrast": 0.6084681256,
+      "perimeterSupportFraction": 0.9628924833491912,
+      "longestUnlitArcFraction": 0.009039010466222646,
+      "meanLocalLumaDelta": 12.715148334919125,
+      "fractionMeetingMinimumContrast": 0.6246431969552807,
       "minimumContrastFractionRequired": 0.8,
       "B15ZeroCoverageMatchesP01Zero": true,
       "B15ZeroCoverageChangedPixels": 0,
       "B03B04MeanLumaDelta": [
-        1.035234379,
-        0.8832683478
+        1.224171332884389,
+        1.044252340317714
       ],
       "B05B06MeanLumaDelta": [
-        0.5757988949,
-        0.5902424269
+        0.6803853958868574,
+        0.6711124164621626
       ],
-      "B14ChangedFraction": 0.0123124158,
-      "P04MeanLumaDelta": 1.786
+      "B14ChangedFraction": 0.01943983207493969,
+      "P05P06MeanLumaDelta": [
+        0.16835783924386002,
+        0.18136641292781483
+      ],
+      "P04MeanLumaDelta": 2.4280202579583303,
+      "legacyCoverageGate": "DIAGNOSTIC_ONLY"
     },
-    "manualReview": "FAIL: thin pale perimeter and weakly separated water ribbons/corner loops remain materially below both references. Coverage and ablation PASS values are diagnostic and do not establish visual fidelity.",
-    "nextAction": "Render and manually compare the source-aligned v1.9 material candidate on exact-head API36; verify the interaction-tail report capture and continue calibration from the new framebuffer evidence.",
-    "inProgressRun": "47609678250",
-    "inProgressSourceSha": "17e32e8bbdf7cf020e9a58ed5afc207b0d5a013e"
+    "manualReview": "FAIL: the production KF02 still reads as a pale, regular cyan rounded frame; the corner spirals are tight and symmetrical; separate emerald/gold strands and local water highlights remain weaker than the frozen reference panel.",
+    "nextAction": "Run exact-head API36 for the local v1.10 source-arc motion candidate, then continue with measured geometry and P05/P06 visual contribution if G11 remains failed."
   }
 }

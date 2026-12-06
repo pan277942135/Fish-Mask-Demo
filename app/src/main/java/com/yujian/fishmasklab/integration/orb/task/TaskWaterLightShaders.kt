@@ -462,6 +462,10 @@ uniform float uF2WidthScale;
 uniform float uF2BaseWidthPhotoW;
 uniform float uF2FlowOscillationScale;
 uniform float uF2AmbientDisplacementPhotoW;
+uniform float uF2PathMotionPhase;
+uniform float uF2PathMotionCyclesA;
+uniform float uF2PathMotionCyclesB;
+uniform float uF2PathMotionAmplitudePhotoW;
 uniform int uUseF2Material;
 uniform vec2 uFboSize;
 
@@ -491,8 +495,14 @@ void main() {
 
     // Continuous organic liquid undulation strictly OUTWARD (u == 0 inner edge stays locked on boundary!)
     float flowClock = uFlowTime * (uUseF2Material == 1 ? uF2FlowOscillationScale : 1.0);
-    float w1 = sin(s * 24.0 - flowClock * 2.35 + uSideSign * 0.85);
-    float w2 = cos(s * 41.0 - flowClock * 3.40 - uSideSign * 1.40);
+    // F2 spatial deformation follows each authored SVG's own normalized arc and stable asset phase.
+    // The logical perimeter progress s remains the sole reveal/activation coordinate below.
+    float motionCoordinate = uUseF2Material == 1 ? vCurveU : s;
+    float motionPhase = uUseF2Material == 1 ? uF2PathMotionPhase : 0.0;
+    float waveCyclesA = uUseF2Material == 1 ? uF2PathMotionCyclesA : (24.0 / 6.28318530718);
+    float waveCyclesB = uUseF2Material == 1 ? uF2PathMotionCyclesB : (41.0 / 6.28318530718);
+    float w1 = sin(motionCoordinate * 6.28318530718 * waveCyclesA - flowClock * 2.35 + uSideSign * 0.85 + motionPhase);
+    float w2 = cos(motionCoordinate * 6.28318530718 * waveCyclesB - flowClock * 3.40 - uSideSign * 1.40 + motionPhase * 1.37);
     float organicWave = 0.5 + 0.5 * (0.65 * w1 + 0.35 * w2);
     vWave = organicWave;
 
@@ -505,7 +515,8 @@ void main() {
         flutterPx = u * uPhotoWidthPx * 0.0024 * w2;
     }
     if (uUseF2Material == 1) {
-        flutterPx = u * uPhotoWidthPx * uF2AmbientDisplacementPhotoW * (w1 * 0.65 + w2 * 0.35);
+        float pathAmplitude = min(uF2PathMotionAmplitudePhotoW, uF2AmbientDisplacementPhotoW);
+        flutterPx = u * uPhotoWidthPx * pathAmplitude * (w1 * 0.65 + w2 * 0.35);
     }
 
     // Never push inward past the photo boundary (clamp negative outward flutter tightly)

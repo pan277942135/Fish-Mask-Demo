@@ -59,6 +59,15 @@ class F2RuntimeContractsTest {
       contracts.compositeOrder)
     assertEquals(350L, contracts.motion.contactMs)
     assertEquals(45L, contracts.motion.rightSidePhaseOffsetMs)
+    assertEquals(setOf("PERIMETER_MAIN", "SECONDARY_LEFT", "SECONDARY_RIGHT", "EMERALD_LEFT", "GOLD_RIGHT",
+      "CORNER_TOP_LEFT", "CORNER_TOP_RIGHT", "CORNER_BOTTOM_LEFT", "CORNER_BOTTOM_RIGHT"),
+      contracts.spatialRibbonMotionProfiles.keys)
+    assertEquals(6.0f, contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN").waveCyclesA, 0.000001f)
+    assertEquals(9.0f, contracts.spatialRibbonMotionProfiles.getValue("SECONDARY_LEFT").waveCyclesB, 0.000001f)
+    assertNotEquals(
+      contracts.spatialRibbonMotionProfiles.getValue("SECONDARY_LEFT"),
+      contracts.spatialRibbonMotionProfiles.getValue("SECONDARY_RIGHT"),
+    )
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B13"])
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B14"])
     assertEquals("LOGICAL_EDGE_ARC_AND_MESH_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B15"])
@@ -128,6 +137,11 @@ class F2RuntimeContractsTest {
     assertTrue(ldrOutput.contains("outRgb = mix(outRgb, vec3(1.0), f2OpticalHighlight);"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2AmbientDisplacementPhotoW"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2FlowOscillationScale"))
+    assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uUseF2Material == 1 ? vCurveU : s"))
+    assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2PathMotionPhase"))
+    assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2PathMotionCyclesA"))
+    assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2PathMotionCyclesB"))
+    assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2PathMotionAmplitudePhotoW"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains(
       "vCoverageWidthPx = aCoverageWidthPx * (uUseF2Material == 1 ? uF2WidthScale : 1.0)"
     ))
