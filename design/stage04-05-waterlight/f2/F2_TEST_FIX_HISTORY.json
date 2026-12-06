@@ -238,6 +238,12 @@
       "failure": "Exact 64503b2 KF02 had an almost invisible corner glint. TASK_SPARKLE_FRAG applied its direct-display HDR shoulder to display-referred B11 atlas/glint values, mapping white 1.0 to 0.6897 before alpha blending.",
       "fix": "Clamp only the B11 atlas plus generated star-glint branch to display sRGB; retain the existing soft tone fit for other particle kinds. Keep event/progress anchors, B11 atlas cells, alpha and geometry unchanged.",
       "verification": "Local :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin pass (129 tests; 0 failures/errors/skips); F2 runtime verifier, design/runtime material mirror and diff check pass. Exact-head API36 capture and manual G11 review pending."
+    },
+    {
+      "id": "F2-V21-ASYMMETRIC-SIDE-CURVES",
+      "failure": "Exact Main bc85106 native 1080x2400 KF02 still read as a pale regular photo rim; B03/B04 remained weak and too straight. Source review found v2.0 clamped most B03 lateral controls at -24 and linearly compressed B04 excursions; post-propagation undercurrent was 0.06. The first v2.1 target test also referenced a removed v2.0 SVG start point.",
+      "fix": "Create versioned v2.1 B03/B04 derivatives that restore unequal authored lateral cadence within the measured exterior bands; raise only the B02-B04 post-propagation minimum to 0.14 while preserving B15 multiplicative gating, local moving windows, zero-coverage gaps, receipts, and renderer ownership. Update active runtime manifest, parser and source-edit test.",
+      "verification": "F2 contract verifier passes; locked asset/model verifier passes (180 runtime assets, 4 model assets); APK manifest Python tests pass 3/3; full JVM/Robolectric suite passes 129 tests across 38 reports with 0 failures/errors/skips; AndroidTest Kotlin compilation and targeted F2 geometry/contract tests pass. Exact-head API36 capture and manual G11 review are pending."
     }
   ]
 }

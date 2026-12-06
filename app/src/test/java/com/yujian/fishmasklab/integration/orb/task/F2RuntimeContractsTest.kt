@@ -33,10 +33,10 @@ class F2RuntimeContractsTest {
       contracts.meshSpecs.map { it.assetId }.toSet())
     assertEquals("B02_main_perimeter_ribbon_v1_7.svg", contracts.meshSpecs.single { it.assetId == "B02" }.sourcePath.substringAfterLast('/'))
     assertEquals("F2.1-reference-derived-v1.7", contracts.meshSpecs.single { it.assetId == "B02" }.sourceRevision)
-    assertEquals("B03_secondary_ribbon_left_v2_0.svg", contracts.meshSpecs.single { it.assetId == "B03" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v2.0", contracts.meshSpecs.single { it.assetId == "B03" }.sourceRevision)
-    assertEquals("B04_secondary_ribbon_right_v2_0.svg", contracts.meshSpecs.single { it.assetId == "B04" }.sourcePath.substringAfterLast('/'))
-    assertEquals("F2.1-reference-derived-v2.0", contracts.meshSpecs.single { it.assetId == "B04" }.sourceRevision)
+    assertEquals("B03_secondary_ribbon_left_v2_1.svg", contracts.meshSpecs.single { it.assetId == "B03" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v2.1", contracts.meshSpecs.single { it.assetId == "B03" }.sourceRevision)
+    assertEquals("B04_secondary_ribbon_right_v2_1.svg", contracts.meshSpecs.single { it.assetId == "B04" }.sourcePath.substringAfterLast('/'))
+    assertEquals("F2.1-reference-derived-v2.1", contracts.meshSpecs.single { it.assetId == "B04" }.sourceRevision)
     assertEquals("B07_corner_loop_top_left_v1_9.svg", contracts.meshSpecs.single { it.assetId == "B07" }.sourcePath.substringAfterLast('/'))
     assertEquals("B08_corner_loop_top_right_v1_9.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
     assertEquals("B09_corner_loop_bottom_left_v1_9.svg", contracts.meshSpecs.single { it.assetId == "B09" }.sourcePath.substringAfterLast('/'))
@@ -79,7 +79,7 @@ class F2RuntimeContractsTest {
     val postVisibility = contracts.postPropagationVisibility
     assertEquals(setOf("B02", "B03", "B04"), postVisibility.enabledAssetIds)
     assertEquals("INDEPENDENT_SOURCE_NORMALIZED_ARC", postVisibility.coordinate)
-    assertEquals(0.06f, postVisibility.minimumVisibility, 0.000001f)
+    assertEquals(0.14f, postVisibility.minimumVisibility, 0.000001f)
     val mainMotion = contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN")
     val activeAtZero = postVisibility.activeIntervals(
       flowTimeSec = 0f, phaseRadians = 0.4f,
@@ -96,7 +96,7 @@ class F2RuntimeContractsTest {
     val visibilitySamples = (0..512).map { index ->
       postVisibility.envelope(index / 512f, 0f, 0.4f, mainMotion.waveCyclesA, mainMotion.waveCyclesB)
     }
-    assertTrue("the moving energy window must retain its bounded transparent undercurrent", visibilitySamples.min() >= 0.06f)
+    assertTrue("the moving energy window must retain its bounded transparent undercurrent", visibilitySamples.min() >= 0.14f)
     assertTrue("bright intervals must remain distinct from the undercurrent", visibilitySamples.max() > 0.60f)
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B13"])
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B14"])

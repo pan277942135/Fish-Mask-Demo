@@ -207,7 +207,7 @@ internal data class F2RuntimeContracts(
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
-      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.0") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.1") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v2.1") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" &&
         material.optString("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA"
@@ -220,7 +220,7 @@ internal data class F2RuntimeContracts(
         composite.optString("blendMode") == material.optString("blendMode") &&
         composite.optString("legacyBlendModeRestoredAfterF2Mesh") == "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
       ) { "F2_COMPOSITE_ALPHA_BLEND_CONTRACT_INVALID" }
-      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.5") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.6") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
       val bounds = reference.getJSONArray("photoBounds").floatList()

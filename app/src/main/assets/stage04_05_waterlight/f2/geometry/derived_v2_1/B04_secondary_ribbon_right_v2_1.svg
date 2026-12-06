@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Right Secondary Water Ribbon v1.7</title>
+  <desc>Separated right secondary current derived from v1.7. A bounded tanh remap expands its center control-point excursions while keeping the authored side curve within the native right-screen margin.</desc>
+  <path id="B04" d="M 1010.346 140 C 1014.75 184 1029.175 222 1026.051 274 C 1018.843 320 1010.095 357 1010.161 408 C 1010.243 454 1025.25 491 1029.175 538 C 1029.958 582 1021.726 617 1010.346 654 C 1010.042 695 1011.711 739 1024.811 778 C 1029.905 818 1030 861 1023.863 903 C 1011.711 937 1010 974 1010.473 1018 C 1012.138 1057 1010.723 1086 1010.042 1102" fill="none" stroke="#34D9EC" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

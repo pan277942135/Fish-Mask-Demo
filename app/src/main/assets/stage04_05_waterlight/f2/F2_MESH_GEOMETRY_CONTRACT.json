@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "fish-mask-f2-mesh-geometry-v2.0",
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v2.1",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v2.0",
+  "sourceRevision": "F2.1-reference-derived-v2.1",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -100,9 +100,9 @@
     },
     {
       "assetId": "B03",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_0/B03_secondary_ribbon_left_v2_0.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_1/B03_secondary_ribbon_left_v2_1.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v2.0",
+      "sourceRevision": "F2.1-reference-derived-v2.1",
       "logicalSide": "LEFT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -112,9 +112,9 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.0.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
       "coverageLaneOffsetTexturePx": 9.5,
-      "coverageMappingRationale": "The v2.0 visual centerline is separated from B02; B15 remains multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
+      "coverageMappingRationale": "The v2.1 centerline restores the authored unequal side bends within the v2.0 measured exterior band; B15 is still multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
       "widthProfile": [
         0.42,
         1.18,
@@ -130,9 +130,9 @@
     },
     {
       "assetId": "B04",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_0/B04_secondary_ribbon_right_v2_0.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_1/B04_secondary_ribbon_right_v2_1.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v2.0",
+      "sourceRevision": "F2.1-reference-derived-v2.1",
       "logicalSide": "RIGHT",
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
@@ -142,9 +142,9 @@
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.0.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
       "coverageLaneOffsetTexturePx": 9.5,
-      "coverageMappingRationale": "The v2.0 visual centerline is separated from B02; B15 remains multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
+      "coverageMappingRationale": "The v2.1 centerline restores the authored unequal side bends within the v2.0 measured exterior band; B15 is still multiplicatively sampled from the nearest logical edge arc plus the measured 9.5 px secondary-lane offset.",
       "widthProfile": [
         0.6,
         1.62,
@@ -340,13 +340,13 @@
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v2.0",
+    "version": "F2.1-reference-derived-v2.1",
     "originalsPreserved": true,
     "v1_1HistoryPreserved": true,
     "v1_2HistoryPreserved": true,
     "v1_3HistoryPreserved": true,
     "v1_4HistoryPreserved": true,
-    "runtimeDirectory": "derived_v1_7 B02; derived_v2_0 B03-B04; derived_v1_9 B07-B10; derived_v1_1 B05; derived_v1_2 B06",
+    "runtimeDirectory": "derived_v1_7 B02; derived_v2_1 B03-B04; derived_v1_9 B07-B10; derived_v1_1 B05; derived_v1_2 B06",
     "activeDerivationRecords": [
       "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
@@ -357,9 +357,10 @@
       "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
-      "F2_DERIVED_GEOMETRY_DELTA_V2.0.json"
+      "F2_DERIVED_GEOMETRY_DELTA_V2.0.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V2.1.json"
     ],
-    "purpose": "Use exact Main f7abfec native KF02 and per-sample ribbon-width measurements to separate B03/B04 from B02 without changing logical B15 activation, materials, receipts, and single-renderer ownership.",
+    "purpose": "Restore the separated B03/B04 side curves’ authored asymmetry after the exact bc85106 API36 KF02 still read as near-straight weak side strands; keep B15 mapping, material ownership and independent mesh buffers unchanged.",
     "v1_5HistoryPreserved": true,
     "v1_6HistoryPreserved": true,
     "v1_7HistoryPreserved": true,
@@ -389,7 +390,8 @@
         1002.0,
         1200.0
       ]
-    }
+    },
+    "v2_0HistoryPreserved": true
   },
   "coverageRemap": {
     "scope": [
@@ -483,6 +485,35 @@
       "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
       "basedOnMainSha": "f7abfec6af6d8ee79ed64104fe7bd90c5623ce64",
       "visualClaimsAllowed": false
+    },
+    "latestReview": {
+      "mainSha": "bc85106f4da33e0eaa77e149101e75bebfe1ca1d",
+      "actionsRun": "47686280183",
+      "nativeArtifact": "16002954346",
+      "capture": "1080x2400 production KF02_PERIMETER_COMPLETE, PerimeterWaterLightRenderer, Android Emulator llvmpipe",
+      "manualFinding": "G11 FAIL; the image remains a pale regular photo frame and B03/B04 side ribbons are too straight and weak.",
+      "diagnostics": {
+        "B03TargetChangedFraction": 0.0459289285,
+        "B03TargetMeanAbsoluteLumaDelta": 0.6542811669,
+        "B04TargetChangedFraction": 0.0517310627,
+        "B04TargetMeanAbsoluteLumaDelta": 0.7223295402,
+        "postPropagationMinimumVisibility": 0.06,
+        "automatedVerifier": "PASS; not a visual pass"
+      },
+      "rootCause": "v2.0 clamped most inward B03 control points to x=-24 and linearly compressed all B04 excursions to a 20-unit band. The local moving energy undercurrent floor was 0.06, so most supported pixels remained faint."
+    },
+    "v2_1Candidate": {
+      "revision": "F2.1-side-ribbon-shape-v2.1",
+      "basedOnMainSha": "bc85106f4da33e0eaa77e149101e75bebfe1ca1d",
+      "derivation": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
+      "B03": "restore formerly clamped control-point excursions outward with a bounded reflection transform; retain x<=-24",
+      "B04": "bounded tanh remap of the parent control points inside the existing 1010..1030 right-margin band",
+      "crossSectionPhotoW": {
+        "B03": 0.022,
+        "B04": 0.022
+      },
+      "exactHeadApi36": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
+      "visualGate": "PENDING; do not claim G11"
     }
   },
   "crossSectionCalibrationHistory": [

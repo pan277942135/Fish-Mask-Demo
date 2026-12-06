@@ -102,8 +102,8 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.0",
-            "F2 mesh contract must include the separated v2.0 side ribbons, independent B15 sampling, and compact corner curls")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.1",
+            "F2 mesh contract must include the v2.1 asymmetric side ribbons, independent B15 sampling, and compact corner curls")
     require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.1",
             "F2 material contract must declare pulsed P04 highlights, profiled P05/P06 emission and independent B15 lane UVs")
     require(material.get("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" and
@@ -225,6 +225,18 @@ def main() -> None:
                 "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged",
                 "v1_9HistoryIsUnchanged")),
             "v2.0 must preserve every prior revision and override only B03/B04")
+    delta_v21_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V2.1.json"
+    require(delta_v21_path.is_file(), "Missing exact-head-render-driven v2.1 side-curve shape revision")
+    delta_v21 = json.loads(delta_v21_path.read_text(encoding="utf-8"))
+    derivations_v21 = {row["assetId"]: row for row in delta_v21["derivations"]}
+    require(delta_v21.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V2.0.json" and
+            set(derivations_v21) == {"B03", "B04"} and
+            all(delta_v21["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
+                "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged",
+                "v1_9HistoryIsUnchanged", "v2_0HistoryIsUnchanged")),
+            "v2.1 must preserve all prior geometry history and override only B03/B04")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -319,6 +331,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v2.0",
                     f"{spec['assetId']} is not a declared v2.0 side-ribbon separation override")
             derivation = derivations_v20[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.1.json":
+            require(spec["assetId"] in {"B03", "B04"} and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v2.1",
+                    f"{spec['assetId']} is not a declared v2.1 asymmetric side-ribbon override")
+            derivation = derivations_v21[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -408,7 +425,7 @@ def main() -> None:
             height = max(point[1] for point in samples) - min(point[1] for point in samples)
             require(width <= 110.0 and height <= 110.0,
                     f"{spec['assetId']} v1.9 corner curl exceeds the measured compact ROI: {width}x{height}")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.0.json":
             require(correspondence and all(
                 row["assetId"] == spec["assetId"] and
                 len(row["parentV1_7"]) == 2 and len(row["derivedV2_0"]) == 2 and
@@ -423,6 +440,24 @@ def main() -> None:
                 require(all(1010.0 <= point[0] <= 1030.0 for point in control_pairs) and
                         spec["baseWidthPhotoW"] == 0.022,
                         "B04 v2.0 must retain its measured exterior separation within the native right margin")
+        else:
+            require(correspondence and all(
+                row["assetId"] == spec["assetId"] and
+                len(row["parentV1_7"]) == 2 and len(row["derivedV2_1"]) == 2 and
+                tuple(float(value) for value in row["derivedV2_1"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v2.1 correspondence must identify actual SVG control points")
+            x_values = [point[0] for point in control_pairs]
+            if spec["assetId"] == "B03":
+                require(max(x_values) <= -24.0 and min(x_values) >= -60.0 and
+                        len({round(value, 2) for value in x_values}) >= 18 and
+                        spec["baseWidthPhotoW"] == 0.022,
+                        "B03 v2.1 must retain the v2.0 clearance band while restoring the source curve's uneven control-point cadence")
+            else:
+                require(min(x_values) >= 1010.0 and max(x_values) <= 1030.0 and
+                        len({round(value, 2) for value in x_values}) >= 18 and
+                        spec["baseWidthPhotoW"] == 0.022,
+                        "B04 v2.1 must expand the authored right-side bends without exceeding its measured native margin")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
@@ -593,7 +628,7 @@ def main() -> None:
     spatial_profiles = spatial_motion.get("profiles", {})
     required_motion_profiles = {spec["motionProfileId"] for spec in path_specs}
     post_visibility = motion.get("postPropagationVisibility", {})
-    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.5" and
+    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.6" and
             spatial_motion.get("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" and
             spatial_motion.get("phaseSource") == "STABLE_PATH_ASSET_PHASE" and
             set(spatial_profiles) == required_motion_profiles and
@@ -607,7 +642,7 @@ def main() -> None:
             post_visibility.get("phaseSource") == "MATERIAL_FLOW_CLOCK_PLUS_STABLE_PATH_ASSET_PHASE" and
             abs(post_visibility.get("primaryWeight", 0.0) + post_visibility.get("secondaryWeight", 0.0) - 1.0) < 1e-6 and
             0.0 < post_visibility.get("transitionWidth", 0.0) <= 0.6 and
-            post_visibility.get("minimumVisibility") == 0.06 and
+            post_visibility.get("minimumVisibility") == 0.14 and
             post_visibility.get("preserveEventLocalBloom") is True,
             "Independent B02-B10 path-motion coordinates, phases or profiles are incomplete")
 
