@@ -77,7 +77,7 @@
       "materialId": "ICE_WATER_BODY",
       "materialLayer": 0,
       "coverageTexture": "main_l.png",
-      "baseWidthPhotoW": 0.034,
+      "baseWidthPhotoW": 0.038,
       "widthVariation": 0.55,
       "endTaper": 0.0,
       "motionProfileId": "PERIMETER_MAIN",
@@ -107,7 +107,7 @@
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.032,
+      "baseWidthPhotoW": 0.036,
       "widthVariation": 0.8,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_LEFT",
@@ -137,7 +137,7 @@
       "materialId": "SECONDARY_ICE_WATER",
       "materialLayer": 0,
       "coverageTexture": "secondary_l.png",
-      "baseWidthPhotoW": 0.032,
+      "baseWidthPhotoW": 0.036,
       "widthVariation": 0.78,
       "endTaper": 0.08,
       "motionProfileId": "SECONDARY_RIGHT",
@@ -167,7 +167,7 @@
       "materialId": "EMERALD_FILAMENT",
       "materialLayer": 1,
       "coverageTexture": "emerald_l.png",
-      "baseWidthPhotoW": 0.010,
+      "baseWidthPhotoW": 0.014,
       "widthVariation": 0.4,
       "endTaper": 0.12,
       "motionProfileId": "EMERALD_LEFT",
@@ -197,7 +197,7 @@
       "materialId": "GOLD_FILAMENT",
       "materialLayer": 2,
       "coverageTexture": "gold_l.png",
-      "baseWidthPhotoW": 0.008,
+      "baseWidthPhotoW": 0.012,
       "widthVariation": 0.36,
       "endTaper": 0.18,
       "motionProfileId": "GOLD_RIGHT",
@@ -413,5 +413,66 @@
     "corners": "B07-B10 use event-activated mesh support and do not sample B15",
     "laneOffsetDirection": "INWARD_ALONG_PROJECTED_LOGICAL_EDGE_NORMAL_IN_MASK_TEXEL_SPACE"
   },
-  "materialBindingRevision": "F2.2-local-contrast-profile-v2.2"
+  "materialBindingRevision": "F2.2-local-contrast-profile-v2.2",
+  "crossSectionCalibration": {
+    "revision": "F2.1-local-support-v1.11",
+    "basis": {
+      "mainSourceSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+      "actionsRun": "47657642299",
+      "nativeArtifact": "15991733130",
+      "capture": "1080x2400 exact-head KF02, PerimeterWaterLightRenderer, llvmpipe",
+      "manualFinding": "G11 FAIL; water body remains a narrow cyan outline, secondary and strand layers have insufficient visible support.",
+      "ablationMeanLumaDelta": {
+        "B03": 1.5426617485,
+        "B04": 1.4186547304,
+        "B05": 2.2939776786,
+        "B06": 2.0707363089
+      }
+    },
+    "adjustments": {
+      "B02": {
+        "previous": 0.034,
+        "current": 0.038,
+        "reason": "broaden the translucent ice ribbon while staying below the 0.04 mesh parser bound"
+      },
+      "B03": {
+        "previous": 0.032,
+        "current": 0.036,
+        "reason": "increase independent left water-ribbon support"
+      },
+      "B04": {
+        "previous": 0.032,
+        "current": 0.036,
+        "reason": "increase independent right water-ribbon support"
+      },
+      "B05": {
+        "previous": 0.01,
+        "current": 0.014,
+        "reason": "increase B15-supported emerald mesh cross-section"
+      },
+      "B06": {
+        "previous": 0.008,
+        "current": 0.012,
+        "reason": "increase B15-supported gold mesh cross-section"
+      }
+    },
+    "constraints": [
+      "Preserve independent B02-B10 source paths and GPU ranges.",
+      "Preserve B15 alpha multiplicatively and zero-coverage equivalence.",
+      "Keep all path widths <= 0.04 PhotoW.",
+      "No shader-only coverage, fixed mask, or fake receipt."
+    ],
+    "candidate": {
+      "basedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+      "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
+      "widthsPhotoW": {
+        "B02": 0.038,
+        "B03": 0.036,
+        "B04": 0.036,
+        "B05": 0.014,
+        "B06": 0.012
+      },
+      "reason": "Exact fc14 frame still shows weak separate ribbons/filaments; enlarge the independent cross-sections while keeping every B02-B10 path identity, authored source path and B15 multiplicative gate."
+    }
+  }
 }

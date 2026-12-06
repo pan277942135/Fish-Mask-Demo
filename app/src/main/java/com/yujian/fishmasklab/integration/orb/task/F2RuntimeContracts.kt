@@ -144,7 +144,7 @@ internal data class F2BoundedEmissionProfile(
   fun isValid(): Boolean =
     p05EmeraldGain.isFinite() && p05EmeraldGain in 0f..0.50f &&
       p06GoldGain.isFinite() && p06GoldGain in 0f..0.55f &&
-      crossSectionSigma.isFinite() && crossSectionSigma in 0.08f..0.28f &&
+      crossSectionSigma.isFinite() && crossSectionSigma in 0.08f..0.50f &&
       centerTravel.isFinite() && centerTravel in 0.05f..0.32f &&
       emeraldArcCycles.isFinite() && emeraldArcCycles in 1f..8f &&
       goldArcCycles.isFinite() && goldArcCycles in 1f..8f &&
@@ -280,8 +280,15 @@ internal data class F2RuntimeContracts(
           2 -> PerimeterWaterLightMaterial.FROZEN_CAP_L3_ALPHA
           else -> 0f
         }
-        spec.baseAlpha.isFinite() && spec.baseAlpha in 0.08f..0.38f &&
-          spec.alphaMax.isFinite() && spec.baseAlpha <= spec.alphaMax && spec.alphaMax <= frozenLayerCap
+        val f2BaseAlphaRange = when (spec.layer) {
+          0 -> 0.12f..0.35f
+          1 -> 0.12f..0.30f
+          2 -> 0.08f..0.22f
+          else -> 1f..0f
+        }
+        spec.baseAlpha.isFinite() && spec.baseAlpha in f2BaseAlphaRange &&
+          spec.alphaMax.isFinite() && spec.baseAlpha <= spec.alphaMax && spec.alphaMax <= frozenLayerCap &&
+          spec.refractionScalePxAtPhotoW918.isFinite() && spec.refractionScalePxAtPhotoW918 in 0.6f..2.5f
       }) { "F2_MATERIAL_ALPHA_PROFILE_INVALID" }
       val optical = material.getJSONObject("opticalProfile")
       val edge = optical.getJSONObject("crossSectionEdge")

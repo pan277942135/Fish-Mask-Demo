@@ -642,3 +642,16 @@ Next: push the reviewed Main candidate by ordinary fast-forward, verify the comp
 - Exact-head API36 validation of the new optical candidate is pending. No visual pass is claimed; F2-G11 remains FAIL and HUAWEI acceptance remains `USER_DEVICE_QA_PENDING`.
 
 Next: commit this contract-driven candidate on `main` with ordinary fast-forward, run the exact-head API36 matrix, inspect the native KF02 and per-pass ablations, then continue tuning from the captured pixels until the visual hard gates pass. Keep Issue #2 and the Persistent Goal open.
+
+
+## F2 exact-head update — `9d797e6` visual diagnosis, `fc14cfc` candidate running
+
+Actions run `47652627952` completed all five exact-head jobs for Main `9d797e6da091ac3e07fa25abb8e0d9db6bb04fd9`: signed ARM64 APK, API36 4/4 classifier, same-session production R1–R4 / Result Handoff / 34-entry diagnostics ZIP, native Inspector and 33 framebuffer ablations, and evidence package. Manual review of the native 1080×2400 KF02 still **fails F2-G11**: thin regular cyan perimeter, weak separate emerald/gold strands and weak local glints. P05/P06/P07 mean luma deltas were 0.264/0.215/0.029; B15 zero coverage matched P01 body-off. These are diagnostics, not a fidelity score.
+
+Main candidate `fc14cfc19dd0adc3c5913a08e2a18eace756cc66` strengthens B03–B06 independent mesh material support, per-material emerald/gold contrast, P05/P06 bounded emission, local refraction and receipt-gated P07 side glints. Frozen layer alpha and B15-zero gates remain. Local JDK21 suite passed 128/128; AndroidTest Kotlin compile, F2 runtime-contract check and diff check passed. Exact-head hosted run `47657642299` is in progress. Keep Issue #2 open and G15 `USER_DEVICE_QA_PENDING`.
+
+## F2 exact-head `fc14cfc` result and next calibration — 2026-12-06
+
+Actions `47657642299` passed all five jobs on Main `fc14cfc19dd0adc3c5913a08e2a18eace756cc66`: exact-source build/ARM64 package, 4/4 real-model classifier, same-session production R1–R4 and Result Handoff with verified diagnostic ZIP, native Renderer/Inspector with 33 ablations, and evidence archive. Artifacts: APK `15991223217`, runtime `15991511615`, native `15991733130`, evidence `15991603547`, classifier `15991701716`, JUnit `15990659265`. Manual KF02 review still fails G11; the border remains regular cyan and the separate jade/gold strands and glints lack sufficient presence.
+
+The local follow-up clamps P01 alpha/refraction to the F2 ranges, widens independent B02–B06 support and raises P05/P06 emission only to their declared bounds. A first full suite run found one stale expected-alpha assertion; after repair, 128/128 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 runtime verification, JSON mirror parity, and diff checks pass. The follow-up still needs its own exact-head visual/ablation run. Keep Issue #2 open, keep G11 failed until the images pass manual reference comparison, and keep G15 `USER_DEVICE_QA_PENDING`.

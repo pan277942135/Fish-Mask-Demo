@@ -101,63 +101,49 @@
     "candidateApk": "PASS on local Main commit b5e514454b457ada452306b055c157d39992aebd: signed ARM64-only Debug APK, v2 signature, 180 locked runtime assets and 4 model assets verified; size 100468711 bytes; APK SHA256 b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35. Exact-host API36 render is still pending."
   },
   "latestEditsRequireRerun": [
-    "Commit the orientation-aware live-photo X/Y offset mapping and its regression on main using an ordinary fast-forward push.",
-    "Run exact-head Hosted API36 for JVM/ARM64 APK, four-photo classifier, production same-session R1-R4, native Renderer/Inspector framebuffer ablations and evidence packaging.",
-    "Manually inspect the exact candidate KF02 against both frozen references; continue geometry/material repairs until F2-G11 passes.",
-    "Build and deliver the exact accepted ARM64 APK and evidence archive; then continue the queued F1 closeout without treating USER_DEVICE_QA_PENDING as an engineering failure."
+    "Commit the locally validated F2 v2.4/v1.11 renderer/material candidate on main with ordinary fast-forward only.",
+    "Run exact-head Basic/JVM/ARM64, four-photo classifier, production R1-R4, native Inspector/ablation and evidence packaging on the new SHA.",
+    "Download the candidate KF02 and ablation report; continue source-targeted renderer repairs until manual F2-G11 review passes.",
+    "Deliver only the exact candidate APK/evidence identity; continue to report CMS-AL20 as USER_DEVICE_QA_PENDING until user acceptance."
   ],
   "knownUnverified": [
-    "Exact-head API36 render and framebuffer ablations for the local orientation-aware mapping candidate.",
-    "Manual G11 comparison of the candidate KF02 against both frozen references; the latest exact Main KF02 remains a visual FAIL.",
-    "Exact-candidate ARM64 APK, signature/closure verification and evidence ZIP.",
-    "Repeated motion timing and target-device GPU/frame-time performance; hosted Mesa llvmpipe is not Huawei GPU evidence.",
+    "Exact-head API36 render and B02-B10/P01-P08 ablations for the local v2.4/v1.11 candidate.",
+    "Manual G11 comparison of candidate KF02 against both frozen references.",
+    "Exact-candidate ARM64 APK identity/signature/closure and evidence ZIP.",
+    "Repeated target-device motion and GPU/frame-time performance; llvmpipe is software GLES.",
     "HUAWEI CMS-AL20 / Android 16 user-device acceptance."
   ],
   "latestHostedRun": {
-    "runId": "47635552573",
-    "sourceSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "runId": "47657642299",
+    "sourceSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
     "status": "ALL_FIVE_JOBS_PASS_MANUAL_G11_FAIL",
-    "basicJvmArm64": "PASS; exact-Main build, JVM suite and signed ARM64 package checks passed.",
+    "basicJvmArm64": "PASS; exact-Main build/full JVM and signed ARM64 package checks passed.",
     "api36FourPhotoClassifier": "PASS_4_OF_4_DETECTIONS_AND_CLASSIFIER_CALLS",
-    "api36ProductionR1R4": "PASS; real same-session production flow and diagnostic ZIP verification passed.",
-    "api36VisualInspector": "PASS_CAPTURE_AND_33_ABLATIONS; manually reviewed KF02 fails G11.",
-    "nativeVisualArtifact": "15983020118",
-    "evidenceArtifact": "15983070172",
-    "apkArtifact": "15982085820",
-    "productionRuntimeArtifact": "15981927439",
-    "classifierArtifact": "15981888009",
-    "junitArtifact": "15981941554",
-    "kf02HighFidelity": "FAIL; visible water perimeter is too pale/regular and separated water/jade/gold strands and glints remain weak. Metrics are diagnostic only."
+    "api36ProductionR1R4": "PASS; real same-session R1-R4, snakehead / 黑鱼 handoff and 34-entry diagnostic ZIP verified.",
+    "api36VisualInspector": "PASS_CAPTURE_AND_33_ABLATIONS; manually reviewed native KF02 fails G11.",
+    "nativeVisualArtifact": "15991733130",
+    "evidenceArtifact": "15991603547",
+    "apkArtifact": "15991223217",
+    "productionRuntimeArtifact": "15991511615",
+    "classifierArtifact": "15991701716",
+    "junitArtifact": "15990659265",
+    "kf02HighFidelity": "FAIL; narrow regular cyan perimeter and weak green/gold strands and local glints."
   },
   "latestLocalCandidate": {
-    "basedOnMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
+    "basedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
     "candidateState": "LOCAL_UNCOMMITTED_WORKTREE_CHANGE",
-    "geometryRevision": "Existing active geometry v1.9; this candidate changes its orientation-aware reference-offset mapping only.",
-    "meshContract": "fish-mask-f2-mesh-geometry-v1.9 with updated mapping semantics in design/runtime copies.",
-    "mappingFix": "Scale decomposed SVG offset components in photo X/Y; resolve against the live tangent/normal basis. Vertical-side horizontal offsets use width ratio.",
-    "localVerification": "128 JVM/Robolectric tests / 38 reports / 0 failures-errors-skips; 6/6 targeted mapping tests; AndroidTest Kotlin compile; F2 contract verifier; diff check; exact-local-commit ARM64 APK manifest, signature and asset closure all pass.",
-    "candidateApk": {
-      "path": "app/build/outputs/apk/debug/app-debug.apk",
-      "sizeBytes": 100468711,
-      "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
-      "supportedAbis": [
-        "arm64-v8a"
-      ],
-      "nativeLibraries": 6,
-      "lockedRuntimeAssets": 180,
-      "modelAssets": 4,
-      "signature": "PASS_V2",
-      "assetClosure": "PASS"
-    },
-    "hostedExactHead": "BLOCKED_AUTHENTICATED_PUSH_AND_EXACT_HEAD_API36",
-    "manualG11": "FAIL_ON_LATEST_EXACT_MAIN_CAPTURE; candidate render remains unverified.",
-    "candidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
-    "candidateApkIdentity": "BuildConfig source identity is exact local commit b5e514454b457ada452306b055c157d39992aebd; manifest at F2_APK_MANIFEST.json. Artifact is not yet in remote Main or hosted Actions."
+    "geometryRevision": "F2.1-local-support-v1.11; independent B02-B06 widths 0.038/0.036/0.036/0.014/0.012 PhotoW.",
+    "materialRevision": "F2.2-visual-support-profile-v2.4; P01 alpha <=0.35, refraction 0.6-2.5px, P05/P06 gains <=0.50/0.55, event/progress-gated glints.",
+    "localVerification": "128/128 JVM/Robolectric tests / 38 XML reports / 0 failures, errors or skips; AndroidTest Kotlin compile; F2 runtime verifier; JSON mirror parity; git diff --check PASS.",
+    "hostedExactHead": "PENDING_COMMIT_AND_EXACT_HEAD_API36",
+    "manualG11": "FAIL_ON_FC14_EXACT_HEAD; candidate frame remains unverified.",
+    "candidateCommitSha": null,
+    "candidateApkIdentity": "No APK has been built from the local candidate."
   },
-  "latestCandidateBaseSha": "a52471cec5f263f8740259d6a89dda00944194a1",
-  "latestProductSourceSha": "a52471cec5f263f8740259d6a89dda00944194a1",
-  "lastHostedRun": "47635552573",
-  "evidenceIntegrity": "Exact Main a52471cec5f263f8740259d6a89dda00944194a1, Actions run 47635552573. All five hosted jobs passed (ARM64/JVM, classifier, production R1-R4, native Inspector/33 ablations, evidence packaging). Manual KF02 review fails G11. The axis-mapping candidate is local and uncommitted; it has not been rendered or packaged by Actions.",
+  "latestCandidateBaseSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+  "latestProductSourceSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+  "lastHostedRun": "47657642299",
+  "evidenceIntegrity": "Exact Main fc14cfc19dd0adc3c5913a08e2a18eace756cc66, Actions 47657642299: all five jobs passed. Full real flow, classifier, native capture/Inspector, ARM64 APK and evidence package passed their automated checks. Manual G11 remains FAIL. Local v2.4/v1.11 candidate passed software checks but is not yet committed, hosted, or packaged.",
   "workingTreeRepair": {
     "basedOnMainSha": "a52471cec5f263f8740259d6a89dda00944194a1",
     "localVerification": "128 JVM/Robolectric tests across 38 reports (0 failures/errors/skips); 6/6 targeted SVG/mesh tests; AndroidTest Kotlin compile, F2 runtime contract verifier, git diff --check, and exact local commit ARM64 APK signature/closure/manifest pass.",
@@ -184,33 +170,22 @@
     }
   },
   "latestCheckpoint": {
-    "sourceBaseSha": "a52471cec5f263f8740259d6a89dda00944194a1",
-    "runId": "47635552573",
+    "sourceBaseSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+    "runId": "47657642299",
+    "status": "ALL_FIVE_JOBS_PASS_MANUAL_G11_FAIL",
     "api36BasicJvmArm64": "PASS",
     "api36Classifier": "PASS_4_OF_4",
-    "api36ProductionFullFlow": "PASS; same-session production R1-R4 and diagnostics export verified.",
+    "api36ProductionFullFlow": "PASS_SAME_SESSION_R1_R4_RESULT_HANDOFF_AND_34_ENTRY_DIAGNOSTICS_ZIP",
     "api36VisualInspector": "PASS_CAPTURE_AND_33_ABLATIONS; MANUAL_KF02_G11_FAIL",
-    "nativeVisualArtifact": "15983020118",
-    "evidenceArtifact": "15983070172",
-    "apkArtifact": "15982085820",
-    "productionRuntimeArtifact": "15981927439",
-    "classifierArtifact": "15981888009",
-    "junitArtifact": "15981941554",
-    "manualG11": "FAIL; pale/regular edge and weakly separated bands/glints. Metrics do not substitute for comparison.",
-    "nextRun": "PENDING_AUTH_REPAIR_PUSH_AND_EXACT_HEAD_API36_FOR_RC24_AXIS_MAPPING_CANDIDATE"
+    "nativeVisualArtifact": "15991733130",
+    "evidenceArtifact": "15991603547",
+    "apkArtifact": "15991223217",
+    "productionRuntimeArtifact": "15991511615",
+    "classifierArtifact": "15991701716",
+    "junitArtifact": "15990659265",
+    "manualG11": "FAIL; weakly separated ribbons/strands/glints; metrics are diagnostic only.",
+    "nextRun": "PENDING_EXACT_HEAD_API36_FOR_LOCAL_V2_4_V1_11_CANDIDATE"
   },
-  "latestCandidateCommitSha": "b5e514454b457ada452306b055c157d39992aebd",
-  "latestCandidateApk": {
-    "path": "app/build/outputs/apk/debug/app-debug.apk",
-    "sizeBytes": 100468711,
-    "sha256": "b7143c393fd9995fba8214cf3e3afbe69c16fe47b411acf66135f5ad3cb71b35",
-    "supportedAbis": [
-      "arm64-v8a"
-    ],
-    "nativeLibraries": 6,
-    "lockedRuntimeAssets": 180,
-    "modelAssets": 4,
-    "signature": "PASS_V2",
-    "assetClosure": "PASS"
-  }
+  "latestCandidateCommitSha": null,
+  "latestCandidateApk": null
 }

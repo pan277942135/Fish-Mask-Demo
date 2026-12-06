@@ -54,14 +54,14 @@
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B02_main_perimeter_ribbon.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
         "sourceRevision": "F0-source or F0.2-revised-perimeter-candidate-v1",
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
-      "baseWidthPhotoW": 0.034,
+      "baseWidthPhotoW": 0.038,
       "widthVariation": 0.55,
       "widthProfile": [
         0.58,
@@ -95,7 +95,7 @@
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -103,7 +103,7 @@
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
       "coverageLaneOffsetTexturePx": 9.5,
-      "baseWidthPhotoW": 0.028,
+      "baseWidthPhotoW": 0.036,
       "widthVariation": 0.8,
       "widthProfile": [
         0.42,
@@ -136,7 +136,7 @@
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -144,7 +144,7 @@
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
       "coverageLaneOffsetTexturePx": 9.5,
-      "baseWidthPhotoW": 0.028,
+      "baseWidthPhotoW": 0.036,
       "widthVariation": 0.78,
       "widthProfile": [
         0.6,
@@ -177,14 +177,14 @@
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B05_perimeter_lane_candidate_v1.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
         "sourceRevision": "F0-source or F0.2-revised-perimeter-candidate-v1",
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
-      "baseWidthPhotoW": 0.008,
+      "baseWidthPhotoW": 0.014,
       "widthVariation": 0.4,
       "widthProfile": [
         0.72,
@@ -218,14 +218,14 @@
       "gpuDrawRuntime": "NOT_RUN_IN_CLOUD",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/f0.2/geometry/B05_B06_REVISED_CANDIDATES/B06_perimeter_lane_candidate_v1.svg",
       "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
-      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36",
+      "runtimeEvidenceForCurrentRevision": "Pending exact-head validation of contract-driven F2.1 local-support-v1.10 widths.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
         "sourceRevision": "F0-source or F0.2-revised-perimeter-candidate-v1",
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
-      "baseWidthPhotoW": 0.005,
+      "baseWidthPhotoW": 0.012,
       "widthVariation": 0.36,
       "widthProfile": [
         0.65,
@@ -424,6 +424,34 @@
   },
   "activeGeometryRevision": "F2.1-reference-derived-v1.7 for B02-B04; v1.9 for B07-B10; B05 v1.1; B06 v1.2",
   "candidateSourceBaseSha": "829e6250c4da4a6e371661900277a40d53ad2f96",
-  "activeCoverageMappingRevision": "logical edge/source centerline + independent mesh cross-section + inward logical-edge normal lane offset; local candidate pending exact-head API36",
-  "nextCandidate": "Compact v1.9 corner curls derived from exact c7 native R06/R03 review; source-only preview is diagnostic; exact-head API36 pending."
+  "activeCoverageMappingRevision": "Exact-head orientation-aware source offset mapping verified on Main fc14cfc; current v1.11 width-only support calibration is pending exact-head review.",
+  "nextCandidate": "Local v1.11 B02-B06 width support plus F2 material profile v2.4; require exact-head API36 capture and manual G11 review.",
+  "activeWidthCalibration": {
+    "revision": "F2.1-local-support-v1.10",
+    "sourceCommit": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+    "actionsRun": "47657642299",
+    "manualReview": "FAIL; see F2_HIGH_FIDELITY_COMPARISON.md",
+    "perPathPhotoW": {
+      "B02": 0.038,
+      "B03": 0.036,
+      "B04": 0.036,
+      "B05": 0.014,
+      "B06": 0.012
+    },
+    "nextValidation": "Exact-head API36 native-resolution visual/Inspector regression and B15/P05/P06/P07 framebuffer ablations.",
+    "candidate": {
+      "revision": "F2.1-local-support-v1.11",
+      "basedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+      "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
+      "perPathPhotoW": {
+        "B02": 0.038,
+        "B03": 0.036,
+        "B04": 0.036,
+        "B05": 0.014,
+        "B06": 0.012
+      },
+      "nextValidation": "Commit to main by fast-forward, then exact-head API36 native capture and B02-B10/P01-P08 framebuffer ablations.",
+      "localValidation": "128/128 JVM/Robolectric; AndroidTest Kotlin compile; F2 runtime verifier; JSON mirror parity and diff check PASS."
+    }
+  }
 }

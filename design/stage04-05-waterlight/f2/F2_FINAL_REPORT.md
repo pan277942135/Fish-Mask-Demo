@@ -1,5 +1,13 @@
 # F2 Final Report
 
+## Latest exact Main checkpoint — `fc14cfc`, run `47657642299`; next candidate is local
+
+Exact Main `fc14cfc19dd0adc3c5913a08e2a18eace756cc66` passed all five hosted jobs: JDK21/full JVM and ARM64 APK, API36 four-photo classifier, production same-session R1–R4/Result Handoff, native Renderer/Inspector with 33 ablations, and evidence packaging. Artifacts: APK `15991223217`, runtime `15991511615`, native visual `15991733130`, evidence ZIP `15991603547`, classifier `15991701716`, JUnit `15990659265`.
+
+Manual review of the exact 1080×2400 KF02 still **fails F2-G11**: a regular cyan frame dominates; the independent emerald/gold lines and localized glints remain weak. P05/P06/P07 deltas were 0.468/0.456/0.029, with B05/B06 target means 2.294/2.071. These are contribution diagnostics, not fidelity scores. The real R1–R4 receipt chain, 4/4 model regression, 34-entry diagnostics ZIP, Inspector, and automated ablations passed.
+
+The local v2.4/v1.11 candidate keeps the single production renderer and F1 business path, caps P01 base alpha at 0.35, refraction at 2.5px, widens independent B02–B06 material support, raises bounded P05/P06 gains to their existing limits, and strengthens receipt-gated glints. Local verification now passes 128/128 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 runtime contract checks, source/runtime asset mirror parity and `git diff --check`. This candidate still needs a Main commit, exact-head API36 capture and manual G11 review. G15 remains `USER_DEVICE_QA_PENDING`; Issue #2 remains open.
+
 ## Latest exact-head visual checkpoint — Main `0a28a200a610fb16d1d136b9ad4bd44681490eaa`, run 47564300672
 
 The exact-head Basic/JVM/ARM64 APK job, four-photo real-model classifier, production R1-R4 flow and evidence aggregation passed. The production flow reached `snakehead` / `黑鱼` Result Handoff; its 34-entry diagnostic ZIP independently verifies. API36 native visual artifact `15952505711` contains the production-frame contact sheet, KF02/KF03/KF04 screenshots, video, Inspector reports and GPU framebuffer ablations.

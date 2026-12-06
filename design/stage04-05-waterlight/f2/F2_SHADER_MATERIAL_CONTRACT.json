@@ -35,9 +35,9 @@
   "boundedEmission": {
     "bodyFormula": "C_premult = A_body * C_water + boundedSpecular + boundedFilament",
     "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
-    "p05EmeraldGain": 0.46,
-    "p06GoldGain": 0.52,
-    "crossSectionSigma": 0.24,
+    "p05EmeraldGain": 0.5,
+    "p06GoldGain": 0.55,
+    "crossSectionSigma": 0.42,
     "centerTravel": 0.22,
     "emeraldArcCycles": 3.0,
     "goldArcCycles": 4.6,
@@ -134,13 +134,13 @@
         1.0
       ],
       "sourceTextureMix": 0.14,
-      "baseAlpha": 0.37,
+      "baseAlpha": 0.35,
       "alphaMax": 0.38,
       "coverageTexture": "main_l.png",
       "flowContribution": 0.62,
       "normalContribution": 0.9,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 7.2,
+      "refractionScalePxAtPhotoW918": 2.5,
       "lutContribution": 0.28,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
@@ -153,13 +153,13 @@
         0.88
       ],
       "sourceTextureMix": 0.18,
-      "baseAlpha": 0.36,
+      "baseAlpha": 0.35,
       "alphaMax": 0.38,
       "coverageTexture": "secondary_l.png",
       "flowContribution": 0.56,
       "normalContribution": 0.86,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 6.0,
+      "refractionScalePxAtPhotoW918": 2.3,
       "lutContribution": 0.2,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
@@ -178,7 +178,7 @@
       "flowContribution": 0.7,
       "normalContribution": 0.7,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 4.2,
+      "refractionScalePxAtPhotoW918": 1.8,
       "lutContribution": 0.08,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
@@ -197,7 +197,7 @@
       "flowContribution": 0.48,
       "normalContribution": 0.65,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 3.8,
+      "refractionScalePxAtPhotoW918": 1.6,
       "lutContribution": 0.08,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "B15_MULTIPLICATIVE"
@@ -216,7 +216,7 @@
       "flowContribution": 0.64,
       "normalContribution": 0.88,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 5.8,
+      "refractionScalePxAtPhotoW918": 2.5,
       "lutContribution": 0.22,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "CORNER_EVENT_ACTIVATED_MESH"
@@ -235,7 +235,7 @@
       "flowContribution": 0.64,
       "normalContribution": 0.88,
       "fresnelF0": 0.02,
-      "refractionScalePxAtPhotoW918": 5.8,
+      "refractionScalePxAtPhotoW918": 2.5,
       "lutContribution": 0.22,
       "bodyVisibleWhenCoverageZero": false,
       "coverageMode": "CORNER_EVENT_ACTIVATED_MESH"
@@ -274,29 +274,64 @@
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
   "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
-  "sourceRevision": "F2.2-local-contrast-profile-v2.2",
+  "sourceRevision": "F2.2-visual-support-profile-v2.4",
   "profileCalibration": {
-    "basis": "Exact Main 9d797e6da091ac3e07fa25abb8e0d9db6bb04fd9, Actions run 47652627952, native 1080x2400 KF02 and B02-B10/P01-P08 framebuffer ablations; manual review",
-    "observation": "The exact-head production KF02 shows independent B02-B10 geometry, but the photo frame still reads as a thin, nearly uniform cyan outline. B15-zero equivalence passes. P04 contributes mean local luma delta 5.015, while B05/B06 target-ROI means are 1.549/1.144 and P05/P06 full-perimeter means are 0.264/0.215. P07's mean is 0.029 despite a maximum delta of 39.51. The weak independent green/gold and star resources are therefore a material-support problem, not a missing draw. The next calibration strengthens pass-local color, emission, B05/B06 cross-section support and localized P07 glints while retaining event, reveal, B15-zero, and frozen layer-alpha gates.",
+    "basis": "Exact Main fc14cfc19dd0adc3c5913a08e2a18eace756cc66, Actions run 47657642299, native 1080x2400 KF02 plus independent-mesh/material framebuffer ablations; manual G11 review.",
+    "observation": "The candidate improved B05/B06/P05/P06 contributions but still fails G11: the completed photo frame reads as a regular pale cyan outline; P05/P06 mean local luma deltas are 0.468/0.456, P07 is 0.029, and B05/B06 target-ROI mean deltas are 2.294/2.071. The current P01 base alpha values 0.37/0.36 and refraction scales up to 7.2 px also exceeded the F2 initial calibration ranges (A_base <=0.35; refraction 0.6-2.5 px). This profile widens independent water/strand meshes, broadens narrow filament support and corner glints, and restores alpha/refraction values to F2 ranges.",
     "targetedChanges": [
-      "Use the original SVG stroke colors as display-referred material albedos for B02-B06.",
-      "Assign the B07/B10 gold source loops an explicit event-gated corner gold material while B08/B09 retain cyan.",
-      "Raise the ice and secondary water body alpha to 0.37 and 0.36 respectively, below the F1 L1 cap of 0.38; keep the emerald/gold layer caps at 0.24/0.22.",
-      "Use one premultiplied F2 body blend and keep P04 emission separate from the body alpha while retaining B14/B15/reveal/local-energy gates.",
-      "Give P05/P06 saturated, distinct display-referred green/gold albedos and increase only their B15-gated bounded emission gains to 0.46/0.52; widen B03/B04/B05/B06 only through their independent mesh cross-sections.",
-      "Increase the P05/P06 filament cross-section sigma to 0.24, flow floor to 0.78 and gold segment floor to 0.54; retain the P04 gain at 0.5. Emission remains pass-local, alpha-independent and zero at zero B15 coverage.",
-      "Increase local refraction scales from framebuffer evidence, without treating the flattened reference as an IOR measurement.",
-      "Add two real-photo-edge midpoint sparkles gated by side propagation receipts and strengthen the existing B11 corner sprite with a narrow shader-generated glint core and cross.",
-      "Raise only the post-propagation undercurrent floor from 0.20 to the existing 0.30 shader bound, preserving moving transparent gaps.",
-      "Preserve all photo/Orb/recognition geometry, business timing and B15 zero-coverage behavior."
+      "Increase independent B02-B05/B06 mesh support through contract-driven per-path widths; retain <=0.04 PhotoW and B15 lane semantics.",
+      "Keep P01 baseAlpha at 0.35 and reduce refraction to the 0.6-2.5 px initial search interval at 918 px photo width.",
+      "Set P05/P06 bounded emission gains to their existing 0.50/0.55 bounds and widen their independent filament cross-section sigma to 0.42.",
+      "Enlarge event-gated B07-B10 corner and side-midpoint glints without adding uniform edge particles or changing business receipts.",
+      "Preserve B15-zero equivalence, independent mesh identity, alpha caps, flow and event gates."
     ],
     "hardAlphaBounds": {
-      "transparentWaterBodyBaseAlpha": [
+      "P01BaseAlpha": [
         0.12,
-        0.37
+        0.35
+      ],
+      "P05BaseAlpha": [
+        0.12,
+        0.3
+      ],
+      "P06BaseAlpha": [
+        0.08,
+        0.22
       ],
       "independentMeshAlphaCapsRemainWithinF1FrozenLayerCaps": true
     },
-    "referenceAlpha": "NOT_DIRECTLY_OBSERVABLE"
+    "referenceAlpha": "NOT_DIRECTLY_OBSERVABLE",
+    "previousCalibrationV22": {
+      "basis": "Exact Main 9d797e6da091ac3e07fa25abb8e0d9db6bb04fd9, Actions run 47652627952, native 1080x2400 KF02 and B02-B10/P01-P08 framebuffer ablations; manual review",
+      "observation": "The exact-head production KF02 shows independent B02-B10 geometry, but the photo frame still reads as a thin, nearly uniform cyan outline. B15-zero equivalence passes. P04 contributes mean local luma delta 5.015, while B05/B06 target-ROI means are 1.549/1.144 and P05/P06 full-perimeter means are 0.264/0.215. P07's mean is 0.029 despite a maximum delta of 39.51. The weak independent green/gold and star resources are therefore a material-support problem, not a missing draw. The next calibration strengthens pass-local color, emission, B05/B06 cross-section support and localized P07 glints while retaining event, reveal, B15-zero, and frozen layer-alpha gates.",
+      "targetedChanges": [
+        "Use the original SVG stroke colors as display-referred material albedos for B02-B06.",
+        "Assign the B07/B10 gold source loops an explicit event-gated corner gold material while B08/B09 retain cyan.",
+        "Raise the ice and secondary water body alpha to 0.37 and 0.36 respectively, below the F1 L1 cap of 0.38; keep the emerald/gold layer caps at 0.24/0.22.",
+        "Use one premultiplied F2 body blend and keep P04 emission separate from the body alpha while retaining B14/B15/reveal/local-energy gates.",
+        "Give P05/P06 saturated, distinct display-referred green/gold albedos and increase only their B15-gated bounded emission gains to 0.46/0.52; widen B03/B04/B05/B06 only through their independent mesh cross-sections.",
+        "Increase the P05/P06 filament cross-section sigma to 0.24, flow floor to 0.78 and gold segment floor to 0.54; retain the P04 gain at 0.5. Emission remains pass-local, alpha-independent and zero at zero B15 coverage.",
+        "Increase local refraction scales from framebuffer evidence, without treating the flattened reference as an IOR measurement.",
+        "Add two real-photo-edge midpoint sparkles gated by side propagation receipts and strengthen the existing B11 corner sprite with a narrow shader-generated glint core and cross.",
+        "Raise only the post-propagation undercurrent floor from 0.20 to the existing 0.30 shader bound, preserving moving transparent gaps.",
+        "Preserve all photo/Orb/recognition geometry, business timing and B15 zero-coverage behavior."
+      ],
+      "hardAlphaBounds": {
+        "transparentWaterBodyBaseAlpha": [
+          0.12,
+          0.37
+        ],
+        "independentMeshAlphaCapsRemainWithinF1FrozenLayerCaps": true
+      }
+    },
+    "candidateState": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
+    "candidateBasedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+    "candidateTargetedChanges": [
+      "Keep ICE_WATER_BODY and SECONDARY_ICE_WATER baseAlpha at 0.35, inside the F2 P01 search range and frozen L1 alpha cap.",
+      "Bound all local refractionScalePxAtPhotoW918 values to 0.6-2.5px.",
+      "Set P05/P06 emission gains to their existing 0.50/0.55 shader bounds, expand the mesh cross-section calibration, and scale filament sigma to 0.42.",
+      "Enlarge event-gated corner and propagation-gated midpoint sparkle glints while preserving independent B11 sprites and receipt gates.",
+      "Preserve B15 zero coverage, alpha caps, all real event/recognition receipts and the F1 GLES host."
+    ]
   }
 }

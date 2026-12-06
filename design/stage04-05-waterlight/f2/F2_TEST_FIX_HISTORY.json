@@ -202,6 +202,12 @@
       "failure": "PerimeterIndependentMeshBuilder applied live/reference photo-height scaling to every reference normal offset. On vertical photo sides, the normal is horizontal, inflating lateral excursions by about 11.4% for the live/reference geometry ratios.",
       "fix": "Scale decomposed reference offset X/Y components by their matching live/reference photo axes before projecting into the live tangent/normal basis; retain corner-local affine mapping and all independent mesh/material/receipt behavior.",
       "verification": "Candidate based on Main a52471cec5f263f8740259d6a89dda00944194a1: 6/6 targeted geometry tests, 128 JVM/Robolectric tests / 38 reports, AndroidTest Kotlin compilation, F2 runtime contract verifier and git diff --check pass. Exact-head API36 capture is pending; latest Main run 47635552573 manually fails G11."
+    },
+    {
+      "id": "F2-V24-STALE-MATERIAL-EXPECTATIONS",
+      "failure": "The first full local rerun had one F2RuntimeContractsTest failure because the assertions still expected prior ICE/secondary baseAlpha values 0.37/0.36 after the v2.4 profile correctly bounded both at 0.35.",
+      "fix": "Update the existing contract test assertions to 0.35 and retain explicit refraction assertions at 2.5px/2.3px; remove duplicate alpha assertions.",
+      "verification": "Rerun ./gradlew --no-daemon :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin: BUILD SUCCESSFUL; 128/128 JVM/Robolectric tests across 38 XML reports, 0 failures/errors/skips; AndroidTest Kotlin compilation passed. F2 runtime verifier, source/runtime JSON mirror parity and git diff --check passed."
     }
   ]
 }

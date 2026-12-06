@@ -355,8 +355,8 @@ class PerimeterWaterLightParticles(
         val pulse = 0.70f + 0.30f * sin(t * 2.2f + index * 3f)
         if (emit(
           geometry.centerlineSamples[sampleIndex] + geometry.outwardNormals[sampleIndex] * (path.baseWidthPx * 0.72f),
-          table.geometry.widthPx * 0.026f,
-          0.78f * pulse,
+          table.geometry.widthPx * 0.034f,
+          0.92f * pulse,
           3f,
           index.toFloat(),
         )) cornerSparkleCount++
@@ -368,8 +368,8 @@ class PerimeterWaterLightParticles(
       val pulse = 0.70f + 0.30f * sin(t * 2.2f + sprite)
       if (emit(
         sample.positionPx + sample.outwardNormal * (photoW * 0.012f),
-        photoW * 0.022f,
-        0.72f * pulse,
+        photoW * 0.034f,
+        0.92f * pulse,
         3f,
         sprite,
       )) cornerSparkleCount++
@@ -387,8 +387,8 @@ class PerimeterWaterLightParticles(
         val pulse = 0.72f + 0.28f * sin(t * 1.9f + sprite)
         if (emit(
           sample.positionPx + sample.outwardNormal * (photoW * 0.008f),
-          photoW * 0.019f,
-          0.68f * pulse,
+          photoW * 0.028f,
+          0.88f * pulse,
           3f,
           sprite,
         )) sideGlintCount++

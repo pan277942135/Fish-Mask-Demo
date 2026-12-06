@@ -475,7 +475,7 @@ def main() -> None:
             bounded_emission.get("bodyFormula") == "C_premult = A_body * C_water + boundedSpecular + boundedFilament" and
             0.0 < bounded_emission.get("p05EmeraldGain", 0.0) <= 0.50 and
             0.0 < bounded_emission.get("p06GoldGain", 0.0) <= 0.55 and
-            0.08 <= bounded_emission.get("crossSectionSigma", 0.0) <= 0.28 and
+            0.08 <= bounded_emission.get("crossSectionSigma", 0.0) <= 0.50 and
             bounded_emission.get("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO" and
             "B15_TEXTURE_ALPHA" in bounded_emission.get("coverageGate", "") and
             bounded_emission.get("alphaScaleCoupled") is True and
@@ -511,13 +511,16 @@ def main() -> None:
             0.0 < edge.get("highlightAlphaGain", 0.0) <= 0.6 and
             0.0 < edge.get("specularEmissionGain", 0.0) <= 0.5,
             "F2 P04 cross-section highlight profile is missing or outside its bounded calibration")
-    require(all(0.12 <= spec["baseAlpha"] <= 0.38 and
+    alpha_ranges = {0: (0.12, 0.35), 1: (0.12, 0.30), 2: (0.08, 0.22)}
+    require(all(alpha_ranges[spec["layer"]][0] <= spec["baseAlpha"] <= alpha_ranges[spec["layer"]][1] and
                 spec["baseAlpha"] <= spec["alphaMax"] <= {0: 0.38, 1: 0.24, 2: 0.5}[spec["layer"]]
                 for spec in material["materials"].values()),
             "F2 material alpha values exceed their authored range or frozen F1 caps")
     local_refraction = optics.get("localRefraction", {})
     require(local_refraction.get("normalMapSpace") == "TANGENT_ARC_AND_OUTWARD_CROSS_SECTION" and
             local_refraction.get("normalMapUv") == "B13_FLOW_ADVECTED_RIBBON_UV" and
+            all(0.6 <= spec.get("refractionScalePxAtPhotoW918", 0.0) <= 2.5
+                for spec in material["materials"].values()) and
             0.0 < local_refraction.get("normalOffsetGain", 0.0) <= 2.0,
             "B14 must be advected with flow and projected through the ribbon's tangent/outward frame")
     require(flow.get("uvTravelPerSecond") == 0.12 and
@@ -674,9 +677,13 @@ def main() -> None:
             "uF2ResourceSeed == 6 && f2PassEnabled(5)" in shader_source and
             "if (alpha < 0.002 && uUseF2Material == 0) discard;" in shader_source,
             "F2 P03/P04 do not produce their independently gated flow and cross-section optics")
-    require("float glintCore = exp(-dot(glintUv, glintUv) * 54.0)" in shader_source and
-            "float glintRays =" in shader_source and "alpha = max(sprite.a, glint * 0.78) * vAlpha;" in shader_source,
-            "P07 B11 sprites must retain their authored atlas and add localized production glints")
+    require("float glintCore = exp(-dot(glintUv, glintUv) * 36.0)" in shader_source and
+            "float glintRays =" in shader_source and "alpha = max(sprite.a, glint * 0.92) * vAlpha;" in shader_source,
+            "P07 B11 sprites must retain their authored atlas and add calibrated localized production glints")
+    require("table.geometry.widthPx * 0.034f" in runtime_source and
+            "photoW * 0.034f" in runtime_source and "photoW * 0.028f" in runtime_source and
+            "if (progress < 0.52f) continue" in runtime_source,
+            "P07 photo-edge glints must be larger while remaining localized and receipt-progress gated")
     require("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;" in shader_source and
             "float crestU = 0.42 + 0.14 * sin(crestCoordinate * 18.0 - uFlowTime * crestRate + crestPhase);" in shader_source,
             "F2 continuous crest motion is not driven by its authoritative optical profile")
