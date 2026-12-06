@@ -104,8 +104,13 @@ def main() -> None:
     path_specs = mesh["paths"]
     require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.2",
             "F2 mesh contract must include the v2.2 reference-balanced main cross-section, asymmetric side ribbons, independent B15 sampling, and compact corner curls")
-    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.1",
-            "F2 material contract must declare pulsed P04 highlights, profiled P05/P06 emission and independent B15 lane UVs")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.2",
+            "F2 material contract must declare a zero-edge body profile, pulsed P04 highlights, profiled P05/P06 emission and independent B15 lane UVs")
+    body_cross_section = material.get("opticalProfile", {}).get("bodyCrossSection", {})
+    require(body_cross_section.get("innerFadeEndU") == 0.12 and
+            body_cross_section.get("outerFadeStartU") == 0.74 and
+            body_cross_section.get("edgeBodyFloor") == 0.0,
+            "F2 P01 body must use the contract-backed zero-alpha cross-section edges")
     require(material.get("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" and
             material.get("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" and
             composite.get("alphaConvention") == material.get("alphaConvention") and
@@ -116,9 +121,9 @@ def main() -> None:
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     path_by_id = {spec["assetId"]: spec for spec in path_specs}
     require(path_by_id["B02"]["baseWidthPhotoW"] == 0.028 and
-            path_by_id["B03"]["baseWidthPhotoW"] == 0.022 and
-            path_by_id["B04"]["baseWidthPhotoW"] == 0.022,
-            "The v2.2 cross-section balance must restore B02 to its authored 0.028 PhotoW width while preserving independent B03/B04 widths")
+            path_by_id["B03"]["baseWidthPhotoW"] == 0.014 and
+            path_by_id["B04"]["baseWidthPhotoW"] == 0.013,
+            "The current profile must restore B02-B04 to their authored source PhotoW width scales")
     require(path_by_id["B07"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B10"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B08"]["materialId"] == "CORNER_ICE_WATER" and
@@ -241,6 +246,18 @@ def main() -> None:
                 "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged",
                 "v1_9HistoryIsUnchanged", "v2_0HistoryIsUnchanged")),
             "v2.1 must preserve all prior geometry history and override only B03/B04")
+    delta_v22_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V2.2.json"
+    require(delta_v22_path.is_file(), "Missing exact-head-render-driven v2.2 side-curve edge-spacing revision")
+    delta_v22 = json.loads(delta_v22_path.read_text(encoding="utf-8"))
+    derivations_v22 = {row["assetId"]: row for row in delta_v22["derivations"]}
+    require(delta_v22.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V2.1.json" and
+            set(derivations_v22) == {"B03", "B04"} and
+            all(delta_v22["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
+                "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged",
+                "v1_9HistoryIsUnchanged", "v2_0HistoryIsUnchanged", "v2_1HistoryIsUnchanged")),
+            "v2.2 must preserve every prior source revision and change only B03/B04")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -340,6 +357,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v2.1",
                     f"{spec['assetId']} is not a declared v2.1 asymmetric side-ribbon override")
             derivation = derivations_v21[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.2.json":
+            require(spec["assetId"] in {"B03", "B04"} and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v2.2.1",
+                    f"{spec['assetId']} is not a declared v2.2.1 gap-preserving side-ribbon override")
+            derivation = derivations_v22[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -444,7 +466,7 @@ def main() -> None:
                 require(all(1010.0 <= point[0] <= 1030.0 for point in control_pairs) and
                         spec["baseWidthPhotoW"] == 0.022,
                         "B04 v2.0 must retain its measured exterior separation within the native right margin")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.1.json":
             require(correspondence and all(
                 row["assetId"] == spec["assetId"] and
                 len(row["parentV1_7"]) == 2 and len(row["derivedV2_1"]) == 2 and
@@ -462,6 +484,29 @@ def main() -> None:
                         len({round(value, 2) for value in x_values}) >= 18 and
                         spec["baseWidthPhotoW"] == 0.022,
                         "B04 v2.1 must expand the authored right-side bends without exceeding its measured native margin")
+        else:
+            require(derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.2.json" and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v2.2.1" and
+                    correspondence and all(
+                        len(row["parentV2_1"]) == 2 and len(row["derivedV2_2"]) == 2 and
+                        tuple(float(value) for value in row["derivedV2_2"]) in control_pairs
+                        for row in correspondence),
+                    f"{spec['assetId']} v2.2 correspondence must identify actual translated SVG control points")
+            x_values = [point[0] for point in control_pairs]
+            if spec["assetId"] == "B03":
+                require(all(abs((row["derivedV2_2"][0] - row["parentV2_1"][0]) - 20.0) < 0.001 and
+                            row["derivedV2_2"][1] == row["parentV2_1"][1]
+                            for row in correspondence) and min(x_values) >= -38.5 and
+                        max(x_values) <= -4.0,
+                        "B03 v2.2.1 must preserve its bends, maintain source-side clearance and satisfy the independent B02 mesh-gap test")
+            else:
+                require(all(abs((row["derivedV2_2"][0] - row["parentV2_1"][0]) + 5.0) < 0.001 and
+                            row["derivedV2_2"][1] == row["parentV2_1"][1]
+                            for row in correspondence) and min(x_values) >= 1005.0 and
+                        max(x_values) <= 1025.0,
+                        "B04 v2.2.1 must preserve its distinct bends and satisfy the independent B02 mesh-gap test")
+            require(spec["baseWidthPhotoW"] == (0.014 if spec["assetId"] == "B03" else 0.013),
+                    f"{spec['assetId']} v2.2 must use its F0-authored side-ribbon width scale")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")
@@ -724,8 +769,11 @@ def main() -> None:
             'emittedEventElapsedMs[event] = (elapsedSec * 1000.0).toLong()' in task_energy_source,
             "F2 controller milestones must preserve exact monotonic substep times and their render-observation lag")
     require("float bodyCoverage = isCornerLoop ? clamp(uF2EventActivation, 0.0, 1.0) : coverage;" in shader_source and
-            "bodyAlpha = uF2BaseAlpha * bodyCoverage" in shader_source,
-            "F2 body must use B15 for perimeter lanes and real event-activated mesh support for corner loops")
+            "bodyAlpha = uF2BaseAlpha * bodyCoverage * bodyCrossSection * f2LocalEnergyEnvelope;" in shader_source and
+            "mix(clamp(uF2BodyEdgeFloor, 0.0, 0.15), 1.0, bodyEnv)" in shader_source and
+            all(f'rProg.setFloat("{uniform}"' in runtime_source for uniform in (
+                "uF2BodyInnerFadeEndU", "uF2BodyOuterFadeStartU", "uF2BodyEdgeFloor")),
+            "F2 body must consume its contract-driven transparent cross-section profile and B15/event coverage")
     require("uF2PostPropagationVisibilityEnabled" in shader_source and
             "float f2LocalEnergyEnvelope = 1.0;" in shader_source and
             "vCurveU * 6.28318530718 * uF2PathMotionCyclesA" in shader_source and

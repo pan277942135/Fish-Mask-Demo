@@ -102,6 +102,9 @@ internal data class F2MaterialSpec(
 )
 
 internal data class F2OpticalProfile(
+  val bodyInnerFadeEndU: Float,
+  val bodyOuterFadeStartU: Float,
+  val bodyEdgeFloor: Float,
   val edgeCenterAbsU: Float,
   val edgeWidthAbsU: Float,
   val edgeViewCosineAtEdge: Float,
@@ -123,7 +126,9 @@ internal data class F2OpticalProfile(
   val displacementPhotoW: Float,
 ) {
   fun isValid(): Boolean =
-    edgeCenterAbsU in 0.5f..0.95f && edgeWidthAbsU in 0.05f..0.4f &&
+    bodyInnerFadeEndU in 0.02f..0.35f && bodyOuterFadeStartU in 0.55f..0.98f &&
+      bodyInnerFadeEndU < bodyOuterFadeStartU && bodyEdgeFloor in 0f..0.15f &&
+      edgeCenterAbsU in 0.5f..0.95f && edgeWidthAbsU in 0.05f..0.4f &&
       edgeViewCosineAtEdge in 0.05f..0.8f && edgeFresnelGain in 0f..8f &&
       edgeNormalSpecularPower in 1f..24f && edgeNormalSpecularGain in 0f..1f &&
       edgeHighlightAlphaGain in 0f..0.6f && edgeSpecularEmissionGain in 0f..0.5f &&
@@ -209,7 +214,7 @@ internal data class F2RuntimeContracts(
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
       check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v2.2") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v2.1") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v2.2") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" &&
         material.optString("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA"
       ) { "F2_MATERIAL_ALPHA_BLEND_CONTRACT_INVALID" }
@@ -310,9 +315,13 @@ internal data class F2RuntimeContracts(
           spec.refractionScalePxAtPhotoW918.isFinite() && spec.refractionScalePxAtPhotoW918 in 0.6f..2.5f
       }) { "F2_MATERIAL_ALPHA_PROFILE_INVALID" }
       val optical = material.getJSONObject("opticalProfile")
+      val bodyCrossSection = optical.getJSONObject("bodyCrossSection")
       val edge = optical.getJSONObject("crossSectionEdge")
       val flow = optical.getJSONObject("continuousFlow")
       val opticalProfile = F2OpticalProfile(
+        bodyInnerFadeEndU = bodyCrossSection.getDouble("innerFadeEndU").toFloat(),
+        bodyOuterFadeStartU = bodyCrossSection.getDouble("outerFadeStartU").toFloat(),
+        bodyEdgeFloor = bodyCrossSection.getDouble("edgeBodyFloor").toFloat(),
         edgeCenterAbsU = edge.getDouble("centerAbsU").toFloat(),
         edgeWidthAbsU = edge.getDouble("widthAbsU").toFloat(),
         edgeViewCosineAtEdge = edge.getDouble("viewCosineAtEdge").toFloat(),

@@ -612,6 +612,9 @@ uniform float uF2PathMotionCyclesB;
 uniform float uF2RefractionScalePx;
 uniform vec4 uPhotoFramePx; // left, top, width, height in top-left-origin surface pixels
 uniform float uF2EventActivation;
+uniform float uF2BodyInnerFadeEndU;
+uniform float uF2BodyOuterFadeStartU;
+uniform float uF2BodyEdgeFloor;
 uniform float uF2FresnelScale;
 uniform float uF2EdgeCenterAbsU;
 uniform float uF2EdgeWidthAbsU;
@@ -726,9 +729,10 @@ void main() {
     float frontBoost = exp(-pow((s - uRevealProgress) / 0.024, 2.0)) * isAdvancing;
 
     // Cross-section optical liquid film profile: inner meniscus dark rim + translucent body + outer refractive edge
-    float innerSoft = smoothstep(0.0, 0.12, u);
-    float outerSoft = 1.0 - smoothstep(0.74, 1.0, u);
+    float innerSoft = smoothstep(0.0, uF2BodyInnerFadeEndU, u);
+    float outerSoft = 1.0 - smoothstep(uF2BodyOuterFadeStartU, 1.0, u);
     float bodyEnv = innerSoft * outerSoft;
+    float bodyCrossSection = mix(clamp(uF2BodyEdgeFloor, 0.0, 0.15), 1.0, bodyEnv);
     float liquidEdge = exp(-pow((u - 0.16) / 0.11, 2.0)) + exp(-pow((u - 0.80) / 0.12, 2.0)) * 0.80;
     float darkMeniscusRim = exp(-pow((u - 0.08) / 0.08, 2.0)) * 0.70 + exp(-pow((u - 0.86) / 0.09, 2.0)) * 0.55;
 
@@ -874,7 +878,7 @@ void main() {
         if (f2PassEnabled(0) && !(uF2ResourceSeed == 5 && !f2PassEnabled(4)) &&
             !(uF2ResourceSeed == 6 && !f2PassEnabled(5))) {
             // B15 is an authored alpha/coverage field. A zero texel must leave a clear gap.
-            bodyAlpha = uF2BaseAlpha * bodyCoverage * (0.40 + 0.60 * bodyEnv) * f2LocalEnergyEnvelope;
+            bodyAlpha = uF2BaseAlpha * bodyCoverage * bodyCrossSection * f2LocalEnergyEnvelope;
         }
         float opticalHighlightAlpha = f2PassEnabled(3)
             ? bodyCoverage * bodyEnv * f2OpticalHighlight * uF2EdgeHighlightAlphaGain * f2LocalEnergyEnvelope

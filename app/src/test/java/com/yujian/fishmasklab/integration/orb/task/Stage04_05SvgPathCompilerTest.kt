@@ -203,9 +203,9 @@ class Stage04_05SvgPathCompilerTest {
       }
       val separatedFraction = clearances.count { it > 0f }.toFloat() / clearances.size
       val visibleGapFraction = clearances.count { it >= 5f }.toFloat() / clearances.size
-      assertTrue("$id independent ribbon must clear the main B02 cross-section on at least 90% of its path",
+      assertTrue("$id independent ribbon must clear the main B02 cross-section on at least 90% of its path; separated=$separatedFraction visibleGap=$visibleGapFraction",
         separatedFraction >= 0.90f)
-      assertTrue("$id must retain a 5px transparent gap on at least 80% of its path",
+      assertTrue("$id must retain a 5px transparent gap on at least 80% of its path; separated=$separatedFraction visibleGap=$visibleGapFraction",
         visibleGapFraction >= 0.80f)
     }
 
@@ -284,7 +284,7 @@ class Stage04_05SvgPathCompilerTest {
     val spec = specs.first { it.assetId == "B03" }
     val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
     val original = path.readText()
-    val changed = original.replace("M -49.6 148", "M -49.4 148")
+    val changed = original.replace("M -29.6 148", "M -29.4 148")
     assertNotEquals(original, changed)
     val originalMesh = PerimeterIndependentMeshBuilder.build(
       Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,

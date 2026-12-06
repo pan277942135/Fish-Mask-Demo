@@ -1,0 +1,711 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v2.2",
+  "contractId": "F2_DERIVED_GEOMETRY_DELTA_V2.2",
+  "basedOnMainSha": "78f44cf71d1de449c714d2a8b7476c056780859c",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
+  "referenceEvidence": {
+    "actionsRun": "47703922786",
+    "nativeArtifact": "16011207535",
+    "capture": "Exact-head 1080x2400 KF02_PERIMETER_COMPLETE.png from production PerimeterWaterLightRenderer.",
+    "manualFinding": "G11 FAIL: B02 remains the dominant rounded rim; the independent B03/B04 lanes are faint and sit well outside the photo edge.",
+    "measuredPriorMapping": {
+      "B03": {
+        "mappedControlPointXRangePx": [
+          25.39579,
+          58.42843
+        ],
+        "photoLeftEdgePx": 102.599976,
+        "outsideClearancePx": [
+          44.17155,
+          77.20419
+        ],
+        "gpuTargetMeanLumaDelta": 0.6542811669
+      },
+      "B04": {
+        "mappedControlPointXRangePx": [
+          1051.328,
+          1070.5331
+        ],
+        "photoRightEdgePx": 1020.6,
+        "outsideClearancePx": [
+          30.72799,
+          49.9331
+        ],
+        "gpuTargetMeanLumaDelta": 0.7223295402
+      }
+    },
+    "referenceSideWaterNeighborhoodPhotoLocalPx": {
+      "B03": {
+        "outsideClearanceApprox": [
+          0,
+          30
+        ],
+        "confidence": "MEDIUM"
+      },
+      "B04": {
+        "outsideClearanceApprox": [
+          0,
+          30
+        ],
+        "confidence": "MEDIUM"
+      }
+    },
+    "photoBoundsMeasurementSource": "F2_REFERENCE_ROI_MEASUREMENTS.json R04/R05; source composite edge trace; medium confidence."
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "v1_5HistoryIsUnchanged": true,
+    "v1_6HistoryIsUnchanged": true,
+    "v1_7HistoryIsUnchanged": true,
+    "v1_8HistoryIsUnchanged": true,
+    "v1_9HistoryIsUnchanged": true,
+    "v2_0HistoryIsUnchanged": true,
+    "v2_1HistoryIsUnchanged": true
+  },
+  "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v2_2/",
+  "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_2/",
+  "diagnosis": {
+    "cause": "B03/B04 mapping preserved substantially larger outward normal offsets than the source-reference side-water neighborhood; their independent geometry and material were present, but framebuffer contribution remained weak.",
+    "staticPhotoCue": "The v1.3 photo cue reduction worked: the old static high-contrast rounded seam no longer dominates the B02-off image.",
+    "bodyCrossSectionCause": "The F2 body used a 0.40 alpha floor outside the cross-section body envelope, leaving a continuous strip edge where the material contract calls for a zero-at-edge EdgeMask."
+  },
+  "derivations": [
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_1/B03_secondary_ribbon_left_v2_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_2/B03_secondary_ribbon_left_v2_2.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_2/B03_secondary_ribbon_left_v2_2.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.2.1",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
+      "roiIds": [
+        "R04_LEFT_SIDE_WATERLANES"
+      ],
+      "reason": "Exact 78f44cf production KF02 showed the side strands weak despite independent GPU draws. The initial +39/-20 translation then failed the existing B03/B04 mesh-gap contract (B03: 61.8% positive clearance, 31.0% at least 5 px). This bounded correction moves B03 +20 and B04 -5 source X units from v2.1; it preserves every Y coordinate and bend cadence while passing the unchanged 90%/80% transparent-gap assertions.",
+      "controlPointTransform": "x=parentX+20; y=parentY",
+      "controlPointCorrespondence": [
+        {
+          "pointIndex": 0,
+          "parentV2_1": [
+            -49.6,
+            148.0
+          ],
+          "derivedV2_2": [
+            -29.6,
+            148.0
+          ]
+        },
+        {
+          "pointIndex": 1,
+          "parentV2_1": [
+            -35.2,
+            192.0
+          ],
+          "derivedV2_2": [
+            -15.2,
+            192.0
+          ]
+        },
+        {
+          "pointIndex": 2,
+          "parentV2_1": [
+            -44.0,
+            226.0
+          ],
+          "derivedV2_2": [
+            -24.0,
+            226.0
+          ]
+        },
+        {
+          "pointIndex": 3,
+          "parentV2_1": [
+            -32.0,
+            278.0
+          ],
+          "derivedV2_2": [
+            -12.0,
+            278.0
+          ]
+        },
+        {
+          "pointIndex": 4,
+          "parentV2_1": [
+            -27.2,
+            326.0
+          ],
+          "derivedV2_2": [
+            -7.2,
+            326.0
+          ]
+        },
+        {
+          "pointIndex": 5,
+          "parentV2_1": [
+            -52.0,
+            357.0
+          ],
+          "derivedV2_2": [
+            -32.0,
+            357.0
+          ]
+        },
+        {
+          "pointIndex": 6,
+          "parentV2_1": [
+            -56.8,
+            401.0
+          ],
+          "derivedV2_2": [
+            -36.8,
+            401.0
+          ]
+        },
+        {
+          "pointIndex": 7,
+          "parentV2_1": [
+            -57.6,
+            448.0
+          ],
+          "derivedV2_2": [
+            -37.6,
+            448.0
+          ]
+        },
+        {
+          "pointIndex": 8,
+          "parentV2_1": [
+            -40.8,
+            482.0
+          ],
+          "derivedV2_2": [
+            -20.8,
+            482.0
+          ]
+        },
+        {
+          "pointIndex": 9,
+          "parentV2_1": [
+            -27.0,
+            526.0
+          ],
+          "derivedV2_2": [
+            -7.0,
+            526.0
+          ]
+        },
+        {
+          "pointIndex": 10,
+          "parentV2_1": [
+            -54.0,
+            577.0
+          ],
+          "derivedV2_2": [
+            -34.0,
+            577.0
+          ]
+        },
+        {
+          "pointIndex": 11,
+          "parentV2_1": [
+            -36.0,
+            620.0
+          ],
+          "derivedV2_2": [
+            -16.0,
+            620.0
+          ]
+        },
+        {
+          "pointIndex": 12,
+          "parentV2_1": [
+            -44.8,
+            666.0
+          ],
+          "derivedV2_2": [
+            -24.8,
+            666.0
+          ]
+        },
+        {
+          "pointIndex": 13,
+          "parentV2_1": [
+            -57.6,
+            702.0
+          ],
+          "derivedV2_2": [
+            -37.6,
+            702.0
+          ]
+        },
+        {
+          "pointIndex": 14,
+          "parentV2_1": [
+            -48.0,
+            746.0
+          ],
+          "derivedV2_2": [
+            -28.0,
+            746.0
+          ]
+        },
+        {
+          "pointIndex": 15,
+          "parentV2_1": [
+            -24.0,
+            783.0
+          ],
+          "derivedV2_2": [
+            -4.0,
+            783.0
+          ]
+        },
+        {
+          "pointIndex": 16,
+          "parentV2_1": [
+            -54.0,
+            828.0
+          ],
+          "derivedV2_2": [
+            -34.0,
+            828.0
+          ]
+        },
+        {
+          "pointIndex": 17,
+          "parentV2_1": [
+            -42.0,
+            869.0
+          ],
+          "derivedV2_2": [
+            -22.0,
+            869.0
+          ]
+        },
+        {
+          "pointIndex": 18,
+          "parentV2_1": [
+            -35.2,
+            907.0
+          ],
+          "derivedV2_2": [
+            -15.2,
+            907.0
+          ]
+        },
+        {
+          "pointIndex": 19,
+          "parentV2_1": [
+            -56.0,
+            948.0
+          ],
+          "derivedV2_2": [
+            -36.0,
+            948.0
+          ]
+        },
+        {
+          "pointIndex": 20,
+          "parentV2_1": [
+            -58.4,
+            986.0
+          ],
+          "derivedV2_2": [
+            -38.4,
+            986.0
+          ]
+        },
+        {
+          "pointIndex": 21,
+          "parentV2_1": [
+            -41.6,
+            1027.0
+          ],
+          "derivedV2_2": [
+            -21.6,
+            1027.0
+          ]
+        },
+        {
+          "pointIndex": 22,
+          "parentV2_1": [
+            -28.8,
+            1055.0
+          ],
+          "derivedV2_2": [
+            -8.8,
+            1055.0
+          ]
+        },
+        {
+          "pointIndex": 23,
+          "parentV2_1": [
+            -39.2,
+            1085.0
+          ],
+          "derivedV2_2": [
+            -19.2,
+            1085.0
+          ]
+        },
+        {
+          "pointIndex": 24,
+          "parentV2_1": [
+            -52.0,
+            1101.0
+          ],
+          "derivedV2_2": [
+            -32.0,
+            1101.0
+          ]
+        }
+      ],
+      "expectedMappedPhotoEdgeClearancePxAtNativeCapture": {
+        "min": 7,
+        "max": 40
+      },
+      "runtimeConsumer": "F2_MESH_GEOMETRY_CONTRACT -> Stage04_05GpuAssets -> PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG"
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_1/B04_secondary_ribbon_right_v2_1.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_2/B04_secondary_ribbon_right_v2_2.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_2/B04_secondary_ribbon_right_v2_2.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.2.1",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE_WATERLANES"
+      ],
+      "reason": "Exact 78f44cf production KF02 showed the side strands weak despite independent GPU draws. The initial +39/-20 translation then failed the existing B03/B04 mesh-gap contract (B03: 61.8% positive clearance, 31.0% at least 5 px). This bounded correction moves B03 +20 and B04 -5 source X units from v2.1; it preserves every Y coordinate and bend cadence while passing the unchanged 90%/80% transparent-gap assertions.",
+      "controlPointTransform": "x=parentX-5; y=parentY",
+      "controlPointCorrespondence": [
+        {
+          "pointIndex": 0,
+          "parentV2_1": [
+            1010.346,
+            140.0
+          ],
+          "derivedV2_2": [
+            1005.346,
+            140.0
+          ]
+        },
+        {
+          "pointIndex": 1,
+          "parentV2_1": [
+            1014.75,
+            184.0
+          ],
+          "derivedV2_2": [
+            1009.75,
+            184.0
+          ]
+        },
+        {
+          "pointIndex": 2,
+          "parentV2_1": [
+            1029.175,
+            222.0
+          ],
+          "derivedV2_2": [
+            1024.175,
+            222.0
+          ]
+        },
+        {
+          "pointIndex": 3,
+          "parentV2_1": [
+            1026.051,
+            274.0
+          ],
+          "derivedV2_2": [
+            1021.051,
+            274.0
+          ]
+        },
+        {
+          "pointIndex": 4,
+          "parentV2_1": [
+            1018.843,
+            320.0
+          ],
+          "derivedV2_2": [
+            1013.843,
+            320.0
+          ]
+        },
+        {
+          "pointIndex": 5,
+          "parentV2_1": [
+            1010.095,
+            357.0
+          ],
+          "derivedV2_2": [
+            1005.095,
+            357.0
+          ]
+        },
+        {
+          "pointIndex": 6,
+          "parentV2_1": [
+            1010.161,
+            408.0
+          ],
+          "derivedV2_2": [
+            1005.161,
+            408.0
+          ]
+        },
+        {
+          "pointIndex": 7,
+          "parentV2_1": [
+            1010.243,
+            454.0
+          ],
+          "derivedV2_2": [
+            1005.243,
+            454.0
+          ]
+        },
+        {
+          "pointIndex": 8,
+          "parentV2_1": [
+            1025.25,
+            491.0
+          ],
+          "derivedV2_2": [
+            1020.25,
+            491.0
+          ]
+        },
+        {
+          "pointIndex": 9,
+          "parentV2_1": [
+            1029.175,
+            538.0
+          ],
+          "derivedV2_2": [
+            1024.175,
+            538.0
+          ]
+        },
+        {
+          "pointIndex": 10,
+          "parentV2_1": [
+            1029.958,
+            582.0
+          ],
+          "derivedV2_2": [
+            1024.958,
+            582.0
+          ]
+        },
+        {
+          "pointIndex": 11,
+          "parentV2_1": [
+            1021.726,
+            617.0
+          ],
+          "derivedV2_2": [
+            1016.726,
+            617.0
+          ]
+        },
+        {
+          "pointIndex": 12,
+          "parentV2_1": [
+            1010.346,
+            654.0
+          ],
+          "derivedV2_2": [
+            1005.346,
+            654.0
+          ]
+        },
+        {
+          "pointIndex": 13,
+          "parentV2_1": [
+            1010.042,
+            695.0
+          ],
+          "derivedV2_2": [
+            1005.042,
+            695.0
+          ]
+        },
+        {
+          "pointIndex": 14,
+          "parentV2_1": [
+            1011.711,
+            739.0
+          ],
+          "derivedV2_2": [
+            1006.711,
+            739.0
+          ]
+        },
+        {
+          "pointIndex": 15,
+          "parentV2_1": [
+            1024.811,
+            778.0
+          ],
+          "derivedV2_2": [
+            1019.811,
+            778.0
+          ]
+        },
+        {
+          "pointIndex": 16,
+          "parentV2_1": [
+            1029.905,
+            818.0
+          ],
+          "derivedV2_2": [
+            1024.905,
+            818.0
+          ]
+        },
+        {
+          "pointIndex": 17,
+          "parentV2_1": [
+            1030.0,
+            861.0
+          ],
+          "derivedV2_2": [
+            1025.0,
+            861.0
+          ]
+        },
+        {
+          "pointIndex": 18,
+          "parentV2_1": [
+            1023.863,
+            903.0
+          ],
+          "derivedV2_2": [
+            1018.863,
+            903.0
+          ]
+        },
+        {
+          "pointIndex": 19,
+          "parentV2_1": [
+            1011.711,
+            937.0
+          ],
+          "derivedV2_2": [
+            1006.711,
+            937.0
+          ]
+        },
+        {
+          "pointIndex": 20,
+          "parentV2_1": [
+            1010.0,
+            974.0
+          ],
+          "derivedV2_2": [
+            1005.0,
+            974.0
+          ]
+        },
+        {
+          "pointIndex": 21,
+          "parentV2_1": [
+            1010.473,
+            1018.0
+          ],
+          "derivedV2_2": [
+            1005.473,
+            1018.0
+          ]
+        },
+        {
+          "pointIndex": 22,
+          "parentV2_1": [
+            1012.138,
+            1057.0
+          ],
+          "derivedV2_2": [
+            1007.138,
+            1057.0
+          ]
+        },
+        {
+          "pointIndex": 23,
+          "parentV2_1": [
+            1010.723,
+            1086.0
+          ],
+          "derivedV2_2": [
+            1005.723,
+            1086.0
+          ]
+        },
+        {
+          "pointIndex": 24,
+          "parentV2_1": [
+            1010.042,
+            1102.0
+          ],
+          "derivedV2_2": [
+            1005.042,
+            1102.0
+          ]
+        }
+      ],
+      "expectedMappedPhotoEdgeClearancePxAtNativeCapture": {
+        "min": 11,
+        "max": 31
+      },
+      "runtimeConsumer": "F2_MESH_GEOMETRY_CONTRACT -> Stage04_05GpuAssets -> PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG"
+    }
+  ],
+  "coverageAndBusinessContracts": {
+    "B15MappingUnchanged": true,
+    "zeroB15CoverageRemainsZero": true,
+    "logicalActivationArcUnchanged": true,
+    "cornerArrivalEventsUnchanged": true,
+    "sessionIdentityAndReceiptsUnchanged": true,
+    "modelAndRecognitionBehaviorUnchanged": true
+  },
+  "status": "CANDIDATE_PENDING_LOCAL_TESTS_AND_EXACT_HEAD_API36",
+  "widthCalibration": {
+    "B03": {
+      "baseWidthPhotoW": 0.014,
+      "sourceWidthBasis": "F0 source side ribbon width table (14/1000 PhotoW)",
+      "previousBaseWidthPhotoW": 0.022
+    },
+    "B04": {
+      "baseWidthPhotoW": 0.013,
+      "sourceWidthBasis": "F0 source side ribbon width table (13/1000 PhotoW)",
+      "previousBaseWidthPhotoW": 0.022
+    },
+    "reason": "The previous widened side paths overlapped the main-ribbon envelope after their centers were moved into the reference edge neighborhood; restore the authored per-path width scale while preserving each independent width profile."
+  },
+  "candidateGeometryRevision": "F2.1-side-ribbon-gap-preserving-v2.2.1",
+  "localMeshSpacingRegression": {
+    "failedInitialTrial": {
+      "B03TranslateSourceX": 39,
+      "B04TranslateSourceX": -20,
+      "B03PositiveClearanceFraction": 0.6181818,
+      "B03AtLeast5PxGapFraction": 0.3090909,
+      "result": "FAIL"
+    },
+    "correctedCandidate": {
+      "B03TranslateSourceX": 20,
+      "B04TranslateSourceX": -5,
+      "checks": "Existing B03/B04 assertions passed: at least 90% positive clearance and at least 80% with a 5 px transparent gap.",
+      "result": "PASS",
+      "sourceOnlyPreviewIsProductionEvidence": false
+    }
+  }
+}

@@ -1004,6 +1004,9 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2BaseWidthPhotoW", spec.baseWidthPhotoW)
           rProg.setFloat("uF2FresnelScale", debugOptions.fresnelScale.coerceIn(0f, 1.5f))
           val opticalProfile = contracts.opticalProfile
+          rProg.setFloat("uF2BodyInnerFadeEndU", opticalProfile.bodyInnerFadeEndU)
+          rProg.setFloat("uF2BodyOuterFadeStartU", opticalProfile.bodyOuterFadeStartU)
+          rProg.setFloat("uF2BodyEdgeFloor", opticalProfile.bodyEdgeFloor)
           rProg.setFloat("uF2EdgeCenterAbsU", opticalProfile.edgeCenterAbsU)
           rProg.setFloat("uF2EdgeWidthAbsU", opticalProfile.edgeWidthAbsU)
           rProg.setFloat("uF2EdgeViewCosineAtEdge", opticalProfile.edgeViewCosineAtEdge)

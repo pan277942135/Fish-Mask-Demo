@@ -1,5 +1,15 @@
 # F2 Final Report
 
+## Current local candidate — Main base `78f44cf` — F2 v2.2.1 / material v2.2
+
+The exact-head API36 KF02 from Actions `47703922786` still fails F2-G11: B02 reads as a regular rim and the independent side lanes are weak. Shader inspection found a concrete P01 cause: the body alpha retained a hard-coded `0.40` floor at both cross-section edges despite the material contract's zero-edge mask. The candidate now drives inner/outer fades (`0.12` / `0.74`) and a zero edge floor from the synchronized material contract through `F2RuntimeContracts`, the production `PerimeterWaterLightRenderer`, and `PERIMETER_RIBBON_FRAG`.
+
+The initial B03/B04 translation (+39 / -20 SVG X units) violated the existing independent-mesh gap assertions: B03 had only 61.8% positive clearance and 31.0% of its path at least 5 px clear of B02. I kept the original 90% / 80% acceptance thresholds and revised the derivatives to +20 / -5 units, preserving every Y coordinate and each curve's bend cadence. The geometry test then passed both B03 and B04 photo exterior and inter-ribbon clearance checks. Design and runtime SVGs are generated from the v2.1 parent by `derive_f2_v22_side_geometry.py`; the comparison PNG is source-only, not renderer evidence.
+
+Local verification on this candidate: **130/130 JVM/Robolectric tests pass** across 38 reports; `:app:compileDebugAndroidTestKotlin` passes; F2 source/runtime contract verifier passes; every F2 JSON parses; all four mirrored runtime contracts are byte-identical; locked asset closure remains 180 runtime assets and 4 models; APK manifest tests pass 3/3; `git diff --check` passes. Model assets, inference, motion/receipt gates, B15, layout, renderer ownership and Orb code are unchanged.
+
+This candidate has not yet run on hosted API36. The previous native KF02 remains the only visual evidence and **F2-G11 remains FAIL**. Exact-head production capture and manual comparison are required before any visual claim; F2-G15 remains `USER_DEVICE_QA_PENDING`.
+
 
 ## Latest exact Main checkpoint — `ed6b7e12`, Actions run [47663114698](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47663114698)
 

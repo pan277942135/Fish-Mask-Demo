@@ -163,3 +163,14 @@ Run 47692091172 produced the native 1080×2400 production KF02 in artifact 16006
 Runtime geometry receipts map B03 control points to x=25.4–58.4 px against the 102.6 px photo edge, and B04 to x=1051.3–1070.5 px against the 1020.6 px photo edge. Existing P10 inter-ribbon gaps are only 5.22/5.8 reference units. Moving or widening either secondary mesh is therefore deferred until a new geometry calculation proves a positive transparent gap.
 
 The local v2.2 trial restores B02 base width from 0.038 to the F0 source width 0.028 PhotoW. Source SVGs, B03/B04 paths, materials, event timing and B15 gates remain unchanged. Candidate-only; exact-head API36 visual evidence is pending and G11 remains **FAIL**.
+
+
+## Local F2 v2.2.1 gap-preserving side lanes and zero-edge body mask — based on Main `78f44cf`
+
+Exact Main `78f44cf71d1de449c714d2a8b7476c056780859c`, Actions `47703922786`, produced a native 1080×2400 KF02 reviewed against both frozen 941×1672 references. Manual G11 still fails: a rounded B02 rim dominates and B03/B04 water is weak. The previous B03 mapped controls were 44–77 px outside the photo edge and B04 31–50 px outside; B03/B04 ablations changed 3.34% / 7.49% of their target ROIs, with mean luma deltas 0.2795 / 0.7821. This indicated weak geometry/material contribution, not a missing production draw.
+
+The first inward attempt (`B03 +39`, `B04 -20` source X units) improved photo proximity but failed the frozen mesh-gap test: B03 positive clearance was 61.818% and 5 px transparent-gap coverage 30.909%. I preserved those acceptance thresholds and re-derived the paths to `B03 +20`, `B04 -5`; the unchanged independent-mesh test passed both paths. The active widths use source-authored `0.014 / 0.013 PhotoW`; B15 and local activation remain untouched.
+
+The P01 shader no longer carries an alpha floor at the strip edges. `bodyCrossSection` now mixes the contract's `edgeBodyFloor=0` with the body envelope computed from `innerFadeEndU=0.12` and `outerFadeStartU=0.74`; the Renderer binds these contract values. This keeps appearance controls in the F2 material contract and leaves all event/recognition/Orb behavior unchanged.
+
+Local checks pass: 130/130 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 runtime verifier, contract mirror parity, 180 runtime assets / 4 models, APK manifest Python tests 3/3 and whitespace checks. This is not a production visual result. Run exact-head hosted API36, collect native KF02 and all B02-B10/P01-P08 ablations, then manually judge against the two references. **G11 remains FAIL pending that capture; G15 remains `USER_DEVICE_QA_PENDING`.**

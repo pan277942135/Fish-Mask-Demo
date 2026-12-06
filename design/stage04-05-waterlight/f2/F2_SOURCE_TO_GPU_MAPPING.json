@@ -82,9 +82,9 @@
     },
     {
       "assetId": "B03",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_1/B03_secondary_ribbon_left_v2_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_2/B03_secondary_ribbon_left_v2_2.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v2.1",
+      "sourceRevision": "F2.1-reference-derived-v2.2.1",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -96,8 +96,8 @@
       "vertexCountRuntime": 0,
       "gpuDrawRuntime": "PENDING_EXACT_HEAD_API36",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
-      "runtimeEvidenceForCurrentRevision": "v2.1 curve-shape/visibility candidate; exact-head API36 fingerprint, framebuffer and manual visual results pending.",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+      "runtimeEvidenceForCurrentRevision": "v2.2 photo-edge spacing candidate; control-point mapping, native framebuffer contribution and manual review pending exact-head API36.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -105,7 +105,7 @@
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
       "coverageLaneOffsetTexturePx": 9.5,
-      "baseWidthPhotoW": 0.022,
+      "baseWidthPhotoW": 0.014,
       "widthVariation": 0.8,
       "widthProfile": [
         0.42,
@@ -125,9 +125,9 @@
     },
     {
       "assetId": "B04",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_1/B04_secondary_ribbon_right_v2_1.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_2/B04_secondary_ribbon_right_v2_2.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v2.1",
+      "sourceRevision": "F2.1-reference-derived-v2.2.1",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -139,8 +139,8 @@
       "vertexCountRuntime": 0,
       "gpuDrawRuntime": "PENDING_EXACT_HEAD_API36",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.1.json",
-      "runtimeEvidenceForCurrentRevision": "v2.1 curve-shape/visibility candidate; exact-head API36 fingerprint, framebuffer and manual visual results pending.",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.2.json",
+      "runtimeEvidenceForCurrentRevision": "v2.2 photo-edge spacing candidate; control-point mapping, native framebuffer contribution and manual review pending exact-head API36.",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -148,7 +148,7 @@
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
       "coverageLaneOffsetTexturePx": 9.5,
-      "baseWidthPhotoW": 0.022,
+      "baseWidthPhotoW": 0.013,
       "widthVariation": 0.78,
       "widthProfile": [
         0.6,
@@ -440,10 +440,10 @@
     "currentHostedGeometry": "v1.6 B02-B04 with v1.10 independent source-arc spatial motion; exact c676 API36",
     "nextCandidate": "Versioned v1.8 B07-B10 exterior corner sweeps; exact-head API36 pending"
   },
-  "activeGeometryRevision": "F2.1-reference-derived-v2.1 B03-B04; v1.7 B02; v1.9 B07-B10; B05 v1.1; B06 v1.2",
-  "candidateSourceBaseSha": "bc85106f4da33e0eaa77e149101e75bebfe1ca1d",
-  "activeCoverageMappingRevision": "Exact-head orientation-aware source offset mapping verified on Main fc14cfc; current v1.11 width-only support calibration is pending exact-head review.",
-  "nextCandidate": "v2.1 restored side-curve asymmetry plus bounded 0.14 B15-supported post-propagation undercurrent; exact-head API36 pending.",
+  "activeGeometryRevision": "F2.1-reference-derived-v2.2.1 candidate B03-B04; v1.7 B02; v1.9 B07-B10; B05 v1.1; B06 v1.2",
+  "candidateSourceBaseSha": "78f44cf71d1de449c714d2a8b7476c056780859c",
+  "activeCoverageMappingRevision": "Production PerimeterWaterLightRenderer; B03/B04 use the measured 9.5px B15 lane offset with multiplicative alpha. v2.2.1 geometry gap is locally tested; exact-head API36 pending.",
+  "nextCandidate": "F2.2.1 B03 +20 / B04 -5 source-X geometry with F0 side widths and zero-edge P01 cross-section; exact-head API36 pending.",
   "activeWidthCalibration": {
     "revision": "F2.1-local-support-v1.10",
     "sourceCommit": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",

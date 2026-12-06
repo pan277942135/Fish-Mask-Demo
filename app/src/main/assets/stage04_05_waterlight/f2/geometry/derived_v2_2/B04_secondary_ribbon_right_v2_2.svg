@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.2 Right Secondary Water Ribbon</title>
+  <desc>F2.2 right secondary current: preserve the v2.1 authored bend cadence and translate -5 source X units; keep the full centerline outside the photo and separate from B02.</desc>
+  <path id="B04" d="M 1005.346 140 C 1009.75 184 1024.175 222 1021.051 274 C 1013.843 320 1005.095 357 1005.161 408 C 1005.243 454 1020.25 491 1024.175 538 C 1024.958 582 1016.726 617 1005.346 654 C 1005.042 695 1006.711 739 1019.811 778 C 1024.905 818 1025 861 1018.863 903 C 1006.711 937 1005 974 1005.473 1018 C 1007.138 1057 1005.723 1086 1005.042 1102" fill="none" stroke="#34D9EC" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>
