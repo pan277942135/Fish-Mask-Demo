@@ -44,7 +44,7 @@
     "applyTo": "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT",
     "preserveEventLocalBloom": true,
     "purpose": "After propagation, a dim undercurrent remains inside real B15-supported intervals while the full-strength local energy windows continue to move along independent source curves; zero B15 coverage remains transparent.",
-    "minimumVisibility": 0.2
+    "minimumVisibility": 0.3
   },
   "spatialRibbonMotion": {
     "coordinate": "INDEPENDENT_SOURCE_NORMALIZED_ARC",

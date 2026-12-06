@@ -989,6 +989,26 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2EdgeHighlightAlphaGain", opticalProfile.edgeHighlightAlphaGain)
           rProg.setFloat("uF2EdgeSpecularEmissionGain", opticalProfile.edgeSpecularEmissionGain)
           rProg.setFloat("uF2EdgeMaximumContribution", opticalProfile.edgeMaximumContribution)
+          val boundedEmission = contracts.boundedEmission
+          rProg.setFloat("uF2FilamentEmissionGain", when (spec.assetId) {
+            "B05" -> boundedEmission.p05EmeraldGain
+            "B06" -> boundedEmission.p06GoldGain
+            else -> 0f
+          })
+          rProg.setFloat("uF2FilamentCrossSectionSigma", boundedEmission.crossSectionSigma)
+          rProg.setFloat("uF2FilamentCenterTravel", boundedEmission.centerTravel)
+          rProg.setFloat("uF2FilamentArcCycles", when (spec.assetId) {
+            "B05" -> boundedEmission.emeraldArcCycles
+            "B06" -> boundedEmission.goldArcCycles
+            else -> boundedEmission.emeraldArcCycles
+          })
+          rProg.setFloat("uF2FilamentTravelRadiansPerSecond", when (spec.assetId) {
+            "B05" -> boundedEmission.emeraldTravelRadiansPerSecond
+            "B06" -> boundedEmission.goldTravelRadiansPerSecond
+            else -> boundedEmission.emeraldTravelRadiansPerSecond
+          })
+          rProg.setFloat("uF2FilamentFlowFloor", boundedEmission.flowFloor)
+          rProg.setFloat("uF2GoldSegmentFloor", boundedEmission.goldSegmentFloor)
           rProg.setFloat("uF2NormalRefractionGain", opticalProfile.normalMapRefractionGain)
           rProg.setFloat("uF2FlowUvTravelPerSecond", opticalProfile.flowUvTravelPerSecond)
           rProg.setFloat("uF2FlowPulseRadiansPerSecond", opticalProfile.flowPulseRadiansPerSecond)
@@ -1058,8 +1078,27 @@ class PerimeterWaterLightRenderer(
           }
           rProg.setFloat("uF2EventActivation", cornerActivation)
 
+          // F2 outputs a premultiplied water body plus separately B15/P04-gated local
+          // emission. Keep the old straight-alpha state for legacy passes and restore it
+          // immediately after each independent F2 mesh draw.
+          if (debugOptions.debugTransparentOutput) {
+            GLES30.glBlendFuncSeparate(
+              GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+              GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+            )
+          } else {
+            GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+          }
           GLES30.glBindVertexArray(mesh.vao)
           GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, mesh.vertexCount)
+          if (debugOptions.debugTransparentOutput) {
+            GLES30.glBlendFuncSeparate(
+              GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+              GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+            )
+          } else {
+            GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+          }
           drawnRibbonVerts += mesh.vertexCount
           drawnRibbonCalls++
           drawnF2MeshIds += spec.assetId
@@ -1089,7 +1128,13 @@ class PerimeterWaterLightRenderer(
                   "materialPassId" to enabledMaterialPasses.sorted(),
                   "coverageMode" to if (isCornerMesh) "CORNER_EVENT_ACTIVATED_MESH_GEOMETRY" else
                     "B15_MULTIPLICATIVE_${if (coverageEnabled) "ENABLED" else "DEBUG_DISABLED"}",
-                  "blendMode" to "SRC_ALPHA_ONE_MINUS_SRC_ALPHA",
+                  "blendMode" to "ONE_ONE_MINUS_SRC_ALPHA_PREMULTIPLIED_F2",
+                  "boundedEmission" to mapOf(
+                    "p04SpecularGain" to opticalProfile.edgeSpecularEmissionGain,
+                    "p05EmeraldGain" to boundedEmission.p05EmeraldGain,
+                    "p06GoldGain" to boundedEmission.p06GoldGain,
+                    "alphaConvention" to "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION",
+                  ),
                   "refractionSourceFrame" to if (hasRefraction) identity.frameId else "UNAVAILABLE",
                   "geometryRange" to listOf(0, mesh.vertexCount),
                   "drawFrameId" to identity.frameId,

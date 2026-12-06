@@ -104,8 +104,14 @@ def main() -> None:
     path_specs = mesh["paths"]
     require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9",
             "F2 mesh contract must include independent B15 sampling and the compact v1.9 corner curls")
-    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.9",
-            "F2 material contract must declare source-aligned albedos, mixed corner materials, bounded optics and independent B15 lane UVs")
+    require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v2.0",
+            "F2 material contract must declare premultiplied body output, bounded B15-gated emission and independent B15 lane UVs")
+    require(material.get("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" and
+            material.get("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" and
+            composite.get("alphaConvention") == material.get("alphaConvention") and
+            composite.get("blendMode") == material.get("blendMode") and
+            composite.get("legacyBlendModeRestoredAfterF2Mesh") == "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
+            "F2 body, bounded emission and per-mesh blend-state restoration are inconsistent")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     path_by_id = {spec["assetId"]: spec for spec in path_specs}
@@ -461,8 +467,20 @@ def main() -> None:
                 0.0 <= value.get("sourceTextureMix", -1.0) <= 1.0
                 for value in material["materials"].values()),
             "F2 materials must declare display-referred sRGB albedo and bounded source-texture mix")
-    require("without applying the legacy HDR shoulder" in material.get("f2DirectDisplayOutput", ""),
-            "F2 display-referred colors must bypass the legacy HDR shoulder")
+    require("premultiply the water body" in material.get("f2DirectDisplayOutput", ""),
+            "F2 display output must premultiply the water body and keep bounded emission separate")
+    bounded_emission = material.get("boundedEmission", {})
+    require(bounded_emission.get("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" and
+            bounded_emission.get("bodyFormula") == "C_premult = A_body * C_water + boundedSpecular + boundedFilament" and
+            0.0 < bounded_emission.get("p05EmeraldGain", 0.0) <= 0.22 and
+            0.0 < bounded_emission.get("p06GoldGain", 0.0) <= 0.24 and
+            0.08 <= bounded_emission.get("crossSectionSigma", 0.0) <= 0.24 and
+            bounded_emission.get("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO" and
+            "B15_TEXTURE_ALPHA" in bounded_emission.get("coverageGate", "") and
+            bounded_emission.get("alphaScaleCoupled") is True and
+            bounded_emission.get("emissionDoesNotRaiseAlpha") is True and
+            bounded_emission.get("zeroB15CoverageEmission") == 0.0,
+            "P05/P06 must be bounded, pass-local, B15/B17-linked emission without changing alpha")
     uv_spaces = material["textureCoordinates"]["spaces"]
     require(all(uv_spaces.get(resource_id) == "INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV"
                 for resource_id in ("B13", "B14")),
@@ -526,7 +544,7 @@ def main() -> None:
             post_visibility.get("phaseSource") == "MATERIAL_FLOW_CLOCK_PLUS_STABLE_PATH_ASSET_PHASE" and
             abs(post_visibility.get("primaryWeight", 0.0) + post_visibility.get("secondaryWeight", 0.0) - 1.0) < 1e-6 and
             0.0 < post_visibility.get("transitionWidth", 0.0) <= 0.6 and
-            0.0 <= post_visibility.get("minimumVisibility", -1.0) <= 0.3 and
+            post_visibility.get("minimumVisibility") == 0.3 and
             post_visibility.get("preserveEventLocalBloom") is True,
             "Independent B02-B10 path-motion coordinates, phases or profiles are incomplete")
 
@@ -646,8 +664,12 @@ def main() -> None:
             "F2 optical profile is not consumed by the production Renderer uniforms")
     require("float opticalHighlightAlpha = f2PassEnabled(3)" in shader_source and
             "crossSectionFresnel" in shader_source and "uF2FlowPulseRadiansPerSecond" in shader_source and
-            "outRgb += vec3(1.0) * visibleOpticalHighlight * uF2EdgeSpecularEmissionGain" in shader_source and
-            "f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope" in shader_source,
+            "f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope" in shader_source and
+            "outRgb = outRgb * alpha + boundedEmission * emissionColorScale;" in shader_source and
+            "bodyCoverage * bodyEnv * f2LocalEnergyEnvelope *" in shader_source and
+            "uF2ResourceSeed == 5 && f2PassEnabled(4)" in shader_source and
+            "uF2ResourceSeed == 6 && f2PassEnabled(5)" in shader_source and
+            "if (alpha < 0.002 && uUseF2Material == 0) discard;" in shader_source,
             "F2 P03/P04 do not produce their independently gated flow and cross-section optics")
     require("float crestRate = uUseF2Material == 1 ? uF2FlowCrestRadiansPerSecond : 2.1;" in shader_source and
             "float crestU = 0.42 + 0.14 * sin(crestCoordinate * 18.0 - uFlowTime * crestRate + crestPhase);" in shader_source,
@@ -658,8 +680,15 @@ def main() -> None:
     require("f2OpticalHighlight" not in legacy_material_branch,
             "F2 P04 highlight leaked into the legacy V2 material branch")
     ldr_output = shader_source.split("vec3 outRgb = col * uHdrScale;", 1)[1]
-    require("outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);" in ldr_output,
-            "F2 P04 highlight is not applied in the final display-referred output")
+    require("outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);" not in ldr_output and
+            "float p04Emission = f2PassEnabled(3)" in ldr_output and
+            "visibleOpticalHighlight * clamp(uF2EdgeSpecularEmissionGain, 0.0, 0.5)" in ldr_output and
+            "outRgb = outRgb * alpha + boundedEmission * emissionColorScale;" in ldr_output,
+            "F2 P04 must use the bounded premultiplied emission path exactly once")
+    require('GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)' in runtime_source and
+            'GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA,\n              GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA' in runtime_source and
+            '"blendMode" to "ONE_ONE_MINUS_SRC_ALPHA_PREMULTIPLIED_F2"' in runtime_source,
+            "Production F2 mesh output does not use and restore the declared premultiplied blend mode")
 
     print("PASS: F2 contracts match packaged runtime assets; B02-B10 source paths and production consumers are connected")
 

@@ -1,14 +1,16 @@
 {
-  "schemaVersion": "fish-mask-f2-layer-composite-v1.1",
+  "schemaVersion": "fish-mask-f2-layer-composite-v1.2",
   "contractId": "F2_LAYER_COMPOSITE_CONTRACT",
   "sourceOrder": "design/stage04-05-waterlight/f0.2/materials/B18_layer_order_material_v1.1.json",
-  "alphaConvention": "STRAIGHT_ALPHA",
-  "blendMode": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
+  "alphaConvention": "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION",
+  "blendMode": "ONE,ONE_MINUS_SRC_ALPHA",
+  "legacyBlendModeRestoredAfterF2Mesh": "SRC_ALPHA,ONE_MINUS_SRC_ALPHA",
+  "f2BodyComposite": "A_body * C_water + B15_B14_P04_OR_B15_P05_P06_GATED_EMISSION; alpha remains capped and emission does not raise alpha",
   "layersBackToFront": ["B01", "B16", "B03", "B04", "B02", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13", "B14", "B15", "B17"],
   "runtimeConsumptionMapping": {
     "B01": "existing same-frame underwater/photo/shadow scene passes",
     "B16": "P08 local event masks are evaluated within the owning mesh shader and are not an independent framebuffer pass",
-    "B02-B10": "independent translucent meshes are drawn in the order given by this contract; B13/B14/B15/B17 are bound per mesh",
+    "B02-B10": "independent meshes are drawn in the order given by this contract; each F2 draw uses premultiplied body output with ONE,ONE_MINUS_SRC_ALPHA and bounded local emission; B13/B14/B15/B17 are bound per mesh",
     "B11-B12": "event-active particle atlas pass is drawn after the independent water meshes",
     "B13-B15": "per-mesh material samples, not standalone color passes",
     "B17": "per-mesh LUT color sample, not a standalone color pass"

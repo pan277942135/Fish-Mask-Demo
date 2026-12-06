@@ -619,6 +619,13 @@ uniform float uF2EdgeNormalSpecularGain;
 uniform float uF2EdgeHighlightAlphaGain;
 uniform float uF2EdgeSpecularEmissionGain;
 uniform float uF2EdgeMaximumContribution;
+uniform float uF2FilamentEmissionGain;
+uniform float uF2FilamentCrossSectionSigma;
+uniform float uF2FilamentCenterTravel;
+uniform float uF2FilamentArcCycles;
+uniform float uF2FilamentTravelRadiansPerSecond;
+uniform float uF2FilamentFlowFloor;
+uniform float uF2GoldSegmentFloor;
 uniform float uF2NormalRefractionGain;
 uniform float uF2FlowUvTravelPerSecond;
 uniform float uF2FlowPulseRadiansPerSecond;
@@ -734,6 +741,8 @@ void main() {
     float f2CoverageForRefraction = 0.0;
     float f2EventForRefraction = 0.0;
     float f2OpticalHighlight = 0.0;
+    float f2FilamentEmissionMask = 0.0;
+    vec3 f2FilamentEmissionColor = vec3(0.0);
     float f2LocalEnergyEnvelope = 1.0;
     vec2 f2RefractionNormalOffset = vec2(0.0);
     if (uUseF2Material == 1) {
@@ -801,6 +810,7 @@ void main() {
             float mappedFlowStrength = mix(1.0, clamp(stageFlow.b, 0.0, 1.0), clamp(uF2FlowContribution, 0.0, 1.0));
             color *= 0.78 + 0.46 * flowPulse * mappedFlowStrength;
         }
+        vec3 f2FilamentTint = color;
         if (f2PassEnabled(3)) {
             color += vec3(0.42, 0.70, 0.82) * fresnel * 0.38 * uF2FresnelScale;
         }
@@ -817,6 +827,31 @@ void main() {
             float edgeProfile = (crossSectionFresnel * uF2EdgeFresnelGain + normalSpecular) *
                 crossSectionEdge * bodyEnv * bodyCoverage * edgeEnergy * uF2FresnelScale;
             f2OpticalHighlight = clamp(edgeProfile, 0.0, uF2EdgeMaximumContribution);
+        }
+
+        // P05/P06 have their own narrow, moving emissive filament inside their
+        // independent B05/B06 mesh. The mask is multiplicatively tied to the authored
+        // B15 lane, body cross-section, flow and the owning material-pass toggle.
+        // Its color is the same per-mesh albedo/B17 result used by the water body.
+        if ((uF2ResourceSeed == 5 && f2PassEnabled(4)) ||
+            (uF2ResourceSeed == 6 && f2PassEnabled(5))) {
+            float filamentPhase = vCurveU * 6.28318530718 * uF2FilamentArcCycles -
+                uFlowTime * uF2FilamentTravelRadiansPerSecond + uGeometryPhase;
+            float filamentCenter = 0.5 + uF2FilamentCenterTravel * sin(filamentPhase);
+            float filamentCore = exp(-pow(
+                (u - filamentCenter) / max(uF2FilamentCrossSectionSigma, 0.05), 2.0));
+            float filamentFlow = mix(
+                clamp(uF2FilamentFlowFloor, 0.0, 0.8), 1.0, flowPulse);
+            float filamentSegment = 1.0;
+            if (uF2ResourceSeed == 6) {
+                float segmentWave = 0.5 + 0.5 * sin(
+                    vCurveU * 37.6991118431 - uFlowTime * 1.7 + uGeometryPhase * 1.31);
+                float segmentGate = smoothstep(0.18, 0.82, segmentWave);
+                filamentSegment = mix(clamp(uF2GoldSegmentFloor, 0.0, 0.6), 1.0, segmentGate);
+            }
+            f2FilamentEmissionMask = bodyCoverage * bodyEnv * f2LocalEnergyEnvelope *
+                filamentCore * filamentFlow * filamentSegment;
+            f2FilamentEmissionColor = clamp(f2FilamentTint, vec3(0.0), vec3(1.0));
         }
 
         float bodyAlpha = 0.0;
@@ -1037,7 +1072,10 @@ void main() {
         return;
     }
 
-    if (alpha < 0.002) discard;
+    // F2 may carry a valid B15-gated emissive filament even when its water-body alpha is
+    // zero (for example with P01 disabled in the Inspector). Legacy draws still discard
+    // zero-alpha fragments as before.
+    if (alpha < 0.002 && uUseF2Material == 0) discard;
 
     // P0-4: Screen-space liquid-film refraction sampling separate refraction snapshot (photo border + background!)
     if (uHasRefractionTex > 0 && uRefractionStrength > 0.001 &&
@@ -1070,29 +1108,19 @@ void main() {
     }
 
     vec3 outRgb = col * uHdrScale;
+    float visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope;
     if (uDirectDisplayLdr == 1) {
         if (uUseF2Material == 1) {
             // F2 material colors already use display-referred sRGB. Applying the legacy HDR
             // shoulder here darkens the water against the same display-space photo background.
             outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));
-            // Keep the translucent body alpha capped, but let its coverage-gated Fresnel crest
-            // contribute specular energy above the albedo range before framebuffer blending.
-            // The edge profile is derived from B14 and the mesh cross-section, and is zero when
-            // B15 coverage or P04 is disabled, so this brightens the water reflection rather
-            // than filling the transparent lane gaps.
-            float visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope;
-            outRgb += vec3(1.0) * visibleOpticalHighlight * uF2EdgeSpecularEmissionGain;
+            // Keep base water color separate from P04 emission. The latter is added after
+            // premultiplication below, so low body alpha cannot attenuate it a second time.
         } else {
             // Keep the existing soft display fit for legacy HDR materials.
             outRgb = clamp(outRgb / (vec3(1.0) + outRgb * 0.45), vec3(0.0), vec3(1.0));
         }
-        if (uUseF2Material == 1) {
-            // P04's cross-section meniscus highlight has its own B15/event-supported coverage
-            // gate and stays independent from P01. Keep it after display conversion so the
-            // optical contribution remains legible against the photo without changing alpha.
-            float visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope;
-            outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);
-        } else if (uLayerKind == 0) {
+        if (uUseF2Material == 0 && uLayerKind == 0) {
             // Keep a narrow, moving ice crest legible after the LDR fit. The previous RGB floor
             // was applied before this curve and compressed back toward the bright cyan water;
             // exact API36 captures measured only +8.37 local luma on average. Reuse the existing
@@ -1101,6 +1129,26 @@ void main() {
             float displayCrest = smoothstep(0.20, 0.62, liquidCrest);
             outRgb = mix(outRgb, vec3(1.0, 1.0, 1.0), displayCrest * 0.96);
         }
+    }
+    if (uUseF2Material == 1) {
+        float emissionAlphaScale = clamp(uLayerAlphaScale, 0.0, 1.5);
+        float emissionColorScale = uDirectDisplayLdr == 1 ? 1.0 : uHdrScale;
+        float p04Emission = f2PassEnabled(3)
+            ? visibleOpticalHighlight * clamp(uF2EdgeSpecularEmissionGain, 0.0, 0.5) * emissionAlphaScale
+            : 0.0;
+        float filamentGain = uF2ResourceSeed == 5
+            ? clamp(uF2FilamentEmissionGain, 0.0, 0.22)
+            : (uF2ResourceSeed == 6 ? clamp(uF2FilamentEmissionGain, 0.0, 0.24) : 0.0);
+        float filamentPassEnabled =
+            (uF2ResourceSeed == 5 && f2PassEnabled(4)) ||
+            (uF2ResourceSeed == 6 && f2PassEnabled(5)) ? 1.0 : 0.0;
+        float filamentEmission = f2FilamentEmissionMask * revealMask * filamentGain *
+            filamentPassEnabled * emissionAlphaScale;
+        vec3 boundedEmission = vec3(p04Emission) + f2FilamentEmissionColor * filamentEmission;
+        // Contract: C_premult = A_body * C_water + boundedSpecular + boundedFilament.
+        // The emission terms are coverage/reveal/pass gated and never raise the alpha caps.
+        outRgb = outRgb * alpha + boundedEmission * emissionColorScale;
+        if (uDirectDisplayLdr == 1) outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));
     }
     fragColor = vec4(outRgb, alpha);
 }

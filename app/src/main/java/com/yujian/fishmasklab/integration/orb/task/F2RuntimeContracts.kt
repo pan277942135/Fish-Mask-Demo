@@ -129,6 +129,31 @@ internal data class F2OpticalProfile(
       vertexOscillationScale in 0.5f..3f && displacementPhotoW in 0.001f..0.012f
 }
 
+internal data class F2BoundedEmissionProfile(
+  val p05EmeraldGain: Float,
+  val p06GoldGain: Float,
+  val crossSectionSigma: Float,
+  val centerTravel: Float,
+  val emeraldArcCycles: Float,
+  val goldArcCycles: Float,
+  val emeraldTravelRadiansPerSecond: Float,
+  val goldTravelRadiansPerSecond: Float,
+  val flowFloor: Float,
+  val goldSegmentFloor: Float,
+) {
+  fun isValid(): Boolean =
+    p05EmeraldGain.isFinite() && p05EmeraldGain in 0f..0.22f &&
+      p06GoldGain.isFinite() && p06GoldGain in 0f..0.24f &&
+      crossSectionSigma.isFinite() && crossSectionSigma in 0.08f..0.24f &&
+      centerTravel.isFinite() && centerTravel in 0.05f..0.32f &&
+      emeraldArcCycles.isFinite() && emeraldArcCycles in 1f..8f &&
+      goldArcCycles.isFinite() && goldArcCycles in 1f..8f &&
+      emeraldTravelRadiansPerSecond.isFinite() && emeraldTravelRadiansPerSecond in 0.5f..6f &&
+      goldTravelRadiansPerSecond.isFinite() && goldTravelRadiansPerSecond in 0.5f..6f &&
+      flowFloor.isFinite() && flowFloor in 0f..0.8f &&
+      goldSegmentFloor.isFinite() && goldSegmentFloor in 0f..0.6f
+}
+
 internal data class F2ReferenceFrame(
   val minX: Float,
   val minY: Float,
@@ -151,6 +176,7 @@ internal data class F2RuntimeContracts(
   val maximumSamplesPerPath: Int,
   val materials: Map<String, F2MaterialSpec>,
   val opticalProfile: F2OpticalProfile,
+  val boundedEmission: F2BoundedEmissionProfile,
   val textureCoordinateSpaces: Map<String, String>,
   val coverageFrameScaleX: Float,
   val coverageFrameScaleY: Float,
@@ -164,11 +190,18 @@ internal data class F2RuntimeContracts(
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
       check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.9") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
-      check(material.optString("f2DirectDisplayOutput").contains("without applying the legacy HDR shoulder")) {
+      check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v2.0") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(material.optString("alphaConvention") == "PREMULTIPLIED_BODY_PLUS_BOUNDED_LOCAL_EMISSION" &&
+        material.optString("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA"
+      ) { "F2_MATERIAL_ALPHA_BLEND_CONTRACT_INVALID" }
+      check(material.optString("f2DirectDisplayOutput").contains("premultiply the water body")) {
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"
       }
-      check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.1") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(composite.optString("schemaVersion") == "fish-mask-f2-layer-composite-v1.2") { "F2_COMPOSITE_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(composite.optString("alphaConvention") == material.optString("alphaConvention") &&
+        composite.optString("blendMode") == material.optString("blendMode") &&
+        composite.optString("legacyBlendModeRestoredAfterF2Mesh") == "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
+      ) { "F2_COMPOSITE_ALPHA_BLEND_CONTRACT_INVALID" }
       check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.4") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
@@ -271,6 +304,28 @@ internal data class F2RuntimeContracts(
         displacementPhotoW = flow.getDouble("displacementPhotoW").toFloat(),
       )
       check(opticalProfile.isValid()) { "F2_OPTICAL_PROFILE_INVALID" }
+      val rawEmission = material.getJSONObject("boundedEmission")
+      check(rawEmission.optString("bodyFormula") == "C_premult = A_body * C_water + boundedSpecular + boundedFilament" &&
+        rawEmission.optString("blendMode") == "ONE,ONE_MINUS_SRC_ALPHA" &&
+        rawEmission.optString("colorSource") == "B17_LUT_MIXED_WITH_AUTHORED_PER_MATERIAL_ALBEDO" &&
+        rawEmission.optString("coverageGate").contains("B15_TEXTURE_ALPHA") &&
+        rawEmission.optBoolean("alphaScaleCoupled") &&
+        rawEmission.optBoolean("emissionDoesNotRaiseAlpha") &&
+        rawEmission.optDouble("zeroB15CoverageEmission", Double.NaN) == 0.0
+      ) { "F2_BOUNDED_EMISSION_CONTRACT_INVALID" }
+      val boundedEmission = F2BoundedEmissionProfile(
+        p05EmeraldGain = rawEmission.getDouble("p05EmeraldGain").toFloat(),
+        p06GoldGain = rawEmission.getDouble("p06GoldGain").toFloat(),
+        crossSectionSigma = rawEmission.getDouble("crossSectionSigma").toFloat(),
+        centerTravel = rawEmission.getDouble("centerTravel").toFloat(),
+        emeraldArcCycles = rawEmission.getDouble("emeraldArcCycles").toFloat(),
+        goldArcCycles = rawEmission.getDouble("goldArcCycles").toFloat(),
+        emeraldTravelRadiansPerSecond = rawEmission.getDouble("emeraldTravelRadiansPerSecond").toFloat(),
+        goldTravelRadiansPerSecond = rawEmission.getDouble("goldTravelRadiansPerSecond").toFloat(),
+        flowFloor = rawEmission.getDouble("flowFloor").toFloat(),
+        goldSegmentFloor = rawEmission.getDouble("goldSegmentFloor").toFloat(),
+      )
+      check(boundedEmission.isValid()) { "F2_BOUNDED_EMISSION_PROFILE_INVALID" }
       check(specs.all { it.materialId in materials && materials.getValue(it.materialId).layer == it.materialLayer }) {
         "F2_MATERIAL_MESH_BINDING_INVALID"
       }
@@ -368,6 +423,7 @@ internal data class F2RuntimeContracts(
         maximumSamplesPerPath = geometry.getInt("maximumSamplesPerPath"),
         materials = materials,
         opticalProfile = opticalProfile,
+        boundedEmission = boundedEmission,
         textureCoordinateSpaces = textureCoordinateSpaces,
         coverageFrameScaleX = coverageScale[0],
         coverageFrameScaleY = coverageScale[1],

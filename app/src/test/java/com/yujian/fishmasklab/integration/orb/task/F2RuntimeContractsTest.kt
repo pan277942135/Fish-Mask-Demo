@@ -78,7 +78,7 @@ class F2RuntimeContractsTest {
     val postVisibility = contracts.postPropagationVisibility
     assertEquals(setOf("B02", "B03", "B04"), postVisibility.enabledAssetIds)
     assertEquals("INDEPENDENT_SOURCE_NORMALIZED_ARC", postVisibility.coordinate)
-    assertEquals(0.20f, postVisibility.minimumVisibility, 0.000001f)
+    assertEquals(0.30f, postVisibility.minimumVisibility, 0.000001f)
     val mainMotion = contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN")
     val activeAtZero = postVisibility.activeIntervals(
       flowTimeSec = 0f, phaseRadians = 0.4f,
@@ -95,7 +95,7 @@ class F2RuntimeContractsTest {
     val visibilitySamples = (0..512).map { index ->
       postVisibility.envelope(index / 512f, 0f, 0.4f, mainMotion.waveCyclesA, mainMotion.waveCyclesB)
     }
-    assertTrue("the moving energy window must retain its dim undercurrent", visibilitySamples.min() >= 0.20f)
+    assertTrue("the moving energy window must retain its bounded transparent undercurrent", visibilitySamples.min() >= 0.30f)
     assertTrue("bright intervals must remain distinct from the undercurrent", visibilitySamples.max() > 0.60f)
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B13"])
     assertEquals("INDEPENDENT_RIBBON_ARC_CROSS_SECTION_UV", contracts.textureCoordinateSpaces["B14"])
@@ -110,8 +110,12 @@ class F2RuntimeContractsTest {
     assertEquals(0.85f, contracts.opticalProfile.edgeNormalSpecularGain, 0.000001f)
     assertEquals(0.96f, contracts.opticalProfile.edgeMaximumContribution, 0.000001f)
     assertEquals(0.6f, contracts.opticalProfile.edgeHighlightAlphaGain, 0.000001f)
-    assertEquals(0.50f, contracts.opticalProfile.edgeSpecularEmissionGain, 0.000001f)
+    assertEquals(0.18f, contracts.opticalProfile.edgeSpecularEmissionGain, 0.000001f)
     assertEquals(8.0f, contracts.opticalProfile.edgeFresnelGain, 0.000001f)
+    assertTrue(contracts.boundedEmission.isValid())
+    assertEquals(0.18f, contracts.boundedEmission.p05EmeraldGain, 0.000001f)
+    assertEquals(0.20f, contracts.boundedEmission.p06GoldGain, 0.000001f)
+    assertEquals(0.14f, contracts.boundedEmission.crossSectionSigma, 0.000001f)
     val ice = contracts.materials.getValue("ICE_WATER_BODY")
     assertEquals(listOf(0.568627f, 0.956863f, 1.0f), ice.displayAlbedoSrgb)
     assertEquals(0.14f, ice.sourceTextureMix, 0.000001f)
@@ -151,7 +155,6 @@ class F2RuntimeContractsTest {
     assertTrue(perimeterShader.contains("uF2DisplayAlbedoSrgb"))
     assertTrue(perimeterShader.contains("clamp(uF2SourceTextureMix, 0.0, 1.0)"))
     assertTrue(perimeterShader.contains("uF2EdgeFresnelGain"))
-    assertTrue(perimeterShader.contains("outRgb += vec3(1.0) * visibleOpticalHighlight * uF2EdgeSpecularEmissionGain"))
     assertTrue(perimeterShader.contains("float opticalHighlightAlpha = f2PassEnabled(3)"))
     assertTrue(perimeterShader.contains("texture(uStageNormalTex, animatedUv)"))
     assertTrue(perimeterShader.contains("tangentDirection * stageNormal.x + outwardDirection * stageNormal.y"))
@@ -168,8 +171,14 @@ class F2RuntimeContractsTest {
       .substringBefore("} else if (uLayerKind == 0) {")
     assertFalse(legacyMaterialBranch.contains("f2OpticalHighlight"))
     val ldrOutput = perimeterShader.substringAfter("vec3 outRgb = col * uHdrScale;")
-    assertTrue(ldrOutput.contains("float visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope;"))
-    assertTrue(ldrOutput.contains("outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);"))
+    assertFalse(ldrOutput.contains("outRgb = mix(outRgb, vec3(1.0), visibleOpticalHighlight);"))
+    assertTrue(ldrOutput.contains("float p04Emission = f2PassEnabled(3)"))
+    assertTrue(ldrOutput.contains("visibleOpticalHighlight * clamp(uF2EdgeSpecularEmissionGain, 0.0, 0.5)"))
+    assertTrue(ldrOutput.contains("outRgb = outRgb * alpha + boundedEmission * emissionColorScale;"))
+    assertTrue(perimeterShader.contains("bodyCoverage * bodyEnv * f2LocalEnergyEnvelope *"))
+    assertTrue(perimeterShader.contains("uF2ResourceSeed == 5 && f2PassEnabled(4)"))
+    assertTrue(perimeterShader.contains("uF2ResourceSeed == 6 && f2PassEnabled(5)"))
+    assertTrue(perimeterShader.contains("if (alpha < 0.002 && uUseF2Material == 0) discard;"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2AmbientDisplacementPhotoW"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uF2FlowOscillationScale"))
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("uUseF2Material == 1 ? vCurveU : s"))
@@ -184,6 +193,7 @@ class F2RuntimeContractsTest {
     assertTrue(TaskWaterLightShaders.PERIMETER_RIBBON_VERT.contains("vCurveU = aArcU.w"))
     assertTrue(contracts.motion.isValid())
     assertTrue(contracts.opticalProfile.isValid())
+    assertTrue(contracts.boundedEmission.isValid())
     assertFalse(contracts.materials.getValue("ICE_WATER_BODY").baseAlpha <= 0f)
   }
 
