@@ -75,6 +75,23 @@ def native_dependency_report(apk: pathlib.Path, entries: dict[str, zipfile.ZipIn
     return {"status": "PASS", "libraries": result}
 
 
+def active_geometry_inventory(entries: set[str], mesh_contract: dict) -> list[str]:
+    """Resolve the exact production SVGs from the APK's embedded F2 contract."""
+    required_ids = {f"B{index:02d}" for index in range(2, 11)}
+    specs = mesh_contract.get("paths", [])
+    by_id = {spec.get("assetId"): spec for spec in specs}
+    if len(specs) != len(required_ids) or set(by_id) != required_ids:
+        fail("embedded F2 mesh contract must map exactly B02-B10")
+    resolved: list[str] = []
+    for asset_id in sorted(required_ids):
+        source_path = by_id[asset_id].get("sourcePath", "")
+        packaged_path = "assets/" + source_path
+        if not source_path.startswith("stage04_05_waterlight/f2/geometry/") or packaged_path not in entries:
+            fail(f"APK is missing active production geometry for {asset_id}: {packaged_path}")
+        resolved.append(packaged_path)
+    return resolved
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--apk", required=True, type=pathlib.Path)
@@ -99,17 +116,14 @@ def main() -> None:
             fail(f"APK must contain only arm64-v8a native libraries; found {abis}")
         if not EXPECTED_MODELS.issubset(names):
             fail(f"APK is missing locked production models: {sorted(EXPECTED_MODELS - names)}")
-        geometry = sorted(name for name in names if name.startswith("assets/stage04_05_waterlight/photo_perimeter/geometry/B") and name.endswith(".svg"))
-        required_ids = {f"B{index:02d}" for index in range(2, 11)}
-        geometry_by_id = {pathlib.PurePosixPath(name).name[:3]: name for name in geometry}
-        if not required_ids.issubset(geometry_by_id):
-            fail(f"APK is missing production F2 source geometry: {sorted(required_ids - set(geometry_by_id))}")
         contracts = [f"assets/stage04_05_waterlight/f2/{name}" for name in (
             "F2_MESH_GEOMETRY_CONTRACT.json", "F2_SHADER_MATERIAL_CONTRACT.json",
             "F2_LAYER_COMPOSITE_CONTRACT.json", "F2_MOTION_CURVE_CONTRACT.json",
         )]
         if not set(contracts).issubset(names):
             fail("APK is missing a production F2 runtime contract")
+        mesh_contract = json.loads(archive.read(contracts[0]).decode("utf-8"))
+        geometry_inventory = active_geometry_inventory(names, mesh_contract)
         dex = b"\n".join(archive.read(name) for name in names if re.fullmatch(r"classes(?:[0-9]+)?\.dex", name))
         if source_sha.encode("ascii") not in dex:
             fail("full SOURCE SHA is not embedded in DEX BuildConfig")
@@ -152,7 +166,7 @@ def main() -> None:
         "nativeLibraryInventory": native_inventory,
         "nativeDependencyCheck": native_deps,
         "modelInventory": model_inventory,
-        "geometryInventory": sorted(geometry_by_id[item] for item in required_ids),
+        "geometryInventory": geometry_inventory,
         "materialInventory": {
             "runtimeContracts": contracts,
             "textureAssets": f2_texture_entries,
@@ -170,7 +184,7 @@ def main() -> None:
     print(json.dumps({"status": "PASS", "apkSizeBytes": payload["apkSizeBytes"], "supportedAbis": abis,
                       "applicationId": payload["applicationId"], "apkSha256": apk_sha,
                       "nativeLibraries": len(native_inventory), "models": len(model_inventory),
-                      "geometryIds": sorted(required_ids)}, ensure_ascii=False))
+                      "geometryPaths": geometry_inventory}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -89,44 +89,44 @@
     }
   ],
   "visualClaimsAllowed": false,
-  "evidenceIntegrity": "Exact Main c676286667b3f375a1559c0f56596d4fc682f733, Actions run 47614594587. Exact-head APK/JVM, classifier, production R1-R4 and artifact package jobs passed. Native visual capture and all 33 ablations were collected; the final verifier failed on the C25 gold threshold. Local correction passes the verifier against this artifact. Manual KF02 remains G11 FAIL; local v1.7/v1.3 changes are not in this run.",
-  "latestProductSourceSha": "c676286667b3f375a1559c0f56596d4fc682f733",
-  "lastHostedRun": "47614594587",
+  "evidenceIntegrity": "Exact Main c7b78c9fc094d5600c03bf1decdb02f6043046af, Actions run 47623923392. Hosted build/JVM/ARM64, API36 classifier, production R1-R4, native capture/Inspector ablations, and evidence packaging passed. Manual KF02 review fails G11. Local v1.9 candidate remains unhosted; no high-fidelity claim is allowed.",
+  "latestProductSourceSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+  "lastHostedRun": "47623923392",
   "workingTreeRepair": {
-    "basedOnMainSha": "c676286667b3f375a1559c0f56596d4fc682f733",
-    "localVerification": "JDK21 full :app:testDebugUnitTest and :app:compileDebugAndroidTestKotlin pass: 127 tests in 38 reports, 0 failures/errors/skips; targeted F2 tests, F2 runtime-contract verifier and git diff --check pass. C25 verifier passes against exact c676 evidence after threshold repair.",
+    "basedOnMainSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+    "localVerification": "127 JVM/Robolectric tests across 38 reports pass with zero failures/errors/skips; AndroidTest Kotlin compilation, F2 runtime contract verifier, three APK manifest tests, and git diff --check pass.",
     "changes": [
-      "B02-B04 use an unhosted source-preserving v1.7 aperiodic geometry derivative.",
-      "Motion contract v1.3 separates logical propagation from flowing local-visibility windows on independent B02-B04 source arcs; B15 coverage and event-local bloom remain independent.",
-      "C25 fish-contour verifier requires color-neutral real-stroke pixels at every step and gold only from C50 onward."
+      "B07-B10 use independent compact asymmetric v1.9 corner curls bounded to <=110 reference units and outside the photo.",
+      "F2 production mesh parser accepts the v1.9 mesh contract.",
+      "APK geometry inventory resolves active B02-B10 SVGs from the embedded runtime contract; CI runs 3 helper tests."
     ],
     "hostedValidation": "PENDING_PUSH_AND_EXACT_HEAD_API36",
     "visualClaimsAllowed": false
   },
   "currentCandidate": {
-    "basedOnMainSha": "c676286667b3f375a1559c0f56596d4fc682f733",
-    "geometryRevision": "Unhosted F2.1-reference-derived-v1.7 for B02-B04; B07-B10 v1.5; B05 v1.1; B06 v1.2.",
-    "meshContractRevision": "fish-mask-f2-mesh-geometry-v1.7",
+    "basedOnMainSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+    "geometryRevision": "v1.9 compact independent asymmetric B07-B10; B02-B06 preserve the c7 active derivatives.",
+    "meshContractRevision": "fish-mask-f2-mesh-geometry-v1.9",
     "materialContractRevision": "fish-mask-f2-shader-material-v1.9",
     "motionContractRevision": "fish-mask-f2-motion-curve-v1.3",
-    "runtimeEvidenceRepair": "C25 verifier fix is locally verified against exact c676 capture; active-interval production shader changes remain pending exact API36.",
-    "localValidation": "127 JVM/Robolectric tests / 38 reports pass; AndroidTest Kotlin compilation, runtime contract verifier and diff check pass.",
-    "exactHeadApi36": "PENDING_COMMIT_AND_HOSTED_RUN",
-    "G11": "FAIL_ON_EXACT_C676_CAPTURE; v1.7 geometry/motion candidate not rendered yet"
+    "runtimeEvidenceRepair": "APK manifest geometry inventory now uses the active embedded mesh contract.",
+    "localValidation": "127 JVM/Robolectric tests / 38 reports / zero failures/errors/skips; AndroidTest Kotlin compile, three Python manifest tests, runtime contract verifier and diff check pass.",
+    "exactHeadApi36": "PENDING_PUSH_AND_HOSTED_RUN",
+    "G11": "FAIL_ON_EXACT_C7_CAPTURE; v1.9 candidate requires exact API36 render and manual review."
   },
   "latestCheckpoint": {
-    "sourceBaseSha": "c676286667b3f375a1559c0f56596d4fc682f733",
-    "runId": "47614594587",
+    "sourceBaseSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+    "runId": "47623923392",
     "api36BasicJvmArm64": "PASS",
     "api36Classifier": "PASS_4_OF_4",
     "api36ProductionFullFlow": "PASS_SAME_SESSION_R1_R4_RESULT_HANDOFF_VERIFIED_34_ENTRY_DIAGNOSTIC_ZIP",
-    "api36VisualInspector": "CAPTURE_AND_ABLATIONS_COMPLETE; C25_VERIFIER_THRESHOLD_FAILURE_REPAIRED_LOCALLY; MANUAL_KF02_G11_FAIL",
-    "nativeVisualArtifact": "15974145441",
-    "productionRuntimeArtifact": "15972958871",
-    "classifierArtifact": "15972837832",
-    "evidenceArtifact": "15973443609",
-    "apkArtifact": "15973255416",
-    "manualG11": "FAIL; KF02 too regular/pale with weak emerald/gold separation",
-    "nextRun": "PENDING_PUSH_AND_EXACT_HEAD_API36_FOR_V1_7_GEOMETRY_AND_POST_PROPAGATION_VISIBILITY"
+    "api36VisualInspector": "CAPTURE_AND_33_ABLATIONS_COMPLETE; MANUAL_KF02_G11_FAIL",
+    "nativeVisualArtifact": "15977173489",
+    "productionRuntimeArtifact": "15977261988",
+    "classifierArtifact": "15976757702",
+    "evidenceArtifact": "15977781459",
+    "apkArtifact": "15976633912",
+    "manualG11": "FAIL; narrow pale cyan outline, large fine curls, weak emerald/gold strands and local glints.",
+    "nextRun": "PENDING_PUSH_AND_EXACT_HEAD_API36_FOR_V1_9_COMPACT_CORNER_GEOMETRY_AND_APK_MANIFEST_FIX"
   }
 }

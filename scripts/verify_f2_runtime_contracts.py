@@ -102,8 +102,8 @@ def main() -> None:
     composite = parsed["composite"]
     motion = parsed["motion"]
     path_specs = mesh["paths"]
-    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.8",
-            "F2 mesh contract must include independent B15 sampling and the v1.8 exterior corner sweeps")
+    require(mesh.get("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9",
+            "F2 mesh contract must include independent B15 sampling and the compact v1.9 corner curls")
     require(material.get("schemaVersion") == "fish-mask-f2-shader-material-v1.9",
             "F2 material contract must declare source-aligned albedos, mixed corner materials, bounded optics and independent B15 lane UVs")
     expected_ids = {f"B{index:02d}" for index in range(2, 11)}
@@ -195,6 +195,18 @@ def main() -> None:
                 "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
                 "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged")),
             "v1.8 must preserve all prior geometry and override only B07-B10")
+    delta_v19_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V1.9.json"
+    require(delta_v19_path.is_file(), "Missing exact-head-reviewed v1.9 compact corner geometry revision")
+    delta_v19 = json.loads(delta_v19_path.read_text(encoding="utf-8"))
+    derivations_v19 = {row["assetId"]: row for row in delta_v19["derivations"]}
+    expected_v19_ids = {"B07", "B08", "B09", "B10"}
+    require(delta_v19.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V1.8.json" and
+            set(derivations_v19) == expected_v19_ids and
+            all(delta_v19["sourceGeometryPreservation"].get(key) is True for key in (
+                "originalsAreUnchanged", "v1_1HistoryIsUnchanged", "v1_2HistoryIsUnchanged",
+                "v1_3HistoryIsUnchanged", "v1_4HistoryIsUnchanged", "v1_5HistoryIsUnchanged",
+                "v1_6HistoryIsUnchanged", "v1_7HistoryIsUnchanged", "v1_8HistoryIsUnchanged")),
+            "v1.9 must preserve all prior geometry and override only B07-B10")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -279,6 +291,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v1.8",
                     f"{spec['assetId']} is not a declared v1.8 corner geometry override")
             derivation = derivations_v18[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.9.json":
+            require(spec["assetId"] in expected_v19_ids and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v1.9",
+                    f"{spec['assetId']} is not a declared v1.9 compact corner geometry override")
+            derivation = derivations_v19[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -339,7 +356,7 @@ def main() -> None:
                 tuple(float(value) for value in row["derivedV1_7"]) in control_pairs
                 for row in correspondence),
                 f"{spec['assetId']} v1.7 correspondence must identify actual SVG control points")
-        else:
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V1.8.json":
             require(correspondence and all(
                 len(row["original"]) == 2 and len(row["parentV1_5"]) == 2 and
                 len(row["derivedV1_8"]) == 2 and
@@ -351,6 +368,23 @@ def main() -> None:
             for sample in sample_cubic_path(path_data):
                 require(rounded_rect_signed_distance(sample, bounds, corner_radius) >= -0.5,
                         f"{spec['assetId']} v1.8 centerline enters the reference photo: {sample}")
+        else:
+            require(correspondence and all(
+                len(row["original"]) == 2 and len(row["parentV1_8"]) == 2 and
+                len(row["derivedV1_9"]) == 2 and
+                tuple(float(value) for value in row["derivedV1_9"]) in control_pairs
+                for row in correspondence),
+                f"{spec['assetId']} v1.9 correspondence must point to actual SVG control points")
+            bounds = mesh["referenceFrame"]["photoBounds"]
+            corner_radius = float(mesh["referenceFrame"]["cornerRadius"])
+            samples = sample_cubic_path(path_data)
+            for sample in samples:
+                require(rounded_rect_signed_distance(sample, bounds, corner_radius) >= -0.5,
+                        f"{spec['assetId']} v1.9 centerline enters the reference photo: {sample}")
+            width = max(point[0] for point in samples) - min(point[0] for point in samples)
+            height = max(point[1] for point in samples) - min(point[1] for point in samples)
+            require(width <= 110.0 and height <= 110.0,
+                    f"{spec['assetId']} v1.9 corner curl exceeds the measured compact ROI: {width}x{height}")
         design_svg = ROOT / derivation["derivedSourcePath"]
         require(design_svg.is_file() and design_svg.read_bytes() == local_path.read_bytes(),
                 f"{spec['assetId']} editable design SVG and packaged runtime SVG differ")

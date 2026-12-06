@@ -1,0 +1,420 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v1.9",
+  "sourceRevision": "F2.1-reference-derived-v1.9",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+  "referenceEvidence": {
+    "sourceSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+    "api36Run": "47623923392",
+    "nativeArtifact": "15977173489",
+    "capture": "Exact Main c7 1080x2400 KF02 was manually reviewed. Compact the corner sweeps while preserving legal exterior centerlines; F2-G11 remains FAIL.",
+    "roiEvidence": "R06 top loops bounds x=61..885,y=96..260; R03 lower-left loop x=58..214,y=844..1204; ROI color/width confidence remains LOW."
+  },
+  "sourceGeometryPreservation": {
+    "originalsAreUnchanged": true,
+    "v1_1HistoryIsUnchanged": true,
+    "v1_2HistoryIsUnchanged": true,
+    "v1_3HistoryIsUnchanged": true,
+    "v1_4HistoryIsUnchanged": true,
+    "v1_5HistoryIsUnchanged": true,
+    "v1_6HistoryIsUnchanged": true,
+    "v1_7HistoryIsUnchanged": true,
+    "v1_8HistoryIsUnchanged": true,
+    "changeScope": [
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v1_9/",
+    "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v1_9/"
+  },
+  "geometryCalibration": {
+    "cornerBoundsReferenceUnits": "Approximately 97-103 units wide and 99-109 units high, down from roughly 180-195 units in v1.8.",
+    "topCorners": "Open asymmetric curls span the left and top edges within the R06 envelope.",
+    "bottomCorners": "Contact-led curls sit below/left of rounded bounds and stay within the R03 lower-loop envelope.",
+    "outsidePhotoValidation": "Rounded rectangle signed-distance sampling at 201 points per cubic; zero or positive at all sampled locations.",
+    "preserved": "F0/F0.2 source paths, IDs, material roles, logical activation arcs, B15-zero semantics, widths and one production renderer."
+  },
+  "derivations": [
+    {
+      "assetId": "B07",
+      "sourcePathId": "B07",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B07_corner_loop_top_left_v1_8.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_9/B07_corner_loop_top_left_v1_9.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B07_corner_loop_top_left_v1_9.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The exact c7 native KF02 showed the v1.8 centerlines as long pale curls substantially larger than the reference corner treatment. This derivative reduces the path footprint to about 100x100 reference units, joins the adjacent rounded-photo edges, and retains a path-specific curl instead of a shared rounded rectangle.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; sampled source centerline signed distance must remain >= -0.5 units. Width may touch the photo border for a continuous edge join.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start_at_photo_side_or_corner",
+          "original": [
+            19.0,
+            88.0
+          ],
+          "parentV1_8": [
+            12.0,
+            106.0
+          ],
+          "derivedV1_9": [
+            22.0,
+            106.0
+          ]
+        },
+        {
+          "landmark": "outer_sweep",
+          "original": [
+            19.0,
+            88.0
+          ],
+          "parentV1_8": [
+            2.0,
+            51.0
+          ],
+          "derivedV1_9": [
+            5.0,
+            51.0
+          ]
+        },
+        {
+          "landmark": "curl_entry",
+          "original": [
+            90.0,
+            14.0
+          ],
+          "parentV1_8": [
+            24.0,
+            1.0
+          ],
+          "derivedV1_9": [
+            42.0,
+            10.0
+          ]
+        },
+        {
+          "landmark": "curl_return",
+          "original": [
+            90.0,
+            14.0
+          ],
+          "parentV1_8": [
+            125.0,
+            12.0
+          ],
+          "derivedV1_9": [
+            99.0,
+            21.0
+          ]
+        },
+        {
+          "landmark": "end_at_adjacent_photo_edge",
+          "original": [
+            97.0,
+            44.0
+          ],
+          "parentV1_8": [
+            125.0,
+            12.0
+          ],
+          "derivedV1_9": [
+            100.0,
+            28.0
+          ]
+        }
+      ],
+      "sourceStrokeColor": "#FFE5A0",
+      "sourceStrokeWidth": 15
+    },
+    {
+      "assetId": "B08",
+      "sourcePathId": "B08",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B08_corner_loop_top_right_v1_8.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_9/B08_corner_loop_top_right_v1_9.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B08_corner_loop_top_right_v1_9.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "roiIds": [
+        "R06_TOP_CORNER_LOOPS"
+      ],
+      "reason": "The exact c7 native KF02 showed the v1.8 centerlines as long pale curls substantially larger than the reference corner treatment. This derivative reduces the path footprint to about 100x100 reference units, joins the adjacent rounded-photo edges, and retains a path-specific curl instead of a shared rounded rectangle.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; sampled source centerline signed distance must remain >= -0.5 units. Width may touch the photo border for a continuous edge join.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start_at_photo_side_or_corner",
+          "original": [
+            982.0,
+            91.0
+          ],
+          "parentV1_8": [
+            983.0,
+            105.0
+          ],
+          "derivedV1_9": [
+            978.0,
+            106.0
+          ]
+        },
+        {
+          "landmark": "outer_sweep",
+          "original": [
+            1000.0,
+            72.0
+          ],
+          "parentV1_8": [
+            998.0,
+            59.0
+          ],
+          "derivedV1_9": [
+            997.0,
+            50.0
+          ]
+        },
+        {
+          "landmark": "curl_entry",
+          "original": [
+            958.0,
+            35.0
+          ],
+          "parentV1_8": [
+            960.0,
+            -9.0
+          ],
+          "derivedV1_9": [
+            958.0,
+            7.0
+          ]
+        },
+        {
+          "landmark": "curl_return",
+          "original": [
+            916.0,
+            11.0
+          ],
+          "parentV1_8": [
+            879.0,
+            9.0
+          ],
+          "derivedV1_9": [
+            909.0,
+            8.0
+          ]
+        },
+        {
+          "landmark": "end_at_adjacent_photo_edge",
+          "original": [
+            916.0,
+            11.0
+          ],
+          "parentV1_8": [
+            879.0,
+            9.0
+          ],
+          "derivedV1_9": [
+            900.0,
+            28.0
+          ]
+        }
+      ],
+      "sourceStrokeColor": "#91F4FF",
+      "sourceStrokeWidth": 15
+    },
+    {
+      "assetId": "B09",
+      "sourcePathId": "B09",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B09_corner_loop_bottom_left_v1_8.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_9/B09_corner_loop_bottom_left_v1_9.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B09_corner_loop_bottom_left_v1_9.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "The exact c7 native KF02 showed the v1.8 centerlines as long pale curls substantially larger than the reference corner treatment. This derivative reduces the path footprint to about 100x100 reference units, joins the adjacent rounded-photo edges, and retains a path-specific curl instead of a shared rounded rectangle.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; sampled source centerline signed distance must remain >= -0.5 units. Width may touch the photo border for a continuous edge join.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start_at_photo_side_or_corner",
+          "original": [
+            14.0,
+            1100.0
+          ],
+          "parentV1_8": [
+            19.0,
+            1080.0
+          ],
+          "derivedV1_9": [
+            22.0,
+            1094.0
+          ]
+        },
+        {
+          "landmark": "outer_sweep",
+          "original": [
+            14.0,
+            1100.0
+          ],
+          "parentV1_8": [
+            2.0,
+            1138.0
+          ],
+          "derivedV1_9": [
+            5.0,
+            1152.0
+          ]
+        },
+        {
+          "landmark": "curl_entry",
+          "original": [
+            84.0,
+            1180.0
+          ],
+          "parentV1_8": [
+            40.0,
+            1206.0
+          ],
+          "derivedV1_9": [
+            53.0,
+            1197.0
+          ]
+        },
+        {
+          "landmark": "curl_return",
+          "original": [
+            84.0,
+            1180.0
+          ],
+          "parentV1_8": [
+            75.0,
+            1217.0
+          ],
+          "derivedV1_9": [
+            94.0,
+            1191.0
+          ]
+        },
+        {
+          "landmark": "end_at_adjacent_photo_edge",
+          "original": [
+            84.0,
+            1180.0
+          ],
+          "parentV1_8": [
+            125.0,
+            1178.0
+          ],
+          "derivedV1_9": [
+            100.0,
+            1172.0
+          ]
+        }
+      ],
+      "sourceStrokeColor": "#91F4FF",
+      "sourceStrokeWidth": 16
+    },
+    {
+      "assetId": "B10",
+      "sourcePathId": "B10",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_8/B10_corner_loop_bottom_right_v1_8.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v1_9/B10_corner_loop_bottom_right_v1_9.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B10_corner_loop_bottom_right_v1_9.svg",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "roiIds": [
+        "R03_LEFT_LOWER_LOOP"
+      ],
+      "reason": "The exact c7 native KF02 showed the v1.8 centerlines as long pale curls substantially larger than the reference corner treatment. This derivative reduces the path footprint to about 100x100 reference units, joins the adjacent rounded-photo edges, and retains a path-specific curl instead of a shared rounded rectangle.",
+      "runtimeConsumer": "PerimeterIndependentMeshBuilder -> PerimeterWaterLightRenderer path-specific VAO/VBO -> TaskWaterLightShaders.PERIMETER_RIBBON_FRAG",
+      "boundaryConstraint": "Rounded reference photo bounds [22,28,978,1172], radius 78; sampled source centerline signed distance must remain >= -0.5 units. Width may touch the photo border for a continuous edge join.",
+      "controlPointCorrespondence": [
+        {
+          "landmark": "start_at_photo_side_or_corner",
+          "original": [
+            982.0,
+            1099.0
+          ],
+          "parentV1_8": [
+            997.0,
+            1098.0
+          ],
+          "derivedV1_9": [
+            978.0,
+            1094.0
+          ]
+        },
+        {
+          "landmark": "outer_sweep",
+          "original": [
+            961.0,
+            1155.0
+          ],
+          "parentV1_8": [
+            998.0,
+            1152.0
+          ],
+          "derivedV1_9": [
+            996.0,
+            1152.0
+          ]
+        },
+        {
+          "landmark": "curl_entry",
+          "original": [
+            961.0,
+            1155.0
+          ],
+          "parentV1_8": [
+            960.0,
+            1210.0
+          ],
+          "derivedV1_9": [
+            954.0,
+            1195.0
+          ]
+        },
+        {
+          "landmark": "curl_return",
+          "original": [
+            914.0,
+            1179.0
+          ],
+          "parentV1_8": [
+            890.0,
+            1178.0
+          ],
+          "derivedV1_9": [
+            910.0,
+            1190.0
+          ]
+        },
+        {
+          "landmark": "end_at_adjacent_photo_edge",
+          "original": [
+            914.0,
+            1179.0
+          ],
+          "parentV1_8": [
+            890.0,
+            1178.0
+          ],
+          "derivedV1_9": [
+            900.0,
+            1172.0
+          ]
+        }
+      ],
+      "sourceStrokeColor": "#FFE5A0",
+      "sourceStrokeWidth": 14
+    }
+  ]
+}

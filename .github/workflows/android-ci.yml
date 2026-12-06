@@ -42,7 +42,9 @@ jobs:
         run: python3 scripts/verify_p0_02_runtime_assets.py
 
       - name: Verify F2 contracts and production consumers
-        run: python3 scripts/verify_f2_runtime_contracts.py
+        run: |
+          python3 scripts/verify_f2_runtime_contracts.py
+          python3 -m unittest scripts.test_create_f2_apk_manifest -v
 
       - name: Prepare Debug signing key
         run: |

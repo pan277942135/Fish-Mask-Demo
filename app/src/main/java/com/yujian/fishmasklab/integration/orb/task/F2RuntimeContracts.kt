@@ -163,7 +163,7 @@ internal data class F2RuntimeContracts(
 ) {
   companion object {
     fun parse(mesh: JSONObject, material: JSONObject, composite: JSONObject, motion: JSONObject): F2RuntimeContracts {
-      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.8") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(mesh.optString("schemaVersion") == "fish-mask-f2-mesh-geometry-v1.9") { "F2_MESH_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("schemaVersion") == "fish-mask-f2-shader-material-v1.9") { "F2_SHADER_CONTRACT_SCHEMA_UNSUPPORTED" }
       check(material.optString("f2DirectDisplayOutput").contains("without applying the legacy HDR shoulder")) {
         "F2_DISPLAY_COLOR_SPACE_CONTRACT_INVALID"

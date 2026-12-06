@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Top-right asymmetric exterior water curl v1.9</title>
+  <desc>Compact asymmetric Bezier curl calibrated to reference corner ROIs; the centerline is constrained to the exterior of frozen photo bounds [22,28,978,1172] with radius 78.</desc>
+  <path id="B08" d="M 978 106 C 992 91 1000 70 997 50 C 993 29 977 12 958 7 C 941 2 925 7 916 16 C 906 23 915 31 925 24 C 934 17 927 10 920 14 C 917 17 921 22 925 21 C 932 28 937 19 930 11 C 923 4 909 8 900 28" fill="none" stroke="#91F4FF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

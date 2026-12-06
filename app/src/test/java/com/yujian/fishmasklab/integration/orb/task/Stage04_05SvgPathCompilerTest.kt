@@ -167,6 +167,26 @@ class Stage04_05SvgPathCompilerTest {
         ys.maxOrNull()!! - ys.minOrNull()!! > 32f)
     }
 
+    // The reference-matched layout makes the v1.9 compact-curl bound meaningful in source units.
+    val referenceLayout = PerimeterArcLengthTable(
+      PerimeterPathGeometry(PhotoFrameGeometry(22f, 28f, 978f, 1172f, 78f)), 512,
+    )
+    for (id in listOf("B07", "B08", "B09", "B10")) {
+      val spec = specs.single { it.assetId == id }
+      val svgPath = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
+      val geometry = Stage04_05SvgPathCompiler.compile(svgPath.readText())
+      val mesh = PerimeterIndependentMeshBuilder.build(
+        geometry, spec, referenceFrame, referenceLayout, 1000, 1200, 0.5f, 2048, 4L,
+      )
+      val xs = mesh.centerlineSamples.map { it.x }
+      val ys = mesh.centerlineSamples.map { it.y }
+      assertTrue("$id v1.9 width must fit its corner-local reference ROI", xs.maxOrNull()!! - xs.minOrNull()!! <= 110f)
+      assertTrue("$id v1.9 height must fit its corner-local reference ROI", ys.maxOrNull()!! - ys.minOrNull()!! <= 110f)
+      assertTrue("$id v1.9 centerline must remain outside the frozen photo", mesh.centerlineSamples.all {
+        referenceLayout.geometry.photo.signedDistancePx(it) >= -0.5f
+      })
+    }
+
     for (id in listOf("B03", "B04")) {
       val mesh = meshes[specs.indexOfFirst { it.assetId == id }]
       val signedOffsets = mesh.centerlineSamples.map(table.geometry.photo::signedDistancePx)

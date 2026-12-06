@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.1 Lower-left contact curl v1.9</title>
+  <desc>Compact asymmetric Bezier curl calibrated to reference corner ROIs; the centerline is constrained to the exterior of frozen photo bounds [22,28,978,1172] with radius 78.</desc>
+  <path id="B09" d="M 22 1094 C 7 1108 -1 1132 5 1152 C 12 1175 32 1194 53 1197 C 73 1200 90 1189 87 1178 C 84 1167 69 1168 66 1178 C 63 1186 73 1190 78 1184 C 86 1192 74 1201 60 1200 C 78 1205 94 1191 100 1172" fill="none" stroke="#91F4FF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

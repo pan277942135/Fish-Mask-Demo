@@ -271,8 +271,8 @@
     },
     {
       "resourceId": "B07",
-      "sourcePath": "f2/geometry/derived_v1_8/B07_corner_loop_top_left_v1_8.svg",
-      "assetPath": "f2/geometry/derived_v1_8/B07_corner_loop_top_left_v1_8.svg",
+      "sourcePath": "f2/geometry/derived_v1_9/B07_corner_loop_top_left_v1_9.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B07_corner_loop_top_left_v1_9.svg",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
       "resourceType": "SVG_GEOMETRY",
@@ -283,8 +283,8 @@
     },
     {
       "resourceId": "B08",
-      "sourcePath": "f2/geometry/derived_v1_8/B08_corner_loop_top_right_v1_8.svg",
-      "assetPath": "f2/geometry/derived_v1_8/B08_corner_loop_top_right_v1_8.svg",
+      "sourcePath": "f2/geometry/derived_v1_9/B08_corner_loop_top_right_v1_9.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B08_corner_loop_top_right_v1_9.svg",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
       "resourceType": "SVG_GEOMETRY",
@@ -295,8 +295,8 @@
     },
     {
       "resourceId": "B09",
-      "sourcePath": "f2/geometry/derived_v1_8/B09_corner_loop_bottom_left_v1_8.svg",
-      "assetPath": "f2/geometry/derived_v1_8/B09_corner_loop_bottom_left_v1_8.svg",
+      "sourcePath": "f2/geometry/derived_v1_9/B09_corner_loop_bottom_left_v1_9.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B09_corner_loop_bottom_left_v1_9.svg",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
       "resourceType": "SVG_GEOMETRY",
@@ -307,8 +307,8 @@
     },
     {
       "resourceId": "B10",
-      "sourcePath": "f2/geometry/derived_v1_8/B10_corner_loop_bottom_right_v1_8.svg",
-      "assetPath": "f2/geometry/derived_v1_8/B10_corner_loop_bottom_right_v1_8.svg",
+      "sourcePath": "f2/geometry/derived_v1_9/B10_corner_loop_bottom_right_v1_9.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B10_corner_loop_bottom_right_v1_9.svg",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
       "resourceType": "SVG_GEOMETRY",

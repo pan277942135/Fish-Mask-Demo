@@ -37,13 +37,13 @@ class F2RuntimeContractsTest {
     assertEquals("F2.1-reference-derived-v1.7", contracts.meshSpecs.single { it.assetId == "B03" }.sourceRevision)
     assertEquals("B04_secondary_ribbon_right_v1_7.svg", contracts.meshSpecs.single { it.assetId == "B04" }.sourcePath.substringAfterLast('/'))
     assertEquals("F2.1-reference-derived-v1.7", contracts.meshSpecs.single { it.assetId == "B04" }.sourceRevision)
-    assertEquals("B07_corner_loop_top_left_v1_8.svg", contracts.meshSpecs.single { it.assetId == "B07" }.sourcePath.substringAfterLast('/'))
-    assertEquals("B08_corner_loop_top_right_v1_8.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
-    assertEquals("B09_corner_loop_bottom_left_v1_8.svg", contracts.meshSpecs.single { it.assetId == "B09" }.sourcePath.substringAfterLast('/'))
-    assertEquals("B10_corner_loop_bottom_right_v1_8.svg", contracts.meshSpecs.single { it.assetId == "B10" }.sourcePath.substringAfterLast('/'))
+    assertEquals("B07_corner_loop_top_left_v1_9.svg", contracts.meshSpecs.single { it.assetId == "B07" }.sourcePath.substringAfterLast('/'))
+    assertEquals("B08_corner_loop_top_right_v1_9.svg", contracts.meshSpecs.single { it.assetId == "B08" }.sourcePath.substringAfterLast('/'))
+    assertEquals("B09_corner_loop_bottom_left_v1_9.svg", contracts.meshSpecs.single { it.assetId == "B09" }.sourcePath.substringAfterLast('/'))
+    assertEquals("B10_corner_loop_bottom_right_v1_9.svg", contracts.meshSpecs.single { it.assetId == "B10" }.sourcePath.substringAfterLast('/'))
     assertTrue((7..10).all { index ->
       contracts.meshSpecs.single { it.assetId == "B" + index.toString().padStart(2, '0') }.sourceRevision ==
-        "F2.1-reference-derived-v1.8"
+        "F2.1-reference-derived-v1.9"
     })
     val expectedLaneOffsets = mapOf("B02" to 0f, "B03" to 9.5f, "B04" to 9.5f, "B05" to 0f, "B06" to 0f)
     expectedLaneOffsets.forEach { (id, offsetPx) ->

@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.8",
+  "schemaVersion": "fish-mask-f2-mesh-geometry-v1.9",
   "contractId": "F2_MESH_GEOMETRY_CONTRACT",
-  "sourceRevision": "F2.1-reference-derived-v1.8",
+  "sourceRevision": "F2.1-reference-derived-v1.9",
   "referenceFrame": {
     "viewBox": [
       0,
@@ -219,9 +219,9 @@
     },
     {
       "assetId": "B07",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B07_corner_loop_top_left_v1_8.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B07_corner_loop_top_left_v1_9.svg",
       "sourcePathId": "B07",
-      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
       "logicalSide": "LEFT",
       "materialId": "CORNER_GOLD_WATER",
       "materialLayer": 0,
@@ -231,9 +231,9 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_TOP_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B07_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
+      "coverageMappingRationale": "Compact corner-local Bezier support stays outside the measured rounded photo boundary and activates only after its corresponding live edge arrival.",
       "widthProfile": [
         0.48,
         1.12,
@@ -249,9 +249,9 @@
     },
     {
       "assetId": "B08",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B08_corner_loop_top_right_v1_8.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B08_corner_loop_top_right_v1_9.svg",
       "sourcePathId": "B08",
-      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
       "logicalSide": "RIGHT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
@@ -261,9 +261,9 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_TOP_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B08_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
+      "coverageMappingRationale": "Compact corner-local Bezier support stays outside the measured rounded photo boundary and activates only after its corresponding live edge arrival.",
       "widthProfile": [
         0.5,
         1.4,
@@ -279,9 +279,9 @@
     },
     {
       "assetId": "B09",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B09_corner_loop_bottom_left_v1_8.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B09_corner_loop_bottom_left_v1_9.svg",
       "sourcePathId": "B09",
-      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
       "logicalSide": "LEFT",
       "materialId": "CORNER_ICE_WATER",
       "materialLayer": 0,
@@ -291,9 +291,9 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_BOTTOM_LEFT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B09_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
+      "coverageMappingRationale": "Compact corner-local Bezier support stays outside the measured rounded photo boundary and activates only after its corresponding live edge arrival.",
       "widthProfile": [
         0.44,
         0.96,
@@ -309,9 +309,9 @@
     },
     {
       "assetId": "B10",
-      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_8/B10_corner_loop_bottom_right_v1_8.svg",
+      "sourcePath": "stage04_05_waterlight/f2/geometry/derived_v1_9/B10_corner_loop_bottom_right_v1_9.svg",
       "sourcePathId": "B10",
-      "sourceRevision": "F2.1-reference-derived-v1.8",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
       "logicalSide": "RIGHT",
       "materialId": "CORNER_GOLD_WATER",
       "materialLayer": 0,
@@ -321,9 +321,9 @@
       "endTaper": 0.2,
       "motionProfileId": "CORNER_BOTTOM_RIGHT",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B10_independent_corner_loop.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
       "coverageLaneOffsetTexturePx": 0.0,
-      "coverageMappingRationale": "This event-activated corner mesh uses its actual local mesh support instead of B15 photo-frame coverage.",
+      "coverageMappingRationale": "Compact corner-local Bezier support stays outside the measured rounded photo boundary and activates only after its corresponding live edge arrival.",
       "widthProfile": [
         0.48,
         1.36,
@@ -339,13 +339,13 @@
     }
   ],
   "derivedGeometry": {
-    "version": "F2.1-reference-derived-v1.8",
+    "version": "F2.1-reference-derived-v1.9",
     "originalsPreserved": true,
     "v1_1HistoryPreserved": true,
     "v1_2HistoryPreserved": true,
     "v1_3HistoryPreserved": true,
     "v1_4HistoryPreserved": true,
-    "runtimeDirectory": "derived_v1_7 for B02-B04; derived_v1_8 for B07-B10; derived_v1_1 B05; derived_v1_2 B06",
+    "runtimeDirectory": "derived_v1_7 for B02-B04; derived_v1_9 for B07-B10; derived_v1_1 B05; derived_v1_2 B06",
     "activeDerivationRecords": [
       "F2_DERIVED_GEOMETRY_DELTA_V1.1.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.2.json",
@@ -354,12 +354,40 @@
       "F2_DERIVED_GEOMETRY_DELTA_V1.5.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.6.json",
       "F2_DERIVED_GEOMETRY_DELTA_V1.7.json",
-      "F2_DERIVED_GEOMETRY_DELTA_V1.8.json"
+      "F2_DERIVED_GEOMETRY_DELTA_V1.8.json",
+      "F2_DERIVED_GEOMETRY_DELTA_V1.9.json"
     ],
-    "purpose": "Use exact-head native KF02 review to move the four event-activated corner sweeps outside the rounded photo bounds, retaining F0/F0.2 sources, B15 semantics and independent production Mesh ownership.",
+    "purpose": "Use the exact-head c7 native KF02 review and R06/R03 source ROI bounds to reduce oversized corner loops while preserving exterior rounded-photo support, original paths, B15 semantics, event activation and independent production mesh ownership.",
     "v1_5HistoryPreserved": true,
     "v1_6HistoryPreserved": true,
-    "v1_7HistoryPreserved": true
+    "v1_7HistoryPreserved": true,
+    "v1_8HistoryPreserved": true,
+    "compactCornerBoundsReferenceUnits": {
+      "B07": [
+        0.0,
+        4.0,
+        101.0,
+        107.0
+      ],
+      "B08": [
+        899.0,
+        3.0,
+        1001.0,
+        107.0
+      ],
+      "B09": [
+        -2.0,
+        1093.0,
+        101.0,
+        1202.0
+      ],
+      "B10": [
+        899.0,
+        1093.0,
+        1002.0,
+        1200.0
+      ]
+    }
   },
   "coverageRemap": {
     "scope": [

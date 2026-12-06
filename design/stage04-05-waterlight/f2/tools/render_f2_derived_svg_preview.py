@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 import json
 import re
+import argparse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[4]
 ASSETS = ROOT / "app/src/main/assets"
 CONTRACT = ROOT / "design/stage04-05-waterlight/f2/F2_MESH_GEOMETRY_CONTRACT.json"
-OUTPUT = ROOT / "design/stage04-05-waterlight/f2/F2_DERIVED_GEOMETRY_SOURCE_ONLY_PREVIEW_V1.8.png"
+OUTPUT_DIR = ROOT / "design/stage04-05-waterlight/f2"
 SCALE = 1
 PADDING = 24
 COLORS = {
@@ -69,6 +70,10 @@ def sample_path(data: str) -> list[tuple[float, float]]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", default="1.9", help="preview output version suffix, for example 1.9")
+    args = parser.parse_args()
+    output = OUTPUT_DIR / f"F2_DERIVED_GEOMETRY_SOURCE_ONLY_PREVIEW_V{args.version}.png"
     mesh_contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     paths = [ASSETS / spec["sourcePath"] for spec in mesh_contract["paths"]]
     if len(paths) != 9:
@@ -104,9 +109,9 @@ def main() -> None:
         for x, y in samples[::48]:
             sx, sy = shift((x, y))
             draw.ellipse((sx-2, sy-2, sx+2, sy+2), fill=COLORS[asset_id])
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    image.save(OUTPUT, optimize=True)
-    print(f"source-only preview: {OUTPUT.relative_to(ROOT)} ({width}x{height})")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    image.save(output, optimize=True)
+    print(f"source-only preview: {output.relative_to(ROOT)} ({width}x{height})")
 
 
 if __name__ == "__main__":

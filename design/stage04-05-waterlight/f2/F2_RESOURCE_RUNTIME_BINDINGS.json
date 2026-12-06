@@ -352,7 +352,7 @@
     },
     {
       "resourceId": "B07",
-      "assetPath": "photo_perimeter/geometry/B07_independent_corner_loop.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B07_corner_loop_top_left_v1_9.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -361,17 +361,20 @@
       "declared": true,
       "binding": {
         "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
-        "materialId": "CORNER_ICE_WATER",
+        "materialId": "CORNER_GOLD_WATER",
         "logicalRole": "activation-only"
       },
       "loadState": "NOT_RUN_IN_CLOUD",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
       "gpuDrawState": "NOT_RUN_IN_CLOUD",
-      "visualContributionState": "NOT_VALIDATED"
+      "visualContributionState": "NOT_VALIDATED",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
+      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36"
     },
     {
       "resourceId": "B08",
-      "assetPath": "photo_perimeter/geometry/B08_independent_corner_loop.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B08_corner_loop_top_right_v1_9.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -386,11 +389,14 @@
       "loadState": "NOT_RUN_IN_CLOUD",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
       "gpuDrawState": "NOT_RUN_IN_CLOUD",
-      "visualContributionState": "NOT_VALIDATED"
+      "visualContributionState": "NOT_VALIDATED",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
+      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36"
     },
     {
       "resourceId": "B09",
-      "assetPath": "photo_perimeter/geometry/B09_independent_corner_loop.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B09_corner_loop_bottom_left_v1_9.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -405,11 +411,14 @@
       "loadState": "NOT_RUN_IN_CLOUD",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
       "gpuDrawState": "NOT_RUN_IN_CLOUD",
-      "visualContributionState": "NOT_VALIDATED"
+      "visualContributionState": "NOT_VALIDATED",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
+      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36"
     },
     {
       "resourceId": "B10",
-      "assetPath": "photo_perimeter/geometry/B10_independent_corner_loop.svg",
+      "assetPath": "f2/geometry/derived_v1_9/B10_corner_loop_bottom_right_v1_9.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -418,13 +427,16 @@
       "declared": true,
       "binding": {
         "binding": "independent SVG path -> source control points -> live mapped mesh -> per-path VAO/VBO -> production draw",
-        "materialId": "CORNER_ICE_WATER",
+        "materialId": "CORNER_GOLD_WATER",
         "logicalRole": "activation-only"
       },
       "loadState": "NOT_RUN_IN_CLOUD",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
       "gpuDrawState": "NOT_RUN_IN_CLOUD",
-      "visualContributionState": "NOT_VALIDATED"
+      "visualContributionState": "NOT_VALIDATED",
+      "sourceRevision": "F2.1-reference-derived-v1.9",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V1.9.json",
+      "runtimeEvidenceForCurrentRevision": "PENDING_EXACT_HEAD_API36"
     },
     {
       "resourceId": "B05",

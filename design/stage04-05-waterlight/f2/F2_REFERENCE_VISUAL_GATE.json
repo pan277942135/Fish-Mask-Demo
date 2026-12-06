@@ -206,20 +206,22 @@
   },
   "visualClaimsAllowed": false,
   "activeCandidate": {
-    "basedOnMainSha": "c676286667b3f375a1559c0f56596d4fc682f733",
-    "geometry": "Unhosted v1.7 B02-B04 aperiodic independent paths; exact c676 still too regular/pale.",
-    "meshContract": "fish-mask-f2-mesh-geometry-v1.7",
+    "basedOnMainSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+    "latestExactHostedRun": "47623923392",
+    "latestExactVisualArtifact": "15977173489",
+    "geometry": "Local v1.9 compact independent B07-B10 curls; candidate not yet hosted.",
+    "meshContract": "fish-mask-f2-mesh-geometry-v1.9",
     "materialContract": "fish-mask-f2-shader-material-v1.9",
-    "motionContract": "fish-mask-f2-motion-curve-v1.3 separates logical propagation completion from path-local post-completion visibility; B15 coverage and event bloom remain independent.",
-    "localTests": "127 JVM/Robolectric tests in 38 reports / 0 failures/errors/skips; AndroidTest Kotlin compile, targeted F2 tests, runtime-contract verifier and diff check pass.",
-    "exactHeadApi36": "PENDING_COMMIT_AND_HOSTED_RUN",
-    "G11": "FAIL_UNTIL_MANUAL_REVIEW_OF_EXACT_V1_7_V1_3_CAPTURE"
+    "motionContract": "fish-mask-f2-motion-curve-v1.3",
+    "localTests": "127 JVM/Robolectric + AndroidTest Kotlin compile + 3 APK manifest unit tests + F2 contract verification PASS.",
+    "exactHeadApi36": "PENDING_PUSH_AND_HOSTED_RUN",
+    "manualG11": "FAIL_ON_C7_CAPTURE; must review exact v1.9 KF02."
   },
   "lastExactHeadVisualOutcome": {
-    "run": "47614594587",
-    "sourceSha": "c676286667b3f375a1559c0f56596d4fc682f733",
-    "nativeArtifact": "15974145441",
-    "evidenceArtifact": "15973443609",
+    "run": "47623923392",
+    "sourceSha": "c7b78c9fc094d5600c03bf1decdb02f6043046af",
+    "nativeArtifact": "15977173489",
+    "evidenceArtifact": "15977781459",
     "image": "KF02_PERIMETER_COMPLETE.png",
     "nativeSizePx": [
       1080,
@@ -228,31 +230,18 @@
     "renderer": "Android Emulator OpenGL ES Translator / Mesa llvmpipe",
     "densityDpi": 420,
     "diagnostics": {
-      "perimeterSupportFraction": 0.9662226450999049,
-      "longestUnlitArcFraction": 0.014272121788772598,
-      "meanLocalLumaDelta": 13.333357207421502,
-      "fractionMeetingMinimumContrast": 0.6493815413891532,
-      "minimumContrastFractionRequired": 0.8,
+      "perimeterSupportFraction": 0.3549,
+      "longestUnlitArcFraction": 0.1047,
+      "meanLocalLumaDelta": 5.05,
+      "fractionAtDelta10": 0.2593,
       "legacyCoverageGate": "DIAGNOSTIC_ONLY",
-      "C25ContourPixels": {
-        "blueOrGoldChanged": 2071,
-        "goldChanged": 0
-      },
-      "C50ContourPixels": {
-        "blueOrGoldChanged": 6942,
-        "goldChanged": 2642
-      },
-      "C75ContourPixels": {
-        "blueOrGoldChanged": 8450,
-        "goldChanged": 3951
-      },
-      "C100ContourPixels": {
-        "blueOrGoldChanged": 14578,
-        "goldChanged": 5327
-      }
+      "meanLumaDeltaP05Emerald": 0.192,
+      "meanLumaDeltaP06Gold": 0.148,
+      "meanLumaDeltaP04Fresnel": 1.266,
+      "B15ZeroCoverageEquivalentToP01Off": true
     },
-    "automatedEvidence": "PASS_AFTER_C25_COLOR_THRESHOLD_CORRECTION; the visual/Inspector methods and framebuffer captures completed.",
-    "manualReview": "FAIL: production KF02 remains a pale regular cyan perimeter with tight symmetric curls and weak separate emerald/gold strands.",
-    "nextAction": "Commit/push v1.7 geometry and motion-contract v1.3; run exact-head API36 and manually compare the new native KF02 and per-resource ablations."
+    "automatedEvidence": "PASS; capture, inspector and GPU ablation evidence complete.",
+    "manualReview": "FAIL: narrow pale regular cyan outline; large fine corner curls; weak separate emerald/gold strands and local glints.",
+    "nextAction": "Push the local v1.9 compact B07-B10 geometry and APK active-path inventory fix; rerun exact-head hosted API36 and manually review KF02. No visual pass is claimed."
   }
 }
