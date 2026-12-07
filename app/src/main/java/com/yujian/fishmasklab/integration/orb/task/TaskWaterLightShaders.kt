@@ -809,7 +809,7 @@ void main() {
             );
             // Preserve a dim, moving water undercurrent only inside the authored B15 lane.
             // The local energy window still drives the bright strand; zero B15 remains zero.
-            f2LocalEnergyEnvelope = mix(clamp(uF2VisibilityMinimum, 0.0, 0.30), 1.0, localEnergyWindow);
+            f2LocalEnergyEnvelope = mix(clamp(uF2VisibilityMinimum, 0.0, 0.75), 1.0, localEnergyWindow);
         }
 
         vec3 texturedColor = mix(

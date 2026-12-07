@@ -761,7 +761,7 @@ def main() -> None:
     spatial_profiles = spatial_motion.get("profiles", {})
     required_motion_profiles = {spec["motionProfileId"] for spec in path_specs}
     post_visibility = motion.get("postPropagationVisibility", {})
-    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.7" and
+    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.8" and
             spatial_motion.get("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" and
             spatial_motion.get("phaseSource") == "STABLE_PATH_ASSET_PHASE" and
             set(spatial_profiles) == required_motion_profiles and
@@ -776,7 +776,7 @@ def main() -> None:
             abs(post_visibility.get("primaryWeight", 0.0) + post_visibility.get("secondaryWeight", 0.0) - 1.0) < 1e-6 and
             0.0 < post_visibility.get("transitionWidth", 0.0) <= 0.6 and
             post_visibility.get("minimumVisibility") == 0.14 and
-            post_visibility.get("minimumVisibilityByAssetId") == {"B03": 0.3, "B04": 0.3} and
+            post_visibility.get("minimumVisibilityByAssetId") == {"B03": 0.65, "B04": 0.65} and
             post_visibility.get("preserveEventLocalBloom") is True,
             "Independent B02-B10 path-motion coordinates, phases or profiles are incomplete")
 

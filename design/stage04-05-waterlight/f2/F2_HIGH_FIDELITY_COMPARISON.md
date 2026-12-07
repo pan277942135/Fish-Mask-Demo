@@ -192,3 +192,11 @@ Local checks pass: 130/130 JVM/Robolectric tests, AndroidTest Kotlin compilation
 Manual review of the exact-head 1080×2400 KF02 against both frozen 941×1672 references still **fails G11**. B03/B04 are present in the left/right target regions, but remain faint and visually merge into the regular cyan/photo edge. Same-session GPU ablations report B03/B04 mean absolute luma deltas `0.6778`/`0.5836`; these are contribution diagnostics, not a visual pass.
 
 The exact source mapping shows the secondary-water runtime albedo was darker than the authored B03/B04 SVG stroke `#34D9EC`. Local v2.7 restores the source color in the shared secondary-water material. Its source tests pass; the v2.7 production pixels remain unverified until an exact-head API36 capture is manually compared. `visualClaimsAllowed` remains false.
+
+## Exact Main `2565f379861d25b9aa99c78061b63c2b33e39822` — KF02/KF03/KF04 manual review
+
+Native artifact `16025739521` is exact-head and contains the production KF02, KF03 and KF04 frames at 1080×2400. Compared side by side with both frozen 941×1672 references, KF02 B03 on the left remains a faint cyan stroke with a short green section, and B04 on the right is a narrow cyan trace close to the rim. The reference has separate, wider water bands, locally bright bends and more visible color separation. KF03–KF04 have real branch-start, draw and arrival receipts, but the rendered connection remains a thin, low-contrast cyan/gold hairline at full-frame size. Event execution is proven; perceptual continuity is not. **G11 FAIL.**
+
+The exact same-session runtime records contact and branch timing, but they come from the API36 Mesa llvmpipe emulator and are not evidence of Huawei performance. The same-session split event is absent (`NOT_MEASURED`). The `full_flow_receipts.json` end-state contact snapshot has a later timestamp than the direct contact-onset event, so only the direct event-log onset value is used for the interim timing ledger.
+
+The local source candidate increases only B03/B04 post-propagation visibility within the authored B15 mask and enlarges the existing fish-branch water/gold cross-sections. It has local tests but no exact-head production pixels yet. No visual claim is allowed until its own KF02/KF03/KF04 frames are compared against both frozen references.

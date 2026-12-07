@@ -84,8 +84,8 @@ class F2RuntimeContractsTest {
     assertEquals("INDEPENDENT_SOURCE_NORMALIZED_ARC", postVisibility.coordinate)
     assertEquals(0.14f, postVisibility.minimumVisibility, 0.000001f)
     assertEquals(0.14f, postVisibility.minimumFor("B02"), 0.000001f)
-    assertEquals(0.30f, postVisibility.minimumFor("B03"), 0.000001f)
-    assertEquals(0.30f, postVisibility.minimumFor("B04"), 0.000001f)
+    assertEquals(0.65f, postVisibility.minimumFor("B03"), 0.000001f)
+    assertEquals(0.65f, postVisibility.minimumFor("B04"), 0.000001f)
     val mainMotion = contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN")
     val activeAtZero = postVisibility.activeIntervals(
       flowTimeSec = 0f, phaseRadians = 0.4f,
@@ -194,7 +194,7 @@ class F2RuntimeContractsTest {
     assertTrue(perimeterShader.contains("uF2FlowUvTravelPerSecond"))
     assertTrue(perimeterShader.contains("uF2PostPropagationVisibilityEnabled"))
     assertTrue(perimeterShader.contains("f2LocalEnergyEnvelope = 1.0;"))
-    assertTrue(perimeterShader.contains("f2LocalEnergyEnvelope = mix(clamp(uF2VisibilityMinimum, 0.0, 0.30), 1.0, localEnergyWindow);"))
+    assertTrue(perimeterShader.contains("f2LocalEnergyEnvelope = mix(clamp(uF2VisibilityMinimum, 0.0, 0.75), 1.0, localEnergyWindow);"))
     assertTrue(perimeterShader.contains("float bodyCrossSection = mix(clamp(uF2BodyEdgeFloor, 0.0, 0.15), 1.0, bodyEnv);"))
     assertTrue(perimeterShader.contains("bodyAlpha = uF2BaseAlpha * bodyCoverage * bodyCrossSection * f2LocalEnergyEnvelope;"))
     assertTrue(perimeterShader.contains("smoothstep(0.0, uF2BodyInnerFadeEndU, u)"))

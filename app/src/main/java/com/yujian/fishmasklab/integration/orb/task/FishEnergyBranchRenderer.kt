@@ -322,7 +322,8 @@ class FishEnergyBranchRenderer {
       val after = FishEnergyBranchGeometry.cubic(controlPoints, (t + delta).coerceAtMost(progress)) ?: point
       val tangent = (after - before).normalized()
       val normal = Vec2(-tangent.y, tangent.x)
-      val fade = (0.28f + 0.72f * (t / progress).coerceIn(0f, 1f)).coerceIn(0f, 1f)
+      val fade = (BRANCH_SOURCE_ALPHA_FLOOR + (1f - BRANCH_SOURCE_ALPHA_FLOOR) *
+        (t / progress).coerceIn(0f, 1f)).coerceIn(0f, 1f)
       for (sideIndex in 0..1) {
         val side = if (sideIndex == 0) -1f else 1f
         val x = point.x + normal.x * halfWidthPx * side
@@ -366,9 +367,10 @@ class FishEnergyBranchRenderer {
   internal companion object {
     const val RECEIPT_SCHEMA_VERSION = 2
     const val MAX_ADAPTIVE_SEGMENTS = 256
-    internal const val WATER_TRACE_HALF_WIDTH_PHOTO_SCALE = 0.009f
-    internal const val WATER_TRACE_OPACITY = 0.92f
-    internal const val GOLD_TRACE_HALF_WIDTH_PHOTO_SCALE = 0.0022f
+    internal const val WATER_TRACE_HALF_WIDTH_PHOTO_SCALE = 0.013f
+    internal const val WATER_TRACE_OPACITY = 0.96f
+    internal const val GOLD_TRACE_HALF_WIDTH_PHOTO_SCALE = 0.0026f
+    internal const val BRANCH_SOURCE_ALPHA_FLOOR = 0.55f
     private const val MAX_SUBDIVISION_DEPTH = 12
     private const val ARRIVAL_SPARK_LAYER = 3
     private const val STRIDE_FLOATS = 5
@@ -412,7 +414,7 @@ class FishEnergyBranchRenderer {
           float body = exp(-side * side * 2.3);
           float crest = exp(-pow((side - 0.44) / 0.24, 2.0));
           vec3 water = mix(vec3(0.18, 0.77, 0.91), vec3(0.78, 0.98, 1.0), crest * shimmer);
-          float alpha = (0.34 * body + 0.24 * crest) * vAlpha * uOpacity;
+          float alpha = (0.44 * body + 0.32 * crest) * vAlpha * uOpacity;
           fragColor = vec4(water, alpha);
         } else if (uLayer == 1) {
           float strand = exp(-pow(side / 0.60, 2.0));

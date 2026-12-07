@@ -226,7 +226,7 @@ internal data class F2RuntimeContracts(
         composite.optString("blendMode") == material.optString("blendMode") &&
         composite.optString("legacyBlendModeRestoredAfterF2Mesh") == "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
       ) { "F2_COMPOSITE_ALPHA_BLEND_CONTRACT_INVALID" }
-      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.7") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.8") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
       val bounds = reference.getJSONArray("photoBounds").floatList()
@@ -564,7 +564,7 @@ internal data class F2PostPropagationVisibilityProfile(
     transitionWidth.isFinite() && transitionWidth in 0.1f..0.6f &&
     minimumVisibility.isFinite() && minimumVisibility in 0f..0.3f &&
     minimumVisibilityByAssetId.keys == setOf("B03", "B04") &&
-    minimumVisibilityByAssetId.values.all { it.isFinite() && it in 0.24f..0.3f } &&
+    minimumVisibilityByAssetId.values.all { it.isFinite() && it in 0.24f..0.75f } &&
     applyTo == "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT" && preserveEventLocalBloom
 
   fun minimumFor(assetId: String): Float = minimumVisibilityByAssetId[assetId] ?: minimumVisibility

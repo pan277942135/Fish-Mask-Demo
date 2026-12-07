@@ -7,10 +7,11 @@ import org.junit.Test
 class FishEnergyBranchTessellationTest {
   @Test
   fun visibleBranchProfileWidensWaterAndGoldWithoutChangingReceiptLayers() {
-    assertEquals(0.009f, FishEnergyBranchRenderer.WATER_TRACE_HALF_WIDTH_PHOTO_SCALE, 0.000001f)
-    assertEquals(0.92f, FishEnergyBranchRenderer.WATER_TRACE_OPACITY, 0.000001f)
-    assertEquals(0.0022f, FishEnergyBranchRenderer.GOLD_TRACE_HALF_WIDTH_PHOTO_SCALE, 0.000001f)
-    assertTrue(FishEnergyBranchRenderer.FRAGMENT_SHADER.contains("0.34 * body + 0.24 * crest"))
+    assertEquals(0.013f, FishEnergyBranchRenderer.WATER_TRACE_HALF_WIDTH_PHOTO_SCALE, 0.000001f)
+    assertEquals(0.96f, FishEnergyBranchRenderer.WATER_TRACE_OPACITY, 0.000001f)
+    assertEquals(0.0026f, FishEnergyBranchRenderer.GOLD_TRACE_HALF_WIDTH_PHOTO_SCALE, 0.000001f)
+    assertEquals(0.55f, FishEnergyBranchRenderer.BRANCH_SOURCE_ALPHA_FLOOR, 0.000001f)
+    assertTrue(FishEnergyBranchRenderer.FRAGMENT_SHADER.contains("0.44 * body + 0.32 * crest"))
     assertTrue(FishEnergyBranchRenderer.FRAGMENT_SHADER.contains("vec3(0.78, 0.98, 1.0)"))
   }
 
