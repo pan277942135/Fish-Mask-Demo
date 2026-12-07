@@ -673,4 +673,4 @@ The local follow-up clamps P01 alpha/refraction to the F2 ranges, widens indepen
 
 **G11 仍未验证，不得声称 PASS。** 本沙箱无 `/dev/kvm`、未安装 Android SDK 模拟器包、无 GLES3 表面，生产 GLES 渲染器无法出帧；KF01–KF06 原生截图、A/B 逐 ROI 差异、性能计数与三个 API36 作业均为 `NOT_CAPTURED`，未用任何静态图或模拟图替代。`gh` 未认证，候选提交仅存在于本地工作区，`main` 仍是 `0591658`，推送必须普通快进。
 
-证据：`design/stage04-05-waterlight/f2/r1/`（`F2_R1_FINAL_EVIDENCE.zip` SHA256 `1a414a9f55640096105a6b3773d6bb1921c29df4be9b67a297287de732d7617a`，53 个文件逐条校验通过）。F2-G11 保持 FAIL，F2-G15 保持 `USER_DEVICE_QA_PENDING`，Issue #2 保持 OPEN。
+证据：`design/stage04-05-waterlight/f2/r1/`（`F2_R1_FINAL_EVIDENCE.zip` SHA256 `b3f8b38d70834e865e020702835387251ffca5bd996d7f187ff9e6e15c94055f`，53 个文件逐条校验通过）。F2-G11 保持 FAIL，F2-G15 保持 `USER_DEVICE_QA_PENDING`，Issue #2 保持 OPEN。

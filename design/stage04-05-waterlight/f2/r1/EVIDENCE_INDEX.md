@@ -8,7 +8,7 @@
 
 | 文件 | 大小 | SHA256 |
 |---|---|---|
-| `F2_R1_FINAL_EVIDENCE.zip` | 67,769 B | `1a414a9f55640096105a6b3773d6bb1921c29df4be9b67a297287de732d7617a` |
+| `F2_R1_FINAL_EVIDENCE.zip` | 67,881 B | `b3f8b38d70834e865e020702835387251ffca5bd996d7f187ff9e6e15c94055f` |
 | `../app/build/f2-delivery/Fish-Mask-Demo-F2-R1-arm64-v8a-debug.apk` | 100,083,724 B | `db91e94bdb2c0c56800499141ccdad752e1a322132c4c3299ba19ed90b9f3ac7` |
 
 `F2_R1_FINAL_EVIDENCE.zip` 内含 `SHA256SUMS`（53 条），打包脚本在写出后重新解压逐条校验，
