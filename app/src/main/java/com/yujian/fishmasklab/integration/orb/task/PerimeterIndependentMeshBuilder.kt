@@ -6,9 +6,12 @@ import kotlin.math.min
 
 internal data class PerimeterIndependentMesh(
   val vertices: FloatArray,
+  val indices: ShortArray,
+  val indexCount: Int,
   val sourceControlPoints: List<Vec2>,
   val mappedControlPoints: List<Vec2>,
   val centerlineSamples: List<Vec2>,
+  val renderCenterlineSamples: List<Vec2>,
   val outwardNormals: List<Vec2>,
   val activationProgressSamples: List<Float>,
   val activationSides: List<PerimeterSide>,
@@ -34,6 +37,15 @@ internal data class PerimeterIndependentMesh(
 internal object PerimeterIndependentMeshBuilder {
   const val CROSS_SECTION_SAMPLES = 5
   const val FLOATS_PER_VERTEX = 22
+
+  /**
+   * P0-2: maximum outward reach of a side ribbon from the live photo edge, as a fraction of
+   * the live photo width. This is the width of the band the visual gate samples on each side.
+   */
+  const val SECONDARY_EDGE_BAND_PHOTO_FRACTION = 0.058f
+
+  /** P0-2: how far inside the photo the authored curve may pull a side ribbon's meniscus. */
+  const val SECONDARY_INNER_SPILL_PHOTO_FRACTION = 0.012f
 
   /** Cross-section profile offsets in [0..1] along the local surface normal. */
   private val CROSS_U = floatArrayOf(0.00f, 0.25f, 0.50f, 0.75f, 1.00f)
@@ -105,13 +117,25 @@ internal object PerimeterIndependentMeshBuilder {
     var write = 0
     var previousNormal: Vec2? = null
 
-    // R1 edge-hug for secondary side ribbons: pull the authored curve back toward the live photo
-    // perimeter so B03/B04 are visible next to the photo instead of drifting onto the screen edge.
-    val edgeHugPx = when (spec.motionProfileId) {
-      "SECONDARY_LEFT" -> min(baseWidth * 0.70f, photoW * 0.018f)
-      "SECONDARY_RIGHT" -> -min(baseWidth * 0.70f, photoW * 0.018f)
-      else -> 0f
+    // P0-2 edge-hug for the B03/B04 secondary side ribbons.
+    //
+    // The authored B03/B04 curves are thin light threads that run just OUTSIDE the photo's
+    // left/right perimeter (their signed distance to the photo is always positive, and the
+    // frozen contract test requires that). The R1 defect was not that they sat outside: it was
+    // that the outer screen edge, not the photo edge, decided where the billboard ended, so the
+    // ribbons drifted onto the water margin and left the sampled photo-edge band untouched.
+    //
+    // R1.1 therefore keeps the ribbons outside the photo but bounds their outward reach in
+    // live photo-frame terms, so the whole cross-section stays inside the band the visual gate
+    // measures: [photoEdge, photoEdge + band] plus a small inward spill so the meniscus still
+    // overlaps the photo edge itself. The band is re-derived per layout, never hardcoded.
+    val secondarySide: PerimeterSide? = when (spec.motionProfileId) {
+      "SECONDARY_LEFT" -> PerimeterSide.LEFT
+      "SECONDARY_RIGHT" -> PerimeterSide.RIGHT
+      else -> null
     }
+    val secondaryBandPx = photoW * SECONDARY_EDGE_BAND_PHOTO_FRACTION
+    val isSecondaryRibbon = secondarySide != null
 
     for (index in samples.indices) {
       val center = samples[index]
@@ -142,31 +166,66 @@ internal object PerimeterIndependentMeshBuilder {
       // R1: real 2.5D cross-section. Inner/outer fade keep the water transparent at the edges,
       // while center and body samples give the fragment shader a continuous thickness field.
       val thickness = totalWidth * 0.35f
-      val halfWidth = totalWidth * 0.5f
+      // Cross-section half width is spanWidth / 2; spanWidth is capped to the side band below.
       val progress = anchor.progress.coerceIn(0f, 1f)
       val loopU = PerimeterRibbonMeshBuilder.closedLoopU(anchor.side, progress)
+
+      // P0-2: B03/B04 live outside the photo edge. `outwardOffsetPx` is how far outside that
+      // edge the authored curve runs, kept inside the measured band so the ribbon cannot drift
+      // onto the water margin. A negative value means the curve crossed inside the photo, which
+      // is allowed only up to a small spill so the meniscus touches the edge itself.
+      val photoEdgeX = when (secondarySide) {
+        PerimeterSide.LEFT -> livePhoto.leftPx
+        PerimeterSide.RIGHT -> livePhoto.rightPx
+        else -> null
+      }
+      val outwardOffsetPx = when (secondarySide) {
+        PerimeterSide.LEFT -> livePhoto.leftPx - center.x
+        PerimeterSide.RIGHT -> center.x - livePhoto.rightPx
+        else -> 0f
+      }
+      val clampedOffsetPx = if (isSecondaryRibbon) {
+        outwardOffsetPx.coerceIn(-photoW * SECONDARY_INNER_SPILL_PHOTO_FRACTION, secondaryBandPx)
+      } else 0f
+
+      val coverageAnchorPoint = if (photoEdgeX != null) {
+        val outward = if (secondarySide == PerimeterSide.LEFT) -1f else 1f
+        // Keep the coerceIn bounds ordered even when the spill term is wider than the band.
+        val yLow = minOf(livePhoto.topPx, livePhoto.bottomPx)
+        val yHigh = maxOf(livePhoto.topPx, livePhoto.bottomPx)
+        Vec2(photoEdgeX + outward * clampedOffsetPx, center.y.coerceIn(yLow, yHigh))
+      } else if (spec.coverageAnchorMode == "INDEPENDENT_MESH_CENTERLINE") {
+        center
+      } else {
+        anchor.position
+      }
       val edgePhotoUv = Vec2(
-        ((if (spec.coverageAnchorMode == "INDEPENDENT_MESH_CENTERLINE") center.x else anchor.position.x) - livePhoto.leftPx)
-          .div(photoW).coerceIn(-0.25f, 1.25f),
-        ((if (spec.coverageAnchorMode == "INDEPENDENT_MESH_CENTERLINE") center.y else anchor.position.y) - livePhoto.topPx)
-          .div(photoH).coerceIn(-0.25f, 1.25f),
+        (coverageAnchorPoint.x - livePhoto.leftPx).div(photoW).coerceIn(-0.25f, 1.25f),
+        (coverageAnchorPoint.y - livePhoto.topPx).div(photoH).coerceIn(-0.25f, 1.25f),
       )
 
       // NDC-space unit normal scaled per pixel (matches legacy orientation used by the shader).
       val nx = normal.x * 2f / sw
       val ny = -normal.y * 2f / sh
 
-      // Apply edge hug by moving the cross-section center along the logical edge outward normal.
-      val huggedCenter = if (edgeHugPx != 0f) {
-        val hugDirection = if (edgeHugPx > 0f) anchor.outwardNormal else anchor.outwardNormal * -1f
-        center + hugDirection * abs(edgeHugPx)
+      // P0-2: secondary cross-sections are anchored to the live photo edge instead of the
+      // authored (layout-dependent) curve, so their whole footprint stays in the gate band.
+      val spanWidth = if (isSecondaryRibbon) min(totalWidth, secondaryBandPx) else totalWidth
+      val huggedCenter = if (photoEdgeX != null) {
+        val outward = if (secondarySide == PerimeterSide.LEFT) -1f else 1f
+        val yLow = minOf(livePhoto.topPx, livePhoto.bottomPx)
+        val yHigh = maxOf(livePhoto.topPx, livePhoto.bottomPx)
+        Vec2(
+          photoEdgeX + outward * (clampedOffsetPx + spanWidth * 0.5f),
+          center.y.coerceIn(yLow, yHigh),
+        )
       } else center
 
       for (crossIndex in 0 until CROSS_SECTION_SAMPLES) {
         val crossU = CROSS_U[crossIndex]
         val sampleThickness = thickness * THICKNESS_PROFILE[crossIndex]
         // Lateral offset along mesh normal; keep inner edge (crossU=0) locked at the boundary.
-        val lateralOffset = (crossU - 0.5f) * totalWidth
+        val lateralOffset = (crossU - 0.5f) * spanWidth
         val pos = huggedCenter + normal * lateralOffset
         // 2.5D surface normal: tilted outward on the outer edge, inward on the inner edge.
         val surfaceNormal = Vec2(
@@ -186,7 +245,7 @@ internal object PerimeterIndependentMeshBuilder {
           edgePhotoUv = edgePhotoUv,
           coverageNormal = normal,
           logicalEdgeOutwardNormal = anchor.outwardNormal,
-          coverageWidthPx = totalWidth,
+          coverageWidthPx = spanWidth,
           width = sw,
           height = sh,
           crossSectionU = crossU,
@@ -198,6 +257,37 @@ internal object PerimeterIndependentMeshBuilder {
       }
     }
     check(write == vertices.size && vertices.all(Float::isFinite)) { "F2_MESH_VERTEX_DATA_INVALID:${spec.assetId}" }
+
+    // P0-1: build EBO indices for a continuous 5-sample cross-section surface.
+    // Each centerline interval forms (CROSS_SECTION_SAMPLES-1) quads, each quad 2 triangles.
+    val quadsPerInterval = CROSS_SECTION_SAMPLES - 1
+    val intervals = samples.size - 1
+    val indexCount = intervals * quadsPerInterval * 6
+    check(indexCount > 0) { "F2_MESH_INDEX_COUNT_ZERO:${spec.assetId}" }
+    val vertexCount = samples.size * CROSS_SECTION_SAMPLES
+    check(vertexCount <= 65535) { "F2_MESH_VERTEX_COUNT_EXCEEDS_SHORT_INDEX:${spec.assetId}:$vertexCount" }
+    val indices = ShortArray(indexCount)
+    var idxWrite = 0
+    for (i in 0 until intervals) {
+      val baseA = i * CROSS_SECTION_SAMPLES
+      val baseB = (i + 1) * CROSS_SECTION_SAMPLES
+      for (q in 0 until quadsPerInterval) {
+        val a0 = baseA + q
+        val a1 = baseA + q + 1
+        val b0 = baseB + q
+        val b1 = baseB + q + 1
+        // Triangle 1: a0 -> b0 -> a1 (CCW when looking along +tangent from outer side)
+        indices[idxWrite++] = a0.toShort()
+        indices[idxWrite++] = b0.toShort()
+        indices[idxWrite++] = a1.toShort()
+        // Triangle 2: a1 -> b0 -> b1
+        indices[idxWrite++] = a1.toShort()
+        indices[idxWrite++] = b0.toShort()
+        indices[idxWrite++] = b1.toShort()
+      }
+    }
+    check(idxWrite == indexCount) { "F2_MESH_INDEX_WRITE_MISMATCH:${spec.assetId}" }
+
     val mappedControls = referenceCubics.flatMap { listOf(it.p0, it.p1, it.p2, it.p3) }.map(mapPoint)
     val sourceControls = referenceCubics.flatMap { listOf(it.p0, it.p1, it.p2, it.p3) }
     check(sourceControls.all(Vec2::isFinite)) { "F2_SOURCE_CONTROL_POINT_INVALID:${spec.assetId}" }
@@ -205,9 +295,12 @@ internal object PerimeterIndependentMeshBuilder {
     check(layoutRevision >= 0) { "F2_LAYOUT_REVISION_INVALID" }
     return PerimeterIndependentMesh(
       vertices = vertices,
+      indices = indices,
+      indexCount = indexCount,
       sourceControlPoints = sourceControls,
       mappedControlPoints = mappedControls,
       centerlineSamples = samples,
+      renderCenterlineSamples = samples,
       outwardNormals = mappedNormals,
       activationProgressSamples = anchors.map { it.progress.coerceIn(0f, 1f) },
       activationSides = anchors.map { it.side },

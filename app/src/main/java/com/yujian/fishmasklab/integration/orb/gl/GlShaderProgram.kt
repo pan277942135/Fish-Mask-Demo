@@ -66,4 +66,10 @@ object GlBufferUtils {
       .order(java.nio.ByteOrder.nativeOrder())
       .asIntBuffer()
       .apply { put(values); position(0) }
+
+  fun toShortBuffer(values: ShortArray): java.nio.ShortBuffer =
+    java.nio.ByteBuffer.allocateDirect(values.size * 2)
+      .order(java.nio.ByteOrder.nativeOrder())
+      .asShortBuffer()
+      .apply { put(values); position(0) }
 }

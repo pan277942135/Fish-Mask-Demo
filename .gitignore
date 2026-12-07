@@ -16,3 +16,7 @@
 local.properties
 .env
 debug.keystore
+
+# Local CI evidence staging (never committed)
+.ci-evidence/
+__pycache__/

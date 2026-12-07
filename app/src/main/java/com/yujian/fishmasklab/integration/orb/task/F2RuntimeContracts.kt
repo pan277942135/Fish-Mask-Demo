@@ -119,6 +119,8 @@ internal data class F2OpticalProfile(
   val edgeArcPulseMinimum: Float,
   val edgeArcPulsePower: Float,
   val normalMapRefractionGain: Float,
+  val facetToleranceLow: Float,
+  val facetToleranceHigh: Float,
   val flowUvTravelPerSecond: Float,
   val flowPulseRadiansPerSecond: Float,
   val flowCrestRadiansPerSecond: Float,
@@ -133,6 +135,8 @@ internal data class F2OpticalProfile(
       edgeNormalSpecularPower in 1f..24f && edgeNormalSpecularGain in 0f..1f &&
       edgeHighlightAlphaGain in 0f..0.6f && edgeSpecularEmissionGain in 0f..0.5f &&
       normalMapRefractionGain in 0f..2f &&
+      facetToleranceLow in 0f..0.95f && facetToleranceHigh in 0.1f..1f &&
+      facetToleranceLow < facetToleranceHigh &&
       edgeMaximumContribution in 0f..1f && edgeArcPulseCycles in 0.25f..6f &&
       edgeArcPulseRadiansPerSecond in 0.1f..6f && edgeArcPulseMinimum in 0f..0.25f &&
       edgeArcPulsePower in 1f..8f && flowUvTravelPerSecond in 0f..0.5f &&
@@ -336,6 +340,8 @@ internal data class F2RuntimeContracts(
         edgeArcPulseMinimum = edge.getDouble("arcPulseMinimum").toFloat(),
         edgeArcPulsePower = edge.getDouble("arcPulsePower").toFloat(),
         normalMapRefractionGain = optical.getJSONObject("localRefraction").getDouble("normalOffsetGain").toFloat(),
+        facetToleranceLow = optical.getJSONObject("localRefraction").getDouble("facetToleranceLow").toFloat(),
+        facetToleranceHigh = optical.getJSONObject("localRefraction").getDouble("facetToleranceHigh").toFloat(),
         flowUvTravelPerSecond = flow.getDouble("uvTravelPerSecond").toFloat(),
         flowPulseRadiansPerSecond = flow.getDouble("pulseRadiansPerSecond").toFloat(),
         flowCrestRadiansPerSecond = flow.getDouble("crestRadiansPerSecond").toFloat(),

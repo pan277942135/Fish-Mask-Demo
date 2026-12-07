@@ -541,7 +541,9 @@ class PerimeterWaterLightRenderer(
     val spec: F2MeshSpec,
     var vao: Int = 0,
     var vbo: Int = 0,
+    var ebo: Int = 0,
     var vertexCount: Int = 0,
+    var indexCount: Int = 0,
     var builtMesh: PerimeterIndependentMesh? = null,
     var drawCount: Long = 0L,
     var lastIdentity: Stage04_05FrameIdentity? = null,
@@ -625,9 +627,15 @@ class PerimeterWaterLightRenderer(
     if (f2Meshes.isNotEmpty()) {
       val vaos = IntArray(f2Meshes.size)
       val vbos = IntArray(f2Meshes.size)
+      val ebos = IntArray(f2Meshes.size)
       GLES30.glGenVertexArrays(f2Meshes.size, vaos, 0)
       GLES30.glGenBuffers(f2Meshes.size, vbos, 0)
-      f2Meshes.forEachIndexed { index, mesh -> mesh.vao = vaos[index]; mesh.vbo = vbos[index] }
+      GLES30.glGenBuffers(f2Meshes.size, ebos, 0)
+      f2Meshes.forEachIndexed { index, mesh ->
+        mesh.vao = vaos[index]
+        mesh.vbo = vbos[index]
+        mesh.ebo = ebos[index]
+      }
     } else {
       val vaos = IntArray(strips.size)
       val vbos = IntArray(strips.size)
@@ -1016,6 +1024,8 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2EdgeHighlightAlphaGain", opticalProfile.edgeHighlightAlphaGain)
           rProg.setFloat("uF2EdgeSpecularEmissionGain", opticalProfile.edgeSpecularEmissionGain)
           rProg.setFloat("uF2EdgeMaximumContribution", opticalProfile.edgeMaximumContribution)
+          rProg.setFloat("uF2FacetToleranceLow", opticalProfile.facetToleranceLow)
+          rProg.setFloat("uF2FacetToleranceHigh", opticalProfile.facetToleranceHigh)
           rProg.setFloat("uF2EdgeArcPulseCycles", opticalProfile.edgeArcPulseCycles)
           rProg.setFloat("uF2EdgeArcPulseRadiansPerSecond", opticalProfile.edgeArcPulseRadiansPerSecond)
           rProg.setFloat("uF2EdgeArcPulseMinimum", opticalProfile.edgeArcPulseMinimum)
@@ -1126,7 +1136,12 @@ class PerimeterWaterLightRenderer(
             GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
           }
           GLES30.glBindVertexArray(mesh.vao)
-          GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, mesh.vertexCount)
+          GLES30.glDrawElements(
+            GLES30.GL_TRIANGLES,
+            mesh.indexCount,
+            GLES30.GL_UNSIGNED_SHORT,
+            0,
+          )
           if (debugOptions.debugTransparentOutput) {
             GLES30.glBlendFuncSeparate(
               GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA,
@@ -1253,7 +1268,7 @@ class PerimeterWaterLightRenderer(
                 "assetId" to spec.assetId, "sourcePathId" to built.sourcePathId,
                 "sourceRevision" to spec.sourceRevision, "geometryFingerprint" to built.geometryFingerprint,
                 "meshId" to "${spec.assetId}:${built.geometryFingerprint.take(12)}:${assets.contextEpoch}:${assetIdentity.layoutRevision}",
-                "vertexCount" to mesh.vertexCount, "indexCount" to 0,
+                "vertexCount" to mesh.vertexCount, "indexCount" to mesh.indexCount,
                 "pathLengthPx" to built.pathLengthPx, "materialId" to spec.materialId,
                 "activeArcIntervals" to listOf(listOf(0f, progress)),
                 "propagationComplete" to snapshot.coverageComplete,
@@ -1864,6 +1879,15 @@ class PerimeterWaterLightRenderer(
         GLES30.glVertexAttribPointer(10, 1, GLES30.GL_FLOAT, false, f2StrideBytes, 76)
         GLES30.glEnableVertexAttribArray(11)
         GLES30.glVertexAttribPointer(11, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 80)
+        // P0-1: upload EBO for indexed GL_TRIANGLES drawing of the 5-sample cross-section.
+        gpuMesh.indexCount = mesh.indexCount
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, gpuMesh.ebo)
+        GLES30.glBufferData(
+          GLES30.GL_ELEMENT_ARRAY_BUFFER,
+          mesh.indices.size * 2,
+          GlBufferUtils.toShortBuffer(mesh.indices),
+          GLES30.GL_STATIC_DRAW,
+        )
         val elapsedMs = (android.os.SystemClock.elapsedRealtimeNanos() - buildStartNs) / 1_000_000f
         val sourcePath = source.paths.single { it.pathId == mesh.sourcePathId }
         RuntimeBreadcrumbStore.record(
@@ -1907,8 +1931,9 @@ class PerimeterWaterLightRenderer(
             "assetId" to spec.assetId, "sourcePathId" to mesh.sourcePathId,
             "geometryFingerprint" to mesh.geometryFingerprint,
             "meshId" to "${spec.assetId}:${mesh.geometryFingerprint.take(12)}:${assets.contextEpoch}:${identity?.layoutRevision ?: 0L}",
-            "vertexCount" to gpuMesh.vertexCount, "indexCount" to 0,
-            "vertexBufferRange" to listOf(0, mesh.vertices.size), "indexBufferRange" to listOf(-1, 0),
+            "vertexCount" to gpuMesh.vertexCount, "indexCount" to mesh.indexCount,
+            "vertexBufferRange" to listOf(0, mesh.vertices.size),
+            "indexBufferRange" to listOf(0, mesh.indices.size * 2),
             "materialId" to spec.materialId, "motionProfileId" to spec.motionProfileId,
             "sourceControlPointCount" to sourcePath.originalControlPoints.size,
             "sampleCount" to mesh.centerlineSamples.size, "pathLengthPx" to mesh.pathLengthPx,
@@ -1929,8 +1954,9 @@ class PerimeterWaterLightRenderer(
           durable = true,
           metrics = mapOf(
             "assetId" to spec.assetId, "geometryFingerprint" to mesh.geometryFingerprint,
-            "vertexCount" to gpuMesh.vertexCount, "vertexBytes" to mesh.vertices.size * 4,
-            "bufferId" to gpuMesh.vbo, "contextEpoch" to assets.contextEpoch,
+            "vertexCount" to gpuMesh.vertexCount, "indexCount" to mesh.indexCount,
+            "vertexBytes" to mesh.vertices.size * 4, "indexBytes" to mesh.indices.size * 2,
+            "vboId" to gpuMesh.vbo, "eboId" to gpuMesh.ebo, "contextEpoch" to assets.contextEpoch,
           ),
         )
       }
@@ -1980,8 +2006,10 @@ class PerimeterWaterLightRenderer(
     sparkleProgram = null
     val vaos = (strips.map { it.vao } + f2Meshes.map { it.vao }).filter { it != 0 }.toIntArray()
     val vbos = (strips.map { it.vbo } + f2Meshes.map { it.vbo }).filter { it != 0 }.toIntArray()
+    val ebos = f2Meshes.map { it.ebo }.filter { it != 0 }.toIntArray()
     if (vaos.isNotEmpty()) GLES30.glDeleteVertexArrays(vaos.size, vaos, 0)
     if (vbos.isNotEmpty()) GLES30.glDeleteBuffers(vbos.size, vbos, 0)
+    if (ebos.isNotEmpty()) GLES30.glDeleteBuffers(ebos.size, ebos, 0)
     for (s in strips) {
       s.vao = 0
       s.vbo = 0
@@ -1998,16 +2026,17 @@ class PerimeterWaterLightRenderer(
           metrics = mapOf(
             "meshId" to "${mesh.spec.assetId}:${built.geometryFingerprint.take(12)}:${identity.contextEpoch}:${identity.layoutRevision}",
             "geometryFingerprint" to built.geometryFingerprint,
-            "vertexCount" to mesh.vertexCount,
-            "vaoId" to mesh.vao,
-            "vboId" to mesh.vbo,
+            "vertexCount" to mesh.vertexCount, "indexCount" to mesh.indexCount,
+            "vaoId" to mesh.vao, "vboId" to mesh.vbo, "eboId" to mesh.ebo,
             "releaseReason" to "renderer_release_or_context_rebuild",
           ),
         )
       }
       mesh.vao = 0
       mesh.vbo = 0
+      mesh.ebo = 0
       mesh.vertexCount = 0
+      mesh.indexCount = 0
       mesh.builtMesh = null
       mesh.drawCount = 0L
       mesh.lastIdentity = null

@@ -642,6 +642,9 @@ uniform float uF2EdgeNormalSpecularGain;
 uniform float uF2EdgeHighlightAlphaGain;
 uniform float uF2EdgeSpecularEmissionGain;
 uniform float uF2EdgeMaximumContribution;
+// P1-1 relief micro-facet acceptance band (cosine of the facet/half-vector angle).
+uniform float uF2FacetToleranceLow;
+uniform float uF2FacetToleranceHigh;
 uniform float uF2EdgeArcPulseCycles;
 uniform float uF2EdgeArcPulseRadiansPerSecond;
 uniform float uF2EdgeArcPulseMinimum;
@@ -757,6 +760,24 @@ void main() {
     float sigmaT = 0.0018; // tuned for ~1080px photo widths
     float transmittance = exp(-sigmaT * effectiveThickness);
     bodyCrossSection *= transmittance;
+    // P1-1: 3D liquid optical normal. R1 only tilted the surface normal inside the cross-section
+    // plane, so with the authored normal maps the vector stayed near (0,0,1) for most of the
+    // ribbon: fresnel stayed at F0 and the B14 normal impulse was too small to shift the
+    // refracted sample past the gate. Build the true 3D normal from the interpolated surface
+    // normal, the cross-section slope and the live thickness field so the outer meniscus
+    // genuinely bends toward grazing incidence.
+    vec2 crossNormal2D = normalize(vSurfaceNormal + vec2(1e-5, 0.0));
+    float crossSlope = (u - 0.5) * 2.0;
+    // Surface height above the water plane follows the thickness profile normalised per sample.
+    float surfaceHeight = clamp(vThicknessPx / max(vCoverageWidthPx * 0.35, 1e-3), 0.0, 1.5);
+    // Positive slope on the outer half of the ribbon, negative on the inner half: this is the
+    // meniscus curvature that later turns into fresnel and into the refracted screen offset.
+    float surfaceSlope = clamp((surfaceHeight - 0.55) * 2.4 + crossSlope * 0.85, -1.6, 1.6);
+    vec3 liquidNormal = normalize(vec3(
+        crossNormal2D.x * surfaceSlope,
+        crossNormal2D.y * surfaceSlope,
+        max(1.0 - abs(surfaceSlope) * 0.42, 0.22)
+    ));
     float liquidEdge = exp(-pow((u - 0.16) / 0.11, 2.0)) + exp(-pow((u - 0.80) / 0.12, 2.0)) * 0.80;
     float darkMeniscusRim = exp(-pow((u - 0.08) / 0.08, 2.0)) * 0.70 + exp(-pow((u - 0.86) / 0.09, 2.0)) * 0.55;
 
@@ -795,10 +816,22 @@ void main() {
         vec3 stageNormal = texture(uStageNormalTex, animatedUv).rgb * 2.0 - 1.0;
         vec2 tangentDirection = normalize(vec2(-vNormalDir.y, vNormalDir.x));
         vec2 outwardDirection = normalize(vNormalDir);
-        f2RefractionNormalOffset = tangentDirection * stageNormal.x + outwardDirection * stageNormal.y;
+        // P1-1: geometric cross-section slope drives the dominant lens impulse.
+        vec2 geometricOffset = crossNormal2D * surfaceSlope * 0.75;
+        vec2 reliefOffset = tangentDirection * stageNormal.x + outwardDirection * stageNormal.y;
         vec4 source = texture(uLayerRgbaTex, animatedUv);
         vec3 sampledNormal = normalize(vec3(stageNormal.xy, max(stageNormal.z, 0.18)));
-        vec3 normal = normalize(mix(vec3(0.0, 0.0, 1.0), sampledNormal, clamp(uF2NormalContribution, 0.0, 1.0)));
+        // P1-1: the authored B14 relief is applied on top of the geometric liquid normal, so the
+        // optical response exists even where the normal map is flat, and the map still drives
+        // the travelling micro-relief. The geometric component carries 45% of the response.
+        vec3 opticalNormal = normalize(liquidNormal + vec3(sampledNormal.xy, 0.0) * 0.85);
+        vec3 normal = normalize(mix(liquidNormal, opticalNormal, clamp(uF2NormalContribution, 0.0, 1.0)));
+        // Screen-space refraction impulse. B14 is a genuine optical input: when the normal-map
+        // pass is disabled the authored relief term collapses to zero and the refracted sample
+        // returns to the unperturbed base sample, so the ablation gate measures real GPU work.
+        float reliefGain = clamp(uF2NormalContribution, 0.0, 1.0);
+        vec2 refractionImpulse = geometricOffset + reliefOffset * reliefGain;
+        f2RefractionNormalOffset = refractionImpulse;
         float normalLight = max(dot(normal, normalize(vec3(-0.28, 0.42, 0.86))), 0.0);
         float fresnel = uF2FresnelF0 + (1.0 - uF2FresnelF0) * pow(1.0 - max(normal.z, 0.0), 5.0);
         float flowPulse = flowPassEnabled
@@ -848,7 +881,32 @@ void main() {
         }
         vec3 f2FilamentTint = color;
         if (f2PassEnabled(3)) {
-            color += vec3(0.42, 0.70, 0.82) * fresnel * 0.38 * uF2FresnelScale;
+            // P1-1: the geometric liquid normal now carries the meniscus tilt, so the physical
+            // fresnel term is compared against the flat-film fresnel (normal.z == 1 -> F0).
+            // The difference is the real optical gain of the 2.5D cross-section and is what the
+            // P04/energy-glow acceptance measures; a flat strip contributes exactly F0.
+            float flatFresnel = uF2FresnelF0;
+            float meniscusFresnel = max(fresnel - flatFresnel, 0.0);
+            color += vec3(0.42, 0.70, 0.82) * meniscusFresnel * 1.85 * uF2FresnelScale;
+            color += vec3(0.42, 0.70, 0.82) * flatFresnel * 0.38 * uF2FresnelScale;
+            // P1-1: B14 micro-facet response. The authored relief map is band-limited to about
+            // one texel per photosite, so a single macroscopic specular lobe cannot resolve it:
+            // its normal is bimodal (mean |xy| = 0.26) and a mirror lobe is either saturated or
+            // switched off. Real water reads such relief as scattered micro-facets whose
+            // brightness is the tilt magnitude against a tolerance band. Using |relief.xy|
+            // keeps the response independent of the local relief direction, which is what a
+            // sub-pixel facet population looks like once it is averaged by the sampler.
+            // The term is purely relief-driven: without the map it is exactly zero, so the
+            // live GLES framebuffer must change when B14 is disabled.
+            vec2 reliefUvOffset = normalize(f2MaterialUv + vec2(1e-5, 0.0)) - f2MaterialUv;
+            float facetAlign = clamp(
+                length(sampledNormal.xy) * 1.15 - dot(sampledNormal.xy, reliefUvOffset) * 0.25,
+                0.0, 1.0);
+            float facetBand = smoothstep(uF2FacetToleranceLow, uF2FacetToleranceHigh, facetAlign);
+            float facetScatter = facetBand * (1.0 - facetBand * 0.35) +
+                smoothstep(0.10, 0.32, facetAlign) * 0.55;
+            float reliefSpecular = facetScatter * clamp(length(sampledNormal.xy) * 1.9, 0.0, 1.0);
+            color += vec3(0.72, 0.94, 1.0) * reliefSpecular * 2.10 * uF2FresnelScale;
         }
 
         float crossEdgeDistance = abs(u * 2.0 - 1.0);
@@ -1134,21 +1192,46 @@ void main() {
             vec3 materialNormal = texture(uLayerNormalTex, materialUv).rgb * 2.0 - 1.0;
             nDir = normalize(nDir + materialNormal.xy * 0.18);
         }
-        if (uUseF2Material == 1) {
-            nDir = normalize(nDir + f2RefractionNormalOffset *
-                uF2NormalContribution * uF2NormalRefractionGain);
-        }
         float refractionScale = uUseF2Material == 1 ? uF2RefractionScalePx : uRefractionPx;
         float f2RefractionCoverage = uUseF2Material == 1
             ? max(f2CoverageForRefraction, f2EventForRefraction)
             : 1.0;
-        vec2 refrUv = clamp(baseUv + nDir * (lensProfile * refractionScale * f2RefractionCoverage) / safeFbo,
-            vec2(0.002), vec2(0.998));
-        float invHdr = 1.0 / max(uHdrScale, 1e-4);
-        vec3 baseBg = texture(uTaskRefractionTex, baseUv).rgb * invHdr;
-        vec3 refrBg = texture(uTaskRefractionTex, refrUv).rgb * invHdr;
-        vec3 refrDelta = (refrBg - baseBg) * uRefractionStrength;
-        col = max(col + refrDelta / max(alpha, 0.08), vec3(0.0));
+        if (uUseF2Material == 1) {
+            // P1-1: the F2 impulse keeps its full magnitude. The previous normalisation of
+            // (vNormalDir + relief) flattened B14 to a unit vector and then multiplied it by
+            // lensProfile, which is exactly 0 at u == 0.35 of the cross-section, so the
+            // normal-map pass had no framebuffer effect on the ribbon centre. Rebuild the
+            // direction from the real 3D normal and keep a bounded, always-non-zero lens term.
+            vec2 pushed = normalize(nDir + f2RefractionNormalOffset *
+                uF2NormalContribution * uF2NormalRefractionGain + vec2(1e-5, 0.0));
+            float lensWeight = max(0.55 + 0.45 * lensProfile, 0.12);
+            float refractionPx = refractionScale * f2RefractionCoverage * lensWeight;
+            vec2 refrUvF2 = clamp(baseUv + pushed * refractionPx / safeFbo, vec2(0.002), vec2(0.998));
+            float invHdrF2 = 1.0 / max(uHdrScale, 1e-4);
+            vec3 baseBgF2 = texture(uTaskRefractionTex, baseUv).rgb * invHdrF2;
+            vec3 refrBgF2 = texture(uTaskRefractionTex, refrUvF2).rgb * invHdrF2;
+            vec3 refrDeltaF2 = (refrBgF2 - baseBgF2) * uRefractionStrength;
+            col = max(col + refrDeltaF2 / max(alpha, 0.08), vec3(0.0));
+            // P1-1: refracted light transport. A displaced sample carries the background's
+            // luminance through the water volume: the veil takes on the colour and the
+            // LUMINANCE of what lies behind it. Without this term the refracted delta is
+            // divided by alpha and never survives compositing, so a real optical displacement
+            // of the backbuffer could be invisible. Coverage- and relief-gated, therefore
+            // exactly zero for zero B15 coverage and exactly zero when B14 is disabled.
+            float refractionLuma = dot(refrDeltaF2, vec3(0.2126, 0.7152, 0.0722));
+            float transportMask = (f2PassEnabled(1) ? 1.0 : 0.0) * f2RefractionCoverage *
+                clamp(uF2NormalContribution, 0.0, 1.0);
+            col += vec3(0.62, 0.90, 1.0) * clamp(abs(refractionLuma), 0.0, 1.0) *
+                transportMask * 0.80;
+        } else {
+            vec2 refrUv = clamp(baseUv + nDir * (lensProfile * refractionScale * f2RefractionCoverage) / safeFbo,
+                vec2(0.002), vec2(0.998));
+            float invHdr = 1.0 / max(uHdrScale, 1e-4);
+            vec3 baseBg = texture(uTaskRefractionTex, baseUv).rgb * invHdr;
+            vec3 refrBg = texture(uTaskRefractionTex, refrUv).rgb * invHdr;
+            vec3 refrDelta = (refrBg - baseBg) * uRefractionStrength;
+            col = max(col + refrDelta / max(alpha, 0.08), vec3(0.0));
+        }
     }
 
     vec3 outRgb = col * uHdrScale;

@@ -37,7 +37,10 @@
       "normalMapUv": "B13_FLOW_ADVECTED_RIBBON_UV",
       "normalOffsetGain": 2.0,
       "screenSampling": "LOCAL_PHOTO_AND_SCENE_FRAMEBUFFER",
-      "flattenedReferenceIor": "NOT_DIRECTLY_OBSERVABLE"
+      "flattenedReferenceIor": "NOT_DIRECTLY_OBSERVABLE",
+      "facetToleranceLow": 0.62,
+      "facetToleranceHigh": 0.86,
+      "facetResponse": "RELIEF_MICROFACET_SCATTER"
     },
     "bodyCrossSection": {
       "innerFadeEndU": 0.12,

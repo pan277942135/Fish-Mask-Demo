@@ -9,6 +9,68 @@ import org.junit.Test
 
 class Stage04_05SvgPathCompilerTest {
   @Test
+  fun `indexed cross-section topology covers the continuous 5 lane surface exactly once`() {
+    // P0-1: R1 shipped 5 cross-section vertices per sample but drew them as a triangle strip,
+    // which connects sample N lane 4 back to sample N+1 lane 0 and folds the surface. The
+    // indexed topology must form only intra-interval quads: every index stays inside one
+    // interval, every triangle is wound consistently, and each interior quad edge is shared
+    // by exactly two triangles.
+    val geometry = Stage04_05SvgPathCompiler.compile(
+      """
+        <svg width="1000" height="1200" viewBox="0 0 1000 1200">
+          <path id="B03" d="M 2 400 C 2 500 12 600 2 700"/>
+        </svg>
+      """.trimIndent(),
+    )
+    val spec = F2MeshSpec(
+      assetId = "B03", sourcePath = "", sourcePathId = "B03", sourceRevision = "1",
+      logicalSide = "LEFT", materialId = "ICE_WATER_BODY", materialLayer = 0,
+      coverageTexture = "secondary_l.png", coverageAnchorMode = "LOGICAL_EDGE_ANCHOR",
+      coverageLaneOffsetTexturePx = 0f, baseWidthPhotoW = 0.016f, widthVariation = 0.2f,
+      widthProfile = listOf(1f, 1f, 1f), endTaper = 0.1f, motionProfileId = "SECONDARY_LEFT",
+    )
+    val table = PerimeterArcLengthTable(
+      PerimeterPathGeometry(PhotoFrameGeometry(120f, 220f, 880f, 1820f, 62f)), 384,
+    )
+    val mesh = PerimeterIndependentMeshBuilder.build(
+      geometry, spec, F2ReferenceFrame(22f, 28f, 978f, 1172f, 78f), table, 1000, 2100, 0.5f, 2048, 2L,
+    )
+    val lanes = PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES
+    val samples = mesh.centerlineSamples.size
+    assertEquals((samples - 1) * (lanes - 1) * 6, mesh.indexCount)
+    assertEquals(mesh.indexCount, mesh.indices.size)
+
+    var intervalCounts = IntArray(samples - 1)
+    for (triangle in mesh.indices.toList().chunked(3).map { it.map(Short::toInt) }) {
+      assertEquals("triangle must have three distinct indices", 3, triangle.toSet().size)
+      // A quad spans one interval, so its triangle references exactly the two adjacent samples
+      // and nothing wider. Strip topology would instead reach sample N+4 -> N+5.
+      val firstSample = triangle.min() / lanes
+      val lastSample = triangle.max() / lanes
+      assertEquals("a triangle must span exactly two adjacent centerline samples", 1, lastSample - firstSample)
+      intervalCounts[firstSample]++
+    }
+    assertTrue(intervalCounts.all { it == (lanes - 1) * 2 })
+
+    // Consistent winding: every triangle's signed area in the composed vertex positions keeps
+    // one sign, so the surface is not half back-facing.
+    val stride = PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
+    fun vertexX(v: Int) = mesh.vertices[v * stride]
+    fun vertexY(v: Int) = mesh.vertices[v * stride + 1]
+    val areas = mesh.indices.toList().chunked(3).map { triangle ->
+      val a = triangle[0].toInt()
+      val b = triangle[1].toInt()
+      val c = triangle[2].toInt()
+      (vertexX(b) - vertexX(a)) * (vertexY(c) - vertexY(a)) -
+        (vertexX(c) - vertexX(a)) * (vertexY(b) - vertexY(a))
+    }
+    val positive = areas.count { it > 0f }
+    assertTrue("winding must be consistent across the whole surface (positive=$positive of ${areas.size})",
+      positive == areas.size || positive == 0)
+    assertTrue("degenerate triangles must not be emitted", areas.all { kotlin.math.abs(it) > 0f })
+  }
+
+  @Test
   fun `maps a vertical ribbon normal with live photo width scale`() {
     val geometry = Stage04_05SvgPathCompiler.compile(
       """
