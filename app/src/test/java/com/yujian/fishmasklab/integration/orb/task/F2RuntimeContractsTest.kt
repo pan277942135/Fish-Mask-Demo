@@ -143,7 +143,8 @@ class F2RuntimeContractsTest {
     assertEquals(0.35f, ice.baseAlpha, 0.000001f)
     assertEquals(0.38f, ice.alphaMax, 0.000001f)
     val secondary = contracts.materials.getValue("SECONDARY_ICE_WATER")
-    assertEquals(listOf(0.08f, 0.68f, 0.88f), secondary.displayAlbedoSrgb)
+    // B03/B04 display color follows the authored #34D9EC SVG stroke.
+    assertEquals(listOf(0.20392157f, 0.8509804f, 0.9254902f), secondary.displayAlbedoSrgb)
     assertEquals(0.35f, secondary.baseAlpha, 0.000001f)
     assertEquals(0.38f, secondary.alphaMax, 0.000001f)
     assertEquals(2.5f, contracts.materials.getValue("ICE_WATER_BODY").refractionScalePxAtPhotoW918, 0.000001f)

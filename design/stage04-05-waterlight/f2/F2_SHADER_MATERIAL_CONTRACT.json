@@ -187,9 +187,9 @@
     "SECONDARY_ICE_WATER": {
       "layer": 0,
       "displayAlbedoSrgb": [
-        0.08,
-        0.68,
-        0.88
+        0.20392157,
+        0.8509804,
+        0.9254902
       ],
       "sourceTextureMix": 0.18,
       "baseAlpha": 0.35,
@@ -313,7 +313,13 @@
   },
   "refractionUnavailableStatus": "REFRACTION_SOURCE_UNAVAILABLE",
   "shaderParameterOrigin": "calibration defaults; alpha/IOR/normal/refraction values are NOT_DIRECTLY_OBSERVABLE in the flattened references; B14 and B17 are calibrated by hosted framebuffer ablation.",
-  "sourceRevision": "F2.2-cross-section-alpha-mask-v2.6",
+  "sourceRevision": "F2.2-reference-sourced-secondary-albedo-v2.7",
+  "latestReferenceColorAlignment": {
+    "basis": "Exact Main b063315109405b6986f6cba97478a9a0202546db, Actions run 47725606919, native KF02 and independent-mesh framebuffer ablations.",
+    "finding": "G11 fails. B03/B04 target mean absolute luma deltas are 0.6778/0.5836. Their runtime SECONDARY_ICE_WATER albedo [0.08,0.68,0.88] is darker than the authored SVG stroke #34D9EC.",
+    "change": "Restore the source #34D9EC sRGB as normalized display albedo [0.20392157,0.8509804,0.9254902]. Keep alpha, caps, geometry, B15 gates, passes and receipts unchanged.",
+    "validation": "LOCAL_CANDIDATE; exact-head API36 capture and manual G11 review pending."
+  },
   "profileCalibration": {
     "basis": "Exact Main fc14cfc19dd0adc3c5913a08e2a18eace756cc66, Actions run 47657642299, native 1080x2400 KF02 plus independent-mesh/material framebuffer ablations; manual G11 review.",
     "observation": "The candidate improved B05/B06/P05/P06 contributions but still fails G11: the completed photo frame reads as a regular pale cyan outline; P05/P06 mean local luma deltas are 0.468/0.456, P07 is 0.029, and B05/B06 target-ROI mean deltas are 2.294/2.071. The current P01 base alpha values 0.37/0.36 and refraction scales up to 7.2 px also exceeded the F2 initial calibration ranges (A_base <=0.35; refraction 0.6-2.5 px). This profile widens independent water/strand meshes, broadens narrow filament support and corner glints, and restores alpha/refraction values to F2 ranges.",

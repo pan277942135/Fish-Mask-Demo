@@ -186,3 +186,9 @@ The first inward attempt (`B03 +39`, `B04 -20` source X units) improved photo pr
 The P01 shader no longer carries an alpha floor at the strip edges. `bodyCrossSection` now mixes the contract's `edgeBodyFloor=0` with the body envelope computed from `innerFadeEndU=0.12` and `outerFadeStartU=0.74`; the Renderer binds these contract values. This keeps appearance controls in the F2 material contract and leaves all event/recognition/Orb behavior unchanged.
 
 Local checks pass: 130/130 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 runtime verifier, contract mirror parity, 180 runtime assets / 4 models, APK manifest Python tests 3/3 and whitespace checks. This is not a production visual result. Run exact-head hosted API36, collect native KF02 and all B02-B10/P01-P08 ablations, then manually judge against the two references. **G11 remains FAIL pending that capture; G15 remains `USER_DEVICE_QA_PENDING`.**
+
+## Exact Main `b063315109405b6986f6cba97478a9a0202546db` — Actions `47725606919`
+
+Manual review of the exact-head 1080×2400 KF02 against both frozen 941×1672 references still **fails G11**. B03/B04 are present in the left/right target regions, but remain faint and visually merge into the regular cyan/photo edge. Same-session GPU ablations report B03/B04 mean absolute luma deltas `0.6778`/`0.5836`; these are contribution diagnostics, not a visual pass.
+
+The exact source mapping shows the secondary-water runtime albedo was darker than the authored B03/B04 SVG stroke `#34D9EC`. Local v2.7 restores the source color in the shared secondary-water material. Its source tests pass; the v2.7 production pixels remain unverified until an exact-head API36 capture is manually compared. `visualClaimsAllowed` remains false.

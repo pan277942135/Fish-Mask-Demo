@@ -1,9 +1,17 @@
-## Latest checkpoint — v2.4 local geometry candidate, based on Main `b1e00e0b335f13d6da2aa145462bfe0690e0dc86` (2026-12-07)
+## Previous geometry checkpoint — v2.4 local candidate, based on Main `b1e00e0b335f13d6da2aa145462bfe0690e0dc86` (2026-12-07)
 
 - Exact Main v2.3 Actions run [47718232809](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47718232809) passed all five jobs; its manual G11 review failed.
 - v2.4 introduces pointwise clearance-bounded B03 inward movement (maximum 3.6 photo px), B04 -0.5 source X, and 0.002 PhotoW width increases for both side lanes.
 - Local full suite: 130/130 tests, 38 XML, zero failures/errors/skips; AndroidTest Kotlin compilation passed. F2/P0 verifiers and runtime/model closure 180/4 passed.
 - Geometry spacing remains above frozen limits: B03 98.18% positive / 81.82% >=5px, B04 100% / 96.97%. Exact-head API36 and manual G11 review remain pending.
+
+## Current checkpoint — exact b063 visual finding and local v2.7 secondary-albedo correction (2026-12-07)
+
+- Exact Main `b063315109405b6986f6cba97478a9a0202546db`, Actions run `47725606919`, native artifact `16020279851`, passed hosted build, API36 classifier, production R1–R4 runtime, native Inspector/ablation capture and evidence packaging. Manual KF02 review against both frozen references still fails G11.
+- The same-session B03/B04 ablations alter their target ROIs, but mean absolute luma deltas are only `0.6778`/`0.5836`. The source-to-runtime contract mismatch is confirmed: authored B03/B04 SVG stroke is `#34D9EC`, while `SECONDARY_ICE_WATER.displayAlbedoSrgb` was `[0.08, 0.68, 0.88]`.
+- Local material v2.7 restores the authored sRGB color as `[0.20392157, 0.8509804, 0.9254902]`. Alpha bounds, geometry, B15 coverage, material passes, motion, receipts and recognition behavior are unchanged.
+- Local verification: `:app:testDebugUnitTest` PASS (130 tests / 38 XML reports / 0 failures, errors or skips); `:app:compileDebugAndroidTestKotlin` PASS; F2 runtime contract verifier PASS; design/runtime contract parity and JSON parsing PASS; `git diff --check` PASS.
+- This is source/software validation only. Exact-head API36 rendering and manual G11 review for v2.7 remain pending; Issue #2 stays OPEN and Huawei remains `USER_DEVICE_QA_PENDING`.
 
 ## Latest local candidate — v2.3 geometry adjustment, based on Main `b1e7581298f399b4b8458f50d64265203e4aa436` (2026-12-06)
 

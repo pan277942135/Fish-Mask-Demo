@@ -233,17 +233,14 @@
   },
   "visualClaimsAllowed": false,
   "activeCandidate": {
-    "basedOnMainSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
-    "latestExactHostedRun": "47711844638",
-    "latestExactVisualArtifact": "16014637457",
-    "geometry": "B02-B10 independent production meshes and framebuffer ablations PASS; current exact image manual G11 FAIL.",
-    "meshContract": "fish-mask-f2-mesh-geometry-v2.2; local v2.3 changes B03/B04 derived curves and B02 cross-section, strict spacing tests pass.",
-    "materialContract": "F2 shader-material v2.2; zero-edge P01 cross-section active in b1e758.",
-    "motionContract": "fish-mask-f2-motion-curve-v1.6; unchanged.",
-    "localCandidate": "v2.3: B03 +7 / B04 -7 source-X from v2.2, B02 base width 0.022 PhotoW; local mesh gap >=90% positive and >=80% at 5px unchanged.",
-    "localTests": "PASS: 130/130 JVM/Robolectric tests, 38 XML reports, 0 failures/errors/skips; AndroidTest Kotlin compile; F2 contract verifier; runtime/model closure 180/4; strict side gap B03 98.18%/90.91%, B04 100%/100%.",
-    "exactHeadApi36": "PENDING_CANDIDATE_MAIN_COMMIT",
-    "manualG11": "FAIL_ON_b1e758_EXACT_HEAD; v2.3 native capture pending."
+    "revision": "F2.2-reference-sourced-secondary-albedo-v2.7",
+    "basedOnMainSha": "b063315109405b6986f6cba97478a9a0202546db",
+    "state": "LOCAL_MATERIAL_CANDIDATE_TESTS_PASS_EXACT_HEAD_API36_PENDING",
+    "manualG11": "FAIL on exact b063 v2.4; do not infer v2.7 visual success.",
+    "materialChange": "Restore B03/B04 SECONDARY_ICE_WATER display albedo to normalized authored #34D9EC.",
+    "localValidation": "PASS: 130/130 JVM/Robolectric tests; AndroidTest compile; F2 runtime contract verifier; design/runtime contract parity; JSON and diff checks.",
+    "exactHeadRun": null,
+    "visualClaimsAllowed": false
   },
   "lastExactHeadVisualOutcome": {
     "run": "47711844638",
@@ -281,32 +278,27 @@
     "nextAction": "Land the locally tested v2.3 source geometry and B02 width calibration on main; rerun exact-head CI and manually review its KF02 before changing G11."
   },
   "currentCandidate": {
-    "revision": "F2.1-reference-derived-v2.4.0",
-    "basedOnMainSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
-    "state": "LOCAL_GEOMETRY_AND_GAP_TESTS_PASS_EXACT_HEAD_API36_PENDING",
-    "manualG11": "FAIL on exact v2.3 capture; do not infer v2.4 visual success.",
-    "localMeshGap": {
-      "B03": {
-        "positiveClearanceFraction": 0.9818182,
-        "atLeast5PxGapFraction": 0.8181818,
-        "samples": 55
-      },
-      "B04": {
-        "positiveClearanceFraction": 1.0,
-        "atLeast5PxGapFraction": 0.969697,
-        "samples": 33
-      }
-    },
+    "revision": "F2.2-reference-sourced-secondary-albedo-v2.7",
+    "basedOnMainSha": "b063315109405b6986f6cba97478a9a0202546db",
+    "state": "LOCAL_MATERIAL_CANDIDATE_TESTS_PASS_EXACT_HEAD_API36_PENDING",
+    "manualG11": "FAIL on exact b063 v2.4; do not infer v2.7 visual success.",
+    "materialChange": "Restore B03/B04 SECONDARY_ICE_WATER display albedo to normalized authored #34D9EC.",
+    "localValidation": "PASS: 130/130 JVM/Robolectric tests; AndroidTest compile; F2 runtime contract verifier; design/runtime contract parity; JSON and diff checks.",
     "exactHeadRun": null,
     "visualClaimsAllowed": false
   },
   "latestExactHeadReview": {
-    "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
-    "run": "47718232809",
-    "nativeArtifact": "16017271019",
-    "capture": "Exact Main 1080x2400 API36 production KF02_PERIMETER_COMPLETE.png, PerimeterWaterLightRenderer.",
-    "manualFinding": "FAIL_G11: thin rounded cyan photo rim dominates; independent B03/B04 side-water bands are too weak and outside target side neighborhood.",
-    "candidateV2_4": "Local mesh-gap tests pass with unchanged thresholds; API36 capture and manual comparison pending.",
+    "sourceSha": "b063315109405b6986f6cba97478a9a0202546db",
+    "run": "47725606919",
+    "nativeArtifact": "16020279851",
+    "capture": "Exact Main API36 production KF02_PERIMETER_COMPLETE.png at 1080x2400, PerimeterWaterLightRenderer; matching Inspector and B02-B10/P01-P08 ablations.",
+    "manualFinding": "FAIL_G11: pale regular cyan/photo edge dominates; B03/B04 side-water bands are faint and visually merge into the perimeter.",
+    "diagnostics": {
+      "B03TargetMeanAbsoluteLumaDelta": 0.6777609125,
+      "B04TargetMeanAbsoluteLumaDelta": 0.5836195382,
+      "B15ZeroCoverageEquivalentToP01BodyOff": true
+    },
+    "candidateV2_7": "Local source-albedo correction restores the authored #34D9EC secondary-water color; exact-head render and manual review pending.",
     "visualClaimsAllowed": false
   }
 }
