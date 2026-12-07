@@ -25,5 +25,9 @@
     "F2 optical shader computes bodyEnv, Fresnel and filament profiles but lacks true effective-thickness Beer-Lambert and cross-section normal continuity, producing a uniform light-cyan rim.",
     "Orb release particles and TaskEnergy ribbons share a clock but surface-emission anchor continuity and surface-detachment visual cues are weak.",
     "FishEnergyBranchRenderer path width is slender; gold core and glow layers may not form a continuous directional strand on all fish contours."
-  ]
+  ],
+  "candidateCommitSha": "0d7443b",
+  "finalCommitSha": "0d7443b",
+  "candidateCommitNote": "Local main commit only; remote origin/main still at 0591658 because gh is unauthenticated in this sandbox.",
+  "finalCommitTimestampUtc": "2026-12-07T08:53:09+00:00"
 }
