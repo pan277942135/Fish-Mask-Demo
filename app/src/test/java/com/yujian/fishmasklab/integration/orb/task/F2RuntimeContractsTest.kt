@@ -303,7 +303,11 @@ class F2RuntimeContractsTest {
       try {
         val stride = PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
         val coverageSamples = mesh.centerlineSamples.indices.map { sampleIndex ->
-          val vertex = sampleIndex * 2 * stride
+          // R1: each centerline sample owns a 5-vertex cross-section; the center sample (index 2)
+          // carries the same edge anchor/normal data as the legacy inner/outer pair.
+          val vertex =
+            (sampleIndex * PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES +
+              PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES / 2) * stride
           val edgeUv = Vec2(mesh.vertices[vertex + 8], mesh.vertices[vertex + 9])
           val normal = Vec2(mesh.vertices[vertex + 10], mesh.vertices[vertex + 11])
           val widthPx = mesh.vertices[vertex + 12]

@@ -1853,6 +1853,17 @@ class PerimeterWaterLightRenderer(
         GLES30.glVertexAttribPointer(5, 1, GLES30.GL_FLOAT, false, f2StrideBytes, 48)
         GLES30.glEnableVertexAttribArray(6)
         GLES30.glVertexAttribPointer(6, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 52)
+        // R1 cross-section attributes: location matches PerimeterIndependentMeshBuilder layout.
+        GLES30.glEnableVertexAttribArray(7)
+        GLES30.glVertexAttribPointer(7, 1, GLES30.GL_FLOAT, false, f2StrideBytes, 60)
+        GLES30.glEnableVertexAttribArray(8)
+        GLES30.glVertexAttribPointer(8, 1, GLES30.GL_FLOAT, false, f2StrideBytes, 64)
+        GLES30.glEnableVertexAttribArray(9)
+        GLES30.glVertexAttribPointer(9, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 68)
+        GLES30.glEnableVertexAttribArray(10)
+        GLES30.glVertexAttribPointer(10, 1, GLES30.GL_FLOAT, false, f2StrideBytes, 76)
+        GLES30.glEnableVertexAttribArray(11)
+        GLES30.glVertexAttribPointer(11, 2, GLES30.GL_FLOAT, false, f2StrideBytes, 80)
         val elapsedMs = (android.os.SystemClock.elapsedRealtimeNanos() - buildStartNs) / 1_000_000f
         val sourcePath = source.paths.single { it.pathId == mesh.sourcePathId }
         RuntimeBreadcrumbStore.record(

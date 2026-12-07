@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "fish-mask-f2-r1-source-to-gpu-mapping-v1.0",
+  "sourceCommitSha": "05916587539fda9ea02d83d717193a94e094bb69",
+  "renderer": "Tab2WaterWorldSceneRenderer",
+  "meshes": {
+    "builder": "PerimeterIndependentMeshBuilder",
+    "crossSectionSamples": 5,
+    "floatsPerVertex": 22,
+    "trianglesPerPath": "(samples-1) * (crossSectionSamples-1) * 2 via GL_TRIANGLE_STRIP",
+    "vertexLayout": [
+      "0 aPosNdc(2)",
+      "1 aArcU(4)",
+      "2 aNormalNdc(2)",
+      "3 aCoverageEdgeUv(2)",
+      "4 aCoverageNormal(2)",
+      "5 aCoverageWidthPx(1)",
+      "6 aCoverageLaneNormal(2)",
+      "7 aCrossSectionU(1)",
+      "8 aThicknessPx(1)",
+      "9 aSurfaceNormal(2)",
+      "10 aLocalProgress(1)",
+      "11 aOutwardNormal(2)"
+    ],
+    "paths": [
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ]
+  },
+  "shaderPasses": {
+    "P01": "water body with Beer-Lambert effective thickness attenuation",
+    "P02": "background/photo refraction via B14 normal offset",
+    "P03": "internal flow via B13 flow map + animated UV",
+    "P04": "Fresnel Schlick cross-section edge reflectance",
+    "P05": "emerald filament (B05)",
+    "P06": "gold filament (B06)",
+    "P07": "particles / droplet atlas",
+    "P08": "localized contact and join bloom"
+  },
+  "energy": {
+    "renderer": "TaskEnergyRibbonRenderer",
+    "orbSurfaceArcFraction": 0.16,
+    "emissionAnchor": "OrbViewportTransform.orbCenterPx + radius * sphere angle",
+    "particles": "TaskEnergyRibbonRenderer.drawEnergyParticles uses evaluateEmissionBlendedPx"
+  },
+  "fishBranch": {
+    "renderer": "FishEnergyBranchRenderer",
+    "layers": [
+      "energy_glow",
+      "water_trace",
+      "gold_filament"
+    ],
+    "anchorErrorContractPx": 0.5
+  }
+}

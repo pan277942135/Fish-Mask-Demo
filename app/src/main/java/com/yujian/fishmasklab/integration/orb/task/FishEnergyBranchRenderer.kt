@@ -85,6 +85,9 @@ class FishEnergyBranchRenderer {
     if (parameters.size < 2) return null
 
     val layers = listOf(
+      // R1 three-layer continuous light path (water body -> energy glow -> gold core) sharing one
+      // Bezier path and one progress value, as required by the F2 R1 branch contract.
+      LayerSpec("energy_glow", 2, photoScalePx * ENERGY_GLOW_HALF_WIDTH_PHOTO_SCALE, ENERGY_GLOW_OPACITY),
       LayerSpec("water_trace", 0, photoScalePx * WATER_TRACE_HALF_WIDTH_PHOTO_SCALE, WATER_TRACE_OPACITY),
       LayerSpec("gold_filament", 1, max(1.25f, photoScalePx * GOLD_TRACE_HALF_WIDTH_PHOTO_SCALE), 0.98f),
     )
@@ -369,6 +372,9 @@ class FishEnergyBranchRenderer {
     const val MAX_ADAPTIVE_SEGMENTS = 256
     internal const val WATER_TRACE_HALF_WIDTH_PHOTO_SCALE = 0.013f
     internal const val WATER_TRACE_OPACITY = 0.96f
+    /** R1 middle glow layer: wider than the water body, lower opacity, no neon edge. */
+    internal const val ENERGY_GLOW_HALF_WIDTH_PHOTO_SCALE = 0.0205f
+    internal const val ENERGY_GLOW_OPACITY = 0.42f
     internal const val GOLD_TRACE_HALF_WIDTH_PHOTO_SCALE = 0.0026f
     internal const val BRANCH_SOURCE_ALPHA_FLOOR = 0.55f
     private const val MAX_SUBDIVISION_DEPTH = 12
@@ -424,9 +430,14 @@ class FishEnergyBranchRenderer {
           float alpha = strand * dash * sparkle * vAlpha * uOpacity * 0.92;
           fragColor = vec4(gold, alpha);
         } else {
-          float pulse = 0.74 + 0.26 * sin(uTime * 8.0);
-          float alpha = exp(-side * side * 2.8) * vAlpha * uOpacity * pulse;
-          fragColor = vec4(vec3(1.0, 0.88, 0.64), alpha);
+          // R1 layer 2: soft energy glow that envelops the water body and falls off naturally,
+          // avoiding a hard neon outline while still reading as a continuous direction of travel.
+          float glowBody = exp(-pow(side / 0.92, 2.0));
+          float glowFalloff = 1.0 - smoothstep(0.60, 1.0, vAlong);
+          float energy = 0.55 + 0.45 * sin(vAlong * 22.0 - uTime * 3.6);
+          vec3 glow = mix(vec3(0.32, 0.86, 0.78), vec3(1.0, 0.92, 0.70), 0.35 + 0.35 * energy);
+          float alpha = glowBody * vAlpha * uOpacity * (0.30 + 0.22 * energy) * mix(1.0, glowFalloff, 0.45);
+          fragColor = vec4(glow, alpha);
         }
       }
     """.trimIndent()

@@ -655,3 +655,22 @@ Main candidate `fc14cfc19dd0adc3c5913a08e2a18eace756cc66` strengthens B03–B06 
 Actions `47657642299` passed all five jobs on Main `fc14cfc19dd0adc3c5913a08e2a18eace756cc66`: exact-source build/ARM64 package, 4/4 real-model classifier, same-session production R1–R4 and Result Handoff with verified diagnostic ZIP, native Renderer/Inspector with 33 ablations, and evidence archive. Artifacts: APK `15991223217`, runtime `15991511615`, native `15991733130`, evidence `15991603547`, classifier `15991701716`, JUnit `15990659265`. Manual KF02 review still fails G11; the border remains regular cyan and the separate jade/gold strands and glints lack sufficient presence.
 
 The local follow-up clamps P01 alpha/refraction to the F2 ranges, widens independent B02–B06 support and raises P05/P06 emission only to their declared bounds. A first full suite run found one stale expected-alpha assertion; after repair, 128/128 JVM/Robolectric tests, AndroidTest Kotlin compilation, F2 runtime verification, JSON mirror parity, and diff checks pass. The follow-up still needs its own exact-head visual/ablation run. Keep Issue #2 open, keep G11 failed until the images pass manual reference comparison, and keep G15 `USER_DEVICE_QA_PENDING`.
+
+## F2 R1 根因闭合轮 — 2026-12-07
+
+任务书 `FISH_MASK_F2_R1_HIGH_FIDELITY_PRODUCTION_RENDERING_CLOSURE` 在 Main `05916587539fda9ea02d83d717193a94e094bb69` 上完成源码级闭合。审计只走生产调用关系：`Tab2WaterWorldSceneRenderer` 是唯一 GLES3 宿主，`PerimeterWaterLightRenderer.rebuildStripsIfNeeded()` 是唯一调用 `PerimeterIndependentMeshBuilder.build()` 的位置，`TaskWaterLightShaders.PERIMETER_RIBBON_VERT/FRAG` 是水光 Mesh 的唯一消费方。
+
+四个已确认根因与修复：
+
+1. **RC-01（P0）横截面退化为单线。** 每个中心线采样点只写 2 个顶点（inner/outer），`u` 只能在 0–1 之间线性插值，`bodyEnv`、`crossSectionFresnel`、`liquidEdge`、`darkMeniscusRim` 全部塌陷成一条过渡带。修复：`CROSS_SECTION_SAMPLES = 5`、`FLOATS_PER_VERTEX` 15 → 22，顶点携带 `aCrossSectionU / aThicknessPx / aSurfaceNormal / aOutwardNormal / aLocalProgress`，片段阶段以 `effectiveThickness` 驱动 Beer-Lambert `exp(-sigmaT * d)`，只乘在 `bodyCrossSection` 上。
+2. **RC-02（P0）B03/B04 落在照片外。** 仓库标定文件自证：B03 映射后 X 为 25.4–58.4 px（photoLeft 102.6），B04 为 1051.3–1070.5 px（photoRight 1020.6）。修复：`SECONDARY_LEFT/RIGHT` 增加 edge-hug 偏移，半径 `min(baseWidth * 0.70, photoW * 0.018)`。
+3. **RC-03（P1）Orb 缺表面脱离。** 流线与粒子都从常量 `orbAnchorTopPx` 起步。修复：新增 `orbSurfacePointPx()` 与 `evaluateEmissionBlendedPx()`，前 `ORB_SURFACE_ARC_FRACTION = 0.16` 路程沿真实球面弧线并以 smoothstep 过渡，粒子与流线共用同一函数与同一时钟。
+4. **RC-04（P2）寻鱼光丝缺中间层。** 只有 `water_trace` 与 `gold_filament` 两层。修复：新增 `energy_glow` 层（half width `0.0205 × photoScale`，opacity `0.42`），三层共享同一 Bézier 与同一 `renderProgress`。
+
+顶点布局由 15 → 22 floats、2 → 5 采样属契约升级，`Stage04_05SvgPathCompilerTest` 与 `F2RuntimeContractsTest`（B15 采样索引改为横截面中心顶点 `(sampleIndex * 5 + 2) * stride`）同步更新；未删除断言、未放宽阈值，B03/B04 的 ≥90% 分离度与 ≥80% 5px 间隔断言原样通过。
+
+验证：`:app:testDebugUnitTest --rerun-tasks` **131/131 通过 / 38 份报告 / 0 失败 0 错误 0 跳过**；`:app:compileDebugKotlin`、`:app:compileDebugAndroidTestKotlin` 通过；`verify_p0_02_runtime_assets.py` 与 `--apk` 通过（180 资源 / 4 模型）；`verify_f2_runtime_contracts.py` 通过；`:app:assembleDebug -Pf2Arm64Only=true` 产出 100,083,724 B APK，v2 签名、ZIP 完整性与内嵌 40 位 SHA 全部 PASS。
+
+**G11 仍未验证，不得声称 PASS。** 本沙箱无 `/dev/kvm`、未安装 Android SDK 模拟器包、无 GLES3 表面，生产 GLES 渲染器无法出帧；KF01–KF06 原生截图、A/B 逐 ROI 差异、性能计数与三个 API36 作业均为 `NOT_CAPTURED`，未用任何静态图或模拟图替代。`gh` 未认证，候选提交仅存在于本地工作区，`main` 仍是 `0591658`，推送必须普通快进。
+
+证据：`design/stage04-05-waterlight/f2/r1/`（`F2_R1_FINAL_EVIDENCE.zip` SHA256 `1a414a9f55640096105a6b3773d6bb1921c29df4be9b67a297287de732d7617a`，53 个文件逐条校验通过）。F2-G11 保持 FAIL，F2-G15 保持 `USER_DEVICE_QA_PENDING`，Issue #2 保持 OPEN。

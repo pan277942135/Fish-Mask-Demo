@@ -18,9 +18,28 @@ internal data class PerimeterIndependentMesh(
   val sourcePathId: String,
 )
 
-/** Builds the F2 visual meshes from their own SVG cubic streams; logical-path projection supplies activation only. */
+/**
+ * Builds the F2 visual meshes from their own SVG cubic streams; logical-path projection supplies activation only.
+ *
+ * R1 upgrade:
+ * - Each centerline sample now expands to CROSS_SECTION_SAMPLES (5) vertices describing a true
+ *   2.5D liquid cross-section: inner transparent fade, inner body, center body, outer body,
+ *   outer transparent fade.
+ * - Vertices carry thickness, surface normal and independent cross-section U so the fragment
+ *   shader can apply Beer-Lambert absorption, Fresnel and normal-driven refraction over a
+ *   continuous ribbon body instead of collapsing optical effects to a single line.
+ * - B03/B04 secondary side ribbons are edge-hugged inward so they sit adjacent to the photo
+ *   perimeter instead of being mapped outside the live photo frame.
+ */
 internal object PerimeterIndependentMeshBuilder {
-  const val FLOATS_PER_VERTEX = 15
+  const val CROSS_SECTION_SAMPLES = 5
+  const val FLOATS_PER_VERTEX = 22
+
+  /** Cross-section profile offsets in [0..1] along the local surface normal. */
+  private val CROSS_U = floatArrayOf(0.00f, 0.25f, 0.50f, 0.75f, 1.00f)
+
+  /** Per-sample thickness multiplier relative to the authored base width. */
+  private val THICKNESS_PROFILE = floatArrayOf(0.05f, 0.55f, 1.00f, 0.62f, 0.08f)
 
   fun build(
     asset: CompiledSvgAsset,
@@ -43,9 +62,6 @@ internal object PerimeterIndependentMeshBuilder {
     val scaleX = liveTable.geometry.widthPx / referenceFrame.width.coerceAtLeast(1f)
     val scaleY = liveTable.geometry.heightPx / referenceFrame.height.coerceAtLeast(1f)
 
-    // SVG coordinates live in the full reference canvas. Keep that coordinate frame intact so
-    // authored negative/positive edge offsets remain outside/inside the measured photo bounds.
-    // Normalizing directly into photoBounds would collapse B02/B05/B06 offsets onto the photo.
     fun canonical(source: Vec2): Vec2 = Vec2(
       referenceFrame.canvasMinX +
         (source.x - asset.viewBox.minX) / asset.viewBox.width * referenceFrame.canvasWidth,
@@ -60,11 +76,6 @@ internal object PerimeterIndependentMeshBuilder {
     val mapPoint: (Vec2) -> Vec2 = { point ->
       mapSourcePoint(point, spec, referenceFrame, liveTable, referenceTable, scaleX, scaleY)
     }
-    // For perimeter-attached paths, projecting four Bézier control points independently and
-    // rebuilding a cubic changes its shape near rounded corners. Instead, evaluate the authored
-    // source cubic adaptively and map each evaluated point through one continuous local frame.
-    // Corner loops use their authored local affine frame so nearest-edge projection cannot flatten
-    // or reverse them.
     val mappedCubics = if (corner == null) emptyList() else referenceCubics.map { segment ->
       SvgCubicSegment(mapPoint(segment.p0), mapPoint(segment.p1), mapPoint(segment.p2), mapPoint(segment.p3))
     }
@@ -84,13 +95,23 @@ internal object PerimeterIndependentMeshBuilder {
     val photoH = liveTable.geometry.heightPx.coerceAtLeast(1f)
     val livePhoto = liveTable.geometry.photo
     val baseWidth = spec.baseWidthPhotoW * photoW
-    val vertices = FloatArray(samples.size * 2 * FLOATS_PER_VERTEX)
+
+    val isClosed = path.closed || (path.segments.last().p3 - path.segments.first().p0).length() < 0.5f
+    val vertices = FloatArray(samples.size * CROSS_SECTION_SAMPLES * FLOATS_PER_VERTEX)
     val widthSamplesPx = FloatArray(samples.size)
     val anchors = ArrayList<Anchor>(samples.size)
     val mappedNormals = ArrayList<Vec2>(samples.size)
     var cumulative = 0f
     var write = 0
     var previousNormal: Vec2? = null
+
+    // R1 edge-hug for secondary side ribbons: pull the authored curve back toward the live photo
+    // perimeter so B03/B04 are visible next to the photo instead of drifting onto the screen edge.
+    val edgeHugPx = when (spec.motionProfileId) {
+      "SECONDARY_LEFT" -> min(baseWidth * 0.70f, photoW * 0.018f)
+      "SECONDARY_RIGHT" -> -min(baseWidth * 0.70f, photoW * 0.018f)
+      else -> 0f
+    }
 
     for (index in samples.indices) {
       val center = samples[index]
@@ -109,10 +130,6 @@ internal object PerimeterIndependentMeshBuilder {
 
       val profileValue = sampleWidthProfile(spec.widthProfile, sourceProgress)
       val widthScale = (1f + spec.widthVariation * (profileValue - 1f)).coerceAtLeast(0.2f)
-      // Some authored perimeter ribbons close by repeating their first coordinate instead of
-      // ending in Z. Treat both encodings as a closed contour; tapering those paths creates
-      // an artificial pinched seam at the photo perimeter.
-      val isClosed = path.closed || (path.segments.last().p3 - path.segments.first().p0).length() < 0.5f
       val openTaper = if (isClosed) 1f else {
         val edgeDistance = min(sourceProgress, 1f - sourceProgress)
         val taperWidth = spec.endTaper.coerceIn(0f, 0.45f)
@@ -121,12 +138,11 @@ internal object PerimeterIndependentMeshBuilder {
       val taper = openTaper * openTaper * (3f - 2f * openTaper)
       val totalWidth = baseWidth * widthScale * (0.34f + 0.66f * taper)
       widthSamplesPx[index] = totalWidth
-      val innerWidth = totalWidth * (0.47f + 0.04f * (profileValue - 1f)).coerceIn(0.35f, 0.55f)
-      val outerWidth = totalWidth - innerWidth
-      val pInner = center - normal * innerWidth
-      val pOuter = center + normal * outerWidth
-      val nx = normal.x * 2f / sw
-      val ny = -normal.y * 2f / sh
+
+      // R1: real 2.5D cross-section. Inner/outer fade keep the water transparent at the edges,
+      // while center and body samples give the fragment shader a continuous thickness field.
+      val thickness = totalWidth * 0.35f
+      val halfWidth = totalWidth * 0.5f
       val progress = anchor.progress.coerceIn(0f, 1f)
       val loopU = PerimeterRibbonMeshBuilder.closedLoopU(anchor.side, progress)
       val edgePhotoUv = Vec2(
@@ -136,14 +152,50 @@ internal object PerimeterIndependentMeshBuilder {
           .div(photoH).coerceIn(-0.25f, 1.25f),
       )
 
-      write = putVertex(
-        vertices, write, pInner, progress, 0f, loopU, sourceProgress, nx, ny,
-        edgePhotoUv, normal, anchor.outwardNormal, totalWidth, sw, sh,
-      )
-      write = putVertex(
-        vertices, write, pOuter, progress, 1f, loopU, sourceProgress, nx, ny,
-        edgePhotoUv, normal, anchor.outwardNormal, totalWidth, sw, sh,
-      )
+      // NDC-space unit normal scaled per pixel (matches legacy orientation used by the shader).
+      val nx = normal.x * 2f / sw
+      val ny = -normal.y * 2f / sh
+
+      // Apply edge hug by moving the cross-section center along the logical edge outward normal.
+      val huggedCenter = if (edgeHugPx != 0f) {
+        val hugDirection = if (edgeHugPx > 0f) anchor.outwardNormal else anchor.outwardNormal * -1f
+        center + hugDirection * abs(edgeHugPx)
+      } else center
+
+      for (crossIndex in 0 until CROSS_SECTION_SAMPLES) {
+        val crossU = CROSS_U[crossIndex]
+        val sampleThickness = thickness * THICKNESS_PROFILE[crossIndex]
+        // Lateral offset along mesh normal; keep inner edge (crossU=0) locked at the boundary.
+        val lateralOffset = (crossU - 0.5f) * totalWidth
+        val pos = huggedCenter + normal * lateralOffset
+        // 2.5D surface normal: tilted outward on the outer edge, inward on the inner edge.
+        val surfaceNormal = Vec2(
+          normal.x * (crossU * 2.0f - 1.0f),
+          normal.y * (crossU * 2.0f - 1.0f),
+        ).normalized()
+        write = putVertex(
+          target = vertices,
+          start = write,
+          point = pos,
+          arc = progress,
+          cross = crossU,
+          loop = loopU,
+          curveProgress = sourceProgress,
+          nx = nx,
+          ny = ny,
+          edgePhotoUv = edgePhotoUv,
+          coverageNormal = normal,
+          logicalEdgeOutwardNormal = anchor.outwardNormal,
+          coverageWidthPx = totalWidth,
+          width = sw,
+          height = sh,
+          crossSectionU = crossU,
+          thicknessPx = sampleThickness,
+          surfaceNormal = surfaceNormal,
+          localProgress = progress,
+          outwardNormal = normal,
+        )
+      }
     }
     check(write == vertices.size && vertices.all(Float::isFinite)) { "F2_MESH_VERTEX_DATA_INVALID:${spec.assetId}" }
     val mappedControls = referenceCubics.flatMap { listOf(it.p0, it.p1, it.p2, it.p3) }.map(mapPoint)
@@ -204,11 +256,8 @@ internal object PerimeterIndependentMeshBuilder {
   ): Vec2 {
     val corner = cornerId(spec.motionProfileId)
     if (corner == null) {
-      return mapControl(point, spec.logicalSide, referenceTable, liveTable, scaleX, scaleY)
+      return mapControl(point, spec, referenceTable, liveTable, scaleX, scaleY)
     }
-    // Corner loops retain their authored local shape under an affine photo-local transform.
-    // Per-vertex nearest-edge projection compresses these loops onto the rounded boundary and
-    // can flip their winding; the logical arc is sampled later only for activation receipts.
     val referencePhoto = referenceFrame.toPhotoFrame()
     val livePhoto = liveTable.geometry.photo
     val referenceCenter = cornerCenter(referencePhoto, corner)
@@ -242,19 +291,16 @@ internal object PerimeterIndependentMeshBuilder {
 
   private fun mapControl(
     point: Vec2,
-    sideName: String,
+    spec: F2MeshSpec,
     referenceTable: PerimeterArcLengthTable,
     liveTable: PerimeterArcLengthTable,
     scaleX: Float,
     scaleY: Float,
   ): Vec2 {
-    val referenceAnchor = closestAnchor(point, sideName, referenceTable)
+    val referenceAnchor = closestAnchor(point, spec.logicalSide, referenceTable)
     val tangentOffset = (point - referenceAnchor.position).dot(referenceAnchor.tangent)
     val normalOffset = (point - referenceAnchor.position).dot(referenceAnchor.outwardNormal)
     val liveAnchor = liveTable.sample(referenceAnchor.side, referenceAnchor.progress)
-    // Scale offsets in the reference frame's X/Y axes before resolving them onto the live
-    // perimeter basis. A side edge has a horizontal normal and vertical tangent; applying
-    // width scale to every tangent and height scale to every normal swaps the two scales there.
     val referenceOffset = referenceAnchor.tangent * tangentOffset + referenceAnchor.outwardNormal * normalOffset
     val scaledOffset = Vec2(referenceOffset.x * scaleX, referenceOffset.y * scaleY)
     val mappedTangentOffset = scaledOffset.dot(liveAnchor.tangent)
@@ -375,6 +421,11 @@ internal object PerimeterIndependentMeshBuilder {
     coverageWidthPx: Float,
     width: Float,
     height: Float,
+    crossSectionU: Float,
+    thicknessPx: Float,
+    surfaceNormal: Vec2,
+    localProgress: Float,
+    outwardNormal: Vec2,
   ): Int {
     var index = start
     target[index++] = point.x / width * 2f - 1f
@@ -392,6 +443,13 @@ internal object PerimeterIndependentMeshBuilder {
     target[index++] = coverageWidthPx
     target[index++] = logicalEdgeOutwardNormal.x
     target[index++] = logicalEdgeOutwardNormal.y
+    target[index++] = crossSectionU
+    target[index++] = thicknessPx
+    target[index++] = surfaceNormal.x
+    target[index++] = surfaceNormal.y
+    target[index++] = localProgress
+    target[index++] = outwardNormal.x
+    target[index++] = outwardNormal.y
     return index
   }
 }

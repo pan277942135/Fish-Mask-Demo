@@ -452,6 +452,11 @@ layout(location = 3) in vec2 aCoverageEdgeUv; // Logical photo-edge anchor in li
 layout(location = 4) in vec2 aCoverageNormal; // Mesh-local outward normal in top-left pixel coordinates
 layout(location = 5) in float aCoverageWidthPx; // Actual mapped width at this independent curve sample
 layout(location = 6) in vec2 aCoverageLaneNormal; // Projected logical photo-edge normal in top-left pixel coordinates
+layout(location = 7) in float aCrossSectionU;       // [0..1] across the 5-sample liquid cross-section
+layout(location = 8) in float aThicknessPx;         // Local thickness at this cross-section sample
+layout(location = 9) in vec2 aSurfaceNormal;        // 2D surface normal in top-left pixel coordinates
+layout(location = 10) in float aLocalProgress;      // Logical side progress duplicated for shader convenience
+layout(location = 11) in vec2 aOutwardNormal;       // Unit outward mesh normal in top-left pixel coordinates
 
 uniform float uFlowTime;
 uniform int uLayerKind;  // 0=L1 IceBlue, 1=L2 EmeraldVeil, 2=L3 GoldFilament
@@ -481,11 +486,15 @@ out vec2 vCoverageEdgeUv;
 out vec2 vCoverageNormal;
 out float vCoverageWidthPx;
 out vec2 vCoverageLaneNormal;
+out float vCrossSectionU;
+out float vThicknessPx;
+out vec2 vSurfaceNormal;
+out vec2 vOutwardNormal;
 
 void main() {
-    vArcU = aArcU.xy;
+    vArcU = vec2(aArcU.x, aCrossSectionU);
     float s = aArcU.x;
-    float u = aArcU.y;
+    float u = aCrossSectionU;
     vLoopU = aArcU.z;
     vCurveU = aArcU.w;
     vCoverageEdgeUv = aCoverageEdgeUv;
@@ -495,6 +504,10 @@ void main() {
 
     // True outward unit normal in OpenGL UV orientation (+X right, +Y up) for P0-4 liquid refraction
     vNormalDir = normalize(aNormalNdc + vec2(1e-5, 0.0));
+    vCrossSectionU = aCrossSectionU;
+    vThicknessPx = aThicknessPx;
+    vSurfaceNormal = normalize(aSurfaceNormal + vec2(1e-5, 0.0));
+    vOutwardNormal = normalize(aOutwardNormal + vec2(1e-5, 0.0));
 
     // Continuous organic liquid undulation strictly OUTWARD (u == 0 inner edge stays locked on boundary!)
     float flowClock = uFlowTime * (uUseF2Material == 1 ? uF2FlowOscillationScale : 1.0);
@@ -555,6 +568,10 @@ in vec2 vCoverageEdgeUv;
 in vec2 vCoverageNormal;
 in float vCoverageWidthPx;
 in vec2 vCoverageLaneNormal;
+in float vCrossSectionU;
+in float vThicknessPx;
+in vec2 vSurfaceNormal;
+in vec2 vOutwardNormal;
 
 out vec4 fragColor;
 
@@ -733,6 +750,13 @@ void main() {
     float outerSoft = 1.0 - smoothstep(uF2BodyOuterFadeStartU, 1.0, u);
     float bodyEnv = innerSoft * outerSoft;
     float bodyCrossSection = mix(clamp(uF2BodyEdgeFloor, 0.0, 0.15), 1.0, bodyEnv);
+    // R1: thickness-driven Beer-Lambert absorption across the cross-section. Center samples
+    // (vThicknessPx high) absorb more and remain translucent; edge samples (vThicknessPx -> 0)
+    // transmit the background almost unchanged, preserving the B15 zero-coverage contract.
+    float effectiveThickness = max(vThicknessPx, 0.0) * (0.6 + 0.4 * bodyEnv);
+    float sigmaT = 0.0018; // tuned for ~1080px photo widths
+    float transmittance = exp(-sigmaT * effectiveThickness);
+    bodyCrossSection *= transmittance;
     float liquidEdge = exp(-pow((u - 0.16) / 0.11, 2.0)) + exp(-pow((u - 0.80) / 0.12, 2.0)) * 0.80;
     float darkMeniscusRim = exp(-pow((u - 0.08) / 0.08, 2.0)) * 0.70 + exp(-pow((u - 0.86) / 0.09, 2.0)) * 0.55;
 

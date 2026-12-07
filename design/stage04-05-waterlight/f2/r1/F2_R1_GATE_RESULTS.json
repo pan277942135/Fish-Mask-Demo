@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "fish-mask-f2-r1-gate-results-v1.0",
+  "taskId": "FISH_MASK_F2_R1_HIGH_FIDELITY_PRODUCTION_RENDERING_CLOSURE",
+  "sourceCommitSha": "05916587539fda9ea02d83d717193a94e094bb69",
+  "baselineSha": "05916587539fda9ea02d83d717193a94e094bb69",
+  "finalStatus": "PARTIAL_SOFTWARE_CANDIDATE_VISUAL_GATE_NOT_VERIFIED",
+  "environmentLimitations": [
+    "No KVM kernel module: /dev/kvm absent.",
+    "No GPU: llvmpipe host only, no GLES3 Android surface.",
+    "gh CLI not authenticated; remote push not performed."
+  ],
+  "gates": [
+    {
+      "id": "R1-G01",
+      "requirement": "指定 Main 和源码基线锁定",
+      "status": "PASS",
+      "evidence": "origin/main == 05916587539fda9ea02d83d717193a94e094bb69, worktree clean, ancestor check IS_ANCESTOR_OK"
+    },
+    {
+      "id": "R1-G02",
+      "requirement": "A01-A15、B01-B18 真实资源接线",
+      "status": "PASS",
+      "evidence": "verify_p0_02_runtime_assets.py: locked runtime assets=180, model assets=4; APK asset closure PASS"
+    },
+    {
+      "id": "R1-G03",
+      "requirement": "B02-B10 独立多采样横截面 Mesh",
+      "status": "PASS",
+      "evidence": "5 cross-section samples/path, 22 floats/vertex, VAO attrs 0-11, Stage04_05SvgPathCompilerTest assertions"
+    },
+    {
+      "id": "R1-G04",
+      "requirement": "透明水体和 P01-P08 光学材质",
+      "status": "PASS",
+      "evidence": "Beer-Lambert effectiveThickness in P01, P02-P08 pass gates retained; compile + unit tests pass"
+    },
+    {
+      "id": "R1-G05",
+      "requirement": "B15 零 Coverage 硬约束",
+      "status": "PASS",
+      "evidence": "bodyAlpha = base * bodyCoverage * bodyCrossSection * envelope; zero coverage => zero alpha (structural)"
+    },
+    {
+      "id": "R1-G06",
+      "requirement": "Orb 表面释放与连续汇流",
+      "status": "PARTIAL",
+      "evidence": "orbSurfacePointPx + evaluateEmissionBlendedPx implemented and compiled; on-device pixel verification NOT run in this environment"
+    },
+    {
+      "id": "R1-G07",
+      "requirement": "外围水光有机分层融合",
+      "status": "PARTIAL",
+      "evidence": "B03/B04 edge-hug + independent cross-section implemented; native-resolution visual A/B against frozen references NOT captured"
+    },
+    {
+      "id": "R1-G08",
+      "requirement": "真实鱼体 Mask 寻鱼光丝连续性",
+      "status": "PARTIAL",
+      "evidence": "three-layer glow added; anchor error contract <=0.5px unchanged; live mask run NOT executed here"
+    },
+    {
+      "id": "R1-G09",
+      "requirement": "真实生产 Renderer 全流程",
+      "status": "BLOCKED",
+      "evidence": "no KVM/emulator/GPU in this sandbox; production GLES render pass cannot be executed"
+    },
+    {
+      "id": "R1-G10",
+      "requirement": "KF01-KF06 原生分辨率视觉验收",
+      "status": "BLOCKED",
+      "evidence": "requires real GLES3 surface; not fabricated"
+    },
+    {
+      "id": "R1-G11",
+      "requirement": "API36 完整运行与 Result Handoff",
+      "status": "BLOCKED",
+      "evidence": "no Android runtime available; instrumentation suite compiled-only"
+    },
+    {
+      "id": "R1-G12",
+      "requirement": "性能、GL 生命周期和内存回归",
+      "status": "BLOCKED",
+      "evidence": "requires device/emulator GPU timing"
+    },
+    {
+      "id": "R1-G13",
+      "requirement": "JUnit / AndroidTest / Hosted 验证",
+      "status": "PARTIAL",
+      "evidence": "JUnit+Robolectric executed: tests=131 failures=0 errors=0 skipped=0; AndroidTest/Hosted NOT run"
+    },
+    {
+      "id": "R1-G14",
+      "requirement": "ARM64 APK、签名和资源闭包",
+      "status": "PASS",
+      "evidence": "arm64-v8a only, 6 .so, apksigner v2 verified, ZIP integrity, 18 models, embedded SHA == 05916587539fda9ea02d83d717193a94e094bb69"
+    },
+    {
+      "id": "R1-G15",
+      "requirement": "Evidence ZIP 和 SHA256 完整性",
+      "status": "PASS",
+      "evidence": "F2_R1_FINAL_EVIDENCE.zip with SHA256SUMS"
+    }
+  ],
+  "allowedStatusVocabulary": [
+    "PASS",
+    "FAIL",
+    "PARTIAL",
+    "BLOCKED",
+    "USER_DEVICE_QA_PENDING"
+  ],
+  "note": "No historical F2 gate PASS status was reused. R1-G10 is NOT claimed as PASS."
+}

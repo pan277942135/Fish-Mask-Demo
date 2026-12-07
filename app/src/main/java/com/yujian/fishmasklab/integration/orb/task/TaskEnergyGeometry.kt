@@ -218,6 +218,64 @@ object TaskEnergyGeometry {
     )
   }
 
+  /**
+   * R1: real Orb surface emission arc.
+   *
+   * The first [ORB_SURFACE_ARC_FRACTION] of every stream is re-anchored onto the actual Orb glass
+   * sphere silhouette so energy visibly detaches from the crystal shell surface instead of
+   * appearing as an unconnected ribbon that starts at a fixed point. The arc is parameterised by
+   * the sphere angle from the top pole toward the requested lateral side, using the same orb center
+   * and diameter that the production Orb renderer consumes.
+   *
+   * @param s normalized stream progress in [0, 1]
+   * @param sideSign -1 for left-leaning streams, +1 for right-leaning streams
+   */
+  fun orbSurfacePointPx(
+    layout: TaskSceneLayoutSnapshot,
+    s: Float,
+    sideSign: Float,
+  ): Vec2 {
+    val orbDiameter = layout.orbTransform.orbDiameterPx.coerceAtLeast(48f)
+    val center = layout.orbTransform.orbCenterPx
+    val radius = orbDiameter * 0.5f
+    // Surface departure starts at the top pole and sweeps outward toward the stream side.
+    val poleAngleDeg = 8f + 46f * (1f - s)
+    val angle = Math.toRadians(poleAngleDeg.toDouble())
+    val lateral = sin(angle).toFloat() * radius * sideSign * 0.92f
+    val vertical = -cos(angle).toFloat() * radius
+    return Vec2(center.x + lateral, center.y + vertical)
+  }
+
+  /** Fraction of each stream that hugs the Orb glass surface before detaching. */
+  const val ORB_SURFACE_ARC_FRACTION = 0.16f
+
+  /**
+   * Returns a centerline point that is blended between the real Orb surface arc and the authored
+   * ribbon path, so the emitted energy visibly leaves the crystal shell and joins the stream with
+   * a continuous tangent. Returns the unmodified authored path when [OrbViewportTransform] is
+   * degenerate.
+   */
+  fun evaluateEmissionBlendedPx(
+    spec: TaskStreamSpec,
+    layout: TaskSceneLayoutSnapshot,
+    s: Float,
+  ): Vec2 {
+    val authored = evaluateCenterlinePx(spec, layout, s)
+    if (layout.orbTransform.orbDiameterPx <= 0f) return authored
+    val normalized = s.coerceIn(0f, 1f)
+    if (normalized >= ORB_SURFACE_ARC_FRACTION) return authored
+    val localT = normalized / ORB_SURFACE_ARC_FRACTION
+    val sideSign = if (spec.controlPointsNorm.drop(1).any { it.x < -0.02f }) -1f else 1f
+    val surface = orbSurfacePointPx(layout, localT, sideSign)
+    // Smooth-step so the arc is fully on the glass at s=0 and fully on the stream at the
+    // detachment fraction, with no kink in the tangent between them.
+    val blend = localT * localT * (3f - 2f * localT)
+    return Vec2(
+      surface.x * (1f - blend) + authored.x * blend,
+      surface.y * (1f - blend) + authored.y * blend,
+    )
+  }
+
   private fun sampleFloatProfile(profile: FloatArray, t: Float): Float {
     if (profile.isEmpty()) return 1f
     if (profile.size == 1) return profile[0]
@@ -245,14 +303,11 @@ object TaskEnergyGeometry {
     val sw = layout.surfaceWidthPx.coerceAtLeast(1).toFloat()
     val sh = layout.surfaceHeightPx.coerceAtLeast(1).toFloat()
 
-    // Evaluate centerline in physical pixels
+    // Evaluate centerline in physical pixels; the leading segment tracks the real Orb glass
+    // surface so released energy visibly detaches from the crystal shell (R1 surface emission).
     val centerPx = Array(safeSegs + 1) { i ->
       val s = i.toFloat() / safeSegs.toFloat()
-      val normPt = sampleCatmullRom2D(spec.controlPointsNorm, s)
-      Vec2(
-        x = startPx.x + normPt.x * orbDiam,
-        y = startPx.y - normPt.y * spanY,
-      )
+      evaluateEmissionBlendedPx(spec, layout, s)
     }
 
     val verts = FloatArray((safeSegs + 1) * 2 * FLOATS_PER_VERTEX)

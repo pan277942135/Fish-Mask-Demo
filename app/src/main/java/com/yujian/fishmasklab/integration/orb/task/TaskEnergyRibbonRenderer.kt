@@ -234,7 +234,7 @@ class TaskEnergyRibbonRenderer {
     var count = 0
     fun emit(index: Int, atlasPhase: Float, speed: Float, sizePx: Float, alpha: Float) {
       val progress = fractional(snapshot.flowTimeSec * speed + atlasPhase) * snapshot.releaseProgress
-      val point = TaskEnergyGeometry.evaluateCenterlinePx(main.spec, layout, progress)
+      val point = TaskEnergyGeometry.evaluateEmissionBlendedPx(main.spec, layout, progress)
       if (!point.isFinite()) return
       val offset = count * PARTICLE_STRIDE_FLOATS
       energyParticleVertices[offset] = point.x / layout.surfaceWidthPx.coerceAtLeast(1) * 2f - 1f

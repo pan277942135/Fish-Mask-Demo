@@ -158,12 +158,42 @@ class Stage04_05SvgPathCompilerTest {
       )
       assertTrue(mesh.vertices.isNotEmpty())
       assertTrue(mesh.vertices.all(Float::isFinite))
-      assertEquals(15, PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX)
-      assertEquals(0f, mesh.vertices[5], 0.0001f)
-      val lastSampleInnerVertex = mesh.vertices.size - 2 * PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
-      assertEquals(1f, mesh.vertices[lastSampleInnerVertex + 5], 0.0001f)
-      assertEquals(1f, mesh.vertices[lastSampleInnerVertex + PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX + 5], 0.0001f)
-      assertTrue(mesh.vertices.filterIndexed { index, _ -> index % PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX in 8..14 }
+      // R1: cross-section meshes carry 5 samples per centerline point with the extended layout.
+      assertEquals(22, PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX)
+      assertEquals(5, PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES)
+      assertEquals(
+        mesh.centerlineSamples.size * PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES *
+          PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX,
+        mesh.vertices.size,
+      )
+      // First centerline sample: cross-section U walks 0 -> 1 across its 5 vertices.
+      val firstSampleCrossU = (0 until PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES).map { cross ->
+        mesh.vertices[cross * PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX + 15]
+      }
+      assertEquals(listOf(0f, 0.25f, 0.5f, 0.75f, 1f), firstSampleCrossU)
+      // Logical side progress (stride offset 2) is duplicated onto every cross-section vertex of a
+      // sample, while cross-section U (stride offset 3) walks across the 5 vertices.
+      val sampleStride = PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
+      val firstSampleProgress = mesh.vertices[2]
+      assertTrue(firstSampleProgress in 0f..1f)
+      val firstSampleCross = (0 until PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES).map { cross ->
+        mesh.vertices[cross * sampleStride + 3]
+      }
+      assertEquals(listOf(0f, 0.25f, 0.5f, 0.75f, 1f), firstSampleCross)
+      val lastSampleBase =
+        (mesh.centerlineSamples.size - 1) * PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES *
+          PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX
+      assertEquals(firstSampleProgress, mesh.vertices[2], 0.0001f)
+      // Cross-section continuity: every cross-section vertex of one sample shares the exact same
+      // logical progress, so the 5-strip surface can never twist between adjacent lanes.
+      for (sampleIndex in mesh.centerlineSamples.indices) {
+        val base = sampleIndex * PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES * sampleStride
+        val progresses = (0 until PerimeterIndependentMeshBuilder.CROSS_SECTION_SAMPLES).map { cross ->
+          mesh.vertices[base + cross * sampleStride + 2]
+        }
+        assertEquals("sample $sampleIndex cross-section progress must be uniform", 1, progresses.toSet().size)
+      }
+      assertTrue(mesh.vertices.filterIndexed { index, _ -> index % PerimeterIndependentMeshBuilder.FLOATS_PER_VERTEX in 8..21 }
         .all(Float::isFinite))
       assertTrue(mesh.centerlineSamples.size >= 3)
       mesh

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "fish-mask-f2-r1-baseline-lock-v1.0",
+  "taskId": "FISH_MASK_F2_R1_HIGH_FIDELITY_PRODUCTION_RENDERING_CLOSURE",
+  "baselineMainSha": "05916587539fda9ea02d83d717193a94e094bb69",
+  "workStartSha": "05916587539fda9ea02d83d717193a94e094bb69",
+  "originMainSha": "05916587539fda9ea02d83d717193a94e094bb69",
+  "gitStatus": "clean",
+  "ancestorCheck": "IS_ANCESTOR_OK",
+  "timestampUtc": "2026-12-07T08:24:00Z",
+  "renderer": "Tab2WaterWorldSceneRenderer",
+  "keyProductionFiles": [
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterIndependentMeshBuilder.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/PerimeterWaterLightRenderer.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskWaterLightShaders.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/scene/OrbFluidVolumeRenderer.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskEnergyRibbonRenderer.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/TaskEnergyController.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/FishEnergyBranchRenderer.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/FishEnergyBranchMotion.kt",
+    "app/src/main/java/com/yujian/fishmasklab/integration/orb/task/F2RuntimeContracts.kt"
+  ],
+  "confirmedRootCauses": [
+    "PerimeterIndependentMeshBuilder emits only 2 vertices per centerline sample (inner/outer). No true cross-section thickness; optical profiles collapse to a single line.",
+    "B03/B04 independent secondary ribbons are mapped outside the live photo frame (B03 X range 25-58 px vs photoLeft 102 px; B04 X range 1051-1070 px vs photoRight 1020 px), making them visually subordinate.",
+    "F2 optical shader computes bodyEnv, Fresnel and filament profiles but lacks true effective-thickness Beer-Lambert and cross-section normal continuity, producing a uniform light-cyan rim.",
+    "Orb release particles and TaskEnergy ribbons share a clock but surface-emission anchor continuity and surface-detachment visual cues are weak.",
+    "FishEnergyBranchRenderer path width is slender; gold core and glow layers may not form a continuous directional strand on all fish contours."
+  ]
+}
