@@ -991,7 +991,7 @@ class PerimeterWaterLightRenderer(
           rProg.setFloat("uF2VisibilitySecondaryPhaseScale", postVisibility.secondaryPhaseScale)
           rProg.setFloat("uF2VisibilityThreshold", postVisibility.threshold)
           rProg.setFloat("uF2VisibilityTransitionWidth", postVisibility.transitionWidth)
-          rProg.setFloat("uF2VisibilityMinimum", postVisibility.minimumVisibility)
+          rProg.setFloat("uF2VisibilityMinimum", postVisibility.minimumFor(spec.assetId))
           rProg.setFloat("uF2MotionStretch", contracts.motion.stretchAmplitude * debugOptions.localStretchScale.coerceIn(0f, 1.5f))
           rProg.setFloat("uF2MotionRadius", contracts.motion.stretchRadiusNormalizedArc)
           rProg.setFloat("uF2NormalDisplacement", contracts.motion.normalDisplacementPhotoW)

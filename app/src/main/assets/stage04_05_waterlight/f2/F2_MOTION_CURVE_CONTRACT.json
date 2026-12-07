@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "fish-mask-f2-motion-curve-v1.6",
+  "schemaVersion": "fish-mask-f2-motion-curve-v1.7",
   "contractId": "F2_MOTION_CURVE_CONTRACT",
   "clock": "single_monotonic_scene_clock",
   "easing": "quintic_smootherstep_6u5_minus_15u4_plus_10u3",
@@ -44,7 +44,11 @@
     "applyTo": "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT",
     "preserveEventLocalBloom": true,
     "purpose": "After propagation, a clearly visible but translucent undercurrent remains only inside real B15-supported intervals while full-strength local energy windows continue moving along independent source curves. The bounded floor does not fill authored B15 gaps; the local windows preserve non-uniform brightness. Zero B15 coverage remains transparent.",
-    "minimumVisibility": 0.14
+    "minimumVisibility": 0.14,
+    "minimumVisibilityByAssetId": {
+      "B03": 0.3,
+      "B04": 0.3
+    }
   },
   "spatialRibbonMotion": {
     "coordinate": "INDEPENDENT_SOURCE_NORMALIZED_ARC",

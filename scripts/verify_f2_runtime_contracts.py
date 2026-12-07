@@ -761,7 +761,7 @@ def main() -> None:
     spatial_profiles = spatial_motion.get("profiles", {})
     required_motion_profiles = {spec["motionProfileId"] for spec in path_specs}
     post_visibility = motion.get("postPropagationVisibility", {})
-    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.6" and
+    require(motion.get("schemaVersion") == "fish-mask-f2-motion-curve-v1.7" and
             spatial_motion.get("coordinate") == "INDEPENDENT_SOURCE_NORMALIZED_ARC" and
             spatial_motion.get("phaseSource") == "STABLE_PATH_ASSET_PHASE" and
             set(spatial_profiles) == required_motion_profiles and
@@ -776,6 +776,7 @@ def main() -> None:
             abs(post_visibility.get("primaryWeight", 0.0) + post_visibility.get("secondaryWeight", 0.0) - 1.0) < 1e-6 and
             0.0 < post_visibility.get("transitionWidth", 0.0) <= 0.6 and
             post_visibility.get("minimumVisibility") == 0.14 and
+            post_visibility.get("minimumVisibilityByAssetId") == {"B03": 0.3, "B04": 0.3} and
             post_visibility.get("preserveEventLocalBloom") is True,
             "Independent B02-B10 path-motion coordinates, phases or profiles are incomplete")
 
@@ -798,7 +799,7 @@ def main() -> None:
             'prog.setFloat("uPhotoEdgeHairlineAlpha", photoEdgeCue?.hairlineAlpha ?: LEGACY_PHOTO_EDGE_HAIRLINE_ALPHA)' in photo_renderer_source and
             'prog.setFloat("uPhotoEdgeShadowAlpha", photoEdgeCue?.outerShadowAlpha ?: LEGACY_PHOTO_EDGE_SHADOW_ALPHA)' in photo_renderer_source,
             "The bounded F2 photo-edge cue is not parsed, bound to the photo shader, or supplied by the production scene")
-    require('rProg.setFloat("uF2VisibilityMinimum", postVisibility.minimumVisibility)' in runtime_source and
+    require('rProg.setFloat("uF2VisibilityMinimum", postVisibility.minimumFor(spec.assetId))' in runtime_source and
             "uF2VisibilityMinimum" in shader_source and
             "visibleOpticalHighlight = f2OpticalHighlight * revealMask * f2LocalEnergyEnvelope" in shader_source,
             "Post-propagation undercurrent or reveal/local-energy-gated F2 Fresnel emission is not bound by the production renderer")

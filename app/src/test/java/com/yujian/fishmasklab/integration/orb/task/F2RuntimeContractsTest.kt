@@ -83,6 +83,9 @@ class F2RuntimeContractsTest {
     assertEquals(setOf("B02", "B03", "B04"), postVisibility.enabledAssetIds)
     assertEquals("INDEPENDENT_SOURCE_NORMALIZED_ARC", postVisibility.coordinate)
     assertEquals(0.14f, postVisibility.minimumVisibility, 0.000001f)
+    assertEquals(0.14f, postVisibility.minimumFor("B02"), 0.000001f)
+    assertEquals(0.30f, postVisibility.minimumFor("B03"), 0.000001f)
+    assertEquals(0.30f, postVisibility.minimumFor("B04"), 0.000001f)
     val mainMotion = contracts.spatialRibbonMotionProfiles.getValue("PERIMETER_MAIN")
     val activeAtZero = postVisibility.activeIntervals(
       flowTimeSec = 0f, phaseRadians = 0.4f,

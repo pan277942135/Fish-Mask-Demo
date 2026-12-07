@@ -226,7 +226,7 @@ internal data class F2RuntimeContracts(
         composite.optString("blendMode") == material.optString("blendMode") &&
         composite.optString("legacyBlendModeRestoredAfterF2Mesh") == "SRC_ALPHA,ONE_MINUS_SRC_ALPHA"
       ) { "F2_COMPOSITE_ALPHA_BLEND_CONTRACT_INVALID" }
-      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.6") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
+      check(motion.optString("schemaVersion") == "fish-mask-f2-motion-curve-v1.7") { "F2_MOTION_CONTRACT_SCHEMA_UNSUPPORTED" }
 
       val reference = mesh.getJSONObject("referenceFrame")
       val bounds = reference.getJSONArray("photoBounds").floatList()
@@ -450,6 +450,7 @@ internal data class F2RuntimeContracts(
         specs.all { it.motionProfileId in spatialProfiles }
       ) { "F2_SPATIAL_RIBBON_MOTION_PROFILE_INVALID" }
       val rawPostVisibility = motion.getJSONObject("postPropagationVisibility")
+      val rawAssetFloors = rawPostVisibility.getJSONObject("minimumVisibilityByAssetId")
       val postVisibility = F2PostPropagationVisibilityProfile(
         enabledAssetIds = rawPostVisibility.getJSONArray("enabledAssetIds").stringList().toSet(),
         coordinate = rawPostVisibility.getString("coordinate"),
@@ -462,6 +463,9 @@ internal data class F2RuntimeContracts(
         threshold = rawPostVisibility.getDouble("threshold").toFloat(),
         transitionWidth = rawPostVisibility.getDouble("transitionWidth").toFloat(),
         minimumVisibility = rawPostVisibility.getDouble("minimumVisibility").toFloat(),
+        minimumVisibilityByAssetId = rawAssetFloors.keys().asSequence().associateWith { assetId ->
+          rawAssetFloors.getDouble(assetId).toFloat()
+        },
         applyTo = rawPostVisibility.getString("applyTo"),
         preserveEventLocalBloom = rawPostVisibility.getBoolean("preserveEventLocalBloom"),
       )
@@ -543,6 +547,7 @@ internal data class F2PostPropagationVisibilityProfile(
   val threshold: Float,
   val transitionWidth: Float,
   val minimumVisibility: Float,
+  val minimumVisibilityByAssetId: Map<String, Float>,
   val applyTo: String,
   val preserveEventLocalBloom: Boolean,
 ) {
@@ -558,7 +563,11 @@ internal data class F2PostPropagationVisibilityProfile(
     threshold.isFinite() && threshold in -0.2f..0.4f &&
     transitionWidth.isFinite() && transitionWidth in 0.1f..0.6f &&
     minimumVisibility.isFinite() && minimumVisibility in 0f..0.3f &&
+    minimumVisibilityByAssetId.keys == setOf("B03", "B04") &&
+    minimumVisibilityByAssetId.values.all { it.isFinite() && it in 0.24f..0.3f } &&
     applyTo == "WATER_BODY_AND_CROSS_SECTION_HIGHLIGHT" && preserveEventLocalBloom
+
+  fun minimumFor(assetId: String): Float = minimumVisibilityByAssetId[assetId] ?: minimumVisibility
 
   fun envelope(normalizedArc: Float, flowTimeSec: Float, phaseRadians: Float, cyclesA: Float, cyclesB: Float): Float {
     val tau = (2.0 * PI).toFloat()

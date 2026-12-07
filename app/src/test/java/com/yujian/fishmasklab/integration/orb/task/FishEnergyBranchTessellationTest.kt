@@ -6,6 +6,15 @@ import org.junit.Test
 
 class FishEnergyBranchTessellationTest {
   @Test
+  fun visibleBranchProfileWidensWaterAndGoldWithoutChangingReceiptLayers() {
+    assertEquals(0.009f, FishEnergyBranchRenderer.WATER_TRACE_HALF_WIDTH_PHOTO_SCALE, 0.000001f)
+    assertEquals(0.92f, FishEnergyBranchRenderer.WATER_TRACE_OPACITY, 0.000001f)
+    assertEquals(0.0022f, FishEnergyBranchRenderer.GOLD_TRACE_HALF_WIDTH_PHOTO_SCALE, 0.000001f)
+    assertTrue(FishEnergyBranchRenderer.FRAGMENT_SHADER.contains("0.34 * body + 0.24 * crest"))
+    assertTrue(FishEnergyBranchRenderer.FRAGMENT_SHADER.contains("vec3(0.78, 0.98, 1.0)"))
+  }
+
+  @Test
   fun curvedCenterlineGetsAdaptiveScreenSpaceSegmentsAndKeepsProgressEndpoints() {
     val straight = listOf(Vec2(0f, 0f), Vec2(40f, 0f), Vec2(80f, 0f), Vec2(120f, 0f))
     val curved = listOf(Vec2(0f, 0f), Vec2(0f, 120f), Vec2(120f, 120f), Vec2(120f, 0f))
