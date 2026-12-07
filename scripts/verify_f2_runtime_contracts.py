@@ -121,9 +121,9 @@ def main() -> None:
     require({spec["assetId"] for spec in path_specs} == expected_ids, "F2 mesh set must be exactly B02-B10")
     path_by_id = {spec["assetId"]: spec for spec in path_specs}
     require(path_by_id["B02"]["baseWidthPhotoW"] == 0.022 and
-            path_by_id["B03"]["baseWidthPhotoW"] == 0.014 and
-            path_by_id["B04"]["baseWidthPhotoW"] == 0.013,
-            "The current profile must use the measured narrower B02 body and retain F0-authored B03/B04 scales")
+            path_by_id["B03"]["baseWidthPhotoW"] == 0.016 and
+            path_by_id["B04"]["baseWidthPhotoW"] == 0.015,
+            "The v2.4 profile must retain B02 width and apply only the tested 0.002 PhotoW side-lane widening")
     require(path_by_id["B07"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B10"]["materialId"] == "CORNER_GOLD_WATER" and
             path_by_id["B08"]["materialId"] == "CORNER_ICE_WATER" and
@@ -271,6 +271,17 @@ def main() -> None:
                 "v1_9HistoryIsUnchanged", "v2_0HistoryIsUnchanged", "v2_1HistoryIsUnchanged",
                 "v2_2HistoryIsUnchanged")),
             "v2.3 must preserve every prior source revision and change only B03/B04")
+    delta_v24_path = DESIGN / "F2_DERIVED_GEOMETRY_DELTA_V2.4.json"
+    require(delta_v24_path.is_file(), "Missing exact-head-driven v2.4 adaptive side-lane geometry revision")
+    delta_v24 = json.loads(delta_v24_path.read_text(encoding="utf-8"))
+    derivations_v24 = {row["assetId"]: row for row in delta_v24["derivations"]}
+    require(delta_v24.get("parentRecord") == "F2_DERIVED_GEOMETRY_DELTA_V2.3.json" and
+            set(derivations_v24) == {"B03", "B04"} and
+            delta_v24["sourceGeometryPreservation"].get("onlyDerivedB03B04AreChanged") is True,
+            "v2.4 must preserve v2.3 history and change only the independent B03/B04 derivatives")
+    require(delta_v24.get("localMeshSpacingRegression", {}).get("result") == "PASS" and
+            delta_v24.get("exactHeadApi36", "").startswith("PENDING"),
+            "v2.4 must pass frozen local gap tests before exact-head API36 review")
     require(mesh.get("mapping", {}).get("widthProfile", {}).get("interpolation") ==
             "CLAMPED_CATMULL_ROM_UNIFORMLY_SPACED_KNOTS" and
             all(len(spec.get("widthProfile", [])) == 9 and
@@ -380,6 +391,11 @@ def main() -> None:
                     spec["sourceRevision"] == "F2.1-reference-derived-v2.3.0",
                     f"{spec['assetId']} is not a declared v2.3.0 side-neighborhood override")
             derivation = derivations_v23[spec["assetId"]]
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.4.json":
+            require(spec["assetId"] in {"B03", "B04"} and
+                    spec["sourceRevision"] == "F2.1-reference-derived-v2.4.0",
+                    f"{spec['assetId']} is not a declared v2.4.0 clearance-bounded side-lane override")
+            derivation = derivations_v24[spec["assetId"]]
         else:
             raise AssertionError(f"{spec['assetId']} has an unsupported derivation record")
         original_path = ROOT / spec["derivedFromOriginalSourcePath"]
@@ -546,6 +562,24 @@ def main() -> None:
                 require(min(x_values) >= 998.0 and max(x_values) <= 1018.0 and
                         spec["baseWidthPhotoW"] == 0.013,
                         "B04 v2.3 must keep its distinct translated source curve and F0-authored width")
+        elif derivation_record == "F2_DERIVED_GEOMETRY_DELTA_V2.4.json":
+            derivation = derivations_v24[spec["assetId"]]
+            require(spec["sourceRevision"] == "F2.1-reference-derived-v2.4.0" and
+                    correspondence and len(correspondence) == 25 and all(
+                        len(row["parentV2_3"]) == 2 and len(row["derivedV2_4"]) == 2 and
+                        tuple(float(value) for value in row["derivedV2_4"]) in control_pairs
+                        for row in correspondence),
+                    f"{spec['assetId']} v2.4 correspondence must identify the source and transformed control points")
+            if spec["assetId"] == "B03":
+                inward = [row["inwardPhotoPx"] for row in correspondence]
+                require(max(inward) <= 3.6 and min(inward) >= 0 and
+                        spec["baseWidthPhotoW"] == 0.016,
+                        "B03 v2.4 must cap clearance-driven inward motion and preserve its tested side width")
+            else:
+                require(all(abs((row["derivedV2_4"][0] - row["parentV2_3"][0]) + 0.5) < 0.001 and
+                            row["derivedV2_4"][1] == row["parentV2_3"][1]
+                            for row in correspondence) and spec["baseWidthPhotoW"] == 0.015,
+                        "B04 v2.4 must retain its independent curve and measured inward adjustment")
         else:
             raise AssertionError(f"{spec['assetId']} has unsupported correspondence record {derivation_record}")
         design_svg = ROOT / derivation["derivedSourcePath"]

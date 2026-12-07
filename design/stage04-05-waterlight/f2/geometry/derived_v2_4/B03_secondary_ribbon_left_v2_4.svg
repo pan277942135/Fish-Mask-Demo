@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.4 Left Secondary Water Ribbon</title>
+  <desc>F2.4 left secondary current: move each source point toward the live photo only up to 20% of its measured v2.3 B02 clearance minus the frozen 5px gap; cap the resulting inward motion at 3.6 photo pixels.</desc>
+  <path id="B03" d="M -18.83431 148 C -4.43431 192 -15.44551 226 -5 278 C 1.52677 326 -22.24898 357 -26.45481 401 C -28.06358 448 -12.11294 482 0 526 C -26.21484 577 -8.63716 620 -14.83766 666 C -26.83431 702 -18.04279 746 3 783 C -25.67236 828 -12.49494 869 -7.89456 907 C -26.87555 948 -28.45512 986 -11.22134 1027 C 1.01497 1055 -8.43431 1085 -21.23431 1101" fill="none" stroke="#34D9EC" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

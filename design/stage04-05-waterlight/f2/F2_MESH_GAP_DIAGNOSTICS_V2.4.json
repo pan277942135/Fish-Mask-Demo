@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "fish-mask-f2-mesh-gap-diagnostics-v1.0",
+  "sourceMainSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
+  "candidateRevision": "F2.1-reference-derived-v2.4.0",
+  "test": "Stage04_05SvgPathCompilerTest.B02 through B10 compile to independent mapped mesh ranges and source edits change vertices",
+  "widthPhotoW": {
+    "B02": 0.022,
+    "B03": 0.016,
+    "B04": 0.015
+  },
+  "thresholds": {
+    "positiveClearanceFractionMin": 0.9,
+    "gapPxMin": 5.0,
+    "atLeastGapFractionMin": 0.8
+  },
+  "assets": {
+    "B03": {
+      "positiveClearanceFraction": 0.9818182,
+      "atLeast5PxGapFraction": 0.8181818,
+      "sampleCount": 55,
+      "samples": []
+    },
+    "B04": {
+      "positiveClearanceFraction": 1.0,
+      "atLeast5PxGapFraction": 0.969697,
+      "sampleCount": 33,
+      "samples": []
+    }
+  },
+  "result": "PASS_LOCAL_TEST_ONLY_EXACT_HEAD_API36_PENDING"
+}

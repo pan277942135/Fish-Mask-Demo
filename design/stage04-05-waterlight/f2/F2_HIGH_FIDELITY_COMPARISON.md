@@ -1,3 +1,7 @@
+## Current checkpoint — v2.4 local candidate
+
+The latest exact rendered comparison is v2.3 on Main `b1e00e0b335f13d6da2aa145462bfe0690e0dc86`, Actions [47718232809](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47718232809), native artifact `16017271019`. Manual G11 fails: the regular cyan/photo edge still dominates, and the independent side bands remain too faint and too far from the target neighborhood. The v2.4 geometry candidate passes local gap tests but has not yet been rendered on API36; no visual pass is claimed.
+
 ## Latest exact-head visual diagnosis and next geometry candidate
 
 Exact Main `b1e7581298f399b4b8458f50d64265203e4aa436`, Actions run `47711844638`, native artifact `16014637457`, production `PerimeterWaterLightRenderer`, Android API36 emulator, KF02 at 1080×2400. The capture and automated evidence verifier passed, but manual comparison against both frozen references **fails F2-G11**. The completed frame is still dominated by a regular rounded cyan B02/P01 rim. B03/B04 are independently submitted, yet visually subordinate and too far from the photo edge: mapped outside clearance is B03 25–58 px and B04 25.9–45.1 px, while the reference side-water neighborhood is approximately 0–30 px. GPU ablation confirms causal contribution but not adequate composition: B02 mean luma delta 2.321, B03 0.577, B04 0.510, P01 3.095, P05 1.195, P06 1.018, P07 0.076. These values are diagnostic comparisons, not pass thresholds.

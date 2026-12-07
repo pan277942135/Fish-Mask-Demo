@@ -15,8 +15,8 @@
       "expectedRange": "9 independent source IDs and path-specific GPU buffer ranges",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47711844638",
-        "sourceSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+        "run": "47718232809",
+        "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
         "meshIds": [
           "B02",
           "B03",
@@ -44,21 +44,21 @@
       "expectedRange": "source cubic flatten error <=0.5 target pixels; no shared centerline substitution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47711844638",
-        "sourceSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+        "run": "47718232809",
+        "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
         "mappedControlAndMeshEvidence": "PASS",
-        "manualShapeReview": "FAIL: the completed image remains dominated by a regular cyan photo rim; B03/B04 paths are still separated from the photo edge and subordinate.",
+        "manualShapeReview": "FAIL: v2.3 KF02 is dominated by the regular cyan photo rim; B03/B04 remain too faint and outside the side-water reference neighborhood.",
         "mappedControlPointOutsideClearancePx": {
           "B03": [
-            25.0,
-            58.0
+            18.2,
+            51.3
           ],
           "B04": [
-            25.9,
-            45.1
+            19.2,
+            38.4
           ]
         },
-        "nextCandidate": "v2.3 moves B03/B04 source control points toward the measured 0-30px reference-side neighborhood and narrows B02 to 0.022 PhotoW; local mesh-gap tests pass, exact API36 pixels pending."
+        "nextCandidate": "v2.4 clearance-bounded B03 and inward B04 geometry; exact-head API36 pending."
       },
       "evidencePath": "Actions 47711844638, native artifact 16014637457; KF02 and MESH_GEOMETRY_MAPPED receipts.",
       "result": "PARTIAL",
@@ -73,26 +73,25 @@
       "expectedRange": "zero B15 coverage gives zero water-body alpha; authored gaps remain clear; each resource ablation changes only its dependent contribution",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47711844638",
-        "sourceSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+        "run": "47718232809",
+        "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
         "B15ZeroCoverageAndGap": "PASS",
         "B02B10MeshAblations": "PASS",
         "P01P08PassAblations": "PASS",
         "perResourceContributionStrength": {
-          "B02TargetMeanLumaDelta": 2.3213231773,
-          "B03TargetMeanLumaDelta": 0.5770149274,
-          "B04TargetMeanLumaDelta": 0.5096619698,
-          "P01MeanLocalLumaDelta": 3.0949374825,
-          "P05MeanLocalLumaDelta": 1.1948645156,
-          "P06MeanLocalLumaDelta": 1.018156732,
-          "P07MeanLocalLumaDelta": 0.0756809991,
-          "B15ZeroCoverageEquivalentToP01Off": true,
-          "legacyCoverageGate": "DIAGNOSTIC_ONLY"
+          "B02TargetMeanLumaDelta": 1.8657063026,
+          "B03TargetMeanLumaDelta": 0.6039877667,
+          "B04TargetMeanLumaDelta": 0.518778487,
+          "P01MeanLocalLumaDelta": 2.7057249817,
+          "P05MeanLocalLumaDelta": 1.21212,
+          "P06MeanLocalLumaDelta": 1.01685,
+          "P07MeanLocalLumaDelta": 0.07331,
+          "B15ZeroCoverageEquivalentToP01Off": true
         }
       },
       "evidencePath": "Actions 47711844638, native artifact 16014637457; production framebuffer ablations and P01-P08 toggles.",
       "result": "PARTIAL",
-      "failureReason": "Material/resource effects are causally present, but the composed side ribbons and localized glints remain too weak against both references."
+      "failureReason": "Resource effects are causal, but the composed side ribbons and localized glints remain visibly weak against both references; manual G11 fails."
     },
     {
       "id": "V04",
@@ -103,8 +102,8 @@
       "expectedRange": "causal events only; no timer-generated success",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47711844638",
-        "sourceSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+        "run": "47718232809",
+        "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
         "receiptChain": "FULL_FLOW_CHAIN_CAPTURED",
         "productionDiagnosticsArtifact": "16013897083",
         "diagnosticZipEntriesVerified": 34,
@@ -150,8 +149,8 @@
       "expectedRange": "exact B02-B10 ID set and nine distinct 64-hex source fingerprints",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47711844638",
-        "sourceSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+        "run": "47718232809",
+        "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
         "meshIds": [
           "B02",
           "B03",
@@ -179,8 +178,8 @@
       "expectedRange": "reported without minimum coverage, maximum gap or minimum contrast acceptance thresholds",
       "hardOrDiagnostic": "DIAGNOSTIC",
       "actualValue": {
-        "run": "47711844638",
-        "sourceSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+        "run": "47718232809",
+        "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
         "legacyProbe": "DIAGNOSTIC_ONLY",
         "manualG11": "FAIL",
         "G11": "FAIL",
@@ -210,8 +209,8 @@
       "expectedRange": "no formal TaskEnergy state/receipt changes from Inspector controls",
       "hardOrDiagnostic": "HARD",
       "actualValue": {
-        "run": "47711844638",
-        "sourceSha": "b1e7581298f399b4b8458f50d64265203e4aa436",
+        "run": "47718232809",
+        "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
         "inspectorCapture": "PASS",
         "renderer": "PerimeterWaterLightRenderer",
         "glesHost": "Tab2WaterWorldCanvas",
@@ -280,5 +279,34 @@
     "automatedEvidence": "PASS: exact-head API36 build, 4/4 classifier, production R1-R4 flow, native capture/Inspector/mesh and material ablations, package artifact and 34-entry diagnostic ZIP.",
     "manualReview": "FAIL: regular cyan outline dominates; independent side water remains weak and set outside the reference neighborhood; localized glints are sparse.",
     "nextAction": "Land the locally tested v2.3 source geometry and B02 width calibration on main; rerun exact-head CI and manually review its KF02 before changing G11."
+  },
+  "currentCandidate": {
+    "revision": "F2.1-reference-derived-v2.4.0",
+    "basedOnMainSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
+    "state": "LOCAL_GEOMETRY_AND_GAP_TESTS_PASS_EXACT_HEAD_API36_PENDING",
+    "manualG11": "FAIL on exact v2.3 capture; do not infer v2.4 visual success.",
+    "localMeshGap": {
+      "B03": {
+        "positiveClearanceFraction": 0.9818182,
+        "atLeast5PxGapFraction": 0.8181818,
+        "samples": 55
+      },
+      "B04": {
+        "positiveClearanceFraction": 1.0,
+        "atLeast5PxGapFraction": 0.969697,
+        "samples": 33
+      }
+    },
+    "exactHeadRun": null,
+    "visualClaimsAllowed": false
+  },
+  "latestExactHeadReview": {
+    "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
+    "run": "47718232809",
+    "nativeArtifact": "16017271019",
+    "capture": "Exact Main 1080x2400 API36 production KF02_PERIMETER_COMPLETE.png, PerimeterWaterLightRenderer.",
+    "manualFinding": "FAIL_G11: thin rounded cyan photo rim dominates; independent B03/B04 side-water bands are too weak and outside target side neighborhood.",
+    "candidateV2_4": "Local mesh-gap tests pass with unchanged thresholds; API36 capture and manual comparison pending.",
+    "visualClaimsAllowed": false
   }
 }

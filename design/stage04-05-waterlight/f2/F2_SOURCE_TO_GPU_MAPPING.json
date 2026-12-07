@@ -61,7 +61,7 @@
         "sourceRevision": "F0-source or F0.2-revised-perimeter-candidate-v1",
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
-      "baseWidthPhotoW": 0.028,
+      "baseWidthPhotoW": 0.022,
       "widthVariation": 0.55,
       "widthProfile": [
         0.58,
@@ -82,9 +82,9 @@
     },
     {
       "assetId": "B03",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_4/B03_secondary_ribbon_left_v2_4.svg",
       "sourcePathId": "B03",
-      "sourceRevision": "F2.1-reference-derived-v2.3.0",
+      "sourceRevision": "F2.1-reference-derived-v2.4.0",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -96,8 +96,8 @@
       "vertexCountRuntime": 0,
       "gpuDrawRuntime": "PENDING_EXACT_HEAD_API36",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
-      "runtimeEvidenceForCurrentRevision": "v2.3 source/control-point correspondence and unchanged B02 spacing tests pass locally; exact-head API36 renderer capture and ablations pending.",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.4.json",
+      "runtimeEvidenceForCurrentRevision": "PENDING_LOCAL_GEOMETRY_AND_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -105,7 +105,7 @@
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
       "coverageLaneOffsetTexturePx": 9.5,
-      "baseWidthPhotoW": 0.014,
+      "baseWidthPhotoW": 0.016,
       "widthVariation": 0.8,
       "widthProfile": [
         0.42,
@@ -125,9 +125,9 @@
     },
     {
       "assetId": "B04",
-      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
+      "sourceAssetPath": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_4/B04_secondary_ribbon_right_v2_4.svg",
       "sourcePathId": "B04",
-      "sourceRevision": "F2.1-reference-derived-v2.3.0",
+      "sourceRevision": "F2.1-reference-derived-v2.4.0",
       "sourceExists": true,
       "compiler": "Stage04_05SvgPathCompiler",
       "mapper": "PerimeterIndependentMeshBuilder",
@@ -139,8 +139,8 @@
       "vertexCountRuntime": 0,
       "gpuDrawRuntime": "PENDING_EXACT_HEAD_API36",
       "derivedFromOriginalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
-      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
-      "runtimeEvidenceForCurrentRevision": "v2.3 source/control-point correspondence and unchanged B02 spacing tests pass locally; exact-head API36 renderer capture and ablations pending.",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.4.json",
+      "runtimeEvidenceForCurrentRevision": "PENDING_LOCAL_GEOMETRY_AND_EXACT_HEAD_API36",
       "historicalRuntimeEvidence": {
         "run": "47508853297",
         "sourceSha": "a707a5f0623a533080c727e9370c35435964e7e7",
@@ -148,7 +148,7 @@
         "note": "Nine unique mesh IDs/fingerprints were submitted on the historical path set; this run predates F2.1-reference-derived-v1.1 and does not verify the current derivatives."
       },
       "coverageLaneOffsetTexturePx": 9.5,
-      "baseWidthPhotoW": 0.013,
+      "baseWidthPhotoW": 0.015,
       "widthVariation": 0.78,
       "widthProfile": [
         0.6,
@@ -426,50 +426,62 @@
     }
   ],
   "latestHostedEvidence": {
-    "run": "47614594587",
-    "sourceSha": "c676286667b3f375a1559c0f56596d4fc682f733",
-    "runtimeArtifact": "15972958871",
-    "visualArtifact": "15974145441",
-    "classifierArtifact": "15972837832",
-    "apkArtifact": "15973255416",
-    "evidenceArtifact": "15973443609",
+    "run": "47718232809",
+    "sourceSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
+    "runtimeArtifact": "16017170747",
+    "visualArtifact": "16017271019",
+    "classifierArtifact": "16016995789",
+    "apkArtifact": "16016177472",
+    "evidenceArtifact": "16016856870",
     "runtimeFlow": "PASS_SAME_SESSION_R1_R4_RESULT_DIAGNOSTIC_ZIP",
     "classifier": "PASS_4_OF_4",
-    "inspector": "CAPTURE_AND_33_ABLATIONS_COMPLETED; FINAL_C25_GOLD_THRESHOLD_FAILURE_REPAIRED_LOCALLY",
-    "manualG11": "FAIL; KF02 shows inward corner spirals and weak emerald/gold separation",
-    "currentHostedGeometry": "v1.6 B02-B04 with v1.10 independent source-arc spatial motion; exact c676 API36",
-    "nextCandidate": "Versioned v1.8 B07-B10 exterior corner sweeps; exact-head API36 pending"
+    "inspector": "PASS_NATIVE_RESOLUTION_CAPTURE_INSPECTOR_AND_GPU_ABLATIONS",
+    "manualG11": "FAIL: thin regular cyan/photo edge dominates; B03/B04 side ribbons remain weak and too far from the target neighborhood.",
+    "currentHostedGeometry": "v2.3 B03/B04 clearance candidate on exact Main b1e00e0; API36 KF02 at 1080x2400.",
+    "nextCandidate": "v2.4 clearance-bounded B03, inward B04 adjustment and +0.002 PhotoW side widths; local tests pass, exact API36 pending."
   },
-  "activeGeometryRevision": "F2.1-reference-derived-v2.3.0 local candidate B03-B04; B02 v1.7 source with calibrated 0.022 PhotoW width; B07-B10 v1.9; B05 v1.1; B06 v1.2",
-  "candidateSourceBaseSha": "78f44cf71d1de449c714d2a8b7476c056780859c",
+  "activeGeometryRevision": "F2.1-reference-derived-v2.4.0 local candidate: B03 clearance-bounded inward deformation and +0.002 PhotoW width; B04 -0.5 SVG X and +0.002 PhotoW width; exact-head API36 pending.",
+  "candidateSourceBaseSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
   "activeCoverageMappingRevision": "Production PerimeterWaterLightRenderer retains measured 9.5px B03/B04 B15 lane offsets and multiplicative alpha; v2.3 geometry candidate requires strict mesh-gap tests and exact-head API36 verification.",
-  "nextCandidate": "F2.2.1 B03 +20 / B04 -5 source-X geometry with F0 side widths and zero-edge P01 cross-section; exact-head API36 pending.",
+  "nextCandidate": "Commit v2.4 to Main by fast-forward; run exact-head API36 native capture/Inspector/ablations and manually compare KF02 with both frozen references; continue until G11 passes.",
   "activeWidthCalibration": {
-    "revision": "F2.1-local-support-v1.10",
-    "sourceCommit": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
-    "actionsRun": "47657642299",
-    "manualReview": "FAIL; see F2_HIGH_FIDELITY_COMPARISON.md",
+    "revision": "F2.1-reference-derived-v2.4.0",
+    "sourceCommit": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
+    "actionsRun": "PENDING_EXACT_HEAD_API36",
+    "manualReview": "PENDING_EXACT_HEAD_API36",
     "perPathPhotoW": {
-      "B02": 0.038,
-      "B03": 0.036,
-      "B04": 0.036,
+      "B02": 0.022,
+      "B03": 0.016,
+      "B04": 0.015,
       "B05": 0.014,
       "B06": 0.012
     },
-    "nextValidation": "Exact-head API36 native-resolution visual/Inspector regression and B15/P05/P06/P07 framebuffer ablations.",
+    "localMeshSpacing": {
+      "B03": {
+        "positiveClearanceFraction": 0.9818182,
+        "atLeast5PxGapFraction": 0.8181818,
+        "sampleCount": 55
+      },
+      "B04": {
+        "positiveClearanceFraction": 1.0,
+        "atLeast5PxGapFraction": 0.969697,
+        "sampleCount": 33
+      }
+    },
+    "nextValidation": "Exact-head API36 native-resolution visual/Inspector regression and B02-B10/P01-P08 framebuffer ablations.",
     "candidate": {
-      "revision": "F2.1-local-support-v1.11",
-      "basedOnMainSha": "fc14cfc19dd0adc3c5913a08e2a18eace756cc66",
+      "revision": "F2.1-reference-derived-v2.4.0",
+      "basedOnMainSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
       "state": "LOCAL_CANDIDATE_PENDING_EXACT_HEAD_API36",
       "perPathPhotoW": {
-        "B02": 0.038,
-        "B03": 0.036,
-        "B04": 0.036,
+        "B02": 0.022,
+        "B03": 0.016,
+        "B04": 0.015,
         "B05": 0.014,
         "B06": 0.012
       },
-      "nextValidation": "Commit to main by fast-forward, then exact-head API36 native capture and B02-B10/P01-P08 framebuffer ablations.",
-      "localValidation": "128/128 JVM/Robolectric; AndroidTest Kotlin compile; F2 runtime verifier; JSON mirror parity and diff check PASS."
+      "nextValidation": "Commit to Main by fast-forward, then exact-head API36 native capture and manual G11 review.",
+      "localValidation": "130/130 JVM/Robolectric tests across 38 XML reports, 0 failures/errors/skips; AndroidTest Kotlin compilation; F2/P0 contract verifiers; runtime/model closure 180/4; git diff --check PASS."
     }
   }
 }

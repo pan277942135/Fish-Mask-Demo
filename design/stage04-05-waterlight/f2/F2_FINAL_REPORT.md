@@ -1,3 +1,7 @@
+## Current checkpoint — v2.4 local candidate based on exact Main `b1e00e0b335f13d6da2aa145462bfe0690e0dc86` (2026-12-07)
+
+The exact Main v2.3 Actions run [47718232809](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47718232809) passed all five jobs. Manual KF02 review still fails F2-G11: the photo reads as a regular cyan rim and B03/B04 side ribbons are weak. The v2.4 candidate adds independent clearance-bounded B03/B04 derivatives, widens each side cross-section by 0.002 PhotoW, and preserves B02 at 0.022 PhotoW. Local verification: 130/130 JVM/Robolectric tests across 38 reports; AndroidTest Kotlin compilation; F2/P0 verifiers and asset closure 180/4 pass. Mesh gap tests remain unchanged: B03 98.18% positive / 81.82% with >=5px gap; B04 100% / 96.97%. Exact-head v2.4 API36 capture and visual review are pending; G11 remains FAIL and G15 remains USER_DEVICE_QA_PENDING.
+
 ## Current checkpoint — v2.3 local candidate on Main `b1e7581298f399b4b8458f50d64265203e4aa436` (2026-12-06)
 
 The exact-head API36 run `47711844638` completed all five jobs successfully on Main `b1e7581298f399b4b8458f50d64265203e4aa436`. Its same-session production flow reached the real `snakehead / 黑鱼` Result Handoff, and the production diagnostics ZIP with 34 entries was verified. The ARM64 Debug APK artifact is `16014445324` (100,062,918 bytes; SHA256 `137ee0f1569b7e20abde8a2e6a36f42b10ca6a0522213010053fc39eec4f3d2c`). Native visual artifact `16014637457` contains the exact 1080×2400 production KF02 and GPU ablations.

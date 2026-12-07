@@ -203,10 +203,13 @@ class Stage04_05SvgPathCompilerTest {
       }
       val separatedFraction = clearances.count { it > 0f }.toFloat() / clearances.size
       val visibleGapFraction = clearances.count { it >= 5f }.toFloat() / clearances.size
+      val clearanceSamples = clearances.withIndex().joinToString { sample ->
+        "${sample.index}:${"%.2f".format(sample.value)}px@${sideMesh.centerlineSamples[sample.index]}"
+      }
       val narrowGapSamples = clearances.withIndex().filter { it.value < 5f }.joinToString { sample ->
         "${sample.index}:${"%.2f".format(sample.value)}px@${sideMesh.centerlineSamples[sample.index]}"
       }
-      println("F2_SIDE_GAP $id positive=$separatedFraction atLeast5px=$visibleGapFraction samples=${clearances.size}")
+      println("F2_SIDE_GAP $id positive=$separatedFraction atLeast5px=$visibleGapFraction samples=${clearances.size} allSamples=[$clearanceSamples]")
       assertTrue("$id independent ribbon must clear the main B02 cross-section on at least 90% of its path; separated=$separatedFraction visibleGap=$visibleGapFraction",
         separatedFraction >= 0.90f)
       assertTrue("$id must retain a 5px transparent gap on at least 80% of its path; separated=$separatedFraction visibleGap=$visibleGapFraction narrowSamples=[$narrowGapSamples]",
@@ -288,7 +291,12 @@ class Stage04_05SvgPathCompilerTest {
     val spec = specs.first { it.assetId == "B03" }
     val path = File(assetRoot, spec.sourcePath.removePrefix("stage04_05_waterlight/"))
     val original = path.readText()
-    val changed = original.replace("M -22.6 148", "M -22.4 148")
+    val firstMove = Regex("""M\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)""").find(original)
+      ?: error("B03 source SVG is missing its initial move command")
+    val changed = original.replaceFirst(
+      firstMove.value,
+      "M ${firstMove.groupValues[1].toFloat() + 0.2f} ${firstMove.groupValues[2]}",
+    )
     assertNotEquals(original, changed)
     val originalMesh = PerimeterIndependentMeshBuilder.build(
       Stage04_05SvgPathCompiler.compile(original), spec, referenceFrame, table,

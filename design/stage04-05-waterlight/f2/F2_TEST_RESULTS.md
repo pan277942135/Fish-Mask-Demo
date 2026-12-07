@@ -1,3 +1,10 @@
+## Latest checkpoint — v2.4 local geometry candidate, based on Main `b1e00e0b335f13d6da2aa145462bfe0690e0dc86` (2026-12-07)
+
+- Exact Main v2.3 Actions run [47718232809](https://github.com/pan277942135/Fish-Mask-Demo/actions/runs/47718232809) passed all five jobs; its manual G11 review failed.
+- v2.4 introduces pointwise clearance-bounded B03 inward movement (maximum 3.6 photo px), B04 -0.5 source X, and 0.002 PhotoW width increases for both side lanes.
+- Local full suite: 130/130 tests, 38 XML, zero failures/errors/skips; AndroidTest Kotlin compilation passed. F2/P0 verifiers and runtime/model closure 180/4 passed.
+- Geometry spacing remains above frozen limits: B03 98.18% positive / 81.82% >=5px, B04 100% / 96.97%. Exact-head API36 and manual G11 review remain pending.
+
 ## Latest local candidate — v2.3 geometry adjustment, based on Main `b1e7581298f399b4b8458f50d64265203e4aa436` (2026-12-06)
 
 - Full `:app:testDebugUnitTest`: **PASS**, 130 tests across 38 JUnit XML reports; 0 failures, errors, or skips.

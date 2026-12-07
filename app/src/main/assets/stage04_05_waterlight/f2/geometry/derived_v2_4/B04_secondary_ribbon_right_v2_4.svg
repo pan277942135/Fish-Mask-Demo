@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1200" viewBox="0 0 1000 1200" role="img">
+  <title>F2.4 Right Secondary Water Ribbon</title>
+  <desc>F2.4 right secondary current: translate the v2.3 source curve inward by 0.5 SVG X units, within its measured B02 clearance.</desc>
+  <path id="B04" d="M 997.846 140 C 1002.25 184 1016.675 222 1013.551 274 C 1006.343 320 997.595 357 997.661 408 C 997.743 454 1012.75 491 1016.675 538 C 1017.458 582 1009.226 617 997.846 654 C 997.542 695 999.211 739 1012.311 778 C 1017.405 818 1017.5 861 1011.363 903 C 999.211 937 997.5 974 997.973 1018 C 999.638 1057 998.223 1086 997.542 1102" fill="none" stroke="#34D9EC" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

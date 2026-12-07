@@ -247,8 +247,8 @@
     },
     {
       "resourceId": "B03",
-      "sourcePath": "f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
-      "assetPath": "f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
+      "sourcePath": "f2/geometry/derived_v2_4/B03_secondary_ribbon_left_v2_4.svg",
+      "assetPath": "f2/geometry/derived_v2_4/B03_secondary_ribbon_left_v2_4.svg",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
       "resourceType": "SVG_GEOMETRY",
@@ -259,8 +259,8 @@
     },
     {
       "resourceId": "B04",
-      "sourcePath": "f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
-      "assetPath": "f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
+      "sourcePath": "f2/geometry/derived_v2_4/B04_secondary_ribbon_right_v2_4.svg",
+      "assetPath": "f2/geometry/derived_v2_4/B04_secondary_ribbon_right_v2_4.svg",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
       "resourceType": "SVG_GEOMETRY",

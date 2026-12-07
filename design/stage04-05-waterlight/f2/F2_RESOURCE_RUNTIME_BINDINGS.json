@@ -2,7 +2,7 @@
   "schemaVersion": "fish-mask-f2-resource-runtime-bindings-v1.1",
   "interpretation": "Declared source, consumer and shader wiring are distinct from runtime upload, draw, GPU validation and visual contribution.",
   "runtimeManifest": "app/src/main/assets/stage04_05_waterlight/manifest.json",
-  "runtimeLoadStatus": "source path consumes manifest in Stage04_05GpuAssets; hosted runtime capture pending",
+  "runtimeLoadStatus": "v2.4 source and runtime geometry are wired; exact-head hosted load/draw and visual evidence pending.",
   "resources": [
     {
       "resourceId": "A01",
@@ -310,11 +310,12 @@
       "loadState": "NOT_RUN_IN_CLOUD",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
       "gpuDrawState": "NOT_RUN_IN_CLOUD",
-      "visualContributionState": "NOT_VALIDATED"
+      "visualContributionState": "NOT_VALIDATED",
+      "baseWidthPhotoW": 0.022
     },
     {
       "resourceId": "B03",
-      "assetPath": "f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
+      "assetPath": "f2/geometry/derived_v2_4/B03_secondary_ribbon_left_v2_4.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -326,14 +327,17 @@
         "materialId": "SECONDARY_ICE_WATER",
         "logicalRole": "activation-only"
       },
-      "loadState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
+      "loadState": "PENDING_EXACT_HEAD_API36_AFTER_V2_4_GEOMETRY_CHANGE",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
-      "gpuDrawState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
-      "visualContributionState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE"
+      "gpuDrawState": "PENDING_EXACT_HEAD_API36_AFTER_V2_4_GEOMETRY_CHANGE",
+      "visualContributionState": "PENDING_EXACT_HEAD_API36_AFTER_V2_4_GEOMETRY_CHANGE",
+      "sourceRevision": "F2.1-reference-derived-v2.4.0",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.4.json",
+      "baseWidthPhotoW": 0.016
     },
     {
       "resourceId": "B04",
-      "assetPath": "f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
+      "assetPath": "f2/geometry/derived_v2_4/B04_secondary_ribbon_right_v2_4.svg",
       "resourceType": "SVG_GEOMETRY",
       "owner": "PerimeterWaterLightRenderer",
       "consumer": "PerimeterLiveGeometryAdapter",
@@ -345,10 +349,13 @@
         "materialId": "SECONDARY_ICE_WATER",
         "logicalRole": "activation-only"
       },
-      "loadState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
+      "loadState": "PENDING_EXACT_HEAD_API36_AFTER_V2_4_GEOMETRY_CHANGE",
       "textureBoundState": "NOT_RUN_IN_CLOUD",
-      "gpuDrawState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE",
-      "visualContributionState": "PENDING_EXACT_HEAD_API36_AFTER_V2_3_GEOMETRY_CHANGE"
+      "gpuDrawState": "PENDING_EXACT_HEAD_API36_AFTER_V2_4_GEOMETRY_CHANGE",
+      "visualContributionState": "PENDING_EXACT_HEAD_API36_AFTER_V2_4_GEOMETRY_CHANGE",
+      "sourceRevision": "F2.1-reference-derived-v2.4.0",
+      "derivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.4.json",
+      "baseWidthPhotoW": 0.015
     },
     {
       "resourceId": "B07",

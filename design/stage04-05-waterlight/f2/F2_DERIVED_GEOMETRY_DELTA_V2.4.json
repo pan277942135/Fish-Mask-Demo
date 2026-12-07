@@ -1,0 +1,879 @@
+{
+  "schemaVersion": "fish-mask-f2-derived-geometry-delta-v2.4",
+  "contractId": "F2_DERIVED_GEOMETRY_DELTA_V2.4",
+  "basedOnMainSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
+  "parentRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
+  "referenceEvidence": {
+    "actionsRun": "47718232809",
+    "nativeArtifact": "16017271019",
+    "capture": "Exact Main 1080x2400 API36 KF02_PERIMETER_COMPLETE.png; PerimeterWaterLightRenderer; manual comparison to both frozen source references.",
+    "manualFinding": "G11 FAIL: the thin regular photo edge still dominates; B03/B04 are too faint and outside the target side-water neighborhood.",
+    "photoFramePx": {
+      "left": 102.599976,
+      "top": 504.0,
+      "right": 1020.6,
+      "bottom": 1728.0
+    },
+    "mappedOutsideClearancePx": {
+      "B03": [
+        18.2,
+        51.3
+      ],
+      "B04": [
+        19.2,
+        38.4
+      ]
+    },
+    "visualDiagnostics": {
+      "perimeterCoverageFraction": 0.2464319696,
+      "meanLocalLumaDelta": 7.0531862988,
+      "fractionAtLumaDelta10": 0.231208373,
+      "B03MeanLumaDelta": 0.6039877667,
+      "B04MeanLumaDelta": 0.518778487,
+      "B02MeanLumaDelta": 1.8657063026,
+      "P01MeanLumaDelta": 2.7057249817
+    },
+    "diagnosticThresholdsAreNotPassCriteria": true,
+    "source": "Run 47718232809 native artifact 16017271019, full_flow_diagnostics.zip MESH_GEOMETRY_MAPPED receipts, visual-motion-metrics.json, f2_gpu_framebuffer_ablation_report.json, manual KF02 review."
+  },
+  "sourceGeometryPreservation": {
+    "v2_3HistoryIsUnchanged": true,
+    "originalsAreUnchanged": true,
+    "authoredCommandStreamPreserved": true,
+    "onlyDerivedB03B04AreChanged": true
+  },
+  "editableDerivativeRoot": "design/stage04-05-waterlight/f2/geometry/derived_v2_4/",
+  "runtimeDerivativeRoot": "app/src/main/assets/stage04_05_waterlight/f2/geometry/derived_v2_4/",
+  "geometryResponse": {
+    "B03": "At each source point, inward photo-space shift is 0.2 × clamp(measured v2.3 B02 clearance - 5px, 0px, 18px), capped at 3.6px, converted through the contract source-to-photo scale. This preserves at least the target transparent gap where the production curve has room and retains tight bends where B02 geometry is closest.",
+    "B04": "Translate the distinct v2.3 curve inward by 0.5 source X units; preserve its non-uniform bends.",
+    "widthPhotoW": {
+      "B02": 0.022,
+      "B03": 0.016,
+      "B04": 0.015
+    },
+    "widthTradeoff": "Keep B02 at 0.022 PhotoW and widen B03/B04 by 0.002 PhotoW each; local mesh-gap tests remain above the frozen thresholds.",
+    "B15CoverageAndEventLogicUnchanged": true
+  },
+  "clearanceProfileSource": "F2_MESH_GAP_DIAGNOSTICS_V2.3.json",
+  "derivations": [
+    {
+      "assetId": "B03",
+      "sourcePathId": "B03",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B03_secondary_ribbon_left.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_3/B03_secondary_ribbon_left_v2_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_4/B03_secondary_ribbon_left_v2_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_4/B03_secondary_ribbon_left_v2_4.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.4.0",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
+      "roiIds": [
+        "R04_LEFT_SIDE_WATERLANES"
+      ],
+      "reason": "Exact Main b1e00e0 API36 showed B03/B04 remained faint and outside the reference-side neighborhood. Move wider side meshes inward where the measured B02 clearance permits, while preserving local bend regions and the frozen transparent-gap threshold.",
+      "controlPointTransform": {
+        "mode": "CLEARANCE_BOUNDED_INWARD",
+        "maximumInwardPhotoPx": 3.6,
+        "requiredRemainingB02GapPx": 5.0,
+        "uniformSourceXDelta": null
+      },
+      "controlPointCorrespondence": [
+        {
+          "pointIndex": 0,
+          "parentV2_3": [
+            -22.6,
+            148.0
+          ],
+          "derivedV2_4": [
+            -18.83431,
+            148.0
+          ],
+          "sourceY": 148.0,
+          "measuredV2_3ClearancePx": 34.0,
+          "inwardPhotoPx": 3.6,
+          "sourceXDelta": 3.76569
+        },
+        {
+          "pointIndex": 1,
+          "parentV2_3": [
+            -8.2,
+            192.0
+          ],
+          "derivedV2_4": [
+            -4.43431,
+            192.0
+          ],
+          "sourceY": 192.0,
+          "measuredV2_3ClearancePx": 24.33963,
+          "inwardPhotoPx": 3.6,
+          "sourceXDelta": 3.76569
+        },
+        {
+          "pointIndex": 2,
+          "parentV2_3": [
+            -17.0,
+            226.0
+          ],
+          "derivedV2_4": [
+            -15.44551,
+            226.0
+          ],
+          "sourceY": 226.0,
+          "measuredV2_3ClearancePx": 12.43045,
+          "inwardPhotoPx": 1.48609,
+          "sourceXDelta": 1.55449
+        },
+        {
+          "pointIndex": 3,
+          "parentV2_3": [
+            -5.0,
+            278.0
+          ],
+          "derivedV2_4": [
+            -5.0,
+            278.0
+          ],
+          "sourceY": 278.0,
+          "measuredV2_3ClearancePx": 1.20001,
+          "inwardPhotoPx": 0.0,
+          "sourceXDelta": 0.0
+        },
+        {
+          "pointIndex": 4,
+          "parentV2_3": [
+            -0.2,
+            326.0
+          ],
+          "derivedV2_4": [
+            1.52677,
+            326.0
+          ],
+          "sourceY": 326.0,
+          "measuredV2_3ClearancePx": 13.25398,
+          "inwardPhotoPx": 1.6508,
+          "sourceXDelta": 1.72677
+        },
+        {
+          "pointIndex": 5,
+          "parentV2_3": [
+            -25.0,
+            357.0
+          ],
+          "derivedV2_4": [
+            -22.24898,
+            357.0
+          ],
+          "sourceY": 357.0,
+          "measuredV2_3ClearancePx": 18.14987,
+          "inwardPhotoPx": 2.62997,
+          "sourceXDelta": 2.75102
+        },
+        {
+          "pointIndex": 6,
+          "parentV2_3": [
+            -29.8,
+            401.0
+          ],
+          "derivedV2_4": [
+            -26.45481,
+            401.0
+          ],
+          "sourceY": 401.0,
+          "measuredV2_3ClearancePx": 20.99,
+          "inwardPhotoPx": 3.198,
+          "sourceXDelta": 3.34519
+        },
+        {
+          "pointIndex": 7,
+          "parentV2_3": [
+            -30.6,
+            448.0
+          ],
+          "derivedV2_4": [
+            -28.06358,
+            448.0
+          ],
+          "sourceY": 448.0,
+          "measuredV2_3ClearancePx": 17.12409,
+          "inwardPhotoPx": 2.42482,
+          "sourceXDelta": 2.53642
+        },
+        {
+          "pointIndex": 8,
+          "parentV2_3": [
+            -13.8,
+            482.0
+          ],
+          "derivedV2_4": [
+            -12.11294,
+            482.0
+          ],
+          "sourceY": 482.0,
+          "measuredV2_3ClearancePx": 13.06415,
+          "inwardPhotoPx": 1.61283,
+          "sourceXDelta": 1.68706
+        },
+        {
+          "pointIndex": 9,
+          "parentV2_3": [
+            0.0,
+            526.0
+          ],
+          "derivedV2_4": [
+            0.0,
+            526.0
+          ],
+          "sourceY": 526.0,
+          "measuredV2_3ClearancePx": 4.11004,
+          "inwardPhotoPx": 0.0,
+          "sourceXDelta": 0.0
+        },
+        {
+          "pointIndex": 10,
+          "parentV2_3": [
+            -27.0,
+            577.0
+          ],
+          "derivedV2_4": [
+            -26.21484,
+            577.0
+          ],
+          "sourceY": 577.0,
+          "measuredV2_3ClearancePx": 8.75308,
+          "inwardPhotoPx": 0.75062,
+          "sourceXDelta": 0.78516
+        },
+        {
+          "pointIndex": 11,
+          "parentV2_3": [
+            -9.0,
+            620.0
+          ],
+          "derivedV2_4": [
+            -8.63716,
+            620.0
+          ],
+          "sourceY": 620.0,
+          "measuredV2_3ClearancePx": 6.73438,
+          "inwardPhotoPx": 0.34688,
+          "sourceXDelta": 0.36284
+        },
+        {
+          "pointIndex": 12,
+          "parentV2_3": [
+            -17.8,
+            666.0
+          ],
+          "derivedV2_4": [
+            -14.83766,
+            666.0
+          ],
+          "sourceY": 666.0,
+          "measuredV2_3ClearancePx": 19.16,
+          "inwardPhotoPx": 2.832,
+          "sourceXDelta": 2.96234
+        },
+        {
+          "pointIndex": 13,
+          "parentV2_3": [
+            -30.6,
+            702.0
+          ],
+          "derivedV2_4": [
+            -26.83431,
+            702.0
+          ],
+          "sourceY": 702.0,
+          "measuredV2_3ClearancePx": 32.08132,
+          "inwardPhotoPx": 3.6,
+          "sourceXDelta": 3.76569
+        },
+        {
+          "pointIndex": 14,
+          "parentV2_3": [
+            -21.0,
+            746.0
+          ],
+          "derivedV2_4": [
+            -18.04279,
+            746.0
+          ],
+          "sourceY": 746.0,
+          "measuredV2_3ClearancePx": 19.13548,
+          "inwardPhotoPx": 2.8271,
+          "sourceXDelta": 2.95721
+        },
+        {
+          "pointIndex": 15,
+          "parentV2_3": [
+            3.0,
+            783.0
+          ],
+          "derivedV2_4": [
+            3.0,
+            783.0
+          ],
+          "sourceY": 783.0,
+          "measuredV2_3ClearancePx": -5.91997,
+          "inwardPhotoPx": 0.0,
+          "sourceXDelta": 0.0
+        },
+        {
+          "pointIndex": 16,
+          "parentV2_3": [
+            -27.0,
+            828.0
+          ],
+          "derivedV2_4": [
+            -25.67236,
+            828.0
+          ],
+          "sourceY": 828.0,
+          "measuredV2_3ClearancePx": 11.34612,
+          "inwardPhotoPx": 1.26922,
+          "sourceXDelta": 1.32764
+        },
+        {
+          "pointIndex": 17,
+          "parentV2_3": [
+            -15.0,
+            869.0
+          ],
+          "derivedV2_4": [
+            -12.49494,
+            869.0
+          ],
+          "sourceY": 869.0,
+          "measuredV2_3ClearancePx": 16.97417,
+          "inwardPhotoPx": 2.39483,
+          "sourceXDelta": 2.50506
+        },
+        {
+          "pointIndex": 18,
+          "parentV2_3": [
+            -8.2,
+            907.0
+          ],
+          "derivedV2_4": [
+            -7.89456,
+            907.0
+          ],
+          "sourceY": 907.0,
+          "measuredV2_3ClearancePx": 6.46,
+          "inwardPhotoPx": 0.292,
+          "sourceXDelta": 0.30544
+        },
+        {
+          "pointIndex": 19,
+          "parentV2_3": [
+            -29.0,
+            948.0
+          ],
+          "derivedV2_4": [
+            -26.87555,
+            948.0
+          ],
+          "sourceY": 948.0,
+          "measuredV2_3ClearancePx": 15.15489,
+          "inwardPhotoPx": 2.03098,
+          "sourceXDelta": 2.12445
+        },
+        {
+          "pointIndex": 20,
+          "parentV2_3": [
+            -31.4,
+            986.0
+          ],
+          "derivedV2_4": [
+            -28.45512,
+            986.0
+          ],
+          "sourceY": 986.0,
+          "measuredV2_3ClearancePx": 19.07652,
+          "inwardPhotoPx": 2.8153,
+          "sourceXDelta": 2.94488
+        },
+        {
+          "pointIndex": 21,
+          "parentV2_3": [
+            -14.6,
+            1027.0
+          ],
+          "derivedV2_4": [
+            -11.22134,
+            1027.0
+          ],
+          "sourceY": 1027.0,
+          "measuredV2_3ClearancePx": 21.15,
+          "inwardPhotoPx": 3.23,
+          "sourceXDelta": 3.37866
+        },
+        {
+          "pointIndex": 22,
+          "parentV2_3": [
+            -1.8,
+            1055.0
+          ],
+          "derivedV2_4": [
+            1.01497,
+            1055.0
+          ],
+          "sourceY": 1055.0,
+          "measuredV2_3ClearancePx": 18.45554,
+          "inwardPhotoPx": 2.69111,
+          "sourceXDelta": 2.81497
+        },
+        {
+          "pointIndex": 23,
+          "parentV2_3": [
+            -12.2,
+            1085.0
+          ],
+          "derivedV2_4": [
+            -8.43431,
+            1085.0
+          ],
+          "sourceY": 1085.0,
+          "measuredV2_3ClearancePx": 27.86237,
+          "inwardPhotoPx": 3.6,
+          "sourceXDelta": 3.76569
+        },
+        {
+          "pointIndex": 24,
+          "parentV2_3": [
+            -25.0,
+            1101.0
+          ],
+          "derivedV2_4": [
+            -21.23431,
+            1101.0
+          ],
+          "sourceY": 1101.0,
+          "measuredV2_3ClearancePx": 34.79996,
+          "inwardPhotoPx": 3.6,
+          "sourceXDelta": 3.76569
+        }
+      ],
+      "sourceCommands": "M -18.83431 148 C -4.43431 192 -15.44551 226 -5 278 C 1.52677 326 -22.24898 357 -26.45481 401 C -28.06358 448 -12.11294 482 0 526 C -26.21484 577 -8.63716 620 -14.83766 666 C -26.83431 702 -18.04279 746 3 783 C -25.67236 828 -12.49494 869 -7.89456 907 C -26.87555 948 -28.45512 986 -11.22134 1027 C 1.01497 1055 -8.43431 1085 -21.23431 1101",
+      "candidateState": "LOCAL_CANDIDATE_PENDING_FROZEN_MESH_GAP_TEST"
+    },
+    {
+      "assetId": "B04",
+      "sourcePathId": "B04",
+      "originalSourcePath": "design/stage04-05-waterlight/source/photo-perimeter/geometry/B04_secondary_ribbon_right.svg",
+      "parentDerivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_3/B04_secondary_ribbon_right_v2_3.svg",
+      "derivedSourcePath": "design/stage04-05-waterlight/f2/geometry/derived_v2_4/B04_secondary_ribbon_right_v2_4.svg",
+      "runtimeSourcePath": "stage04_05_waterlight/f2/geometry/derived_v2_4/B04_secondary_ribbon_right_v2_4.svg",
+      "sourceRevision": "F2.1-reference-derived-v2.4.0",
+      "parentDerivationRecord": "F2_DERIVED_GEOMETRY_DELTA_V2.3.json",
+      "roiIds": [
+        "R05_RIGHT_SIDE_WATERLANES"
+      ],
+      "reason": "Exact Main b1e00e0 API36 showed B03/B04 remained faint and outside the reference-side neighborhood. Move wider side meshes inward where the measured B02 clearance permits, while preserving local bend regions and the frozen transparent-gap threshold.",
+      "controlPointTransform": {
+        "mode": "UNIFORM_INWARD",
+        "maximumInwardPhotoPx": null,
+        "requiredRemainingB02GapPx": null,
+        "uniformSourceXDelta": -0.5
+      },
+      "controlPointCorrespondence": [
+        {
+          "pointIndex": 0,
+          "parentV2_3": [
+            998.346,
+            140.0
+          ],
+          "derivedV2_4": [
+            997.846,
+            140.0
+          ],
+          "sourceY": 140.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 1,
+          "parentV2_3": [
+            1002.75,
+            184.0
+          ],
+          "derivedV2_4": [
+            1002.25,
+            184.0
+          ],
+          "sourceY": 184.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 2,
+          "parentV2_3": [
+            1017.175,
+            222.0
+          ],
+          "derivedV2_4": [
+            1016.675,
+            222.0
+          ],
+          "sourceY": 222.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 3,
+          "parentV2_3": [
+            1014.051,
+            274.0
+          ],
+          "derivedV2_4": [
+            1013.551,
+            274.0
+          ],
+          "sourceY": 274.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 4,
+          "parentV2_3": [
+            1006.843,
+            320.0
+          ],
+          "derivedV2_4": [
+            1006.343,
+            320.0
+          ],
+          "sourceY": 320.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 5,
+          "parentV2_3": [
+            998.095,
+            357.0
+          ],
+          "derivedV2_4": [
+            997.595,
+            357.0
+          ],
+          "sourceY": 357.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 6,
+          "parentV2_3": [
+            998.161,
+            408.0
+          ],
+          "derivedV2_4": [
+            997.661,
+            408.0
+          ],
+          "sourceY": 408.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 7,
+          "parentV2_3": [
+            998.243,
+            454.0
+          ],
+          "derivedV2_4": [
+            997.743,
+            454.0
+          ],
+          "sourceY": 454.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 8,
+          "parentV2_3": [
+            1013.25,
+            491.0
+          ],
+          "derivedV2_4": [
+            1012.75,
+            491.0
+          ],
+          "sourceY": 491.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 9,
+          "parentV2_3": [
+            1017.175,
+            538.0
+          ],
+          "derivedV2_4": [
+            1016.675,
+            538.0
+          ],
+          "sourceY": 538.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 10,
+          "parentV2_3": [
+            1017.958,
+            582.0
+          ],
+          "derivedV2_4": [
+            1017.458,
+            582.0
+          ],
+          "sourceY": 582.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 11,
+          "parentV2_3": [
+            1009.726,
+            617.0
+          ],
+          "derivedV2_4": [
+            1009.226,
+            617.0
+          ],
+          "sourceY": 617.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 12,
+          "parentV2_3": [
+            998.346,
+            654.0
+          ],
+          "derivedV2_4": [
+            997.846,
+            654.0
+          ],
+          "sourceY": 654.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 13,
+          "parentV2_3": [
+            998.042,
+            695.0
+          ],
+          "derivedV2_4": [
+            997.542,
+            695.0
+          ],
+          "sourceY": 695.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 14,
+          "parentV2_3": [
+            999.711,
+            739.0
+          ],
+          "derivedV2_4": [
+            999.211,
+            739.0
+          ],
+          "sourceY": 739.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 15,
+          "parentV2_3": [
+            1012.811,
+            778.0
+          ],
+          "derivedV2_4": [
+            1012.311,
+            778.0
+          ],
+          "sourceY": 778.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 16,
+          "parentV2_3": [
+            1017.905,
+            818.0
+          ],
+          "derivedV2_4": [
+            1017.405,
+            818.0
+          ],
+          "sourceY": 818.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 17,
+          "parentV2_3": [
+            1018.0,
+            861.0
+          ],
+          "derivedV2_4": [
+            1017.5,
+            861.0
+          ],
+          "sourceY": 861.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 18,
+          "parentV2_3": [
+            1011.863,
+            903.0
+          ],
+          "derivedV2_4": [
+            1011.363,
+            903.0
+          ],
+          "sourceY": 903.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 19,
+          "parentV2_3": [
+            999.711,
+            937.0
+          ],
+          "derivedV2_4": [
+            999.211,
+            937.0
+          ],
+          "sourceY": 937.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 20,
+          "parentV2_3": [
+            998.0,
+            974.0
+          ],
+          "derivedV2_4": [
+            997.5,
+            974.0
+          ],
+          "sourceY": 974.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 21,
+          "parentV2_3": [
+            998.473,
+            1018.0
+          ],
+          "derivedV2_4": [
+            997.973,
+            1018.0
+          ],
+          "sourceY": 1018.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 22,
+          "parentV2_3": [
+            1000.138,
+            1057.0
+          ],
+          "derivedV2_4": [
+            999.638,
+            1057.0
+          ],
+          "sourceY": 1057.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 23,
+          "parentV2_3": [
+            998.723,
+            1086.0
+          ],
+          "derivedV2_4": [
+            998.223,
+            1086.0
+          ],
+          "sourceY": 1086.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        },
+        {
+          "pointIndex": 24,
+          "parentV2_3": [
+            998.042,
+            1102.0
+          ],
+          "derivedV2_4": [
+            997.542,
+            1102.0
+          ],
+          "sourceY": 1102.0,
+          "measuredV2_3ClearancePx": null,
+          "inwardPhotoPx": 0.478,
+          "sourceXDelta": -0.5
+        }
+      ],
+      "sourceCommands": "M 997.846 140 C 1002.25 184 1016.675 222 1013.551 274 C 1006.343 320 997.595 357 997.661 408 C 997.743 454 1012.75 491 1016.675 538 C 1017.458 582 1009.226 617 997.846 654 C 997.542 695 999.211 739 1012.311 778 C 1017.405 818 1017.5 861 1011.363 903 C 999.211 937 997.5 974 997.973 1018 C 999.638 1057 998.223 1086 997.542 1102",
+      "candidateState": "LOCAL_CANDIDATE_PENDING_FROZEN_MESH_GAP_TEST"
+    }
+  ],
+  "localMeshSpacingRegression": {
+    "requiredAssertions": "Existing assertions unchanged: >=90% positive B02 clearance and >=80% with a 5px transparent gap.",
+    "result": "PASS",
+    "gapDiagnostics": "F2_MESH_GAP_DIAGNOSTICS_V2.4.json",
+    "B03": {
+      "positiveClearanceFraction": 0.9818182,
+      "atLeast5PxGapFraction": 0.8181818,
+      "sampleCount": 55,
+      "samples": []
+    },
+    "B04": {
+      "positiveClearanceFraction": 1.0,
+      "atLeast5PxGapFraction": 0.969697,
+      "sampleCount": 33,
+      "samples": []
+    },
+    "exactHeadApi36": "PENDING_MAIN_COMMIT"
+  },
+  "exactHeadApi36": "PENDING_MAIN_COMMIT",
+  "visualClaimsAllowed": false
+}

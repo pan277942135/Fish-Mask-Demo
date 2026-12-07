@@ -1,0 +1,555 @@
+{
+  "schemaVersion": "fish-mask-f2-mesh-gap-diagnostics-v1.0",
+  "sourceMainSha": "b1e00e0b335f13d6da2aa145462bfe0690e0dc86",
+  "candidateRevision": "F2.1-reference-derived-v2.3.0",
+  "test": "Stage04_05SvgPathCompilerTest.B02 through B10 compile to independent mapped mesh ranges and source edits change vertices",
+  "thresholds": {
+    "positiveClearanceFractionMin": 0.9,
+    "gapPxMin": 5.0,
+    "atLeastGapFractionMin": 0.8
+  },
+  "assets": {
+    "B03": {
+      "positiveClearanceFraction": 0.9818182,
+      "atLeast5PxGapFraction": 0.90909094,
+      "sampleCount": 55,
+      "samples": [
+        {
+          "index": 0,
+          "clearancePx": 34.0,
+          "x": -22.599998,
+          "y": 148.00002
+        },
+        {
+          "index": 1,
+          "clearancePx": 32.98,
+          "x": -18.201561,
+          "y": 164.08589
+        },
+        {
+          "index": 2,
+          "clearancePx": 29.19,
+          "x": -15.462502,
+          "y": 179.5625
+        },
+        {
+          "index": 3,
+          "clearancePx": 17.32,
+          "x": -12.900002,
+          "y": 210.0
+        },
+        {
+          "index": 4,
+          "clearancePx": 7.56,
+          "x": -10.787498,
+          "y": 241.93752
+        },
+        {
+          "index": 5,
+          "clearancePx": 5.58,
+          "x": -8.610937,
+          "y": 259.28906
+        },
+        {
+          "index": 6,
+          "clearancePx": 1.2,
+          "x": -5.0,
+          "y": 278.00003
+        },
+        {
+          "index": 7,
+          "clearancePx": 3.7,
+          "x": -4.4906254,
+          "y": 295.2617
+        },
+        {
+          "index": 8,
+          "clearancePx": 9.45,
+          "x": -6.174999,
+          "y": 311.28125
+        },
+        {
+          "index": 9,
+          "clearancePx": 13.36,
+          "x": -9.471874,
+          "y": 326.41022
+        },
+        {
+          "index": 10,
+          "clearancePx": 16.99,
+          "x": -13.799999,
+          "y": 340.99997
+        },
+        {
+          "index": 11,
+          "clearancePx": 19.09,
+          "x": -23.224998,
+          "y": 369.96887
+        },
+        {
+          "index": 12,
+          "clearancePx": 19.76,
+          "x": -27.159374,
+          "y": 385.05063
+        },
+        {
+          "index": 13,
+          "clearancePx": 20.99,
+          "x": -29.8,
+          "y": 401.00003
+        },
+        {
+          "index": 14,
+          "clearancePx": 18.01,
+          "x": -29.315231,
+          "y": 418.0605
+        },
+        {
+          "index": 15,
+          "clearancePx": 17.56,
+          "x": -27.421875,
+          "y": 434.17197
+        },
+        {
+          "index": 16,
+          "clearancePx": 16.6,
+          "x": -20.375,
+          "y": 464.62506
+        },
+        {
+          "index": 17,
+          "clearancePx": 4.11,
+          "x": 0.0,
+          "y": 526.0002
+        },
+        {
+          "index": 18,
+          "clearancePx": 9.59,
+          "x": -8.155859,
+          "y": 544.7715
+        },
+        {
+          "index": 19,
+          "clearancePx": 10.81,
+          "x": -12.934376,
+          "y": 562.922
+        },
+        {
+          "index": 20,
+          "clearancePx": 8.23,
+          "x": -15.176952,
+          "y": 580.5801
+        },
+        {
+          "index": 21,
+          "clearancePx": 6.91,
+          "x": -15.724998,
+          "y": 597.875
+        },
+        {
+          "index": 22,
+          "clearancePx": 6.64,
+          "x": -15.103127,
+          "y": 631.8906
+        },
+        {
+          "index": 23,
+          "clearancePx": 11.02,
+          "x": -15.616016,
+          "y": 648.86914
+        },
+        {
+          "index": 24,
+          "clearancePx": 19.16,
+          "x": -17.8,
+          "y": 666.0
+        },
+        {
+          "index": 25,
+          "clearancePx": 27.91,
+          "x": -21.565624,
+          "y": 679.8457
+        },
+        {
+          "index": 26,
+          "clearancePx": 32.05,
+          "x": -23.325,
+          "y": 694.2656
+        },
+        {
+          "index": 27,
+          "clearancePx": 32.11,
+          "x": -23.171875,
+          "y": 709.08405
+        },
+        {
+          "index": 28,
+          "clearancePx": 29.74,
+          "x": -21.2,
+          "y": 724.125
+        },
+        {
+          "index": 29,
+          "clearancePx": 22.62,
+          "x": -17.503124,
+          "y": 739.2129
+        },
+        {
+          "index": 30,
+          "clearancePx": 14.94,
+          "x": -12.174999,
+          "y": 754.1719
+        },
+        {
+          "index": 31,
+          "clearancePx": 5.98,
+          "x": -5.309376,
+          "y": 768.8261
+        },
+        {
+          "index": 32,
+          "clearancePx": -5.92,
+          "x": 3.0,
+          "y": 782.99994
+        },
+        {
+          "index": 33,
+          "clearancePx": 3.18,
+          "x": -6.373438,
+          "y": 799.6894
+        },
+        {
+          "index": 34,
+          "clearancePx": 7.4,
+          "x": -12.362499,
+          "y": 816.0157
+        },
+        {
+          "index": 35,
+          "clearancePx": 12.66,
+          "x": -15.520313,
+          "y": 831.99023
+        },
+        {
+          "index": 36,
+          "clearancePx": 16.83,
+          "x": -16.400002,
+          "y": 847.625
+        },
+        {
+          "index": 37,
+          "clearancePx": 17.8,
+          "x": -15.5546875,
+          "y": 862.93164
+        },
+        {
+          "index": 38,
+          "clearancePx": 15.76,
+          "x": -13.537498,
+          "y": 877.9219
+        },
+        {
+          "index": 39,
+          "clearancePx": 6.46,
+          "x": -8.200001,
+          "y": 907.0
+        },
+        {
+          "index": 40,
+          "clearancePx": 12.04,
+          "x": -15.135937,
+          "y": 922.24603
+        },
+        {
+          "index": 41,
+          "clearancePx": 13.73,
+          "x": -20.337502,
+          "y": 937.28125
+        },
+        {
+          "index": 42,
+          "clearancePx": 15.71,
+          "x": -23.795311,
+          "y": 952.1758
+        },
+        {
+          "index": 43,
+          "clearancePx": 18.8,
+          "x": -25.5,
+          "y": 967.0
+        },
+        {
+          "index": 44,
+          "clearancePx": 18.67,
+          "x": -25.442188,
+          "y": 981.8242
+        },
+        {
+          "index": 45,
+          "clearancePx": 20.12,
+          "x": -23.6125,
+          "y": 996.7188
+        },
+        {
+          "index": 46,
+          "clearancePx": 22.0,
+          "x": -20.001564,
+          "y": 1011.75385
+        },
+        {
+          "index": 47,
+          "clearancePx": 21.15,
+          "x": -14.599998,
+          "y": 1027.0
+        },
+        {
+          "index": 48,
+          "clearancePx": 18.55,
+          "x": -10.846878,
+          "y": 1037.5625
+        },
+        {
+          "index": 49,
+          "clearancePx": 17.72,
+          "x": -9.025002,
+          "y": 1048.125
+        },
+        {
+          "index": 50,
+          "clearancePx": 18.83,
+          "x": -8.890625,
+          "y": 1058.5
+        },
+        {
+          "index": 51,
+          "clearancePx": 19.34,
+          "x": -10.200001,
+          "y": 1068.5
+        },
+        {
+          "index": 52,
+          "clearancePx": 23.57,
+          "x": -12.709373,
+          "y": 1077.9375
+        },
+        {
+          "index": 53,
+          "clearancePx": 28.85,
+          "x": -16.175,
+          "y": 1086.625
+        },
+        {
+          "index": 54,
+          "clearancePx": 34.8,
+          "x": -25.00001,
+          "y": 1101.0001
+        }
+      ]
+    },
+    "B04": {
+      "positiveClearanceFraction": 1.0,
+      "atLeast5PxGapFraction": 1.0,
+      "sampleCount": 33,
+      "samples": [
+        {
+          "index": 0,
+          "clearancePx": 13.19,
+          "x": 998.346,
+          "y": 140.0
+        },
+        {
+          "index": 1,
+          "clearancePx": 16.1,
+          "x": 1003.09717,
+          "y": 172.18752
+        },
+        {
+          "index": 2,
+          "clearancePx": 13.28,
+          "x": 1009.02155,
+          "y": 204.0001
+        },
+        {
+          "index": 3,
+          "clearancePx": 13.49,
+          "x": 1013.53436,
+          "y": 237.31253
+        },
+        {
+          "index": 4,
+          "clearancePx": 14.24,
+          "x": 1014.4538,
+          "y": 255.11714
+        },
+        {
+          "index": 5,
+          "clearancePx": 17.78,
+          "x": 1014.0511,
+          "y": 273.99997
+        },
+        {
+          "index": 6,
+          "clearancePx": 26.84,
+          "x": 1003.37823,
+          "y": 339.12503
+        },
+        {
+          "index": 7,
+          "clearancePx": 18.84,
+          "x": 999.60236,
+          "y": 372.0157
+        },
+        {
+          "index": 8,
+          "clearancePx": 8.16,
+          "x": 998.161,
+          "y": 407.99997
+        },
+        {
+          "index": 9,
+          "clearancePx": 8.86,
+          "x": 998.8406,
+          "y": 424.8653
+        },
+        {
+          "index": 10,
+          "clearancePx": 13.24,
+          "x": 1000.61456,
+          "y": 441.10944
+        },
+        {
+          "index": 11,
+          "clearancePx": 18.74,
+          "x": 1006.22687,
+          "y": 472.62497
+        },
+        {
+          "index": 12,
+          "clearancePx": 15.39,
+          "x": 1012.5597,
+          "y": 504.32803
+        },
+        {
+          "index": 13,
+          "clearancePx": 13.55,
+          "x": 1017.175,
+          "y": 537.99994
+        },
+        {
+          "index": 14,
+          "clearancePx": 9.41,
+          "x": 1016.1637,
+          "y": 569.4844
+        },
+        {
+          "index": 15,
+          "clearancePx": 11.23,
+          "x": 1012.3217,
+          "y": 598.625
+        },
+        {
+          "index": 16,
+          "clearancePx": 14.7,
+          "x": 1006.1991,
+          "y": 626.4531
+        },
+        {
+          "index": 17,
+          "clearancePx": 8.38,
+          "x": 998.346,
+          "y": 653.99994
+        },
+        {
+          "index": 18,
+          "clearancePx": 5.56,
+          "x": 998.63574,
+          "y": 685.18744
+        },
+        {
+          "index": 19,
+          "clearancePx": 6.45,
+          "x": 1000.552,
+          "y": 716.75
+        },
+        {
+          "index": 20,
+          "clearancePx": 7.72,
+          "x": 1004.98157,
+          "y": 747.93744
+        },
+        {
+          "index": 21,
+          "clearancePx": 12.18,
+          "x": 1008.41583,
+          "y": 763.15625
+        },
+        {
+          "index": 22,
+          "clearancePx": 18.53,
+          "x": 1012.811,
+          "y": 778.0
+        },
+        {
+          "index": 23,
+          "clearancePx": 28.21,
+          "x": 1015.67487,
+          "y": 808.5
+        },
+        {
+          "index": 24,
+          "clearancePx": 29.56,
+          "x": 1016.5486,
+          "y": 839.75
+        },
+        {
+          "index": 25,
+          "clearancePx": 24.44,
+          "x": 1015.31647,
+          "y": 871.375
+        },
+        {
+          "index": 26,
+          "clearancePx": 19.99,
+          "x": 1011.863,
+          "y": 903.00006
+        },
+        {
+          "index": 27,
+          "clearancePx": 14.0,
+          "x": 1004.5777,
+          "y": 929.125
+        },
+        {
+          "index": 28,
+          "clearancePx": 14.09,
+          "x": 1000.43365,
+          "y": 956.75
+        },
+        {
+          "index": 29,
+          "clearancePx": 20.88,
+          "x": 998.65674,
+          "y": 986.24994
+        },
+        {
+          "index": 30,
+          "clearancePx": 19.33,
+          "x": 998.473,
+          "y": 1018.0
+        },
+        {
+          "index": 31,
+          "clearancePx": 14.42,
+          "x": 999.13727,
+          "y": 1068.625
+        },
+        {
+          "index": 32,
+          "clearancePx": 19.86,
+          "x": 998.042,
+          "y": 1102.0
+        }
+      ]
+    }
+  }
+}
