@@ -383,7 +383,12 @@ class FishEnergyBranchRenderer {
     private const val DROPLET_STRIDE_FLOATS = 6
     private const val MAX_PATH_DROPLETS = 3
     private const val MAX_BRANCH_ANCHOR_ERROR_PX = 0.5f
-    private val REQUIRED_BRANCH_LAYER_IDS = setOf("water_trace", "gold_filament", "path_droplets", "arrival_spark")
+    // P1-2: the middle energy_glow layer is drawn (layer 2) but was not part of the
+    // required set, so a silent drop of the third layer still produced a valid receipt.
+    // Forcing it here makes the draw() gate reject any frame where the glow was not submitted.
+    private val REQUIRED_BRANCH_LAYER_IDS = setOf(
+      "energy_glow", "water_trace", "gold_filament", "path_droplets", "arrival_spark",
+    )
 
     internal val VERTEX_SHADER = """
       #version 300 es

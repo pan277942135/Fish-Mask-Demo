@@ -130,8 +130,11 @@ internal fun isValidFishEnergyBranchArrivalReceipt(
 
 private const val MAX_BRANCH_ANCHOR_ERROR_PX = 0.5f
 private const val NO_GL_ERROR = 0
+// P1-2: include the middle energy_glow layer in the arrival receipt gate. Without this,
+// a receipt that skipped the third layer still validated as a complete three-layer path,
+// letting the soft glow silently disappear from the accepted visual record.
 private val REQUIRED_FISH_BRANCH_LAYERS = setOf(
-  "water_trace", "gold_filament", "path_droplets", "arrival_spark",
+  "energy_glow", "water_trace", "gold_filament", "path_droplets", "arrival_spark",
 )
 
 /** The arrival gate remains accepted while that same branch plays its local retraction. */

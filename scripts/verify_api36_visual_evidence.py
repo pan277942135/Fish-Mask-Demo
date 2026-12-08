@@ -19,6 +19,18 @@ REFERENCE = pathlib.Path(
     "docs/ai-orb-integration/p0-01/references/水光触达鱼体：水下生态轨迹.png"
 )
 REFERENCE_SHA256 = "4c2c111c851782a740e10e9ae72340a6f1da7b12f83b9550ca6853fac2984a84"
+
+# P1-3: the two frozen Stage04-05 visual references that must drive逐帧比对. They replace
+# the legacy storyboard dependency for the Orb-release and fish-seeking semantics.
+FROZEN_REFERENCE_ORB_RELEASE = pathlib.Path(
+    "design/stage04-05-waterlight/references/03_灵动水能释放.png"
+)
+FROZEN_REFERENCE_ORB_RELEASE_SHA256 = "4e2dfbb074baa444a5c5b8c36854692dbaf3f6f5a3325d3634b0f6cb20367d8f"
+FROZEN_REFERENCE_FISH_SEEK = pathlib.Path(
+    "design/stage04-05-waterlight/references/05_PATH_TO_FISH_光丝寻鱼.png"
+)
+FROZEN_REFERENCE_FISH_SEEK_SHA256 = "c99d3588262a7ff7ee96b9070d71fb886a37d1ae2723a04db8caa5ae14083a6b"
+FROZEN_REFERENCE_SIZE = (941, 1672)
 FIXTURE_SHA256 = "b24ab3a0841ed437369b5c893d1e08dab7d05fa3ca1f56333367a60ff99d2269"
 SPECIES_SCREENSHOT_SETTLE_NS = 100_000_000
 MIN_RESULT_ACTION_GOLD_PIXELS = 10_000
@@ -180,6 +192,54 @@ def build_contact_sheet(reference_panels: list[Image.Image], screenshots: dict[s
             label = reference_label if use_reference else screenshot_key
             draw.text((column * cell_width + 8, row * (cell_height + title_height) + 10), label, fill=(255, 240, 185), font=font)
     sheet.save(output)
+
+
+def load_frozen_reference(path: pathlib.Path, expected_sha256: str) -> Image.Image:
+    """Loads a frozen Stage04-05 reference, enforcing its locked SHA256 and dimensions."""
+    require(path.is_file(), f"Frozen Stage04-05 reference is missing: {path}")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    require(digest == expected_sha256,
+            f"Frozen reference SHA256 mismatch for {path.name}: {digest} != {expected_sha256}")
+    image = Image.open(path).convert("RGB")
+    require(image.size == FROZEN_REFERENCE_SIZE,
+            f"Frozen reference dimensions unexpected: {image.size} != {FROZEN_REFERENCE_SIZE}")
+    return image
+
+
+def frozen_reference_overlay(
+    reference: Image.Image,
+    actual: Image.Image,
+    output_path: pathlib.Path,
+    heatmap_path: pathlib.Path,
+) -> dict:
+    """Produces a 50/50 overlay and an amplified difference heatmap for one frozen reference.
+
+    Both images are fitted into a common frame (native screenshot resolution) so the two
+    overlays stay comparable across the KF01/KF04 evidence. Returns numeric difference
+    metrics; the images are evidence artifacts, not a substitute for on-device visual PASS.
+    """
+    require(actual.size[0] > 0 and actual.size[1] > 0, "Actual screenshot has no pixels")
+    frame_size = actual.size
+    ref_fit = ImageOps.fit(reference, frame_size, method=Image.Resampling.LANCZOS)
+    act_fit = ImageOps.fit(actual, frame_size, method=Image.Resampling.LANCZOS)
+    overlay = Image.blend(ref_fit, act_fit, 0.5)
+    overlay.save(output_path)
+    diff = ImageChops.difference(ref_fit, act_fit)
+    heatmap = ImageOps.autocontrast(diff)
+    heatmap.save(heatmap_path)
+    gray = ImageOps.grayscale(diff)
+    hist = gray.histogram()
+    total = sum(hist)
+    mean_abs = sum(level * count for level, count in enumerate(hist)) / max(1, total)
+    strong = sum(hist[16:]) / max(1, total)
+    return {
+        "overlay": str(output_path),
+        "differenceHeatmap": str(heatmap_path),
+        "frameSizePx": list(frame_size),
+        "meanAbsoluteLumaDiff": round(mean_abs, 4),
+        "fractionDiffAbove16": round(strong, 6),
+        "note": "host-side evidence overlay; not an on-device visual PASS",
+    }
 
 
 def perimeter_samples(
@@ -502,6 +562,26 @@ def main() -> None:
     panels = crop_reference_panels(pathlib.Path("app/build/api36-instrumentation"))
     build_contact_sheet(panels, screenshots, contact_path)
 
+    # P1-3: generate overlays + difference heatmaps against the two frozen Stage04-05
+    # references. 03 (Orb release) is compared with KF01 contact; 05 (fish seeking) with
+    # KF04 branch arrival. These are host-side evidence artifacts, never a visual PASS.
+    overlay_dir = pathlib.Path("app/build/api36-instrumentation")
+    overlay_dir.mkdir(parents=True, exist_ok=True)
+    ref_release = load_frozen_reference(FROZEN_REFERENCE_ORB_RELEASE, FROZEN_REFERENCE_ORB_RELEASE_SHA256)
+    ref_fish_seek = load_frozen_reference(FROZEN_REFERENCE_FISH_SEEK, FROZEN_REFERENCE_FISH_SEEK_SHA256)
+    frozen_overlays = {
+        "orbRelease": frozen_reference_overlay(
+            ref_release, screenshots["KF01_ORB_CONTACT"],
+            overlay_dir / "frozen-overlay-03-orb-release.png",
+            overlay_dir / "frozen-diff-03-orb-release.png",
+        ),
+        "fishSeeking": frozen_reference_overlay(
+            ref_fish_seek, screenshots["KF04_BRANCH_ARRIVAL"],
+            overlay_dir / "frozen-overlay-05-fish-seek.png",
+            overlay_dir / "frozen-diff-05-fish-seek.png",
+        ),
+    }
+
     final_identity = report.get("receiptChain", {}).get("identity") or {}
     for field in IDENTITY_FIELDS:
         require(field in final_identity, f"Final receipt chain misses identity {field}")
@@ -790,10 +870,13 @@ def main() -> None:
             "Fish branch draw receipt did not arrive within the 0.5 px real-anchor contract")
     require(branch_draw.get("glError") == 0 and branch_draw.get("arrivalSparkDrawn") is True,
             "Fish branch arrival draw has a GL error or no arrival spark")
-    required_branch_layers = {"water_trace", "gold_filament", "path_droplets", "arrival_spark"}
+    # P1-2: the middle energy_glow layer must be proven as well. Previously the gate only
+    # checked water/gold/droplet/arrival draws, so the third layer could be dropped from the
+    # accepted visual record without failing verification.
+    required_branch_layers = {"energy_glow", "water_trace", "gold_filament", "path_droplets", "arrival_spark"}
     branch_layers = branch_draw.get("layerDrawCalls") or {}
     require(required_branch_layers <= set(branch_layers) and all(branch_layers[layer] > 0 for layer in required_branch_layers),
-            "Fish branch v2 receipt does not prove water, gold, droplet and arrival draws")
+            "Fish branch v2 receipt does not prove energy-glow, water, gold, droplet and arrival draws")
     require(branch_draw.get("receiptSchemaVersion") == 2, "Fish branch receipt schema is not v2")
     require(branch_draw.get("motionPhase") == "ARRIVAL" and branch_draw.get("renderProgress", 0) >= 0.999,
             "Fish branch receipt is not a full-progress arrival frame")
@@ -857,6 +940,19 @@ def main() -> None:
         },
         "motion": motion,
         "reference": {"path": str(REFERENCE), "sha256": REFERENCE_SHA256, "panels": 4},
+        "frozenReferences": {
+            "orbRelease": {
+                "path": str(FROZEN_REFERENCE_ORB_RELEASE),
+                "sha256": FROZEN_REFERENCE_ORB_RELEASE_SHA256,
+                "comparedWith": "KF01_ORB_CONTACT",
+            },
+            "fishSeeking": {
+                "path": str(FROZEN_REFERENCE_FISH_SEEK),
+                "sha256": FROZEN_REFERENCE_FISH_SEEK_SHA256,
+                "comparedWith": "KF04_BRANCH_ARRIVAL",
+            },
+            "overlays": frozen_overlays,
+        },
         "contactSheet": str(contact_path),
     }
     motion_path.write_text(json.dumps(visual_metrics, ensure_ascii=False, indent=2) + "\n")

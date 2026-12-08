@@ -206,6 +206,43 @@ class FishEnergyBranchReceiptTest {
     ))
   }
 
+  /**
+   * P1-2 regression: the middle energy_glow layer must be part of the required receipt gate.
+   * A frame that dropped the glow layer previously still validated, letting the third layer
+   * vanish from the accepted visual record without any signal.
+   */
+  @Test
+  fun arrivalReceiptRejectsMissingEnergyGlowLayer() {
+    val base = receipt()
+    assertTrue(isValidFishEnergyBranchArrivalReceipt(
+      receipt = base,
+      hostInstanceId = "gl-host",
+      sessionId = "sess_1_2_8",
+      contextEpoch = 7L,
+      photoGenerationId = 21L,
+      taskId = 8L,
+      layoutRevision = 15L,
+      replayToken = 3L,
+      contourIdentity = "21:mask",
+      contourTraceClosed = true,
+      branchModuleReady = true,
+    ))
+    val withoutGlow = base.copy(layerDrawCalls = base.layerDrawCalls - "energy_glow")
+    assertFalse(isValidFishEnergyBranchArrivalReceipt(
+      receipt = withoutGlow,
+      hostInstanceId = "gl-host",
+      sessionId = "sess_1_2_8",
+      contextEpoch = 7L,
+      photoGenerationId = 21L,
+      taskId = 8L,
+      layoutRevision = 15L,
+      replayToken = 3L,
+      contourIdentity = "21:mask",
+      contourTraceClosed = true,
+      branchModuleReady = true,
+    ))
+  }
+
   private fun receipt() = FishEnergyBranchDrawReceipt(
     branchId = "21:mask:perimeter-right-0.8200",
     contourIdentity = "21:mask",
@@ -227,6 +264,7 @@ class FishEnergyBranchReceiptTest {
     glError = 0,
     arrivedAtRealAnchor = true,
     layerDrawCalls = mapOf(
+      "energy_glow" to 1,
       "water_trace" to 1,
       "gold_filament" to 1,
       "path_droplets" to 1,

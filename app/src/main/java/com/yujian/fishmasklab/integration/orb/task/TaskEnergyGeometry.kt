@@ -238,8 +238,13 @@ object TaskEnergyGeometry {
     val orbDiameter = layout.orbTransform.orbDiameterPx.coerceAtLeast(48f)
     val center = layout.orbTransform.orbCenterPx
     val radius = orbDiameter * 0.5f
-    // Surface departure starts at the top pole and sweeps outward toward the stream side.
-    val poleAngleDeg = 8f + 46f * (1f - s)
+    // P0-3: surface departure must start at the top pole and sweep OUTWARD toward the
+    // stream side as the release progresses. `s` is the local progress along the sphere arc
+    // (0 = energy gathering at the top pole, 1 = detaching at the shell edge), so the polar
+    // angle must GROW with s. The previous `1f - s` inverted this: energy started at the
+    // lateral edge and contracted back to the top, the opposite of the frozen 03 reference
+    // where bands fan out of the crystal top toward the photo.
+    val poleAngleDeg = 8f + 46f * s.coerceIn(0f, 1f)
     val angle = Math.toRadians(poleAngleDeg.toDouble())
     val lateral = sin(angle).toFloat() * radius * sideSign * 0.92f
     val vertical = -cos(angle).toFloat() * radius

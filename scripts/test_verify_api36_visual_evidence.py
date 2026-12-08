@@ -4,14 +4,22 @@
 from __future__ import annotations
 
 import math
+import pathlib
+import tempfile
 import unittest
 
 from PIL import Image, ImageDraw
 
 from scripts.verify_api36_visual_evidence import (
+    FROZEN_REFERENCE_FISH_SEEK,
+    FROZEN_REFERENCE_FISH_SEEK_SHA256,
+    FROZEN_REFERENCE_ORB_RELEASE,
+    FROZEN_REFERENCE_ORB_RELEASE_SHA256,
     MIN_RESULT_ACTION_GOLD_PIXELS,
     count_result_actions_gold_pixels,
     f2_independent_mesh_receipt_metrics,
+    frozen_reference_overlay,
+    load_frozen_reference,
     perimeter_coverage,
     perimeter_local_contrast,
 )
@@ -115,6 +123,31 @@ class PreHandoffResultActionVisibilityTest(unittest.TestCase):
             count_result_actions_gold_pixels(frame, [0, 0, 300, 100]),
             MIN_RESULT_ACTION_GOLD_PIXELS,
         )
+
+
+class FrozenReferenceOverlayTest(unittest.TestCase):
+    def test_both_frozen_references_have_locked_hashes_and_dimensions(self) -> None:
+        for path, sha in (
+            (FROZEN_REFERENCE_ORB_RELEASE, FROZEN_REFERENCE_ORB_RELEASE_SHA256),
+            (FROZEN_REFERENCE_FISH_SEEK, FROZEN_REFERENCE_FISH_SEEK_SHA256),
+        ):
+            with self.subTest(path=str(path)):
+                image = load_frozen_reference(path, sha)
+                self.assertEqual(image.size, (941, 1672))
+
+    def test_overlay_and_heatmap_are_written_and_metrics_bound(self) -> None:
+        ref = Image.new("RGB", (94, 167), (10, 120, 200))
+        actual = Image.new("RGB", (108, 240), (220, 180, 30))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "overlay.png"
+            heat = pathlib.Path(tmp) / "heat.png"
+            metrics = frozen_reference_overlay(ref, actual, out, heat)
+            self.assertTrue(out.exists() and heat.exists())
+            self.assertEqual(Image.open(out).size, (108, 240))
+            self.assertEqual(Image.open(heat).size, (108, 240))
+        self.assertGreater(metrics["meanAbsoluteLumaDiff"], 0.0)
+        self.assertGreaterEqual(metrics["fractionDiffAbove16"], 0.0)
+        self.assertLessEqual(metrics["fractionDiffAbove16"], 1.0)
 
 
 if __name__ == "__main__":
