@@ -69,15 +69,25 @@ void main() {
   falloff = mix(0.45, 1.0, falloff);
 
   // Illumination colour: warm champagne sunlight. Applied as additive light, never as an outline.
-  vec3 warmSun = vec3(1.16, 0.86, 0.40);
-  float litFish = smoothstep(0.30, 0.78, luma) * ndl;         // fish / bright objects catch the sun
-  float litCaustic = caustic * (0.35 + 0.65 * ndl);           // caustic net on surfaces
-  vec3 lightContribution = warmSun * (litFish * 0.55 + litCaustic * 0.30) * falloff;
+  // Kept deliberately gentle: the scene is already bright, so light is a soft lift on the fish,
+  // not a wash that blows out the sky or the water surface.
+  vec3 warmSun = vec3(1.10, 0.84, 0.44);
+  float litFish = smoothstep(0.42, 0.86, luma) * ndl;         // only genuinely bright fish scales catch sun
+  float litCaustic = caustic * (0.25 + 0.55 * ndl);           // restrained caustic net on surfaces
+  vec3 lightContribution = warmSun * (litFish * 0.30 + litCaustic * 0.10) * falloff;
 
-  // Confine the strongest illumination to the photo area and its immediate water band.
-  float inPhotoBand = step(uPhotoRect.x - 30.0, vPx.x) * step(vPx.x, uPhotoRect.z + 30.0) *
-    step(uPhotoRect.y - 30.0, vPx.y) * step(vPx.y, uPhotoRect.w + 30.0);
-  lightContribution *= mix(0.35, 1.0, inPhotoBand);
+  // HARD SCOPE: sunlight illumination is confined to the photo contents and its immediate
+  // water band. Outside it the scene background already owns its own caustics; adding here
+  // caused a full-screen overexposed wash above the photo. Zero outside => no overexposure.
+  float inPhoto = step(uPhotoRect.x, vPx.x) * step(vPx.x, uPhotoRect.z) *
+    step(uPhotoRect.y, vPx.y) * step(vPx.y, uPhotoRect.w);
+  float nearBand = step(uPhotoRect.x - 18.0, vPx.x) * step(vPx.x, uPhotoRect.z + 18.0) *
+    step(uPhotoRect.y - 18.0, vPx.y) * step(vPx.y, uPhotoRect.w + 18.0);
+  lightContribution *= max(inPhoto, nearBand * 0.25);
+
+  // Natural attenuation toward the photo centre-bottom (away from the upper-left sun).
+  float atten = 1.0 - 0.45 * clamp((vPx.y - uPhotoRect.y) / max(uPhotoRect.w - uPhotoRect.y, 1.0), 0.0, 1.0);
+  lightContribution *= atten;
 
   fragColor = vec4(lightContribution * cov, 1.0);   // additive: ONE, ONE
 }

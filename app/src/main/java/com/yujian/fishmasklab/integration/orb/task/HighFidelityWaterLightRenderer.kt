@@ -56,6 +56,7 @@ class HighFidelityWaterLightRenderer {
     refractionTexId: Int,
     bandWidthPx: Float = DEFAULT_BAND_WIDTH_PX,
     refractPx: Float = DEFAULT_REFRACT_PX,
+    meshMask: Int = ALL_MESHES,
   ) {
     val p = program ?: return
     val q = quad ?: return
@@ -87,6 +88,7 @@ class HighFidelityWaterLightRenderer {
     p.setFloat("uFlowTime", state.timeSec)
     p.setFloat("uBandWidthPx", bandWidthPx)
     p.setFloat("uRefractPx", refractPx)
+    p.setInt("uMeshMask", meshMask)
     p.setVec2("uCurrentDir", state.currentDir.x, state.currentDir.y)
     p.setVec2("uSunDir", state.sunDirX, state.sunDirY)
     p.setInt("uRefractionTex", 0)
@@ -116,5 +118,16 @@ class HighFidelityWaterLightRenderer {
     /** Outer water-shell width as a fraction of photo width, scaled at the call site. */
     const val DEFAULT_BAND_WIDTH_PX = 34f
     const val DEFAULT_REFRACT_PX = 14f
+
+    /** Mesh bitmask: which F2 perimeter meshes are enabled (production: all). */
+    const val MESH_B02 = 1 shl 0   // main perimeter (whole ring)
+    const val MESH_B03 = 1 shl 1   // left side
+    const val MESH_B04 = 1 shl 2   // right side
+    const val MESH_B07 = 1 shl 3   // top-left corner
+    const val MESH_B08 = 1 shl 4   // top-right corner
+    const val MESH_B09 = 1 shl 5   // bottom-left corner
+    const val MESH_B10 = 1 shl 6   // bottom-right corner
+    const val ALL_MESHES = MESH_B02 or MESH_B03 or MESH_B04 or MESH_B07 or
+      MESH_B08 or MESH_B09 or MESH_B10
   }
 }

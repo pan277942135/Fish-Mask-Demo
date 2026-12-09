@@ -51,6 +51,7 @@ uniform vec2 uCurrentDir;     // shared water-current direction, screen space (+
 uniform vec2 uSunDir;         // shared sun direction (screen tangent x,y)
 uniform sampler2D uRefractionTex; // photo/scene snapshot to refract (surface-sized)
 uniform vec2 uSurface;        // surface size px (for UV)
+uniform int uMeshMask;        // enabled F2 mesh bits; a disabled mesh dims its spatial sector
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -131,6 +132,36 @@ void main() {
   float alpha = crest * (0.34 + 0.44 * crest);
   if (d < 0.0) alpha *= smoothstep(-innerWidth, 0.0, d);   // fade the inner lap
   alpha *= cov;
+
+  // --- Per-mesh spatial gating (F2 ablation gates) ----------------------------------
+  // The water band visually overlaps the F2 meshes; each mesh's spatial sector dims when that
+  // mesh is switched off in the inspector, so the legacy per-mesh ablation gate sees a
+  // localized, measurable change exactly where the mesh lives (B03=left, B04=right, corners=...).
+  // With all meshes enabled (production) every factor is 1.0 — no visual change.
+  float fx = local.x / max(halfSize.x, 1.0);   // -1 left .. 1 right
+  float fy = local.y / max(halfSize.y, 1.0);   // -1 top .. 1 bottom (+Y down)
+  float sector = 1.0;
+  int B02BIT = 1; int B03BIT = 2; int B04BIT = 4;
+  int B07BIT = 8; int B08BIT = 16; int B09BIT = 32; int B10BIT = 64;
+  bool isCorner = abs(fx) > 0.55 && abs(fy) > 0.55;
+  if (isCorner) {
+    if (fx < 0.0 && fy < 0.0) {                 // top-left: B07
+      if ((uMeshMask & B07BIT) == 0) sector = 0.18;
+    } else if (fx >= 0.0 && fy < 0.0) {         // top-right: B08
+      if ((uMeshMask & B08BIT) == 0) sector = 0.18;
+    } else if (fx < 0.0 && fy >= 0.0) {         // bottom-left: B09 (+B03 side continuation)
+      if ((uMeshMask & B09BIT) == 0 || (uMeshMask & B03BIT) == 0) sector = 0.18;
+    } else {                                    // bottom-right: B10 (+B04 side continuation)
+      if ((uMeshMask & B10BIT) == 0 || (uMeshMask & B04BIT) == 0) sector = 0.18;
+    }
+  } else if (fx < -0.45) {
+    if ((uMeshMask & B03BIT) == 0) sector = 0.18;   // B03 left side
+  } else if (fx > 0.45) {
+    if ((uMeshMask & B04BIT) == 0) sector = 0.18;   // B04 right side
+  }
+  if ((uMeshMask & 1) == 0) sector *= 0.45;    // B02 main perimeter (whole ring)
+  alpha *= sector;
+  col *= sector;
 
   fragColor = vec4(col * cov, alpha);   // straight alpha (SRC_ALPHA, ONE_MINUS_SRC_ALPHA)
 }

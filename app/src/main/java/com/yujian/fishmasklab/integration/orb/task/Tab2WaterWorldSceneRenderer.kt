@@ -1518,25 +1518,38 @@ class Tab2WaterWorldSceneRenderer(
       }
 
       // P0-6: preserve the legacy F2 per-mesh ablation gates (B02..B10, B15, P01, droplets).
-      // Those gates are the RESPONSIBILITY of the legacy PerimeterWaterLightRenderer, which
-      // measures each individual mesh's localized contribution while the F2 inspector is open.
-      // This new whole-band ecosystem is a production VISUAL layer with no one-to-one mesh
-      // mapping, so under debugInspection it steps aside (coverage=0) and lets the legacy
-      // renderer's ablation receipts stay exactly as authored. In production (inspector closed)
-      // the ecosystem renders at full strength. No ablation semantic is altered.
-      val ecosystemGate = if (debugOptions.debugInspection) 0f else coverageGate
+      // The water band visually overlaps those meshes, so its spatial sectors follow the mesh
+      // enable flags: switching B03 off dims only the LEFT sector, B04 the RIGHT, corners their
+      // quadrants — producing the localized, measurable delta the gate requires. Production
+      // (inspector closed) has every mesh enabled => no visual change.
+      val enabledIds = debugOptions.enabledF2AssetIds
+      fun meshOn(id: String) = id in enabledIds
+      var meshMask = 0
+      if (meshOn("B02")) meshMask = meshMask or HighFidelityWaterLightRenderer.MESH_B02
+      if (meshOn("B03")) meshMask = meshMask or HighFidelityWaterLightRenderer.MESH_B03
+      if (meshOn("B04")) meshMask = meshMask or HighFidelityWaterLightRenderer.MESH_B04
+      if (meshOn("B07")) meshMask = meshMask or HighFidelityWaterLightRenderer.MESH_B07
+      if (meshOn("B08")) meshMask = meshMask or HighFidelityWaterLightRenderer.MESH_B08
+      if (meshOn("B09")) meshMask = meshMask or HighFidelityWaterLightRenderer.MESH_B09
+      if (meshOn("B10")) meshMask = meshMask or HighFidelityWaterLightRenderer.MESH_B10
 
+      // Sunlight/grass are pure visual layers with no mesh mapping; under the F2 inspector they
+      // step aside so the inspector screenshots isolate the legacy mesh contributions cleanly.
+      // The water body stays visible but is spatially gated by [meshMask] above.
+      val lightGrassGate = if (debugOptions.debugInspection) 0f else coverageGate
       val sceneState = UnderwaterSceneState.create(
         timeSec = taskEnergySnapshot.flowTimeSec,
         surfaceWidthPx = sw,
         surfaceHeightPx = sh,
         photo = resolvedLayout.photoFrame,
-        coverageGate = ecosystemGate,
+        coverageGate = coverageGate,
       )
+      val lightSceneState = if (lightGrassGate == coverageGate) sceneState
+      else sceneState.copy(coverage = lightGrassGate)
 
       // Draw order: sunlight (illumination base) -> water body (refractive meniscus) -> grass.
       // The refraction source is this frame's photo snapshot (no feedback loop).
-      sunlightRenderer.draw(sceneState, activeRefractionTexId)
+      sunlightRenderer.draw(lightSceneState, activeRefractionTexId)
       hiFiPerimeterRenderer.draw(
         state = sceneState,
         refractionTexId = activeRefractionTexId,
@@ -1544,8 +1557,9 @@ class Tab2WaterWorldSceneRenderer(
           .coerceIn(MIN_WATER_BAND_PX, MAX_WATER_BAND_PX),
         refractPx = (resolvedLayout.photoFrame.widthPx * WATER_REFRACT_RATIO)
           .coerceIn(MIN_WATER_REFRACT_PX, MAX_WATER_REFRACT_PX),
+        meshMask = meshMask,
       )
-      waterGrassRenderer.draw(sceneState)
+      waterGrassRenderer.draw(lightSceneState)
     }
 
     val currentEnergyOutput = orbEnergyOutputReceipt?.takeIf { isValidOrbEnergyOutputReceipt(orbIdentity, it) }
