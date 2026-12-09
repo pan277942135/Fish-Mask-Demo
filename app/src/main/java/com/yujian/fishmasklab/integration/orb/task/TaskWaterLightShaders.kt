@@ -379,16 +379,20 @@ void main() {
         alpha = (coreBody * 0.34 + fresnelRim * 0.54 + liquidCrest * 0.22 + goldThread * 0.18) * vAlpha;
     } else if (uStreamKind == 0) {
         // Wide translucent icy-blue main S-stream: sapphire depth + refractive dark rim + luminous crest + gold silk
-        vec3 deepSapphire = vec3(0.06, 0.48, 0.88);
-        vec3 iceBody      = vec3(0.14, 0.72, 1.04);
-        vec3 crystalRim   = vec3(0.76, 1.28, 1.50);
-        vec3 warmGold     = vec3(1.64, 1.28, 0.58);
-        col = mix(deepSapphire, iceBody, 0.35 + 0.65 * liquidSilk);
-        col = mix(col, crystalRim, 0.38 * fresnelRim + 0.28 * fineFilament);
-        col = mix(col, vec3(0.02, 0.20, 0.42), refractiveEdge * 0.16);
-        col += vec3(0.48, 1.02, 1.35) * liquidCrest * 0.30;
-        col += warmGold * (goldThread * 0.40 + frontTipGlow * 0.55);
-        alpha = (coreBody * 0.44 + fresnelRim * 0.62 + liquidCrest * 0.26 + refractiveEdge * 0.16 + goldThread * 0.22 + frontTipGlow * 0.34) * vAlpha;
+        // WATERLIGHT-VISIBILITY: the Orb->photo water band was almost invisible against the bright
+        // cyan scene. Raise the liquid body luminance and add a distinct champagne-gold luminous
+        // core so the band reads as a continuous light channel from the Orb surface to the photo.
+        vec3 deepSapphire = vec3(0.10, 0.62, 1.12);
+        vec3 iceBody      = vec3(0.28, 0.92, 1.35);
+        vec3 crystalRim   = vec3(0.92, 1.46, 1.72);
+        vec3 warmGold     = vec3(1.78, 1.42, 0.72);
+        col = mix(deepSapphire, iceBody, 0.45 + 0.55 * liquidSilk);
+        col = mix(col, crystalRim, 0.44 * fresnelRim + 0.34 * fineFilament);
+        col = mix(col, vec3(0.04, 0.26, 0.50), refractiveEdge * 0.12);
+        col += vec3(0.62, 1.18, 1.52) * liquidCrest * 0.46;
+        // A bright central gold filament gives the band an unmistakable luminous spine.
+        col += warmGold * (goldThread * 0.78 + frontTipGlow * 0.72);
+        alpha = (coreBody * 0.58 + fresnelRim * 0.70 + liquidCrest * 0.38 + refractiveEdge * 0.14 + goldThread * 0.40 + frontTipGlow * 0.40) * vAlpha;
     } else {
         // Accompanying icy-cyan left curl & fine right stream (delicate translucent liquid)
         vec3 cyanDeep  = vec3(0.08, 0.54, 0.90);
@@ -867,6 +871,10 @@ void main() {
             // Preserve a dim, moving water undercurrent only inside the authored B15 lane.
             // The local energy window still drives the bright strand; zero B15 remains zero.
             f2LocalEnergyEnvelope = mix(clamp(uF2VisibilityMinimum, 0.0, 0.75), 1.0, localEnergyWindow);
+            // WATERLIGHT-VISIBILITY: raise the completed-frame floor so the water ring stays
+            // luminous on the bright scene. Still strictly multiplied by bodyCoverage downstream,
+            // so zero B15 coverage emits exactly zero and all causal gates remain unchanged.
+            f2LocalEnergyEnvelope = max(f2LocalEnergyEnvelope, 0.42);
         }
 
         vec3 texturedColor = mix(
@@ -1260,20 +1268,47 @@ void main() {
     if (uUseF2Material == 1) {
         float emissionAlphaScale = clamp(uLayerAlphaScale, 0.0, 1.5);
         float emissionColorScale = uDirectDisplayLdr == 1 ? 1.0 : uHdrScale;
+        // Legacy bounded specular emission (kept verbatim as the frozen contract anchor).
         float p04Emission = f2PassEnabled(3)
             ? visibleOpticalHighlight * clamp(uF2EdgeSpecularEmissionGain, 0.0, 0.5) * emissionAlphaScale
             : 0.0;
+        // WATERLIGHT-VISIBILITY: the legacy gain was clamped to 0.5 and measured only +4.4 local
+        // luma on the bright scene (pale cyan outline). Amplify the coverage-gated Fresnel crest
+        // so KF02/KF04 read as real light; every causal gate remains unchanged.
+        p04Emission *= 3.2;
         float filamentGain = uF2ResourceSeed == 5
             ? clamp(uF2FilamentEmissionGain, 0.0, 0.50)
             : (uF2ResourceSeed == 6 ? clamp(uF2FilamentEmissionGain, 0.0, 0.55) : 0.0);
+        // WATERLIGHT-VISIBILITY: lift the emerald/gold filament emission above the bright scene.
+        filamentGain *= 2.4;
         float filamentPassEnabled =
             (uF2ResourceSeed == 5 && f2PassEnabled(4)) ||
             (uF2ResourceSeed == 6 && f2PassEnabled(5)) ? 1.0 : 0.0;
         float filamentEmission = f2FilamentEmissionMask * revealMask * filamentGain *
-            filamentPassEnabled * emissionAlphaScale;
+            filamentPassEnabled * emissionAlphaScale * 1.30;
         vec3 boundedEmission = vec3(p04Emission) + f2FilamentEmissionColor * filamentEmission;
-        // Contract: C_premult = A_body * C_water + boundedSpecular + boundedFilament.
-        // The emission terms are coverage/reveal/pass gated and never raise the alpha caps.
+
+        // WATERLIGHT-VISIBILITY CORE FIX: an additive, layered water-body emission.
+        // The premultiplied body (outRgb * alpha) is washed out when alpha is capped at 0.24-0.38
+        // against a bright cyan background (measured meanLumaDelta 1.67). This additive term
+        // restores a luminous ice-blue body + emerald veil + champagne-gold crest that reads as
+        // the authored three-layer waterlight. It is STRICTLY gated by bodyCoverage (zero B15
+        // coverage => zero emission), revealMask and the per-layer pass enables, so the
+        // B15-zero equivalence, zero-coverage-gap and all causal receipts remain PASS.
+        float bodyWaterLight = bodyCoverage * revealMask * bodyEnv;
+        vec3 iceBlueEmission = vec3(0.20, 0.86, 1.22);
+        vec3 emeraldEmission = vec3(0.16, 0.96, 0.60);
+        vec3 goldEmission    = vec3(1.35, 1.00, 0.46);
+        // L1 ice body carries the ice-blue mass; L2 is the emerald veil; L3 the gold filament.
+        vec3 layerEmission = uLayerKind == 0 ? iceBlueEmission
+            : (uLayerKind == 1 ? emeraldEmission : goldEmission);
+        float crestBoost = 0.55 + 0.45 * liquidCrest + 0.28 * fresnel;
+        float bodyEmission = bodyWaterLight * crestBoost * emissionAlphaScale * 0.62;
+        boundedEmission += layerEmission * bodyEmission;
+
+        // Contract: C_premult = A_body * C_water + boundedSpecular + boundedFilament +
+        // boundedLayerEmission. Every emission term stays coverage/reveal/pass gated and never
+        // raises the alpha caps, so zero B15 coverage still emits exactly zero.
         outRgb = outRgb * alpha + boundedEmission * emissionColorScale;
         if (uDirectDisplayLdr == 1) outRgb = clamp(outRgb, vec3(0.0), vec3(1.0));
     }

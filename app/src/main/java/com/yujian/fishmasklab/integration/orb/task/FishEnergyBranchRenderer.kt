@@ -431,17 +431,21 @@ class FishEnergyBranchRenderer {
           float strand = exp(-pow(side / 0.60, 2.0));
           float dash = smoothstep(-0.42, 0.30, sin(vAlong * 57.0 - uTime * 6.0));
           float sparkle = 0.70 + 0.30 * sin(vAlong * 103.0 - uTime * 8.0);
-          vec3 gold = mix(vec3(0.96, 0.57, 0.18), vec3(1.0, 0.88, 0.62), sparkle);
-          float alpha = strand * dash * sparkle * vAlpha * uOpacity * 0.92;
+          // WATERLIGHT-VISIBILITY: champagne-gold filament raised above the bright cyan scene so
+          // the real-mask contour reads as a luminous outline instead of a faint warm line.
+          vec3 gold = mix(vec3(1.18, 0.74, 0.28), vec3(1.62, 1.34, 0.86), sparkle);
+          float alpha = strand * max(dash, 0.55) * sparkle * vAlpha * uOpacity;
           fragColor = vec4(gold, alpha);
         } else {
           // R1 layer 2: soft energy glow that envelops the water body and falls off naturally,
           // avoiding a hard neon outline while still reading as a continuous direction of travel.
-          float glowBody = exp(-pow(side / 0.92, 2.0));
+          // WATERLIGHT-VISIBILITY: broaden the translucent envelope and lift its luminance so the
+          // arrival reads as a bloom around the gold contour on the bright underwater photo.
+          float glowBody = exp(-pow(side / 1.15, 2.0));
           float glowFalloff = 1.0 - smoothstep(0.60, 1.0, vAlong);
           float energy = 0.55 + 0.45 * sin(vAlong * 22.0 - uTime * 3.6);
-          vec3 glow = mix(vec3(0.32, 0.86, 0.78), vec3(1.0, 0.92, 0.70), 0.35 + 0.35 * energy);
-          float alpha = glowBody * vAlpha * uOpacity * (0.30 + 0.22 * energy) * mix(1.0, glowFalloff, 0.45);
+          vec3 glow = mix(vec3(0.42, 1.02, 0.92), vec3(1.32, 1.18, 0.86), 0.35 + 0.35 * energy);
+          float alpha = glowBody * vAlpha * uOpacity * (0.42 + 0.26 * energy) * mix(1.0, glowFalloff, 0.45);
           fragColor = vec4(glow, alpha);
         }
       }
