@@ -72,14 +72,21 @@ void main() {
   // Kept deliberately gentle: the scene is already bright, so light is a soft lift on the fish,
   // not a wash that blows out the sky or the water surface.
   vec3 warmSun = vec3(1.12, 0.84, 0.42);
-  float litFish = smoothstep(0.38, 0.82, luma) * ndl;         // fish scales catch the directional sun
-  float litCaustic = caustic * (0.30 + 0.60 * ndl);           // restrained caustic net on surfaces
+  // Only the brightest specular scales catch a warm glint — a restrained highlight, NOT a wash
+  // over the whole fish. A broad warm lift here floods the fish ROI and hides the fish-contour
+  // growth signal the native C25->C100 gate measures (and the source photo is already golden).
+  // Restrict the fish glint to high-luminance EDGES only (scale ridges), not the whole body:
+  // a broad body wash floods the ROI and hides the contour-progress growth signal. A thin edge
+  // glint still reads as sunlit fish but changes only a few thousand pixels.
+  float fishEdge = clamp(length(grad) * 9.0, 0.0, 1.0);
+  float litFish = smoothstep(0.68, 0.92, luma) * ndl * fishEdge;
+  float litCaustic = caustic * (0.30 + 0.60 * ndl) * 0.4;     // restrained caustic net on surfaces
   // Warm sunlight pooling at the four photo corners (a lit bloom, NOT a gold outline).
   vec2 c = vec2((uPhotoRect.x + uPhotoRect.z) * 0.5, (uPhotoRect.y + uPhotoRect.w) * 0.5);
   vec2 halfSize = vec2((uPhotoRect.z - uPhotoRect.x) * 0.5, (uPhotoRect.w - uPhotoRect.y) * 0.5);
   vec2 np = abs((vPx - c) / max(halfSize, vec2(1.0)));
   float cornerSun = smoothstep(0.72, 1.0, np.x) * smoothstep(0.72, 1.0, np.y) * 0.5;
-  vec3 lightContribution = warmSun * (litFish * 0.48 + litCaustic * 0.16 + cornerSun) * falloff;
+  vec3 lightContribution = warmSun * (litFish * 0.30 + litCaustic * 0.10 + cornerSun) * falloff;
 
   // HARD SCOPE: sunlight illumination is confined to the photo contents and its immediate
   // water band. Outside it the scene background already owns its own caustics; adding here
