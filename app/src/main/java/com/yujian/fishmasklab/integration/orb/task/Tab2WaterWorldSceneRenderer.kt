@@ -3291,9 +3291,9 @@ private fun TaskEnergySnapshot.toLegacyPerimeterSnapshot(): Tab2PhotoPerimeterSn
     private const val ACTIVE_FRONTIER_BRANCH_TIMEOUT_NS = 10_000_000_000L
     private const val MAX_ACTIVE_FRAME_DELTA_NS = 150_000_000L
     // P0 water-body geometry, resolution-independent fractions of photo width.
-    private const val WATER_BAND_WIDTH_RATIO = 0.032f     // real band thickness ~3.2% of photo width
-    private const val MIN_WATER_BAND_PX = 14f
-    private const val MAX_WATER_BAND_PX = 46f
+    private const val WATER_BAND_WIDTH_RATIO = 0.045f     // real band thickness ~4.5% of photo width
+    private const val MIN_WATER_BAND_PX = 18f
+    private const val MAX_WATER_BAND_PX = 54f
     private const val WATER_REFRACT_RATIO = 0.011f
     private const val MIN_WATER_REFRACT_PX = 5f
     private const val MAX_WATER_REFRACT_PX = 18f

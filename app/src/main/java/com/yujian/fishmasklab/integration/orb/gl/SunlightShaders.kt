@@ -71,10 +71,15 @@ void main() {
   // Illumination colour: warm champagne sunlight. Applied as additive light, never as an outline.
   // Kept deliberately gentle: the scene is already bright, so light is a soft lift on the fish,
   // not a wash that blows out the sky or the water surface.
-  vec3 warmSun = vec3(1.10, 0.84, 0.44);
-  float litFish = smoothstep(0.42, 0.86, luma) * ndl;         // only genuinely bright fish scales catch sun
-  float litCaustic = caustic * (0.25 + 0.55 * ndl);           // restrained caustic net on surfaces
-  vec3 lightContribution = warmSun * (litFish * 0.30 + litCaustic * 0.10) * falloff;
+  vec3 warmSun = vec3(1.12, 0.84, 0.42);
+  float litFish = smoothstep(0.38, 0.82, luma) * ndl;         // fish scales catch the directional sun
+  float litCaustic = caustic * (0.30 + 0.60 * ndl);           // restrained caustic net on surfaces
+  // Warm sunlight pooling at the four photo corners (a lit bloom, NOT a gold outline).
+  vec2 c = vec2((uPhotoRect.x + uPhotoRect.z) * 0.5, (uPhotoRect.y + uPhotoRect.w) * 0.5);
+  vec2 half = vec2((uPhotoRect.z - uPhotoRect.x) * 0.5, (uPhotoRect.w - uPhotoRect.y) * 0.5);
+  vec2 np = abs((vPx - c) / max(half, vec2(1.0)));
+  float cornerSun = smoothstep(0.72, 1.0, np.x) * smoothstep(0.72, 1.0, np.y) * 0.5;
+  vec3 lightContribution = warmSun * (litFish * 0.48 + litCaustic * 0.16 + cornerSun) * falloff;
 
   // HARD SCOPE: sunlight illumination is confined to the photo contents and its immediate
   // water band. Outside it the scene background already owns its own caustics; adding here

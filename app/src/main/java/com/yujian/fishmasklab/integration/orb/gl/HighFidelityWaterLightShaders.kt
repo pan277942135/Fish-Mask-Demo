@@ -105,20 +105,29 @@ void main() {
   vec2 uv = vec2(samplePx.x / max(uSurface.x, 1.0), 1.0 - samplePx.y / max(uSurface.y, 1.0));
   vec3 refracted = texture(uRefractionTex, clamp(uv, 0.002, 0.998)).rgb;
 
-  // --- Water body colour (blue) + Fresnel rim ----------------------------------
-  // Slight cool absorption of the refracted scene = real water colour, not a drawn gradient.
-  vec3 waterTint = vec3(0.72, 0.96, 1.06);
+  // --- Water body colour (blue) + emissive core + Fresnel rim -------------------
+  // Refracted scene tinted cool = real transparent water; the emitted blue below is what makes
+  // the band READ as water against an already-bright scene (pure transparency was invisible).
+  vec3 waterTint = vec3(0.66, 0.92, 1.08);
   vec3 col = refracted * waterTint;
 
-  // Fresnel meniscus: bright rim where the surface faces away from the viewer (the edge).
-  float fresnel = pow(1.0 - crest, 2.2);
-  vec3 rim = vec3(0.55, 0.92, 1.10) * fresnel * 0.55;
+  // Emissive blue core: a hydrated aqua glow concentrated at the photo edge, gently fading out.
+  // This is the water body's own scattered light, not a gold line and not green grass.
+  float bodyCore = pow(crest, 1.6);
+  vec3 emissiveBlue = vec3(0.16, 0.62, 0.86) * bodyCore * 0.55;
+  col += emissiveBlue;
+
+  // Meniscus rim on BOTH sides of the band: inner photo edge and outer water edge. This is the
+  // bright specular棱线 that gives the water real thickness.
+  float innerRim = exp(-pow((d - 1.5) / 3.0, 2.0));   // just outside the photo edge
+  float outerRim = exp(-pow((d - band * 0.82) / (band * 0.16), 2.0));
+  vec3 rim = vec3(0.58, 0.94, 1.10) * (innerRim * 0.85 + outerRim * 0.55);
 
   // Specular glint from the SHARED sun direction (illumination consistency, no gold line).
   vec3 n3 = normalize(vec3(n, 0.85));
   vec3 sun = normalize(vec3(uSunDir, 0.82));
-  float spec = pow(max(dot(n3, sun), 0.0), 22.0);
-  vec3 glint = vec3(0.92, 1.02, 1.08) * spec * 0.30;
+  float spec = pow(max(dot(n3, sun), 0.0), 20.0);
+  vec3 glint = vec3(0.92, 1.02, 1.08) * spec * 0.55;
 
   // Fine bubbles embedded in the water body (volume cue), deterministic in world space.
   float cell = hash21(floor(vPx * 0.09));
@@ -127,9 +136,9 @@ void main() {
 
   col += rim + glint + bubbles;
 
-  // Alpha: a translucent meniscus. Densest at the edge, fading to clear at the outer rim and
-  // fully clear on the photo-interior lap so the photo is not repainted.
-  float alpha = crest * (0.34 + 0.44 * crest);
+  // Alpha: a translucent but present meniscus. Densest at the edge, fading to clear at the
+  // outer rim and fully clear on the photo-interior lap so the photo is not repainted.
+  float alpha = crest * (0.50 + 0.40 * crest);
   if (d < 0.0) alpha *= smoothstep(-innerWidth, 0.0, d);   // fade the inner lap
   alpha *= cov;
 
