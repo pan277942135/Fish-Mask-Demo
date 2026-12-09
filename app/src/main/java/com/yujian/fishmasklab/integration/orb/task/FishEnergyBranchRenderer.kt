@@ -428,24 +428,23 @@ class FishEnergyBranchRenderer {
           float alpha = (0.44 * body + 0.32 * crest) * vAlpha * uOpacity;
           fragColor = vec4(water, alpha);
         } else if (uLayer == 1) {
-          float strand = exp(-pow(side / 0.60, 2.0));
-          float dash = smoothstep(-0.42, 0.30, sin(vAlong * 57.0 - uTime * 6.0));
-          float sparkle = 0.70 + 0.30 * sin(vAlong * 103.0 - uTime * 8.0);
-          // WATERLIGHT-VISIBILITY: champagne-gold filament raised above the bright cyan scene so
-          // the real-mask contour reads as a luminous outline instead of a faint warm line.
-          vec3 gold = mix(vec3(1.18, 0.74, 0.28), vec3(1.62, 1.34, 0.86), sparkle);
-          float alpha = strand * max(dash, 0.55) * sparkle * vAlpha * uOpacity;
-          fragColor = vec4(gold, alpha);
+          // P0-5 HARD RULE: the branch body is WATER (layer 0). Gold is illumination only —
+          // sparse sun glints riding on the water surface, NOT a gold line standing in for the
+          // water or for refraction. Keep it thin, broken and low-energy.
+          float strand = exp(-pow(side / 0.42, 2.0));
+          float glintMask = smoothstep(0.55, 0.95, sin(vAlong * 71.0 - uTime * 6.0));
+          float sparkle = 0.60 + 0.40 * sin(vAlong * 121.0 - uTime * 8.0);
+          vec3 sunGlint = mix(vec3(1.10, 0.88, 0.48), vec3(1.35, 1.18, 0.82), sparkle);
+          float alpha = strand * glintMask * sparkle * vAlpha * uOpacity * 0.42;
+          fragColor = vec4(sunGlint, alpha);
         } else {
-          // R1 layer 2: soft energy glow that envelops the water body and falls off naturally,
-          // avoiding a hard neon outline while still reading as a continuous direction of travel.
-          // WATERLIGHT-VISIBILITY: broaden the translucent envelope and lift its luminance so the
-          // arrival reads as a bloom around the gold contour on the bright underwater photo.
+          // P0-5: soft glow of the WATER body itself (pure cool cyan, no gold). Refraction and
+          // water width are owned by the water pass; this is only the travelling water envelope.
           float glowBody = exp(-pow(side / 1.15, 2.0));
           float glowFalloff = 1.0 - smoothstep(0.60, 1.0, vAlong);
           float energy = 0.55 + 0.45 * sin(vAlong * 22.0 - uTime * 3.6);
-          vec3 glow = mix(vec3(0.42, 1.02, 0.92), vec3(1.32, 1.18, 0.86), 0.35 + 0.35 * energy);
-          float alpha = glowBody * vAlpha * uOpacity * (0.42 + 0.26 * energy) * mix(1.0, glowFalloff, 0.45);
+          vec3 glow = mix(vec3(0.30, 0.92, 1.06), vec3(0.58, 1.06, 1.10), energy);
+          float alpha = glowBody * vAlpha * uOpacity * (0.40 + 0.24 * energy) * mix(1.0, glowFalloff, 0.45);
           fragColor = vec4(glow, alpha);
         }
       }

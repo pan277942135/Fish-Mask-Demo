@@ -1,18 +1,21 @@
 package com.yujian.fishmasklab.integration.orb.gl
 
 /**
- * High-fidelity procedural water-light shaders.
+ * High-fidelity procedural UNDERWATER WATER-BODY shaders.
  *
- * The legacy F2 perimeter renderer samples a *thin* B15 alpha-coverage line and
- * blends it with source-over, which is why the authored waterlight collapsed to
- * a pale cyan outline regardless of parameter tuning. This pass instead uses a
- * signed-distance field of the photo's rounded rectangle and synthesises three
- * volumetric emissive layers (specular core, liquid body, outward bloom) that
- * are composited ADDITIVELY so they actually glow above the bright scene.
+ * HARD RULE (user spec): blue = water (the dynamic visual subject), green = aquatic grass
+ * (ecology), gold = sunlight (illumination). Their responsibilities must never be mixed.
+ * This file implements ONLY the blue water body:
+ *   - real width: an inner and outer shell around the rounded-rect photo edge,
+ *   - real thickness: a surface normal + Fresnel rim that reads as a volumetric meniscus,
+ *   - transparent refraction: samples the photo snapshot [uRefractionTex] and warps its UV by
+ *     the water-surface normal, so the scene behind the band is visibly bent, not merely tinted.
  *
- * Every emissive term is multiplied by [uCoverage], which the renderer wires to
- * the production B15 coverage/reveal state. Zero coverage => exactly zero
- * emission, preserving all causal-ablation gate semantics.
+ * Gold sunlight and green grass live in their own passes; this shader never fakes refraction
+ * with a gold line and never uses green filaments as the band body.
+ *
+ * Every term is multiplied by [uCoverage] (B15 coverage * P01 water body * reveal), so zero
+ * coverage yields exactly zero contribution and all causal-ablation gate semantics survive.
  */
 object HighFidelityWaterLightShaders {
 
@@ -28,17 +31,26 @@ void main() {
 }
 """
 
-  const val PERIMETER_GLOW_FRAG = """#version 300 es
+  /**
+   * Water band: a translucent, refractive meniscus hugging the photo's rounded rectangle.
+   * Composited with standard alpha (SRC_ALPHA, ONE_MINUS_SRC_ALPHA) so the refracted photo
+   * snapshot shows through and the band genuinely reads as water rather than an emissive line.
+   */
+  const val WATER_BODY_FRAG = """#version 300 es
 precision highp float;
 in vec2 vPx;
 out vec4 fragColor;
 
 uniform vec4 uPhotoRect;      // left, top, right, bottom in surface px
 uniform float uRadius;        // corner radius px
-uniform float uCoverage;      // 0..1 causal gate (B15 coverage * reveal)
-uniform float uFlowTime;      // seconds, drives travelling ripple/filament
-uniform float uIntensity;     // global master gain
-uniform float uReveal;        // 0..1 growth around the perimeter
+uniform float uCoverage;      // 0..1 causal gate (B15 coverage * P01 * reveal)
+uniform float uFlowTime;      // shared clock seconds
+uniform float uBandWidthPx;   // outer water-shell width px (real thickness)
+uniform float uRefractPx;     // max refraction UV displacement in px
+uniform vec2 uCurrentDir;     // shared water-current direction, screen space (+Y down)
+uniform vec2 uSunDir;         // shared sun direction (screen tangent x,y)
+uniform sampler2D uRefractionTex; // photo/scene snapshot to refract (surface-sized)
+uniform vec2 uSurface;        // surface size px (for UV)
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -53,6 +65,16 @@ float sdRoundBox(vec2 p, vec2 b, float r) {
   return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
 
+// Finite-difference gradient of the SDF == outward surface normal of the water shell.
+vec2 sdfNormal(vec2 local, vec2 b, float r) {
+  float e = 1.5;
+  float dx = sdRoundBox(local + vec2(e, 0.0), b, r) - sdRoundBox(local - vec2(e, 0.0), b, r);
+  float dy = sdRoundBox(local + vec2(0.0, e), b, r) - sdRoundBox(local - vec2(0.0, e), b, r);
+  vec2 n = vec2(dx, dy);
+  float len = length(n);
+  return len > 1e-5 ? n / len : vec2(0.0, -1.0);
+}
+
 void main() {
   float cov = clamp(uCoverage, 0.0, 1.0);
   if (cov <= 0.001) { discard; }
@@ -60,54 +82,63 @@ void main() {
   vec2 c = vec2((uPhotoRect.x + uPhotoRect.z) * 0.5, (uPhotoRect.y + uPhotoRect.w) * 0.5);
   vec2 halfSize = vec2((uPhotoRect.z - uPhotoRect.x) * 0.5, (uPhotoRect.w - uPhotoRect.y) * 0.5);
   float r = clamp(uRadius, 1.0, min(halfSize.x, halfSize.y));
-  float p = vPx.x - c.x;
-  float q = vPx.y - c.y;
-  float d = sdRoundBox(vec2(p, q), halfSize, r);
-  if (d < -0.5) { discard; }              // never paint the photo interior
-  float outD = max(d, 0.0);
+  vec2 local = vPx - c;
+  float d = sdRoundBox(local, halfSize, r);   // <0 inside photo, >0 outside
 
-  // Angular parameter around the rectangle; bottom-center is the energy entry.
-  float ang = atan(q, p);                  // -pi..pi
-  float t = uFlowTime;
+  // The water shell occupies [-innerWidth .. 0] (laps onto the photo edge) and
+  // [0 .. bandWidth] (bulges outward). Outside that it is empty water.
+  float innerWidth = uBandWidthPx * 0.35;
+  float band = uBandWidthPx;
+  if (d < -innerWidth || d > band) { discard; }
 
-  // Travelling water ripple + fine filaments along the band.
-  float ripple = 0.55 + 0.45 * sin(outD * 0.30 - t * 4.2 + sin(ang * 9.0) * 1.6);
-  float silk = 0.5 + 0.5 * sin(ang * 46.0 + ripple * 3.0 - t * 2.3);
-  float micro = hash21(floor(vPx * 0.5) + floor(t * 6.0));
+  // Outward normal of the shell; at the inner edge it flips to point into the water.
+  vec2 n = sdfNormal(local, halfSize, r);
 
-  // Corner + bottom-contact energy concentration (matches authored bloom assets).
-  float ax = abs(p) / max(halfSize.x, 1.0);
-  float ay = abs(q) / max(halfSize.y, 1.0);
-  float corner = smoothstep(0.72, 1.0, ax) * smoothstep(0.72, 1.0, ay);
-  float bottomContact = smoothstep(0.55, 1.0, ay) * (1.0 - smoothstep(0.0, 0.55, ax));
+  // --- Transparent refraction ---------------------------------------------------
+  // Warp the sample UV along the normal; stronger near the meniscus crest, faded at the far
+  // outer edge so the band dissolves naturally into the scene. Current adds a slow drift.
+  float crest = 1.0 - clamp(abs(d) / band, 0.0, 1.0);           // 1 at edge, 0 at outer rim
+  float ripple = sin(d * 0.16 - uFlowTime * 3.1 + dot(local, uCurrentDir) * 0.006);
+  vec2 warp = n * (uRefractPx * (0.55 + 0.45 * ripple)) + uCurrentDir * (1.5 * ripple);
+  vec2 samplePx = vPx + warp * crest;
+  vec2 uv = vec2(samplePx.x / max(uSurface.x, 1.0), 1.0 - samplePx.y / max(uSurface.y, 1.0));
+  vec3 refracted = texture(uRefractionTex, clamp(uv, 0.002, 0.998)).rgb;
 
-  // Three volumetric emissive layers, exponential falloff outward from the edge.
-  float core = exp(-outD / 2.6);                       // 0..4 px specular rim
-  float body = exp(-outD / 10.0) * (0.78 + 0.34 * ripple);
-  float glow = exp(-outD / 34.0) * (0.55 + 0.85 * corner + 0.75 * bottomContact);
+  // --- Water body colour (blue) + Fresnel rim ----------------------------------
+  // Slight cool absorption of the refracted scene = real water colour, not a drawn gradient.
+  vec3 waterTint = vec3(0.72, 0.96, 1.06);
+  vec3 col = refracted * waterTint;
 
-  vec3 iceWhite = vec3(0.82, 0.98, 1.06);
-  vec3 iceBlue  = vec3(0.20, 0.82, 1.14);
-  vec3 emerald  = vec3(0.18, 1.00, 0.64);
-  vec3 gold     = vec3(1.16, 0.86, 0.40);
+  // Fresnel meniscus: bright rim where the surface faces away from the viewer (the edge).
+  float fresnel = pow(1.0 - crest, 2.2);
+  vec3 rim = vec3(0.55, 0.92, 1.10) * fresnel * 0.55;
 
-  // Colour drifts around the ring: cool on top, emerald on sides, gold at bottom/corners.
-  float coolWarm = 0.5 + 0.5 * sin(ang * 2.0 + 0.6);
-  vec3 bodyCol = mix(iceBlue, emerald, 0.35 + 0.40 * coolWarm);
-  vec3 glowCol = mix(gold, vec3(0.30, 0.92, 1.0), 0.55 - 0.45 * bottomContact);
+  // Specular glint from the SHARED sun direction (illumination consistency, no gold line).
+  vec3 n3 = normalize(vec3(n, 0.85));
+  vec3 sun = normalize(vec3(uSunDir, 0.82));
+  float spec = pow(max(dot(n3, sun), 0.0), 22.0);
+  vec3 glint = vec3(0.92, 1.02, 1.08) * spec * 0.30;
 
-  vec3 rgb = iceWhite * core * 0.55
-           + bodyCol * body * (0.55 + 0.18 * silk)
-           + glowCol * glow * 0.55
-           + vec3(0.75, 1.0, 0.9) * body * silk * micro * 0.10;
+  // Fine bubbles embedded in the water body (volume cue), deterministic in world space.
+  float cell = hash21(floor(vPx * 0.09));
+  float bubble = smoothstep(0.982, 0.998, cell) * crest;
+  vec3 bubbles = vec3(0.85, 0.99, 1.04) * bubble * 0.55;
 
-  // Growth around the perimeter: entry at bottom-center expands with reveal.
-  float fromEntry = atan(q, p + 0.0001);              // reuse angle for ordering
-  float growth = smoothstep(-0.15, 0.85, uReveal + 0.35 * sin(fromEntry * 0.5 + 1.5708));
-  rgb *= mix(0.35, 1.0, clamp(growth, 0.0, 1.0));
+  col += rim + glint + bubbles;
 
-  rgb *= cov * uIntensity;
-  fragColor = vec4(rgb, 1.0);                         // additive: ONE, ONE
+  // Alpha: a translucent meniscus. Densest at the edge, fading to clear at the outer rim and
+  // fully clear on the photo-interior lap so the photo is not repainted.
+  float alpha = crest * (0.34 + 0.44 * crest);
+  if (d < 0.0) alpha *= smoothstep(-innerWidth, 0.0, d);   // fade the inner lap
+  alpha *= cov;
+
+  fragColor = vec4(col * cov, alpha);   // straight alpha (SRC_ALPHA, ONE_MINUS_SRC_ALPHA)
 }
 """
+
+  /**
+   * Backward-compatible alias: any code still referencing the old constant now resolves to
+   * the refractive water body (the old gold/green emissive roles are gone by design).
+   */
+  const val PERIMETER_GLOW_FRAG = WATER_BODY_FRAG
 }

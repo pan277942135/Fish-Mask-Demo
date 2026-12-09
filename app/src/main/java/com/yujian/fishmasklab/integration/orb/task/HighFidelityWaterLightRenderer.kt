@@ -7,14 +7,19 @@ import com.yujian.fishmasklab.integration.orb.gl.GlShaderProgram
 import com.yujian.fishmasklab.integration.orb.gl.HighFidelityWaterLightShaders
 
 /**
- * Architecture-level replacement for the legacy thin-line F2 perimeter waterlight.
+ * P0-2 — renderer for the blue WATER BODY only.
  *
- * Draws a single additive full-screen pass that synthesises a volumetric, three-layer
- * emissive band around the photo rounded rectangle via an SDF. The band genuinely glows
- * above the bright underwater scene because it is composited with GL_ONE, GL_ONE.
+ * Draws a translucent, refractive meniscus around the photo rounded rectangle:
+ *   - real width (inner lap + outer bulge),
+ *   - real thickness (SDF normal + Fresnel rim),
+ *   - transparent refraction (warps the photo snapshot sampled from [refractionTexId]).
  *
- * Causality: [coverage] is fed from the production Task Energy / B15 coverage state, so
- * zero coverage produces exactly zero emission and every ablation-gate semantic survives.
+ * Composited with standard alpha so the refracted scene shows through. It never draws a gold
+ * line or a green filament; sunlight and grass are separate passes driven by the same
+ * [UnderwaterSceneState].
+ *
+ * Causality: [state.coverage] is the production B15*P01*reveal gate, so zero coverage produces
+ * exactly zero contribution and every ablation gate semantic survives.
  */
 class HighFidelityWaterLightRenderer {
 
@@ -32,28 +37,29 @@ class HighFidelityWaterLightRenderer {
     if (program != null) return
     program = GlShaderProgram(
       HighFidelityWaterLightShaders.FULLSCREEN_VERT,
-      HighFidelityWaterLightShaders.PERIMETER_GLOW_FRAG,
-      "HighFidelityPerimeterGlow",
+      HighFidelityWaterLightShaders.WATER_BODY_FRAG,
+      "UnderwaterWaterBody",
     )
     quad = OrbGeometryBuilder.createFullscreenQuad()
   }
 
   /**
-   * @param coverage 0..1 causal gate: B15 coverage * reveal. Zero => no emission.
-   * @param reveal 0..1 growth of the band around the perimeter.
+   * Draws the water body from the single shared scene state.
+   *
+   * @param state unified underwater scene state (light, current, clock, coverage).
+   * @param refractionTexId photo/scene snapshot texture to refract; 0 disables refraction.
+   * @param bandWidthPx real outer water-shell width in px.
+   * @param refractPx max refraction displacement in px.
    */
   fun draw(
-    photo: PhotoFrameGeometry,
-    surfaceWidthPx: Int,
-    surfaceHeightPx: Int,
-    coverage: Float,
-    reveal: Float,
-    flowTimeSec: Float,
-    intensity: Float = 1.0f,
+    state: UnderwaterSceneState,
+    refractionTexId: Int,
+    bandWidthPx: Float = DEFAULT_BAND_WIDTH_PX,
+    refractPx: Float = DEFAULT_REFRACT_PX,
   ) {
     val p = program ?: return
     val q = quad ?: return
-    if (coverage <= 0.001f || intensity <= 0f) {
+    if (!state.isValid() || state.coverage <= 0.001f) {
       lastDrawStats = DrawStats(shaderLinked = true)
       return
     }
@@ -67,24 +73,29 @@ class HighFidelityWaterLightRenderer {
     GLES30.glDepthMask(false)
     GLES30.glDisable(GLES30.GL_CULL_FACE)
     GLES30.glEnable(GLES30.GL_BLEND)
-    // Additive: the emissive band only ever brightens the scene, never darkens it.
-    GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
+    // Standard alpha: the water is translucent; the refracted scene shows through.
+    GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
     p.use()
-    p.setVec2("uSurface", surfaceWidthPx.toFloat(), surfaceHeightPx.toFloat())
+    p.setVec2("uSurface", state.surfaceWidthPx.toFloat(), state.surfaceHeightPx.toFloat())
     p.setVec4(
       "uPhotoRect",
-      photo.leftPx, photo.topPx, photo.rightPx, photo.bottomPx,
+      state.photo.leftPx, state.photo.topPx, state.photo.rightPx, state.photo.bottomPx,
     )
-    p.setFloat("uRadius", photo.clampedCornerRadiusPx)
-    p.setFloat("uCoverage", coverage.coerceIn(0f, 1f))
-    p.setFloat("uReveal", reveal.coerceIn(0f, 1f))
-    p.setFloat("uFlowTime", flowTimeSec)
-    p.setFloat("uIntensity", intensity)
+    p.setFloat("uRadius", state.photo.clampedCornerRadiusPx)
+    p.setFloat("uCoverage", state.coverage.coerceIn(0f, 1f))
+    p.setFloat("uFlowTime", state.timeSec)
+    p.setFloat("uBandWidthPx", bandWidthPx)
+    p.setFloat("uRefractPx", refractPx)
+    p.setVec2("uCurrentDir", state.currentDir.x, state.currentDir.y)
+    p.setVec2("uSunDir", state.sunDirX, state.sunDirY)
+    p.setInt("uRefractionTex", 0)
+    GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, refractionTexId)
 
     q.draw()
 
-    // Restore previous blend state so subsequent passes are unaffected.
+    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
     if (!prevBlend) {
       GLES30.glDisable(GLES30.GL_BLEND)
     } else {
@@ -99,5 +110,11 @@ class HighFidelityWaterLightRenderer {
     program?.release(); program = null
     quad?.release(); quad = null
     lastDrawStats = DrawStats()
+  }
+
+  companion object {
+    /** Outer water-shell width as a fraction of photo width, scaled at the call site. */
+    const val DEFAULT_BAND_WIDTH_PX = 34f
+    const val DEFAULT_REFRACT_PX = 14f
   }
 }

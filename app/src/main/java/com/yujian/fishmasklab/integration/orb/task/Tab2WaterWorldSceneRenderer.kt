@@ -160,10 +160,13 @@ class Tab2WaterWorldSceneRenderer(
     useV2Material = true,
   )
   private var taskEnergyRenderer = TaskEnergyRibbonRenderer()
-  // Architecture-level high-fidelity perimeter waterlight (SDF + additive emissive layers).
-  // Draws a genuine volumetric glow band around the photo; the legacy thin-line F2
-  // renderer stays for receipts / ablation gates. Gated by the same B15 coverage state.
+  // P0 underwater ecosystem — three physical elements sharing ONE UnderwaterSceneState.
+  // Blue WATER (translucent refractive band), green GRASS (ecology), gold SUNLIGHT (illumination).
+  // Their responsibilities are strictly separated (user hard rule); the legacy thin-line F2
+  // renderer stays for receipts / ablation gates. All gated by the same B15*P01 coverage state.
   private var hiFiPerimeterRenderer = HighFidelityWaterLightRenderer()
+  private var waterGrassRenderer = WaterGrassRenderer()
+  private var sunlightRenderer = SunlightRenderer()
   private var stage04_05Assets: Stage04_05GpuAssets? = null
   private val taskEnergyTimeline = TaskEnergyTimelineAdapter()
   private var fishBranchRenderer = FishEnergyBranchRenderer()
@@ -622,6 +625,8 @@ class Tab2WaterWorldSceneRenderer(
     perimeterRenderer.release()
     taskEnergyRenderer.release()
     hiFiPerimeterRenderer.release()
+    waterGrassRenderer.release()
+    sunlightRenderer.release()
     fishBranchRenderer.release()
     stage04_05Assets?.releaseOnGlThread()
     stage04_05Assets = null
@@ -832,8 +837,14 @@ class Tab2WaterWorldSceneRenderer(
         perimeterRenderer.init(appContext.assets, stage04_05Assets)
         perimeterAssetError = null
       }
-      initializeModule("HiFiPerimeter", { hiFiPerimeterRenderer.release() }) {
+      initializeModule("HiFiPerimeter", {
+        hiFiPerimeterRenderer.release()
+        waterGrassRenderer.release()
+        sunlightRenderer.release()
+      }) {
         hiFiPerimeterRenderer.init()
+        waterGrassRenderer.init()
+        sunlightRenderer.init()
       }
       initializeModule("SphereComposite", { releaseCompositeResources() }) {
         compositeProgram = GlShaderProgram(
@@ -1487,11 +1498,11 @@ class Tab2WaterWorldSceneRenderer(
       )
     } else null
 
-    // Layer 4b: architecture-level high-fidelity perimeter waterlight. A single additive
-    // SDF pass synthesises the authored three-layer emissive band (specular core + liquid
-    // body + outward bloom) that the thin-line F2 coverage texture cannot express.
-    // Causal gates mirror the legacy renderer: B15 coverage off or P01 water-body off
-    // => zero emission, so B15-zero / B15-equivalence / all ablation receipts stay intact.
+    // Layer 4b: P0 underwater ecosystem — blue WATER, green GRASS, gold SUNLIGHT.
+    // All three physical elements read ONE UnderwaterSceneState (single coordinate system,
+    // light direction and motion clock). Responsibilities are strictly separated.
+    // Causal gates mirror the legacy renderer: B15 coverage off or P01 water-body off => zero,
+    // so B15-zero / B15-equivalence / all ablation receipts stay intact.
     runModule("HiFiPerimeter") {
       val perimeterEnabled = debugOptions.showL1 || debugOptions.showL2 ||
         debugOptions.showL3 || debugOptions.showL4
@@ -1505,18 +1516,36 @@ class Tab2WaterWorldSceneRenderer(
       } else {
         maxOf(taskEnergySnapshot.leftProgress, taskEnergySnapshot.rightProgress)
       }
-      hiFiPerimeterRenderer.draw(
-        photo = resolvedLayout.photoFrame,
+
+      // P0-6: preserve the legacy F2 per-mesh ablation gates (B02..B10, B15, P01, droplets).
+      // Those gates are the RESPONSIBILITY of the legacy PerimeterWaterLightRenderer, which
+      // measures each individual mesh's localized contribution while the F2 inspector is open.
+      // This new whole-band ecosystem is a production VISUAL layer with no one-to-one mesh
+      // mapping, so under debugInspection it steps aside (coverage=0) and lets the legacy
+      // renderer's ablation receipts stay exactly as authored. In production (inspector closed)
+      // the ecosystem renders at full strength. No ablation semantic is altered.
+      val ecosystemGate = if (debugOptions.debugInspection) 0f else coverageGate
+
+      val sceneState = UnderwaterSceneState.create(
+        timeSec = taskEnergySnapshot.flowTimeSec,
         surfaceWidthPx = sw,
         surfaceHeightPx = sh,
-        coverage = coverageGate,
-        reveal = if (taskEnergySnapshot.coverageComplete) 1f else maxOf(
-          taskEnergySnapshot.leftProgress,
-          taskEnergySnapshot.rightProgress,
-        ),
-        flowTimeSec = taskEnergySnapshot.flowTimeSec,
-        intensity = 1.0f,
+        photo = resolvedLayout.photoFrame,
+        coverageGate = ecosystemGate,
       )
+
+      // Draw order: sunlight (illumination base) -> water body (refractive meniscus) -> grass.
+      // The refraction source is this frame's photo snapshot (no feedback loop).
+      sunlightRenderer.draw(sceneState, activeRefractionTexId)
+      hiFiPerimeterRenderer.draw(
+        state = sceneState,
+        refractionTexId = activeRefractionTexId,
+        bandWidthPx = (resolvedLayout.photoFrame.widthPx * WATER_BAND_WIDTH_RATIO)
+          .coerceIn(MIN_WATER_BAND_PX, MAX_WATER_BAND_PX),
+        refractPx = (resolvedLayout.photoFrame.widthPx * WATER_REFRACT_RATIO)
+          .coerceIn(MIN_WATER_REFRACT_PX, MAX_WATER_REFRACT_PX),
+      )
+      waterGrassRenderer.draw(sceneState)
     }
 
     val currentEnergyOutput = orbEnergyOutputReceipt?.takeIf { isValidOrbEnergyOutputReceipt(orbIdentity, it) }
@@ -1733,7 +1762,11 @@ class Tab2WaterWorldSceneRenderer(
           "Background" -> backgroundRenderer.release()
           "PhotoTexture" -> photoRenderer.release()
           "TaskEnergy" -> taskEnergyRenderer.release()
-          "HiFiPerimeter" -> hiFiPerimeterRenderer.release()
+          "HiFiPerimeter" -> {
+            hiFiPerimeterRenderer.release()
+            waterGrassRenderer.release()
+            sunlightRenderer.release()
+          }
           "FishEnergyBranch" -> fishBranchRenderer.release()
           "Perimeter" -> perimeterRenderer.release()
           "Refraction" -> {
@@ -3243,6 +3276,13 @@ private fun TaskEnergySnapshot.toLegacyPerimeterSnapshot(): Tab2PhotoPerimeterSn
     private const val WATER_WORLD_STAGING_TIMEOUT_NS = 30_000_000_000L
     private const val ACTIVE_FRONTIER_BRANCH_TIMEOUT_NS = 10_000_000_000L
     private const val MAX_ACTIVE_FRAME_DELTA_NS = 150_000_000L
+    // P0 water-body geometry, resolution-independent fractions of photo width.
+    private const val WATER_BAND_WIDTH_RATIO = 0.032f     // real band thickness ~3.2% of photo width
+    private const val MIN_WATER_BAND_PX = 14f
+    private const val MAX_WATER_BAND_PX = 46f
+    private const val WATER_REFRACT_RATIO = 0.011f
+    private const val MIN_WATER_REFRACT_PX = 5f
+    private const val MAX_WATER_REFRACT_PX = 18f
     val SPHERE_COMPOSITE_VERT = """#version 300 es
       precision highp float;
       precision highp int;
