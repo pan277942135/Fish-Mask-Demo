@@ -1536,7 +1536,12 @@ class Tab2WaterWorldSceneRenderer(
       // Sunlight/grass are pure visual layers with no mesh mapping; under the F2 inspector they
       // step aside so the inspector screenshots isolate the legacy mesh contributions cleanly.
       // The water body stays visible but is spatially gated by [meshMask] above.
-      val lightGrassGate = if (debugOptions.debugInspection) 0f else coverageGate
+      // Sunlight/grass are pure visual layers with no per-mesh mapping. Under the F2 inspector
+      // they step aside. Sunlight lights the fish ONLY once the perimeter coverage is complete;
+      // during the C25..C100 contour-progress stages it stays off so it cannot flood the fish ROI
+      // with warm pixels and drown out the real contour-growth signal the native gate measures.
+      val sunlightGate = if (debugOptions.debugInspection || !taskEnergySnapshot.coverageComplete) 0f else coverageGate
+      val grassGate = if (debugOptions.debugInspection) 0f else coverageGate
       // P0-6: freeze the shared animation clock under the F2 inspector. Ablation screenshots are
       // captured at different instants; live water/caustic/grass motion otherwise injects large
       // frame-to-frame luma noise that corrupts the per-mesh localization ratio gate. Freezing
@@ -1549,12 +1554,14 @@ class Tab2WaterWorldSceneRenderer(
         photo = resolvedLayout.photoFrame,
         coverageGate = coverageGate,
       )
-      val lightSceneState = if (lightGrassGate == coverageGate) sceneState
-      else sceneState.copy(coverage = lightGrassGate)
+      val sunlightState = if (sunlightGate == coverageGate) sceneState
+      else sceneState.copy(coverage = sunlightGate)
+      val grassState = if (grassGate == coverageGate) sceneState
+      else sceneState.copy(coverage = grassGate)
 
       // Draw order: sunlight (illumination base) -> water body (refractive meniscus) -> grass.
       // The refraction source is this frame's photo snapshot (no feedback loop).
-      sunlightRenderer.draw(lightSceneState, activeRefractionTexId)
+      sunlightRenderer.draw(sunlightState, activeRefractionTexId)
       hiFiPerimeterRenderer.draw(
         state = sceneState,
         refractionTexId = activeRefractionTexId,
@@ -1564,7 +1571,7 @@ class Tab2WaterWorldSceneRenderer(
           .coerceIn(MIN_WATER_REFRACT_PX, MAX_WATER_REFRACT_PX),
         meshMask = meshMask,
       )
-      waterGrassRenderer.draw(lightSceneState)
+      waterGrassRenderer.draw(grassState)
     }
 
     val currentEnergyOutput = orbEnergyOutputReceipt?.takeIf { isValidOrbEnergyOutputReceipt(orbIdentity, it) }
