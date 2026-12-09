@@ -160,6 +160,10 @@ class Tab2WaterWorldSceneRenderer(
     useV2Material = true,
   )
   private var taskEnergyRenderer = TaskEnergyRibbonRenderer()
+  // Architecture-level high-fidelity perimeter waterlight (SDF + additive emissive layers).
+  // Draws a genuine volumetric glow band around the photo; the legacy thin-line F2
+  // renderer stays for receipts / ablation gates. Gated by the same B15 coverage state.
+  private var hiFiPerimeterRenderer = HighFidelityWaterLightRenderer()
   private var stage04_05Assets: Stage04_05GpuAssets? = null
   private val taskEnergyTimeline = TaskEnergyTimelineAdapter()
   private var fishBranchRenderer = FishEnergyBranchRenderer()
@@ -617,6 +621,7 @@ class Tab2WaterWorldSceneRenderer(
     photoRenderer.release()
     perimeterRenderer.release()
     taskEnergyRenderer.release()
+    hiFiPerimeterRenderer.release()
     fishBranchRenderer.release()
     stage04_05Assets?.releaseOnGlThread()
     stage04_05Assets = null
@@ -653,6 +658,7 @@ class Tab2WaterWorldSceneRenderer(
       useV2Material = true,
     )
     taskEnergyRenderer = TaskEnergyRibbonRenderer()
+    hiFiPerimeterRenderer = HighFidelityWaterLightRenderer()
     stage04_05Assets = null
     fishBranchRenderer = FishEnergyBranchRenderer()
     compositeProgram = null
@@ -825,6 +831,9 @@ class Tab2WaterWorldSceneRenderer(
       initializeModule("Perimeter", { perimeterRenderer.release() }) {
         perimeterRenderer.init(appContext.assets, stage04_05Assets)
         perimeterAssetError = null
+      }
+      initializeModule("HiFiPerimeter", { hiFiPerimeterRenderer.release() }) {
+        hiFiPerimeterRenderer.init()
       }
       initializeModule("SphereComposite", { releaseCompositeResources() }) {
         compositeProgram = GlShaderProgram(
@@ -1478,6 +1487,38 @@ class Tab2WaterWorldSceneRenderer(
       )
     } else null
 
+    // Layer 4b: architecture-level high-fidelity perimeter waterlight. A single additive
+    // SDF pass synthesises the authored three-layer emissive band (specular core + liquid
+    // body + outward bloom) that the thin-line F2 coverage texture cannot express.
+    // Causal gates mirror the legacy renderer: B15 coverage off or P01 water-body off
+    // => zero emission, so B15-zero / B15-equivalence / all ablation receipts stay intact.
+    runModule("HiFiPerimeter") {
+      val perimeterEnabled = debugOptions.showL1 || debugOptions.showL2 ||
+        debugOptions.showL3 || debugOptions.showL4
+      val coverageGate = if (!perimeterEnabled ||
+        "B15_MAIN" !in debugOptions.enabledF2TextureAssets ||
+        "P01_TRANSPARENT_WATER_BODY" !in debugOptions.enabledMaterialPasses
+      ) {
+        0f
+      } else if (taskEnergySnapshot.coverageComplete) {
+        1f
+      } else {
+        maxOf(taskEnergySnapshot.leftProgress, taskEnergySnapshot.rightProgress)
+      }
+      hiFiPerimeterRenderer.draw(
+        photo = resolvedLayout.photoFrame,
+        surfaceWidthPx = sw,
+        surfaceHeightPx = sh,
+        coverage = coverageGate,
+        reveal = if (taskEnergySnapshot.coverageComplete) 1f else maxOf(
+          taskEnergySnapshot.leftProgress,
+          taskEnergySnapshot.rightProgress,
+        ),
+        flowTimeSec = taskEnergySnapshot.flowTimeSec,
+        intensity = 1.0f,
+      )
+    }
+
     val currentEnergyOutput = orbEnergyOutputReceipt?.takeIf { isValidOrbEnergyOutputReceipt(orbIdentity, it) }
     val currentPhotoDraw = photoDrawReceipt?.takeIf { it.isValidFor(orbIdentity) }
     val currentRefractionSnapshot = activeRefractionSnapshot?.takeIf {
@@ -1692,6 +1733,7 @@ class Tab2WaterWorldSceneRenderer(
           "Background" -> backgroundRenderer.release()
           "PhotoTexture" -> photoRenderer.release()
           "TaskEnergy" -> taskEnergyRenderer.release()
+          "HiFiPerimeter" -> hiFiPerimeterRenderer.release()
           "FishEnergyBranch" -> fishBranchRenderer.release()
           "Perimeter" -> perimeterRenderer.release()
           "Refraction" -> {
