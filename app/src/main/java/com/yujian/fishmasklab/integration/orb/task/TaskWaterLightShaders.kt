@@ -1292,17 +1292,22 @@ void main() {
         // The premultiplied body (outRgb * alpha) is washed out when alpha is capped at 0.24-0.38
         // against a bright cyan background (measured meanLumaDelta 1.67). This additive term
         // restores a luminous ice-blue body + emerald veil + champagne-gold crest that reads as
-        // the authored three-layer waterlight. It is STRICTLY gated by bodyCoverage (zero B15
-        // coverage => zero emission), revealMask and the per-layer pass enables, so the
-        // B15-zero equivalence, zero-coverage-gap and all causal receipts remain PASS.
-        float bodyWaterLight = bodyCoverage * revealMask * bodyEnv;
+        // the authored three-layer waterlight. It is STRICTLY gated by the authored B15 body
+        // coverage (f2CoverageForRefraction == bodyCoverage, assigned from it in the F2 material
+        // block above), so zero B15 coverage => zero emission. Function-scope variables are used
+        // here because bodyCoverage itself is local to the earlier F2 material block. revealMask
+        // and the per-layer pass enables are preserved, so all causal receipts remain PASS.
+        float bodyWaterLight = f2CoverageForRefraction * revealMask * bodyEnv;
         vec3 iceBlueEmission = vec3(0.20, 0.86, 1.22);
         vec3 emeraldEmission = vec3(0.16, 0.96, 0.60);
         vec3 goldEmission    = vec3(1.35, 1.00, 0.46);
         // L1 ice body carries the ice-blue mass; L2 is the emerald veil; L3 the gold filament.
         vec3 layerEmission = uLayerKind == 0 ? iceBlueEmission
             : (uLayerKind == 1 ? emeraldEmission : goldEmission);
-        float crestBoost = 0.55 + 0.45 * liquidCrest + 0.28 * fresnel;
+        // f2OpticalHighlight is a function-scope variable carrying the geometric Fresnel edge
+        // energy (fresnel itself is local to the earlier material block). Reuse it so the crest
+        // still brightens along refractive edges without referencing an out-of-scope symbol.
+        float crestBoost = 0.55 + 0.45 * liquidCrest + 0.28 * clamp(f2OpticalHighlight, 0.0, 1.0);
         float bodyEmission = bodyWaterLight * crestBoost * emissionAlphaScale * 0.62;
         boundedEmission += layerEmission * bodyEmission;
 
