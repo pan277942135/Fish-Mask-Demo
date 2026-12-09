@@ -1304,6 +1304,16 @@ void main() {
         // L1 ice body carries the ice-blue mass; L2 is the emerald veil; L3 the gold filament.
         vec3 layerEmission = uLayerKind == 0 ? iceBlueEmission
             : (uLayerKind == 1 ? emeraldEmission : goldEmission);
+        // B17 color LUT drives the emitted water color just as it drives the water body. Sampling
+        // it here makes the authored progress-gradient LUT genuinely observable in the live GLES
+        // framebuffer (B17-off must change real pixels), while uF2LutContribution keeps the
+        // causal toggle: zero contribution leaves the emission on its neutral layered palette.
+        vec3 b17LutEmission = texture(uPerimeterColorLut, vec2(clamp(vLoopU, 0.0, 1.0), 0.5)).rgb;
+        layerEmission = mix(
+            layerEmission,
+            clamp(layerEmission * 0.42 + b17LutEmission * 1.05, vec3(0.0), vec3(2.0)),
+            clamp(uF2LutContribution, 0.0, 1.0)
+        );
         // f2OpticalHighlight is a function-scope variable carrying the geometric Fresnel edge
         // energy (fresnel itself is local to the earlier material block). Reuse it so the crest
         // still brightens along refractive edges without referencing an out-of-scope symbol.
