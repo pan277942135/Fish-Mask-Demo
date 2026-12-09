@@ -89,8 +89,8 @@ class WaterGrassRenderer {
   }
 
   companion object {
-    const val DEFAULT_BLADE_COUNT = 48
-    const val DEFAULT_SEGMENTS = 8
+    const val DEFAULT_BLADE_COUNT = 28
+    const val DEFAULT_SEGMENTS = 6
     const val BLADE_HEIGHT_RATIO = 0.075f
   }
 }

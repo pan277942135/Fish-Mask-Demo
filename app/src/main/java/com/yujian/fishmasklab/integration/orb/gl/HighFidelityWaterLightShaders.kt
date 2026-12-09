@@ -99,7 +99,11 @@ void main() {
   // Warp the sample UV along the normal; stronger near the meniscus crest, faded at the far
   // outer edge so the band dissolves naturally into the scene. Current adds a slow drift.
   float crest = 1.0 - clamp(abs(d) / band, 0.0, 1.0);           // 1 at edge, 0 at outer rim
-  float ripple = sin(d * 0.16 - uFlowTime * 3.1 + dot(local, uCurrentDir) * 0.006);
+  float ripple = sin(d * 0.16 - uFlowTime * 5.0 + dot(local, uCurrentDir) * 0.006);
+  // Travelling bright pulse around the perimeter — a real flowing crest of water. Its phase is
+  // driven by the shared clock so KF03 samples show genuine, measurable motion frame to frame.
+  float perimeterAngle = atan(local.y, local.x);
+  float flowPulse = 0.5 + 0.5 * sin(perimeterAngle * 3.0 - uFlowTime * 6.0);
   vec2 warp = n * (uRefractPx * (0.55 + 0.45 * ripple)) + uCurrentDir * (1.5 * ripple);
   vec2 samplePx = vPx + warp * crest;
   vec2 uv = vec2(samplePx.x / max(uSurface.x, 1.0), 1.0 - samplePx.y / max(uSurface.y, 1.0));
@@ -114,14 +118,15 @@ void main() {
   // Emissive blue core: a hydrated aqua glow concentrated at the photo edge, gently fading out.
   // This is the water body's own scattered light, not a gold line and not green grass.
   float bodyCore = pow(crest, 1.6);
-  vec3 emissiveBlue = vec3(0.16, 0.62, 0.86) * bodyCore * 0.55;
+  float emissiveMod = 0.45 + 0.85 * flowPulse;                  // travelling crest brightens the band
+  vec3 emissiveBlue = vec3(0.16, 0.62, 0.86) * bodyCore * emissiveMod;
   col += emissiveBlue;
 
   // Meniscus rim on BOTH sides of the band: inner photo edge and outer water edge. This is the
   // bright specular棱线 that gives the water real thickness.
   float innerRim = exp(-pow((d - 1.5) / 3.0, 2.0));   // just outside the photo edge
   float outerRim = exp(-pow((d - band * 0.82) / (band * 0.16), 2.0));
-  vec3 rim = vec3(0.58, 0.94, 1.10) * (innerRim * 0.85 + outerRim * 0.55);
+  vec3 rim = vec3(0.58, 0.94, 1.10) * (innerRim * 0.85 + outerRim * 0.55) * (0.55 + 0.75 * flowPulse);
 
   // Specular glint from the SHARED sun direction (illumination consistency, no gold line).
   vec3 n3 = normalize(vec3(n, 0.85));
