@@ -76,8 +76,8 @@ void main() {
   float litCaustic = caustic * (0.30 + 0.60 * ndl);           // restrained caustic net on surfaces
   // Warm sunlight pooling at the four photo corners (a lit bloom, NOT a gold outline).
   vec2 c = vec2((uPhotoRect.x + uPhotoRect.z) * 0.5, (uPhotoRect.y + uPhotoRect.w) * 0.5);
-  vec2 half = vec2((uPhotoRect.z - uPhotoRect.x) * 0.5, (uPhotoRect.w - uPhotoRect.y) * 0.5);
-  vec2 np = abs((vPx - c) / max(half, vec2(1.0)));
+  vec2 halfSize = vec2((uPhotoRect.z - uPhotoRect.x) * 0.5, (uPhotoRect.w - uPhotoRect.y) * 0.5);
+  vec2 np = abs((vPx - c) / max(halfSize, vec2(1.0)));
   float cornerSun = smoothstep(0.72, 1.0, np.x) * smoothstep(0.72, 1.0, np.y) * 0.5;
   vec3 lightContribution = warmSun * (litFish * 0.48 + litCaustic * 0.16 + cornerSun) * falloff;
 
