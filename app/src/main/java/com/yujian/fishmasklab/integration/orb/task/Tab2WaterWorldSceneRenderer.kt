@@ -1537,8 +1537,13 @@ class Tab2WaterWorldSceneRenderer(
       // step aside so the inspector screenshots isolate the legacy mesh contributions cleanly.
       // The water body stays visible but is spatially gated by [meshMask] above.
       val lightGrassGate = if (debugOptions.debugInspection) 0f else coverageGate
+      // P0-6: freeze the shared animation clock under the F2 inspector. Ablation screenshots are
+      // captured at different instants; live water/caustic/grass motion otherwise injects large
+      // frame-to-frame luma noise that corrupts the per-mesh localization ratio gate. Freezing
+      // time makes the only difference between baseline and an ablated frame the mesh itself.
+      val sceneTime = if (debugOptions.debugInspection) 0f else taskEnergySnapshot.flowTimeSec
       val sceneState = UnderwaterSceneState.create(
-        timeSec = taskEnergySnapshot.flowTimeSec,
+        timeSec = sceneTime,
         surfaceWidthPx = sw,
         surfaceHeightPx = sh,
         photo = resolvedLayout.photoFrame,
